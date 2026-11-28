@@ -25,6 +25,7 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		frappe.db.set_value("Order", self.order.name, "yetkazish_sanasi", add_days(today(), 10))
 		self.od = make_order_detail(self.order.name, xitoy_mashina_nomeri=PLATE, pekin_list=pekin_rows((1000, 2), (500, 1)))
 		self.fura = self.od.furalar[0]
+		patch.object(yk, "_last_fixes", return_value=None).start()  # testda Traccar'ga so'rov yo'q
 
 	def tearDown(self):
 		patch.stopall()
@@ -150,6 +151,40 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 			{"lat": 42.3, "lng": 69.6, "time": f"{today()} 09:30:00", "speed": 52, "course": 180},
 		]
 		return patch.object(yk.xarita, "_positions", return_value=points).start()
+
+	# ---------- GPS offline — qizil miltillash (2026-11-28) ----------
+	def kz_on_road(self, device=None):
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -5), fakt_kelish_sanasi=add_days(today(), -3))
+		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ, "gps_device_id": device}, docstatus=0)
+		self.load_kz()
+		self.on_road()
+
+	def test_kz_gps_offline_flagged(self):
+		self.kz_on_road("DEV-YK1")
+		patch.object(yk, "_last_fixes", return_value={"DEV-YK1": "2026-01-01T00:00:00Z"}).start()
+		r = self.row()
+		self.assertEqual((r["bosqich"], r["gps_offline"], r["kz"][0]["gps"]), ("kz_yolda", True, "offline"))
+		self.assertEqual(r["kz"][0]["gps_vaqt"], "2026-01-01T00:00:00Z")
+
+	def test_kz_gps_online_not_flagged(self):
+		from datetime import datetime, timezone
+
+		self.kz_on_road("DEV-YK1")
+		now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+		patch.object(yk, "_last_fixes", return_value={"DEV-YK1": now}).start()
+		r = self.row()
+		self.assertEqual((r["gps_offline"], r["kz"][0]["gps"]), (False, "online"))
+
+	def test_kz_without_gps_device_flagged(self):
+		self.kz_on_road(None)
+		patch.object(yk, "_last_fixes", return_value={}).start()
+		r = self.row()
+		self.assertEqual((r["gps_offline"], r["kz"][0]["gps"]), (True, "yoq"))
+
+	def test_traccar_unreachable_not_flagged(self):
+		self.kz_on_road("DEV-YK1")
+		patch.object(yk, "_last_fixes", return_value=None).start()
+		self.assertFalse(self.row()["gps_offline"])
 
 	def test_map_shows_trucks_on_road(self):
 		self.on_road()

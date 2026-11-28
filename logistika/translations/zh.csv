@@ -1291,3 +1291,7 @@ Tashqi hujjat xizmati shu kontragentga qarz bo'lib yoziladi (JE: kreditor hisobi
 "Vazn, kg",重量，kg
 Xizmat (usluga),服务
 Xizmatlar (usluga va summa),服务（服务及金额）
+GPS offline,GPS离线
+signal hali kelmagan,尚未收到信号
+GPS ulanmagan,未连接GPS
+Truck Dispatch'da GPS qurilma ID yo'q,Truck Dispatch中没有GPS设备ID

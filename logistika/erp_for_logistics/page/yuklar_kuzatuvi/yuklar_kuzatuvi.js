@@ -255,7 +255,7 @@ class YuklarKuzatuvi {
 					<td>${k.xeh ? pill(k.xeh) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.ld ? `${pill(k.ld)}<small>ED/CMR ${k.ed ? "✓" : "—"} · CO ${k.co ? "✓" : "—"}</small>` : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.chiqdi ? date(k.chiqdi) : `<span class="ykz-muted">—</span>`}</td>
-					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}</td>`
+					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}${gps_badge(k)}</td>`
 					: `<td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td>`;
 				const eta =
 					i === 0
@@ -267,7 +267,7 @@ class YuklarKuzatuvi {
 									: `<span class="ykz-muted">—</span>`
 						  }</td>`
 						: "";
-				const cls = [color, r.pekin_yoq ? "ykz-nopekin" : "", i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : ""].join(" ");
+				const cls = [color, r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : ""].join(" ");
 				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}${eta}</tr>`;
 			})
 			.join("");
@@ -323,6 +323,16 @@ function where_text(q) {
 	if (q.turi === "ombor") return `${q.ombor || ""} (${q.sana || ""})`;
 	if (q.turi === "yolda") return `${q.joy || ""} (${q.sana || ""})`;
 	return __("Zavodda");
+}
+
+// Yo'ldagi KZ fura GPS signali yo'q — qator qizil miltillaydi, katakda sabab.
+function gps_badge(k) {
+	if (k.gps === "offline")
+		return `<div class="ykz-gps-off">📡 ${__("GPS offline")}</div><small>${
+			k.gps_vaqt ? __("Oxirgi signal") + ": " + esc(yk_time(k.gps_vaqt)) : __("signal hali kelmagan")
+		}</small>`;
+	if (k.gps === "yoq") return `<div class="ykz-gps-off">📡 ${__("GPS ulanmagan")}</div><small>${__("Truck Dispatch'da GPS qurilma ID yo'q")}</small>`;
+	return "";
 }
 
 function cargo(items) {

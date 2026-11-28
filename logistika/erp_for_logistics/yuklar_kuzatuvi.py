@@ -109,12 +109,15 @@ def rows(include_delivered=0):
 
 	order_names = list({d.order for d in details})
 	dispatch = defaultdict(dict)
+	devices = {}
 	for r in frappe.get_all(
 		"Truck Dispatch",
 		filters={"order": ["in", order_names]},
-		fields=["order", "mashina_raqami", "omborga_kirish_sanasi"],
+		fields=["order", "mashina_raqami", "omborga_kirish_sanasi", "gps_device_id"],
 		order_by="creation asc",
 	):
+		if r.mashina_raqami and r.gps_device_id:
+			devices[(r.order, r.mashina_raqami)] = r.gps_device_id.strip()
 		if r.mashina_raqami:
 			dispatch[r.order][r.mashina_raqami] = r.omborga_kirish_sanasi
 	xeh = {}
@@ -155,6 +158,8 @@ def rows(include_delivered=0):
 	)
 
 	od_of = {d.name: d for d in details}
+	on_road = [t for t in transits.values() if t.holati == "Yo'lda" and not t.fakt_yetib_borgan]
+	fixes = _last_fixes() if on_road else None
 	out = []
 	for t in trucks:
 		d = od_of[t.parent]
@@ -184,6 +189,7 @@ def rows(include_delivered=0):
 					"fakt": tr.fakt_yetib_borgan,
 					"joy": point.joylashuv if point else None,
 					"joy_sana": point.sana if point else None,
+					**_gps_state(tr, devices.get((d.order, truck)), fixes),
 				}
 			)
 		row = _row(o, d, t, plate, kz, china_track, cargo, intake)
@@ -194,6 +200,44 @@ def rows(include_delivered=0):
 	# Order ichidagi tartib (Order Detail, fura) saqlanadi — sort barqaror.
 	out.sort(key=lambda r: (orders[r["order"]].creation, r["order"]), reverse=True)
 	return {"rows": out, "today": today()}
+
+
+# ---------------------------------------------------------------- GPS holati (2026-11-28) ----
+# Yo'ldagi KZ fura signali — Traccar'dagi oxirgi nuqta vaqti (barcha qurilmalar bitta so'rovda,
+# 2 daqiqa kesh). KZ Transit.gps_offline kuniga bir marta yangilanadi — sahifa uchun eski.
+FIXES_CACHE = "yuklar_kuzatuvi:gps_fixes"
+
+
+def _last_fixes():
+	"""{uniqueId: fixTime} yoki None (Traccar sozlanmagan / javob bermadi — noma'lum)."""
+	cached = frappe.cache().get_value(FIXES_CACHE)
+	if cached is not None:
+		return cached
+	creds = traccar_client.get_credentials()
+	if not all(creds):
+		return None
+	url, user, password = creds
+	try:
+		devices = traccar_client.traccar_get(url, "/api/devices", (user, password))
+		positions = traccar_client.traccar_get(url, "/api/positions", (user, password))
+	except Exception:
+		frappe.log_error(title="Yuklar kuzatuvi: Traccar javob bermadi")
+		return None
+	fix_by_id = {p.get("deviceId"): p.get("fixTime") for p in positions or []}
+	result = {d.get("uniqueId"): fix_by_id.get(d.get("id")) for d in devices or [] if d.get("uniqueId")}
+	frappe.cache().set_value(FIXES_CACHE, result, expires_in_sec=120)
+	return result
+
+
+def _gps_state(transit, device, fixes):
+	"""gps: "online" | "offline" (signal 3 soatdan eski yoki yo'q) | "yoq" (qurilma
+	kiritilmagan) | None (yo'lda emas yoki Traccar noma'lum)."""
+	if not transit or transit.holati != "Yo'lda" or transit.fakt_yetib_borgan or fixes is None:
+		return {"gps": None, "gps_vaqt": None}
+	if not device:
+		return {"gps": "yoq", "gps_vaqt": None}
+	fix = fixes.get(device)
+	return {"gps": "online" if fix and traccar_client.is_fresh({"fixTime": fix}) else "offline", "gps_vaqt": fix}
 
 
 def _row(o, d, t, plate, kz, china_track, cargo, intake):
@@ -242,6 +286,8 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		"yuk": yuk,
 		# Fura Xitoydan chiqdi, pekin list hali yo'q — sahifada qizil qator (2026-11-28).
 		"pekin_yoq": bosqich == "xitoy_yolda" and not yuk,
+		# KZ fura yo'lda, lekin GPS signali yo'q — sahifada qizil miltillaydi (2026-11-28).
+		"gps_offline": bosqich == "kz_yolda" and any(k.get("gps") in ("offline", "yoq") for k in kz),
 		"tonna": flt(t.fakt_tonna if fakt else t.taxminiy_tonna, 3),
 		"kub": flt(t.fakt_kub if flt(t.fakt_kub) > 0 else t.taxminiy_kub, 3),
 		"fakt": fakt,
