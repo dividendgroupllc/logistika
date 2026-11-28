@@ -154,8 +154,9 @@ def _tlb():
 		conditions.append(("co_tayyor", _("CO")))
 	mine = []
 	for field, label in conditions:
+		statuses = ["Hujjatlar tayyorlanmoqda", "Hujjat yetishmaydi"] + (["Brokerda"] if field == "co_tayyor" else [])  # CO ixtiyoriy
 		for d in frappe.get_all(
-			"Logistic Documentation", filters={"status": ["in", ["Hujjatlar tayyorlanmoqda", "Hujjat yetishmaydi"]], field: 0}, fields=["name", "order", "kz_truck", "status"]
+			"Logistic Documentation", filters={"status": ["in", statuses], field: 0}, fields=["name", "order", "kz_truck", "status"]
 		):
 			mine.append(row([d.name, d.order, d.kz_truck, label, _(d.status)], ["Form", "Logistic Documentation", d.name], "red" if d.status == "Hujjat yetishmaydi" else ""))
 	status_counts = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in ("Invoice kutilmoqda", "Brokerda", "Hujjat yetishmaydi")}

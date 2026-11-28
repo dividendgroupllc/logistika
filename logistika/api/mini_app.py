@@ -146,6 +146,7 @@ def cargo(order_detail):
 		"stage": ser.stage_of(status, rows),
 		"stage_dates": ser.stage_dates(order_detail, rows),
 		"furalar": [ser.fura(r) for r in rows],
+		"kz_furalar": ser.kz_furalar(order_detail, order_name),
 		"locations": ser.locations(order_detail, order_name),
 		"packing": ser.packing(order_detail),
 	}

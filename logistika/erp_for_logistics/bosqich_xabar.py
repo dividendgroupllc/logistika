@@ -35,22 +35,71 @@ def _queue(label, items):
 
 
 def deliver(items):
-	"""Fon vazifasi: har bir yukning mijoz chatlariga shablon bo'yicha qisqa xabar."""
+	"""Fon vazifasi: har bir yukning (yoki butun Order'ning — `order` kaliti) mijoz chatlariga
+	shablon bo'yicha qisqa xabar."""
 	sent = 0
 	for item in items:
-		order = frappe.db.get_value("Order Detail", item["order_detail"], "order")
+		if item.get("order"):
+			order, values, path = item["order"], {"order": item["order"]}, route("buyurtma", item["order"])
+		else:
+			order = frappe.db.get_value("Order Detail", item["order_detail"], "order")
+			values, path = {"order_detail": item["order_detail"]}, route("yuk", item["order_detail"])
 		if not order:
 			continue
 		template = getattr(messages, item["template"])
 		for chat_id in get_order_chat_ids(order):
 			lang = chat_language(chat_id)
-			if send_message(
-				chat_id,
-				render(template, lang, order_detail=item["order_detail"], **item["values"]),
-				reply_markup=open_button(lang, route("yuk", item["order_detail"])),
-			):
+			if send_message(chat_id, render(template, lang, **values, **item["values"]), reply_markup=open_button(lang, path)):
 				sent += 1
 	return sent
+
+
+def _quiet():
+	from logistika.erp_for_logistics import sana_tartibi
+
+	return frappe.flags.in_import or frappe.flags.in_patch or sana_tartibi.old_data_mode()
+
+
+def on_china_trucks(doc):
+	"""Order Detail'ga yangi Xitoy fura raqami qo'yildi (2026-11-28) — mijozga, haydovchi
+	telefonisiz. Allaqachon chiqib ketgan/kelgan fura qatori (eski ma'lumot) — xabarsiz."""
+	if _quiet():
+		return
+	before = doc.get_doc_before_save()
+	old = {r.name: r.xitoy_mashina_nomeri for r in (before.furalar if before else [])}
+	_queue(
+		_("Fura qo'yildi — mijozga xabar"),
+		[
+			{
+				"order_detail": doc.name,
+				"template": "TRUCK_ASSIGNED",
+				"values": {"fura": row.xitoy_mashina_nomeri, "sana": short_when(row.zavoddan_chiqish_sanasi) or "—"},
+			}
+			for row in doc.furalar
+			if row.xitoy_mashina_nomeri
+			and old.get(row.name) != row.xitoy_mashina_nomeri
+			and not (row.fakt_chiqish_sanasi or row.fakt_kelish_sanasi or row.jonatish_xabari_yuborildi)
+		],
+	)
+
+
+def on_kz_truck_assigned(doc):
+	"""Truck Dispatch: Order'ga KZ fura belgilandi yoki almashtirildi (2026-11-28)."""
+	if _quiet() or not (doc.order and doc.mashina_raqami):
+		return
+	before = doc.get_doc_before_save()
+	if before and before.mashina_raqami == doc.mashina_raqami:
+		return
+	_queue(
+		_("KZ fura belgilandi — mijozga xabar"),
+		[
+			{
+				"order": doc.order,
+				"template": "KZ_TRUCK_ASSIGNED",
+				"values": {"kz_fura": doc.mashina_raqami, "sana": short_when(doc.omborga_kirish_sanasi) or "—"},
+			}
+		],
+	)
 
 
 def _measures(doctype, name, harakat_turi):

@@ -347,7 +347,8 @@ class TestTannarx(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self._intake([(od, 100)], costs=300, account=self.acc.ombor_leaf)
 
-	def _ld(self, kz, costs, account=None):
+	def _ld(self, kz, costs, account=None, **values):
+		values.setdefault("kontragent", self._broker_supplier())
 		return frappe.get_doc(
 			{
 				"doctype": "Logistic Documentation",
@@ -355,8 +356,58 @@ class TestTannarx(FrappeTestCase):
 				"kz_truck": kz,
 				"valyuta": "USD",
 				"xarajatlar": [{"harajat_turi": account or self.acc.dokument_leaf, "summa": c} for c in costs],
+				**values,
 			}
 		).insert(ignore_permissions=True)
+
+	def _broker_supplier(self, name="_T Tashqi hujjatchi"):
+		return ensure_supplier(name, frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group"))
+
+	def _payable(self, je, supplier):
+		return [
+			(r.debit, r.credit)
+			for r in frappe.get_all("Journal Entry Account", filters={"parent": je, "party_type": "Supplier", "party": supplier}, fields=["debit", "credit"])
+		]
+
+	# 2026-11-28: tashqi hujjat — xizmat + summa; JE kontragentga qarz (kreditor, party bilan).
+	def test_ld_cost_credits_counterparty_payable(self):
+		od = self._od(20)
+		self._intake([(od, 100)])
+		self._loading(od, 100, KZ_A)
+		supplier = self._broker_supplier()
+		ld = self._ld(KZ_A, [150], kontragent=supplier)
+		je = ld.reload().tannarx_je
+		self.assertEqual(self._payable(je, supplier), [(0, 150)])
+		account = frappe.db.get_value("Journal Entry Account", {"parent": je, "party": supplier}, "account")
+		self.assertEqual(frappe.db.get_value("Account", account, "account_type"), "Payable")
+
+	def test_ld_counterparty_change_moves_debt(self):
+		od = self._od(20)
+		self._intake([(od, 100)])
+		self._loading(od, 100, KZ_A)
+		a, b = self._broker_supplier("_T Hujjatchi A"), self._broker_supplier("_T Hujjatchi B")
+		ld = self._ld(KZ_A, [150], kontragent=a)
+		ld.reload()
+		ld.kontragent = b
+		ld.save(ignore_permissions=True)
+		balance = lambda s: flt(sum(r.credit - r.debit for r in frappe.get_all("GL Entry", filters={"party": s, "is_cancelled": 0}, fields=["debit", "credit"])), 2)  # noqa: E731
+		self.assertEqual((balance(a), balance(b)), (0, 150))
+		self.assertAlmostEqual(self._sum(od.name, "Dokument"), 150)
+
+	def test_ld_with_counterparty_deleted_reverses_debt(self):
+		od = self._od(20)
+		self._intake([(od, 100)])
+		self._loading(od, 100, KZ_A)
+		supplier = self._broker_supplier()
+		ld = self._ld(KZ_A, [150], kontragent=supplier)
+		frappe.delete_doc("Logistic Documentation", ld.name, ignore_permissions=True)
+		balance = flt(sum(r.credit - r.debit for r in frappe.get_all("GL Entry", filters={"party": supplier, "is_cancelled": 0}, fields=["debit", "credit"])), 2)
+		self.assertEqual(balance, 0)
+		self.assertAlmostEqual(self._sum(od.name, "Dokument"), 0)
+
+	def test_ld_cost_needs_counterparty(self):
+		with self.assertRaises(frappe.ValidationError):
+			self._ld(KZ_A, [150], kontragent=None)
 
 	def test_ld_costs_to_dokument_after_loading(self):
 		od = self._od(20)

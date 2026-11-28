@@ -72,6 +72,38 @@ def _kz_trucks(order_detail):
 	return sorted(trucks)
 
 
+def kz_furalar(order_detail, order):
+	"""Mijozga KZ fura (2026-11-28): ortilgan bo'lsa — qaysi furaga, qachon, qancha; hali
+	ortilmagan bo'lsa — Order'ga belgilangan furalar (Truck Dispatch) va omborga kirish sanasi.
+	Haydovchi, telefon — yo'q."""
+	from logistika.erp_for_logistics.tannarx import _ledger_measures, peregruz_measures
+
+	loaded = {}
+	for parent, child, qty in (("KZ Truck Loading", "KZ Load Item", "fakt_ortilgan"), ("Peregruz", "Peregruz Item", "fakt_transload")):
+		for name, truck, sana in frappe.db.sql(
+			f"""select distinct p.name, p.kz_truck, p.sana from `tab{parent}` p inner join `tab{child}` i on i.parent = p.name
+			where i.`order` = %s and p.docstatus = 1 and ifnull(p.kz_truck, '') != '' and i.{qty} > 0
+			order by p.sana""",
+			order_detail,
+		):
+			measures = peregruz_measures(frappe.get_doc(parent, name)) if parent == "Peregruz" else _ledger_measures(parent, name, "Chiqim")
+			tonna, kub = measures.get(order_detail, (0, 0))
+			row = loaded.setdefault(truck, {"plate": truck, "holat": "ortildi", "sana": _d(sana), "tonna": 0, "kub": 0})
+			row["tonna"] = flt(row["tonna"] + flt(tonna), 3)
+			row["kub"] = flt(row["kub"] + flt(kub), 3)
+	if loaded:
+		return list(loaded.values())
+	return [
+		{"plate": r.mashina_raqami, "holat": "belgilandi", "sana": _d(r.omborga_kirish_sanasi), "tonna": 0, "kub": 0}
+		for r in frappe.get_all(
+			"Truck Dispatch",
+			filters={"order": order, "docstatus": ["<", 2], "mashina_raqami": ["is", "set"]},
+			fields=["mashina_raqami", "omborga_kirish_sanasi"],
+			order_by="creation asc",
+		)
+	]
+
+
 def locations(order_detail, order):
 	"""Mijozga yuborilgan joylashuvlar (Xitoy kunlik kuzatuv + KZ Transit nuqtalari),
 	eng yangisi birinchi."""

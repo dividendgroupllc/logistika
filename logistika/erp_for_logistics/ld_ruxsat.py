@@ -32,6 +32,32 @@ def has_permission(doc, ptype=None, user=None):
 	return None
 
 
+# Tashqi broker LD fayllaridan faqat pekin invoice, CMR va tranzit hujjatini ochadi (2026-11-28);
+# Peregruz danniy, ED, CO — yopiq (maydonlari ham permlevel 2 da, brokerga kelmaydi).
+BROKER_FILES = ("pekin_invoice", "cmr", "tranzit_hujjat")
+
+
+def file_permission(doc, ptype=None, user=None, debug=False):
+	user = user or frappe.session.user
+	if doc.attached_to_doctype != DOCTYPE or not doc.attached_to_name or not _only_broker(user):
+		return None
+	values = frappe.db.get_value(DOCTYPE, doc.attached_to_name, BROKER_FILES, as_dict=True) or {}
+	return None if doc.file_url and doc.file_url in values.values() else False
+
+
+from frappe.core.doctype.file.file import File  # noqa: E402
+
+
+class LdFile(File):
+	"""Yopiq faylni yuklab olish (/private/files/...) Frappe'da has_permission hook'larisiz
+	tekshiriladi — brokerga yopiq LD fayllari shu yerda ham to'siladi."""
+
+	def is_downloadable(self):
+		if file_permission(self) is False:
+			return False
+		return super().is_downloadable()
+
+
 # Tashqi broker (faqat shu rol) ilovaning faqat LD metodlarini chaqira oladi — boshqa
 # logistika metodlari (ko'pi ichki xodimlar uchun, huquq tekshiruvisiz) unga yopiq.
 ALLOWED_PREFIXES = ("logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation.",)

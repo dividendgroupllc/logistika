@@ -246,14 +246,53 @@ class TestLdJarayon(FrappeTestCase):
 		self.call("Administrator", "mark_ed_cmr_ready")  # System Manager — ruxsat
 		self.assertEqual(frappe.db.get_value("Logistic Documentation", self.ld, "ed_cmr_tayyor"), 1)
 
-	def test_send_to_broker_needs_both_ready(self):
+	def test_send_to_broker_needs_ed_cmr_only(self):  # 2026-11-28: CO majburiy emas
 		self.to_documents()
+		with self.assertRaises(frappe.ValidationError):
+			self.call(self.edc, "send_to_broker")  # ED/CMR tayyor emas
 		self.set_files(self.edc, ed=1, cmr=1)
 		self.call(self.edc, "mark_ed_cmr_ready")
 		with self.assertRaises(frappe.ValidationError):
-			self.call(self.edc, "send_to_broker")  # CO tayyor emas
-		with self.assertRaises(frappe.ValidationError):
 			self.call(self.co, "mark_co_ready")  # CO yuklanmagan
+		self.call(self.edc, "send_to_broker")  # CO'siz
+		self.assertEqual(self.status(), "Brokerda")
+		# CO keyin ham yuklanadi (brokerga ko'rinmaydi)
+		self.set_files(self.co, co=1)
+		self.call(self.co, "mark_co_ready")
+		self.assertEqual(frappe.db.get_value("Logistic Documentation", self.ld, "co_tayyor"), 1)
+
+	def test_broker_sees_only_invoice_cmr_pekin_driver(self):  # 2026-11-28
+		from frappe.core.doctype.file.utils import find_file_by_url
+
+		from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_declaration, pekin_rows
+		from logistika.erp_for_logistics.tests.test_documents_pipeline import PLATE
+
+		make_declaration(self.od, pekin_rows((1000, 2)))
+		frappe.get_doc({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": self.kz,
+			"haydovchi_telefon": "+77010000000", "vositachi": "Aliyev"}).insert(ignore_permissions=True)
+		self.to_broker()
+		doc = frappe.get_doc("Logistic Documentation", self.ld)
+
+		def look():
+			d = frappe.get_doc("Logistic Documentation", self.ld)
+			d.apply_fieldlevel_read_permissions()
+			files = {f: bool(find_file_by_url(doc.get(f))) for f in ("pekin_invoice", "cmr", "ed", "co", "peregruz_hujjat")}
+			return {f for f in ("peregruz_hujjat", "ed", "co", "pekin_invoice", "cmr") if d.get(f)}, files
+
+		visible, files = self.as_(self.broker, look)
+		self.assertEqual(visible, {"pekin_invoice", "cmr"})
+		self.assertEqual(files, {"pekin_invoice": True, "cmr": True, "ed": False, "co": False, "peregruz_hujjat": False})
+		# ichki xodim hammasini ko'radi
+		visible, files = self.as_(self.edc, look)
+		self.assertEqual(visible, {"peregruz_hujjat", "ed", "co", "pekin_invoice", "cmr"})
+		self.assertTrue(all(files.values()))
+
+		info = self.call(self.broker, "form_info")
+		self.assertEqual(info["driver"]["mashina_raqami"], self.kz)
+		self.assertEqual(info["driver"]["haydovchi_telefon"], "+77010000000")
+		self.assertEqual(info["pekin"][0]["order_detail"], self.od.name)
+		self.assertEqual(info["pekin"][0]["plate"], PLATE)
+		self.assertTrue(info["pekin"][0]["rows"][0]["part_name"])
 
 	def test_return_and_resend(self):
 		self.to_broker()
@@ -325,6 +364,36 @@ class TestLdJarayon(FrappeTestCase):
 			change(self.per, peregruz_hujjat=self.file("peregruz_hujjat", "p2.txt"))
 		with self.assertRaises(frappe.ValidationError):
 			self.as_(self.per, frappe.delete_doc, "Logistic Documentation", self.ld)
+
+	# ---------- 2026-11-28: Peregruz danniy PDF ----------
+	def test_peregruz_rows_from_loading(self):
+		from logistika.erp_for_logistics.tests.test_documents_pipeline import PLATE, TestDocumentsPipeline
+
+		TestDocumentsPipeline._load_onto_kz(self)
+		rows = self.call(self.per, "peregruz_rows")["rows"]
+		self.assertEqual([(r["order_detail"], r["china_truck"], r["part_name"], r["soni"]) for r in rows], [(self.od.name, PLATE, "P0", 1)])
+
+	def test_peregruz_pdf_made_edited_and_remade(self):
+		from frappe.utils import cint
+
+		rows = [{"order_detail": self.od.name, "china_truck": "粤B1", "part_name": "Nasos", "soni": 10, "vazn_kg": 1500, "kub": 4}]
+		self.call(self.per, "make_peregruz_pdf", frappe.as_json(rows), "Izoh")
+		doc = frappe.get_doc("Logistic Documentation", self.ld)
+		first = doc.peregruz_hujjat
+		f = frappe.get_doc("File", {"file_url": first, "attached_to_name": self.ld})
+		self.assertTrue(cint(f.is_private))
+		self.assertTrue(f.get_content().startswith(b"%PDF"))
+		self.assertEqual(self.call(self.per, "peregruz_rows")["rows"][0]["part_name"], "Nasos")  # saqlangan
+		rows[0]["soni"] = 12  # tahrirlandi
+		self.call(self.per, "make_peregruz_pdf", frappe.as_json(rows))
+		doc.reload()
+		self.assertNotEqual(doc.peregruz_hujjat, first)
+		self.assertFalse(frappe.db.exists("File", {"file_url": first}))  # eskisi o'chdi
+		self.assertEqual(self.call(self.per, "peregruz_rows")["rows"][0]["soni"], 12)
+		with self.assertRaises(frappe.PermissionError):
+			self.call(self.co, "make_peregruz_pdf", frappe.as_json(rows))
+		with self.assertRaises(frappe.ValidationError):
+			self.call(self.per, "make_peregruz_pdf", "[]")  # bo'sh
 
 	def test_form_info_for_broker(self):
 		self.to_broker()

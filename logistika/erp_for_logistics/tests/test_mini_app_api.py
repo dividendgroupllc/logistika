@@ -74,6 +74,17 @@ class TestMiniAppApi(FrappeTestCase):
 		self.assertEqual(data["furalar"][0]["plate"], "粤B12345")
 		self.assertEqual(data["furalar"][0]["tonna"], 9)
 
+	def test_kz_truck_visible_when_assigned_then_loaded(self):  # 2026-11-28
+		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": "01KZ555", "omborga_kirish_sanasi": today(),
+			"haydovchi_telefon": "+77011112233"}, docstatus=0)
+		kz = self.call(api.cargo, self.od.name)["kz_furalar"]
+		self.assertEqual(kz, [{"plate": "01KZ555", "holat": "belgilandi", "sana": today(), "tonna": 0, "kub": 0}])
+		self.assertNotIn("+7701", json.dumps(self.call(api.cargo, self.od.name), default=str))
+		raw_insert({"doctype": "KZ Truck Loading", "sana": today(), "order": self.order.name, "kz_truck": "01KZ555",
+			"yuklar": [{"order": self.od.name, "part_name": "P0", "fakt_ortilgan": 1}]})
+		kz = self.call(api.cargo, self.od.name)["kz_furalar"]
+		self.assertEqual([(k["plate"], k["holat"], k["sana"]) for k in kz], [("01KZ555", "ortildi", today())])
+
 	def test_order_hides_internal_fields(self):
 		dumped = json.dumps(self.call(api.order, self.order.name), ensure_ascii=False, default=str)
 		for word in ("postavshik", "zavod_raqami", "narx", "+8613800138000"):

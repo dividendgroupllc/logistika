@@ -47,6 +47,12 @@
 					</div>
 					<div class="muted">{{ t("your_load") }}: {{ fmtNum(f.tonna) }} t · {{ fmtNum(f.kub) }} {{ t("m3") }}</div>
 				</div>
+				<!-- KZ fura: belgilangan (Truck Dispatch) yoki ortilgan. -->
+				<div v-for="k in data.kz_furalar || []" :key="'kz' + k.plate" class="item">
+					<div class="row"><b>{{ t("kz_truck") }}: {{ k.plate }}</b><span class="chip" :class="{ ok: k.holat === 'ortildi' }">{{ k.holat === "ortildi" ? t("kz_loaded") : t("kz_assigned") }}</span></div>
+					<div v-if="k.holat === 'ortildi'" class="muted">{{ k.sana ? fmtDate(k.sana) : "" }} · {{ t("your_load") }}: {{ fmtNum(k.tonna) }} t · {{ fmtNum(k.kub) }} {{ t("m3") }}</div>
+					<div v-else-if="k.sana" class="muted">{{ t("warehouse_entry") }}: {{ fmtDate(k.sana) }}</div>
+				</div>
 			</div>
 
 			<div class="card">

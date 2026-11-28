@@ -1,0 +1,114 @@
+# Copyright (c) 2026, sardorbek qamchibekov and contributors
+# For license information, please see license.txt
+
+# "Перегруз данный" PDF (2026-11-28): Logistic Documentation'ning Order + KZ furasiga ortilgan
+# yuklardan (KZ Truck Loading / Peregruz) jadval. Xodim qatorlarni oynada tahrirlab PDF'ni
+# qayta yasaydi — tahrirlangan qatorlar LD'da (peregruz_malumot) saqlanadi.
+
+import frappe
+from frappe import _
+from frappe.utils import escape_html, flt, formatdate, today
+
+from logistika.erp_for_logistics.ombor_ledger import _prorate_kub_tonna
+
+FIELDS = ("order_detail", "china_truck", "part_name", "soni", "vazn_kg", "kub")
+SOURCES = (("KZ Truck Loading", "KZ Load Item", "fakt_ortilgan"), ("Peregruz", "Peregruz Item", "fakt_transload"))
+
+
+def loaded_rows(order, kz_truck):
+	"""Shu Order + KZ furaga haqiqatda ortilgan qatorlar (submit qilingan hujjatlardan)."""
+	rows = []
+	if not order or not kz_truck:
+		return rows
+	for parent, child, qty_field in SOURCES:
+		for r in frappe.db.sql(
+			f"""select i.`order` as order_detail, i.china_truck, i.part_name, i.quantity, i.net_weight, i.volume_cbm,
+				i.{qty_field} as qty
+			from `tab{parent}` p inner join `tab{child}` i on i.parent = p.name
+			where p.`order` = %s and p.kz_truck = %s and p.docstatus = 1 and i.{qty_field} > 0
+			order by p.sana, p.name, i.idx""",
+			(order, kz_truck),
+			as_dict=True,
+		):
+			kub, tonna = _prorate_kub_tonna(r.qty, r.quantity, r.volume_cbm, r.net_weight)
+			rows.append(
+				{
+					"order_detail": r.order_detail,
+					"china_truck": r.china_truck,
+					"part_name": r.part_name,
+					"soni": flt(r.qty, 3),
+					"vazn_kg": flt(tonna * 1000, 2),
+					"kub": flt(kub, 3),
+				}
+			)
+	return rows
+
+
+def clean_rows(rows):
+	if isinstance(rows, str):
+		rows = frappe.parse_json(rows)
+	result = []
+	for r in rows or []:
+		row = {f: r.get(f) for f in FIELDS}
+		for f in ("soni", "vazn_kg", "kub"):
+			row[f] = flt(row[f], 3)
+		for f in ("order_detail", "china_truck", "part_name"):
+			row[f] = (row[f] or "").strip()
+		if row["part_name"] or row["soni"] or row["vazn_kg"] or row["kub"]:
+			result.append(row)
+	if not result:
+		frappe.throw(_("Peregruz jadvalida kamida bitta qator bo'lishi kerak"))
+	return result
+
+
+def render_html(doc, rows, izoh=None):
+	client = frappe.db.get_value("Order", doc.order, "kliyent") if doc.order else ""
+	esc = lambda v: escape_html(str(v if v is not None else ""))  # noqa: E731
+	num = lambda v, p=2: f"{flt(v, p):,.{p}f}".replace(",", " ")  # noqa: E731
+	body = "".join(
+		f"<tr><td>{i}</td><td>{esc(r['order_detail'])}</td><td>{esc(r['china_truck'])}</td><td>{esc(r['part_name'])}</td>"
+		f"<td class='n'>{num(r['soni'], 0 if float(r['soni']).is_integer() else 3)}</td><td class='n'>{num(r['vazn_kg'])}</td><td class='n'>{num(r['kub'], 3)}</td></tr>"
+		for i, r in enumerate(rows, 1)
+	)
+	total = {f: sum(flt(r[f]) for r in rows) for f in ("soni", "vazn_kg", "kub")}
+	note = f"<p class='note'>{esc(izoh)}</p>" if izoh else ""
+	return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+		@page {{ size: A4 landscape; margin: 14mm; }}
+		body {{ font-family: "DejaVu Sans", "Noto Sans", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; font-size: 10.5pt; color: #111; }}
+		h1 {{ font-size: 16pt; margin: 0 0 4mm; }}
+		.meta td {{ padding: 1mm 6mm 1mm 0; }}
+		table.t {{ width: 100%; border-collapse: collapse; margin-top: 5mm; }}
+		table.t th, table.t td {{ border: 1px solid #444; padding: 1.6mm 2mm; }}
+		table.t th {{ background: #eee; text-align: left; }}
+		.n {{ text-align: right; white-space: nowrap; }}
+		tr.total td {{ font-weight: bold; background: #f5f5f5; }}
+		.note {{ margin-top: 5mm; }}
+	</style></head><body>
+		<h1>Перегруз данный / Transload data</h1>
+		<table class="meta">
+			<tr><td>Заказ / Order:</td><td><b>{esc(doc.order)}</b></td><td>Клиент / Client:</td><td><b>{esc(client)}</b></td></tr>
+			<tr><td>Фура KZ / KZ truck:</td><td><b>{esc(doc.kz_truck)}</b></td><td>Дата / Date:</td><td><b>{formatdate(today(), "dd.MM.yyyy")}</b></td></tr>
+			<tr><td>Документ / Document:</td><td>{esc(doc.name)}</td><td></td><td></td></tr>
+		</table>
+		<table class="t">
+			<tr><th>№</th><th>Груз / Cargo</th><th>Фура CN / CN truck</th><th>Товар / Product</th><th class="n">Кол-во / Qty</th><th class="n">Вес, кг / Weight, kg</th><th class="n">Объём, м³ / CBM</th></tr>
+			{body}
+			<tr class="total"><td colspan="4">Итого / Total</td><td class="n">{num(total['soni'], 3).rstrip('0').rstrip('.')}</td><td class="n">{num(total['vazn_kg'])}</td><td class="n">{num(total['kub'], 3)}</td></tr>
+		</table>
+		{note}
+	</body></html>"""
+
+
+def to_pdf(html):
+	"""wkhtmltopdf (Frappe'ning odatiy chop etishi) bo'lmasa — WeasyPrint (Frappe bilan keladi)."""
+	try:
+		from frappe.utils.pdf import get_pdf
+
+		content = get_pdf(html, options={"orientation": "Landscape", "page-size": "A4"})
+		if content and content.startswith(b"%PDF"):
+			return content
+	except Exception:
+		frappe.clear_last_message()
+	from weasyprint import HTML
+
+	return HTML(string=html).write_pdf()

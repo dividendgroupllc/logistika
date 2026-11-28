@@ -1265,3 +1265,29 @@ Vaqt bo'yicha ko'rish,按时间查看
 Boshlanish: {0},起点：{0}
 {0} km/soat,{0}公里/小时
 KZ Transit topilmadi,未找到KZ Transit
+Brutto vazn,毛重
+Dokument xarajatlari uchun kontragentni tanlang (kimdan qarz bo'lamiz),请为单证费用选择往来单位（我方欠款对象）
+ED va CMR tayyor deb belgilanishi kerak,ED和CMR须标记为已就绪
+Fura qo'yildi — mijozga xabar,已安排货车 — 通知客户
+Fura shu kompaniya orqali (ma'lumot uchun). Fura puli (Purchase Invoice) haydovchiga yoziladi.,货车通过该公司安排（仅供参考）。运费（采购发票）记在司机名下。
+Ichki logistika kompaniyasi,国内物流公司
+Izoh (PDF ostida),备注（PDF底部）
+KZ fura belgilandi — mijozga xabar,已安排KZ货车 — 通知客户
+Kontragent (kimdan qarz),往来单位（欠款对象）
+"Kub, m³",体积，m³
+Oldingi tahrirlangan ma'lumot. Qatorlarni o'zgartirib PDF'ni qayta yasang.,此前编辑的数据。修改行后重新生成PDF。
+PDF yasash,生成PDF
+"Pekin invoice bo'yicha ED va CMR'ni yuklang va ""tayyor"" deb belgilang (CO ixtiyoriy).",请根据北京发票上传ED和CMR并标记为“就绪”（CO可选）。
+Peregruz PDF ma'lumotlari,转运PDF数据
+Peregruz PDF tayyor,转运PDF已生成
+Peregruz PDF yasash,生成转运PDF
+Peregruz PDF'ni tahrirlash,编辑转运PDF
+Peregruz danniy PDF,转运数据PDF
+Peregruz jadvalida kamida bitta qator bo'lishi kerak,转运表中至少需要一行
+Qatorlar shu KZ furaga ortilgan yuklardan olindi. Kerak bo'lsa tahrirlang.,各行取自已装上该KZ货车的货物。如有需要请编辑。
+Shartnoma,合同
+Shu KZ furaga ortilgan yuk topilmadi — qatorlarni qo'lda kiriting.,未找到装上该KZ货车的货物 — 请手动输入。
+Tashqi hujjat xizmati shu kontragentga qarz bo'lib yoziladi (JE: kreditor hisobi).,外部单证服务记为对该往来单位的欠款（JE：应付账款）。
+"Vazn, kg",重量，kg
+Xizmat (usluga),服务
+Xizmatlar (usluga va summa),服务（服务及金额）

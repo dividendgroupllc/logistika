@@ -64,6 +64,19 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		self.assertEqual(r["bosqich"], "xitoy_yolda")
 		self.assertEqual((r["qayerda"]["turi"], r["qayerda"]["joy"]), ("yolda", "Xorgos chegarasi"))
 
+	def test_on_road_without_pekin_list_flagged(self):  # 2026-11-28: qizil qator
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -1))
+		self.assertFalse(self.row()["pekin_yoq"])  # pekin list bor
+		bare = make_order_detail(self.order.name, xitoy_mashina_nomeri="粤B66002", zavoddan_chiqish_sanasi=today())
+		frappe.db.set_value("Order Detail Fura", bare.furalar[0].name, "fakt_chiqish_sanasi", add_days(today(), -1))
+		r = [r for r in yk.rows()["rows"] if r["order_detail"] == bare.name][0]
+		self.assertEqual((r["bosqich"], r["yuk"], r["pekin_yoq"]), ("xitoy_yolda", [], True))
+
+	def test_factory_without_pekin_list_not_flagged(self):
+		bare = make_order_detail(self.order.name, xitoy_mashina_nomeri="粤B66002")
+		r = [r for r in yk.rows()["rows"] if r["order_detail"] == bare.name][0]
+		self.assertEqual((r["bosqich"], r["pekin_yoq"]), ("zavodda", False))
+
 	def test_in_warehouse_with_planned_kz_truck(self):
 		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=add_days(today(), -1))
 		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ, "omborga_kirish_sanasi": today()}, docstatus=0)

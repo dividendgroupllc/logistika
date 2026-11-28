@@ -35,8 +35,11 @@ class OrderDetail(Document):
 		order_status_log.capture_status_changes(self)
 
 	def on_update(self):
+		from logistika.erp_for_logistics import bosqich_xabar
+
 		order_status_log.log_status_changes(self)
 		tannarx.sync_order_detail(self)
+		bosqich_xabar.on_china_trucks(self)
 
 	def on_trash(self):
 		tannarx.delete_order_detail_costs(self)

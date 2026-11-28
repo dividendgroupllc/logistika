@@ -236,7 +236,7 @@ def _wip_balance_for(key):
 	)
 
 
-def cancel_source_costs(doctype, name, source_deleted=False):
+def cancel_source_costs(doctype, name, source_deleted=False, party=None):
 	"""Manba bekor qilindi/o'chirildi — yozilgan xarajatlar teskari yozuv bilan nolga
 	tushiriladi (tarix saqlanadi). source_deleted — manba (masalan jadvaldan olib
 	tashlangan fura qatori) bazada yo'q, teskari yozuvning "Manba" havolasi tekshirilmaydi."""
@@ -244,10 +244,10 @@ def cancel_source_costs(doctype, name, source_deleted=False):
 	if not rows:
 		return None
 	doc = frappe._dict(doctype=doctype, name=name)
-	return _post_deltas(doc, {}, {_line_key(r): r for r in rows}, rows, today(), ignore_links=source_deleted)
+	return _post_deltas(doc, {}, {_line_key(r): r for r in rows}, rows, today(), ignore_links=source_deleted, party=party)
 
 
-def sync_source_costs(doc, lines, currency, credit_account=None, posting_date=None):
+def sync_source_costs(doc, lines, currency, credit_account=None, posting_date=None, party=None):
 	"""lines: [{order_detail, kategoriya, wip_account, expense_account, amount, kz_fura?}],
 	amount — `currency`da. Har bir xarajat turi bo'yicha allaqachon yozilgan summa bilan
 	solishtiradi va faqat FARQni yozadi (o'zgarmagan bo'lsa hech narsa qilinmaydi). Shunday
@@ -277,11 +277,13 @@ def sync_source_costs(doc, lines, currency, credit_account=None, posting_date=No
 		wanted[key]["summa_valyutada"] = flt(wanted[key]["summa_valyutada"] + flt(line["amount"]), 2)
 
 	existing = _source_rows(doc.doctype, doc.name)
-	je = _post_deltas(doc, wanted, {_line_key(r): r for r in existing}, existing, posting_date)
+	je = _post_deltas(doc, wanted, {_line_key(r): r for r in existing}, existing, posting_date, party=party)
 	return je or (existing[-1].voucher_no if existing else None)
 
 
-def _post_deltas(doc, wanted, existing_keys, existing_rows, posting_date, ignore_links=False):
+def _post_deltas(doc, wanted, existing_keys, existing_rows, posting_date, ignore_links=False, party=None):
+	"""party: (party_type, party) — kredit hisobi kreditor/debitor bo'lsa JE qatoriga yoziladi
+	(LD tashqi hujjati — kontragentga qarz, 2026-11-28)."""
 	posted = {}
 	for r in existing_rows:
 		key = _line_key(r)
@@ -310,7 +312,10 @@ def _post_deltas(doc, wanted, existing_keys, existing_rows, posting_date, ignore
 			if part_amount < 0.005:
 				continue
 			je_rows.append(_je_row(account, part_amount, "debit" if sign > 0 else "credit", posting_date, order_detail))
-			je_rows.append(_je_row(credit, part_amount, "credit" if sign > 0 else "debit", posting_date, None))
+			credit_row = _je_row(credit, part_amount, "credit" if sign > 0 else "debit", posting_date, None)
+			if party and frappe.get_cached_value("Account", credit, "account_type") in ("Payable", "Receivable"):
+				credit_row.update({"party_type": party[0], "party": party[1]})
+			je_rows.append(credit_row)
 			ledger.append(
 				{
 					"order_detail": order_detail,
@@ -943,9 +948,26 @@ def sync_ld_costs(doc):
 		lines = []  # yuklash bekor qilingan — avval yozilgani teskari
 	else:
 		lines = _loading_cost_lines(doc, measures, "dokument", kz_fura=doc.kz_truck, table="xarajatlar")
-	je = sync_source_costs(doc, lines, doc.valyuta or company_currency(), doc.tolov_hisobi)
+	currency = doc.valyuta or company_currency()
+	# Kontragent almashdi — eski kontragentdagi qarz to'liq teskari, keyin yangisiga.
+	before = doc.get_doc_before_save()
+	if posted and before and before.get("kontragent") and before.kontragent != doc.get("kontragent"):
+		credit, party = ld_credit(before)
+		sync_source_costs(doc, [], currency, credit, party=party)
+	credit, party = ld_credit(doc)
+	je = sync_source_costs(doc, lines, currency, credit, party=party)
 	if je != doc.tannarx_je:
 		doc.db_set("tannarx_je", je, update_modified=False)
+
+
+def ld_credit(doc):
+	"""LD xarajatining kredit tomoni: kontragent (Supplier) — uning kreditor hisobi, qarz
+	sifatida; bo'lmasa (eski hujjatlar) — to'lov hisobi."""
+	from erpnext.accounts.party import get_party_account
+
+	if doc.get("kontragent"):
+		return get_party_account("Supplier", doc.kontragent, get_company()), ("Supplier", doc.kontragent)
+	return doc.tolov_hisobi, None
 
 
 def resync_ld_costs(order, kz_truck):

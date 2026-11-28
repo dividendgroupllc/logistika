@@ -182,6 +182,7 @@ permission_query_conditions = {
 }
 has_permission = {
 	"Logistic Documentation": "logistika.erp_for_logistics.ld_ruxsat.has_permission",
+	"File": "logistika.erp_for_logistics.ld_ruxsat.file_permission",
 }
 
 # permission_query_conditions = {
@@ -199,6 +200,9 @@ has_permission = {
 # override_doctype_class = {
 # 	"ToDo": "custom_app.overrides.CustomToDo"
 # }
+override_doctype_class = {
+	"File": "logistika.erp_for_logistics.ld_ruxsat.LdFile",
+}
 
 # Document Events
 # ---------------

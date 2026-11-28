@@ -226,6 +226,63 @@ class TestTelegramWebhook(FrappeTestCase):
 		self._assert_cabinet_reply(send)
 		download.assert_not_called()
 
+	# ---------- 2026-11-28: pekin invoice'ni botga forward qilish ----------
+	def _awaiting_ld(self, kz="_T TGKZ1"):
+		from logistika.erp_for_logistics.tests.test_ld_jarayon import make_ld
+
+		name = make_ld(self.order.name, kz).name
+		frappe.db.set_value("Logistic Documentation", name, {"peregruz_sent": 1, "status": "Invoice kutilmoqda"})
+		return name
+
+	def _buttons(self, send):
+		markup = send.call_args.kwargs.get("reply_markup") or {}
+		return [b for row in markup.get("inline_keyboard", []) for b in row]
+
+	def test_forwarded_invoice_attached_to_chosen_ld(self):
+		frappe.db.set_value("Contact", self.contact, "telegram_chat_id", "176")
+		ld1, ld2 = self._awaiting_ld("_T TGKZ1"), self._awaiting_ld("_T TGKZ2")
+		with patch(SEND) as send, patch.object(wh, "download_incoming_file") as download:
+			wh.process_update(private_message(176, 440, document={"file_id": "FILE1", "file_name": "invoice.pdf", "file_size": 100}), SECRET)
+		download.assert_not_called()  # avval tanlash
+		buttons = self._buttons(send)
+		self.assertEqual({b["callback_data"].rsplit(":", 1)[1] for b in buttons}, {ld1, ld2})
+		self.assertTrue(all(len(b["callback_data"].encode()) <= 64 for b in buttons))
+		chosen = next(b for b in buttons if b["callback_data"].endswith(ld2))
+		self.assertIn("_T TGKZ2", chosen["text"])
+		with patch(SEND) as send, patch.object(wh, "answer_callback_query"), patch.object(wh, "download_incoming_file", return_value=(pdf_bytes(), "file_9.pdf")) as download, patch("logistika.erp_for_logistics.pekin_invoice._advance_status"):
+			self._callback(176, 441, chosen["callback_data"])
+		download.assert_called_once_with("FILE1")
+		self.assertTrue(frappe.db.get_value("Logistic Documentation", ld2, "pekin_invoice"))
+		self.assertFalse(frappe.db.get_value("Logistic Documentation", ld1, "pekin_invoice"))
+		self.assertIn("✅", send.call_args.args[1])
+		self.assertEqual(frappe.db.get_value("Logistic Documentation", ld2, "status"), "Hujjatlar tayyorlanmoqda")
+
+	def test_forwarded_invoice_cannot_target_foreign_ld(self):
+		frappe.db.set_value("Contact", self.contact, "telegram_chat_id", "177")
+		self._awaiting_ld()
+		other = make_order(kliyent="_T TG Boshqa")
+		from logistika.erp_for_logistics.tests.test_ld_jarayon import make_ld
+
+		foreign = make_ld(other.name, "_T TGKZ9").name
+		frappe.db.set_value("Logistic Documentation", foreign, {"peregruz_sent": 1, "status": "Invoice kutilmoqda"})
+		with patch(SEND) as send:
+			wh.process_update(private_message(177, 450, document={"file_id": "F2", "file_name": "inv.pdf", "file_size": 100}), SECRET)
+		token = self._buttons(send)[0]["callback_data"].split(":")[1]
+		with patch(SEND), patch.object(wh, "answer_callback_query"), patch.object(wh, "download_incoming_file", return_value=(pdf_bytes(), "a.pdf")):
+			self._callback(177, 451, f"inv:{token}:{foreign}")
+		self.assertFalse(frappe.db.get_value("Logistic Documentation", foreign, "pekin_invoice"))
+
+	def test_forwarded_photo_and_bad_type(self):
+		frappe.db.set_value("Contact", self.contact, "telegram_chat_id", "178")
+		self._awaiting_ld()
+		with patch(SEND) as send:
+			wh.process_update(private_message(178, 460, photo=[{"file_id": "S", "file_size": 10}, {"file_id": "L", "file_size": 99}]), SECRET)
+		self.assertTrue(self._buttons(send))
+		with patch(SEND) as send:
+			wh.process_update(private_message(178, 461, document={"file_id": "Z", "file_name": "virus.exe", "file_size": 10}), SECRET)
+		self.assertFalse(self._buttons(send))
+		self.assertIn("⚠️", send.call_args.args[1])
+
 	def test_unlinked_text_asks_phone(self):
 		with patch(SEND) as send:
 			wh.process_update(private_message(174, 420, text="salom"), SECRET)

@@ -242,7 +242,7 @@ class YuklarKuzatuvi {
 					<td${span} class="ykz-first"><a href="/app/order/${encodeURIComponent(r.order)}">${esc(r.order)}</a><small>${esc(r.client || "")}</small></td>
 					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small></td>
 					<td${span}>${where(r.qayerda)}</td>
-					<td${span}>${cargo(r.yuk)}</td>
+					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}</td>
 					<td${span} class="ykz-num">${fmt_num(r.tonna)} t · ${fmt_num(r.kub)} m³<small>${r.fakt ? __("fakt (pekin list)") : __("taxminiy")}</small></td>`
 						: "";
 				const kz_cells = k
@@ -267,7 +267,7 @@ class YuklarKuzatuvi {
 									: `<span class="ykz-muted">—</span>`
 						  }</td>`
 						: "";
-				const cls = [color, i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : ""].join(" ");
+				const cls = [color, r.pekin_yoq ? "ykz-nopekin" : "", i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : ""].join(" ");
 				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}${eta}</tr>`;
 			})
 			.join("");

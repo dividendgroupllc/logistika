@@ -10,7 +10,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cstr, now_datetime
+from frappe.utils import cstr, flt, now_datetime
 
 from logistika.erp_for_logistics import sana_tartibi, tannarx, topshiriq
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
@@ -32,14 +32,15 @@ STEPS = {
 }
 SYSTEM_FIELDS = (
 	"status", "broker", "broker_fayl", "tranzit_hujjat", "tr_hujjat_turi", "ed_cmr_tayyor", "co_tayyor",
-	"peregruz_sent", "pekin_invoice", "tannarx_je",
+	"peregruz_sent", "pekin_invoice", "tannarx_je", "peregruz_malumot",
 )
 # maydon → (qaysi qadam o'zgartiradi, qaysi holatlarda)
 EDITABLE = {
 	"peregruz_hujjat": ("peregruz", (QORALAMA,)),
 	"ed": ("ed_cmr", (TAYYORLASH, YETISHMAYDI)),
 	"cmr": ("ed_cmr", (TAYYORLASH, YETISHMAYDI)),
-	"co": ("co", (TAYYORLASH, YETISHMAYDI)),
+	# CO majburiy emas (2026-11-28) — brokerga jo'natilgandan keyin ham yuklanadi.
+	"co": ("co", (TAYYORLASH, YETISHMAYDI, BROKERDA, YAKUN)),
 }
 
 
@@ -53,6 +54,9 @@ class LogisticDocumentation(Document):
 		for row in self.get("xarajatlar") or []:
 			if row.harajat_turi:
 				xg.assert_in_group(row.harajat_turi, "dokument")
+		# Tashqi hujjat xizmati — kontragentga qarz (2026-11-28); eski hujjatlarda to'lov hisobi.
+		if any(flt(r.summa) > 0 for r in self.get("xarajatlar") or []) and not (self.kontragent or self.tolov_hisobi):
+			frappe.throw(_("Dokument xarajatlari uchun kontragentni tanlang (kimdan qarz bo'lamiz)"))
 		if not self.flags.status_transition:
 			self.validate_manual_changes()
 
@@ -90,7 +94,7 @@ class LogisticDocumentation(Document):
 	def on_trash(self):
 		if self.status != QORALAMA:
 			frappe.throw(_("Faqat Qoralama holatidagi hujjatni o'chirish mumkin"))
-		tannarx.cancel_source_costs(self.doctype, self.name)
+		tannarx.cancel_source_costs(self.doctype, self.name, party=tannarx.ld_credit(self)[1])
 		tannarx.release_source_ledger(self)
 		for holder in frappe.get_all(HOLDER, filters={"hujjat": self.name}, pluck="name"):
 			frappe.delete_doc(HOLDER, holder, ignore_permissions=True)
@@ -210,18 +214,16 @@ def mark_ed_cmr_ready(name):
 
 @frappe.whitelist()
 def mark_co_ready(name):
-	doc = _load(name, (TAYYORLASH, YETISHMAYDI), "co")
+	doc = _load(name, EDITABLE["co"][1], "co")
 	if not doc.co:
 		frappe.throw(_("Avval CO'ni yuklang"))
-	result = _move(doc, co_tayyor=1)
-	if doc.ed_cmr_tayyor:
-		_notify(doc, _step_users("ed_cmr"), _("CO tayyor — hujjatlarni tashqi brokerga jo'nating"))
-	return result
+	return _move(doc, co_tayyor=1)
 
 
 def _require_ready(doc):
-	if not (doc.ed_cmr_tayyor and doc.co_tayyor):
-		frappe.throw(_("ED/CMR va CO tayyor deb belgilanishi kerak"))
+	# CO ixtiyoriy (2026-11-28): brokerga ED va CMR yetadi.
+	if not doc.ed_cmr_tayyor:
+		frappe.throw(_("ED va CMR tayyor deb belgilanishi kerak"))
 
 
 @frappe.whitelist()
@@ -283,6 +285,44 @@ def broker_done(name, fayl, turi):
 	return result
 
 
+# ---------------------------------------------------------------- Peregruz PDF ---------
+
+
+@frappe.whitelist()
+def peregruz_rows(name):
+	"""Peregruz PDF oynasi uchun: oldin saqlangan (tahrirlangan) qatorlar, bo'lmasa ortishdan."""
+	from logistika.erp_for_logistics import peregruz_pdf
+
+	doc = frappe.get_doc(DOCTYPE, name)
+	require_step(doc, "peregruz")
+	saved = frappe.parse_json(doc.peregruz_malumot) if doc.get("peregruz_malumot") else None
+	if saved:
+		return {"rows": saved.get("rows") or [], "izoh": saved.get("izoh"), "saved": True}
+	return {"rows": peregruz_pdf.loaded_rows(doc.order, doc.kz_truck), "izoh": None, "saved": False}
+
+
+@frappe.whitelist(methods=["POST"])
+def make_peregruz_pdf(name, rows, izoh=None):
+	"""Jadvaldan "Перегруз данный" PDF'i — LD'ga (yopiq fayl) biriktiriladi; qayta yasalsa
+	eski PDF o'chadi. Faqat Qoralama'da (mijozga jo'natilgunga qadar)."""
+	from frappe.utils.file_manager import save_file
+
+	from logistika.erp_for_logistics import peregruz_pdf
+
+	doc = _load(name, (QORALAMA,), "peregruz")
+	rows = peregruz_pdf.clean_rows(rows)
+	content = peregruz_pdf.to_pdf(peregruz_pdf.render_html(doc, rows, izoh))
+	old = doc.peregruz_hujjat
+	stamp = now_datetime().strftime("%Y%m%d-%H%M%S")
+	url = save_file(f"Peregruz-{doc.name}-{stamp}.pdf", content, DOCTYPE, doc.name, df="peregruz_hujjat", is_private=1).file_url
+	result = _move(doc, peregruz_hujjat=url, peregruz_malumot=frappe.as_json({"rows": rows, "izoh": izoh}))
+	if old and old != url:
+		for f in frappe.get_all("File", filters={"file_url": old, "attached_to_doctype": DOCTYPE, "attached_to_name": doc.name}, fields=["name", "file_name"]):
+			if (f.file_name or "").startswith(f"Peregruz-{doc.name}"):
+				frappe.delete_doc("File", f.name, ignore_permissions=True)
+	return {**result, "file_url": url}
+
+
 # ---------------------------------------------------------------- forma uchun ----------
 
 
@@ -296,15 +336,30 @@ def return_reasons():
 	)
 
 
+PEKIN_FIELDS = ["part_name", "quantity", "total_boxes", "net_weight", "gross_weight", "volume_cbm"]
+
+
 @frappe.whitelist()
 def form_info(name):
-	"""Pekin list va haydovchi ma'lumoti — LD'ni o'qiy oladigan har kimga (broker Order'ni
-	o'qiy olmaydi, shuning uchun tizim nomidan)."""
+	"""Pekin list (qatorlari bilan) va KZ fura/haydovchi ma'lumoti — LD'ni o'qiy oladigan har
+	kimga (broker Order'ni o'qiy olmaydi, shuning uchun tizim nomidan)."""
 	from logistika.erp_for_logistics import api
 
 	doc = frappe.get_doc(DOCTYPE, name)
 	doc.check_permission("read")
 	with topshiriq.as_system():
-		pekin = api._order_details_with_pekin_list(doc.order) if doc.order else []
+		details = api._order_details_with_pekin_list(doc.order) if doc.order else []
+		pekin = []
+		for decl in frappe.get_all(
+			"Ichki Deklaratsiya",
+			filters={"order_detail": ["in", details or [""]]},
+			fields=["name", "order_detail", "xitoy_mashina_nomeri"],
+			order_by="order_detail asc, creation asc",
+		):
+			rows = frappe.get_all("Internal Logistics Item", filters={"parent": decl.name, "parenttype": "Ichki Deklaratsiya"}, fields=PEKIN_FIELDS, order_by="idx asc")
+			if rows:
+				pekin.append({"order_detail": decl.order_detail, "plate": decl.xitoy_mashina_nomeri, "rows": rows})
 		driver = api.truck_dispatch_driver_info(doc.order, doc.kz_truck)
+		if driver and driver.get("haydovchi_ismi"):
+			driver["haydovchi_nomi"] = frappe.db.get_value("Supplier", driver["haydovchi_ismi"], "supplier_name")
 	return {"pekin": pekin, "driver": driver}

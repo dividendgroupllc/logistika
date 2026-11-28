@@ -36,6 +36,10 @@ from logistika.telegram.messages import (
 	ALREADY_LINKED,
 	ASK_PHONE,
 	CHOOSE_LANGUAGE,
+	INVOICE_CHOOSE,
+	INVOICE_EXPIRED,
+	INVOICE_FAILED,
+	INVOICE_SAVED,
 	LANGUAGE_SET,
 	PHONE_NOT_FOUND,
 	RELINKED_ELSEWHERE,
@@ -43,9 +47,10 @@ from logistika.telegram.messages import (
 	WELCOME_CUSTOMER,
 	render,
 )
-from logistika.telegram.sender import answer_callback_query, send_message
+from logistika.telegram.sender import answer_callback_query, download_incoming_file, send_message
 
 UPDATE_DEDUP_TTL = 86400  # Telegram 24 soatgacha qayta yuborishi mumkin
+INVOICE_TTL = 3600  # yuborilgan fayl (file_id) buyurtma tanlanguncha shuncha saqlanadi
 
 # Eski pastki menyu tugmalari (bot orqali fayl yuborish / savol-javob) — endi hammasi Mini
 # App (kabinet)da. Eski klaviaturasi qolgan mijoz bossa — kabinetga yo'naltiriladi va
@@ -148,6 +153,10 @@ def _on_message(message: dict) -> None:
 		_send_language_choice(chat_id)
 		return
 
+	# Fayl (pekin invoice forward) — mijozdan invoice kutilayotgan LD bo'lsa tanlash tugmalari.
+	if _is_linked(chat_id) and (message.get("document") or message.get("photo")) and _offer_invoice_targets(chat_id, message):
+		return
+
 	# "Kabinet" tugmasi, fayl, savol, eski menyu tugmalari yoki /upload, /savol — hammasi
 	# kabinetda: inline "Kabinet" tugmasi (initData bilan ochadi).
 	if _is_linked(chat_id):
@@ -165,8 +174,94 @@ def _on_callback_query(callback_query: dict) -> None:
 	if data.startswith("lang:"):
 		_handle_language_callback(callback_id, chat_id, data)
 		return
+	if data.startswith("inv:"):
+		answer_callback_query(callback_id)
+		_attach_invoice(chat_id, data)
+		return
 
 	answer_callback_query(callback_id)
+
+
+# ---------------------------------------------------------------- pekin invoice (forward) --
+# 2026-11-28: iPhone'da kabinetdan fayl tanlash noqulay — mijoz invoice'ni botga yuboradi
+# (forward), bot "qaysi buyurtma?" deb invoice kutilayotgan LD'larni tugma qiladi; tanlangach
+# fayl Telegram'dan olinib kabinetdagi kabi (pekin_invoice.save_pekin_invoice) biriktiriladi.
+
+
+def _chat_customers(chat_id) -> list[str]:
+	contact = frappe.db.get_value("Contact", {"telegram_chat_id": str(chat_id)}, "name")
+	return _get_linked_customers(contact) if contact else []
+
+
+def _awaiting(customers):
+	from logistika.mini_app.stages import awaiting_pekin_invoice
+
+	orders = frappe.get_all("Order", filters={"kliyent": ["in", customers or [""]], "docstatus": 1}, pluck="name")
+	return awaiting_pekin_invoice(orders)
+
+
+def _incoming_file(message):
+	if message.get("document"):
+		d = message["document"]
+		return d.get("file_id"), d.get("file_name") or "invoice.pdf"
+	sizes = message.get("photo") or []
+	if sizes:
+		best = max(sizes, key=lambda p: p.get("file_size") or 0)
+		return best.get("file_id"), "invoice.jpg"
+	return None, None
+
+
+def _offer_invoice_targets(chat_id, message) -> bool:
+	"""Invoice kutilayotgan LD bo'lsa tanlash tugmalarini yuboradi (True); bo'lmasa False —
+	odatdagi "kabinet" javobi."""
+	from logistika.erp_for_logistics.pekin_invoice import ALLOWED_EXTENSIONS, extension
+
+	pending = _awaiting(_chat_customers(chat_id))
+	if not pending:
+		return False
+	lang = chat_language(chat_id)
+	file_id, file_name = _incoming_file(message)
+	if not file_id:
+		return False
+	if extension(file_name) not in ALLOWED_EXTENSIONS:
+		send_message(chat_id, render(INVOICE_FAILED, lang, sabab=", ".join(sorted(ALLOWED_EXTENSIONS))))
+		return True
+	token = frappe.generate_hash(length=8)
+	frappe.cache().set(_cache_key(f"tg_inv:{chat_id}:{token}"), json.dumps({"file_id": file_id, "file_name": file_name}), ex=INVOICE_TTL)
+	buttons = [[{"text": f"{ld.order} · {ld.kz_truck or '-'}"[:60], "callback_data": f"inv:{token}:{ld.name}"}] for ld in pending[:10]]
+	send_message(chat_id, render(INVOICE_CHOOSE, lang), reply_markup={"inline_keyboard": buttons})
+	return True
+
+
+def _attach_invoice(chat_id, data) -> None:
+	from logistika.erp_for_logistics.pekin_invoice import save_pekin_invoice
+
+	lang = chat_language(chat_id)
+	parts = data.split(":", 2)
+	raw = frappe.cache().get(_cache_key(f"tg_inv:{chat_id}:{parts[1]}")) if len(parts) == 3 else None
+	if not raw:
+		send_message(chat_id, render(INVOICE_EXPIRED, lang))
+		return
+	info = json.loads(raw)
+	ld_name = parts[2]
+	customers = _chat_customers(chat_id)
+	ld = next((r for r in _awaiting(customers) if r.name == ld_name), None)
+	if not ld:  # boshqa mijozniki yoki invoice allaqachon yuklangan
+		send_message(chat_id, render(INVOICE_EXPIRED, lang))
+		return
+	downloaded = download_incoming_file(info["file_id"])
+	if not downloaded:
+		send_message(chat_id, render(INVOICE_FAILED, lang, sabab="Telegram"))
+		return
+	content, _path = downloaded
+	try:
+		save_pekin_invoice(ld_name, customers, info["file_name"], content)
+	except (frappe.ValidationError, frappe.PermissionError) as e:
+		frappe.clear_last_message()
+		send_message(chat_id, render(INVOICE_FAILED, lang, sabab=str(e) or "-"))
+		return
+	frappe.cache().delete_value(_cache_key(f"tg_inv:{chat_id}:{parts[1]}"))
+	send_message(chat_id, render(INVOICE_SAVED, lang, order=ld.order, kz_fura=ld.kz_truck or "-"), reply_markup=open_button(lang, "#/hujjatlar"))
 
 
 def _cmd_start(chat_id) -> None:

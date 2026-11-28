@@ -14,7 +14,7 @@ const M = {
 		approx: "taxminan", locations: "Joylashuv tarixi", no_locations: "Hozircha joylashuv yo'q", on_map: "Xaritada",
 		packing: "Yuk ro'yxati (pekin list)", product: "Mahsulot", qty: "Soni", kg: "kg", m3: "m³", short: "Kam keldi",
 		no_packing: "Pekin list hali kiritilmagan", upload_invoice: "📎 Pekin invoice yuklash",
-		invoice_hint: "Peregruz hujjatini oldingiz. Endi pekin invoice'ni yuklang (PDF, Excel yoki rasm, 10 MB gacha).",
+		invoice_hint: "Peregruz hujjatini oldingiz. Endi pekin invoice'ni yuklang (PDF, Excel yoki rasm, 10 MB gacha) yoki faylni shu botga yuboring.",
 		uploaded: "✅ Yuklandi", download: "Yuklab olish", no_documents: "Hozircha hujjatlar yo'q",
 		doc_yuk_fayli: "Yuk fayli (siz bergan)", doc_peregruz: "Peregruz hujjati", doc_pekin_invoice: "Pekin invoice (siz bergan)",
 		doc_eksport: "Eksport deklaratsiya (ED/CO)", doc_cmr: "CMR", doc_kliyent_oldi: "Topshirish hujjati", doc_nakladnoy: "Nakladnoy (fura)",
@@ -38,6 +38,7 @@ const M = {
 		change_phone: "Raqamni o'zgartirish", set_password_title: "Parol o'rnating", set_password_hint: "Keyingi safar telefon va parol bilan kirasiz (kamida 6 belgi).",
 		save: "Saqlash", skip: "Keyinroq", open_whatsapp: "WhatsApp'da botga yozish", start_bot_hint: "Birinchi marta: WhatsApp botimizga \"start\" yozing — raqamingiz tasdiqlanadi.",
 		linked_via_web: "web kabinet", change_password: "Parolni o'zgartirish", password_saved: "Parol saqlandi", logout: "Chiqish",
+		kz_assigned: "Belgilandi", kz_loaded: "Ortildi", warehouse_entry: "Omborga kirish",
 	},
 	ru: {
 		orders: "Заказы", documents: "Документы", chat: "Чат", profile: "Профиль",
@@ -49,7 +50,7 @@ const M = {
 		approx: "примерно", locations: "История местоположения", no_locations: "Пока нет данных", on_map: "На карте",
 		packing: "Список груза (пекин-лист)", product: "Товар", qty: "Кол-во", kg: "кг", m3: "м³", short: "Недостача",
 		no_packing: "Пекин-лист ещё не внесён", upload_invoice: "📎 Загрузить пекин-инвойс",
-		invoice_hint: "Вы получили документ перегруза. Теперь загрузите пекин-инвойс (PDF, Excel или фото, до 10 МБ).",
+		invoice_hint: "Вы получили документ перегруза. Теперь загрузите пекин-инвойс (PDF, Excel или фото, до 10 МБ) или перешлите файл этому боту.",
 		uploaded: "✅ Загружено", download: "Скачать", no_documents: "Документов пока нет",
 		doc_yuk_fayli: "Файл груза (ваш)", doc_peregruz: "Документ перегруза", doc_pekin_invoice: "Пекин-инвойс (ваш)",
 		doc_eksport: "Экспортная декларация (ED/CO)", doc_cmr: "CMR", doc_kliyent_oldi: "Документ о передаче", doc_nakladnoy: "Накладная (фура)",
@@ -73,6 +74,7 @@ const M = {
 		change_phone: "Изменить номер", set_password_title: "Установите пароль", set_password_hint: "В следующий раз войдёте по номеру и паролю (не менее 6 символов).",
 		save: "Сохранить", skip: "Позже", open_whatsapp: "Написать боту в WhatsApp", start_bot_hint: "Впервые: напишите нашему боту в WhatsApp «start» — номер будет подтверждён.",
 		linked_via_web: "веб-кабинет", change_password: "Сменить пароль", password_saved: "Пароль сохранён", logout: "Выйти",
+		kz_assigned: "Назначена", kz_loaded: "Загружено", warehouse_entry: "Заезд на склад",
 	},
 	en: {
 		orders: "Orders", documents: "Documents", chat: "Chat", profile: "Profile",
@@ -84,7 +86,7 @@ const M = {
 		approx: "approx.", locations: "Location history", no_locations: "No locations yet", on_map: "Map",
 		packing: "Packing list", product: "Product", qty: "Qty", kg: "kg", m3: "m³", short: "Short",
 		no_packing: "Packing list not entered yet", upload_invoice: "📎 Upload packing invoice",
-		invoice_hint: "You received the transload document. Now upload the packing invoice (PDF, Excel or photo, up to 10 MB).",
+		invoice_hint: "You received the transload document. Now upload the packing invoice (PDF, Excel or photo, up to 10 MB) or forward the file to this bot.",
 		uploaded: "✅ Uploaded", download: "Download", no_documents: "No documents yet",
 		doc_yuk_fayli: "Cargo file (yours)", doc_peregruz: "Transload document", doc_pekin_invoice: "Packing invoice (yours)",
 		doc_eksport: "Export declaration (ED/CO)", doc_cmr: "CMR", doc_kliyent_oldi: "Handover document", doc_nakladnoy: "Waybill (truck)",
@@ -108,6 +110,7 @@ const M = {
 		change_phone: "Change number", set_password_title: "Set a password", set_password_hint: "Next time sign in with phone and password (at least 6 characters).",
 		save: "Save", skip: "Later", open_whatsapp: "Message the bot on WhatsApp", start_bot_hint: "First time: send \"start\" to our WhatsApp bot to confirm your number.",
 		linked_via_web: "web cabinet", change_password: "Change password", password_saved: "Password saved", logout: "Sign out",
+		kz_assigned: "Assigned", kz_loaded: "Loaded", warehouse_entry: "Warehouse entry",
 	},
 };
 

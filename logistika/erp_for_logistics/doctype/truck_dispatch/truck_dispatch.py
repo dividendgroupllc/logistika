@@ -52,6 +52,9 @@ class TruckDispatch(Document):
 		# (advance faqat oldinga suradi — omborda/ortilganlar o'zgarmaydi).
 		if self.order and self.mashina_raqami:
 			advance_order_detail_status(self._order_details(), "Подготовка фура КЗ")
+		from logistika.erp_for_logistics import bosqich_xabar
+
+		bosqich_xabar.on_kz_truck_assigned(self)
 
 
 @frappe.whitelist()

@@ -230,6 +230,7 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		eta = {"sana": plan, "fakt": False, "kech": bool(plan and getdate(plan) < getdate(today()))}
 
 	fakt = flt(t.fakt_tonna) > 0
+	yuk = cargo.get((d.name, plate), [])
 	return {
 		"key": f"{d.name}|{plate}",
 		"order": o.name,
@@ -238,7 +239,9 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		"plate": plate,
 		"bosqich": bosqich,
 		"qayerda": qayerda,
-		"yuk": cargo.get((d.name, plate), []),
+		"yuk": yuk,
+		# Fura Xitoydan chiqdi, pekin list hali yo'q — sahifada qizil qator (2026-11-28).
+		"pekin_yoq": bosqich == "xitoy_yolda" and not yuk,
 		"tonna": flt(t.fakt_tonna if fakt else t.taxminiy_tonna, 3),
 		"kub": flt(t.fakt_kub if flt(t.fakt_kub) > 0 else t.taxminiy_kub, 3),
 		"fakt": fakt,

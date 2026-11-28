@@ -1323,3 +1323,29 @@ Vaqt bo'yicha ko'rish,Просмотр по времени
 Boshlanish: {0},Начало: {0}
 {0} km/soat,{0} км/ч
 KZ Transit topilmadi,KZ Transit не найден
+Brutto vazn,Вес брутто
+Dokument xarajatlari uchun kontragentni tanlang (kimdan qarz bo'lamiz),Для расходов по документам выберите контрагента (кому мы должны)
+ED va CMR tayyor deb belgilanishi kerak,ED и CMR должны быть отмечены как готовые
+Fura qo'yildi — mijozga xabar,Назначена фура — сообщение клиенту
+Fura shu kompaniya orqali (ma'lumot uchun). Fura puli (Purchase Invoice) haydovchiga yoziladi.,Фура через эту компанию (для информации). Оплата фуры (Purchase Invoice) оформляется на водителя.
+Ichki logistika kompaniyasi,Компания внутренней логистики
+Izoh (PDF ostida),Примечание (внизу PDF)
+KZ fura belgilandi — mijozga xabar,Назначена фура KZ — сообщение клиенту
+Kontragent (kimdan qarz),Контрагент (кому должны)
+"Kub, m³","Объём, м³"
+Oldingi tahrirlangan ma'lumot. Qatorlarni o'zgartirib PDF'ni qayta yasang.,Ранее отредактированные данные. Измените строки и сформируйте PDF заново.
+PDF yasash,Сформировать PDF
+"Pekin invoice bo'yicha ED va CMR'ni yuklang va ""tayyor"" deb belgilang (CO ixtiyoriy).",По пекин-инвойсу загрузите ED и CMR и отметьте «готово» (CO — по желанию).
+Peregruz PDF ma'lumotlari,Данные PDF перегруза
+Peregruz PDF tayyor,PDF перегруза готов
+Peregruz PDF yasash,Сформировать PDF перегруза
+Peregruz PDF'ni tahrirlash,Редактировать PDF перегруза
+Peregruz danniy PDF,PDF «Перегруз данный»
+Peregruz jadvalida kamida bitta qator bo'lishi kerak,В таблице перегруза должна быть хотя бы одна строка
+Qatorlar shu KZ furaga ortilgan yuklardan olindi. Kerak bo'lsa tahrirlang.,"Строки взяты из грузов, загруженных в эту фуру KZ. При необходимости отредактируйте."
+Shartnoma,Договор
+Shu KZ furaga ortilgan yuk topilmadi — qatorlarni qo'lda kiriting.,"Грузы, загруженные в эту фуру KZ, не найдены — введите строки вручную."
+Tashqi hujjat xizmati shu kontragentga qarz bo'lib yoziladi (JE: kreditor hisobi).,Услуга по внешним документам записывается как долг этому контрагенту (JE: счёт кредиторов).
+"Vazn, kg","Вес, кг"
+Xizmat (usluga),Услуга
+Xizmatlar (usluga va summa),Услуги (услуга и сумма)

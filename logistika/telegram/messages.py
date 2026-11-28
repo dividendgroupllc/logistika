@@ -99,6 +99,31 @@ RELINKED_ELSEWHERE = {
 }
 
 
+# 2026-11-28: mijoz pekin invoice faylini botga yuboradi (forward) va buyurtmani tanlaydi.
+INVOICE_CHOOSE = {
+	"uz": "📎 Bu pekin invoice qaysi buyurtma uchun? Tanlang:",
+	"ru": "📎 Для какого заказа этот пекин-инвойс? Выберите:",
+	"en": "📎 Which order is this packing list invoice for? Choose:",
+}
+
+INVOICE_SAVED = {
+	"uz": "✅ Pekin invoice qabul qilindi · <b>{order}</b> · {kz_fura}",
+	"ru": "✅ Пекин-инвойс принят · <b>{order}</b> · {kz_fura}",
+	"en": "✅ Packing list invoice received · <b>{order}</b> · {kz_fura}",
+}
+
+INVOICE_FAILED = {
+	"uz": "⚠️ Fayl qabul qilinmadi: {sabab}",
+	"ru": "⚠️ Файл не принят: {sabab}",
+	"en": "⚠️ File not accepted: {sabab}",
+}
+
+INVOICE_EXPIRED = {
+	"uz": "⚠️ Fayl topilmadi yoki eskirgan — faylni qaytadan yuboring.",
+	"ru": "⚠️ Файл не найден или устарел — отправьте файл заново.",
+	"en": "⚠️ File not found or expired — please send the file again.",
+}
+
 USE_CABINET = {
 	"uz": "📱 Buyurtmalar, hujjatlar va savollar endi kabinetda. Pastdagi <b>📱 Kabinet</b> tugmasini bosing.",
 	"ru": "📱 Заказы, документы и вопросы теперь в кабинете. Нажмите кнопку <b>📱 Кабинет</b> ниже.",
@@ -116,6 +141,19 @@ LOADED = {
 	"uz": "🚛 <b>{order_detail}</b> — KZ furaga ortildi · {kz_fura} · {sana} · {tonna} t · {kub} m³",
 	"ru": "🚛 <b>{order_detail}</b> — загружен в фуру KZ · {kz_fura} · {sana} · {tonna} т · {kub} м³",
 	"en": "🚛 <b>{order_detail}</b> — loaded onto KZ truck · {kz_fura} · {sana} · {tonna} t · {kub} m³",
+}
+
+# 2026-11-28: fura qo'yildi — mijozga (haydovchi telefoni yuborilmaydi).
+TRUCK_ASSIGNED = {
+	"uz": "🚚 <b>{order_detail}</b> — buyurtmangiz uchun fura qo'yildi · {fura} · zavoddan chiqish rejasi: {sana}",
+	"ru": "🚚 <b>{order_detail}</b> — для вашего заказа назначена фура · {fura} · план выезда с завода: {sana}",
+	"en": "🚚 <b>{order_detail}</b> — a truck has been assigned to your order · {fura} · planned factory departure: {sana}",
+}
+
+KZ_TRUCK_ASSIGNED = {
+	"uz": "🚛 <b>{order}</b> — KZ fura belgilandi · {kz_fura} · omborga kirish: {sana}",
+	"ru": "🚛 <b>{order}</b> — назначена фура KZ · {kz_fura} · заезд на склад: {sana}",
+	"en": "🚛 <b>{order}</b> — KZ truck assigned · {kz_fura} · warehouse entry: {sana}",
 }
 
 DOCS_STAGE = {

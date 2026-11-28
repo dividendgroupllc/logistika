@@ -16,6 +16,7 @@
   "sec_per",
   "peregruz_hujjat",
   "peregruz_sent",
+  "peregruz_malumot",
   "cb_per",
   "pekin_invoice",
   "sec_hujjat",
@@ -41,6 +42,7 @@
   "xarajatlar",
   "cb_xarajat",
   "valyuta",
+  "kontragent",
   "tolov_hisobi",
   "tannarx_je"
  ],
@@ -95,7 +97,8 @@
   {
    "fieldname": "peregruz_hujjat",
    "fieldtype": "Attach",
-   "label": "Перегруз данный — hujjat"
+   "label": "Перегруз данный — hujjat",
+   "permlevel": 2
   },
   {
    "default": "0",
@@ -103,7 +106,17 @@
    "fieldtype": "Check",
    "label": "Kliyentga yuborilgan ✓",
    "no_copy": 1,
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "peregruz_malumot",
+   "fieldtype": "Long Text",
+   "label": "Peregruz PDF ma'lumotlari",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1,
+   "permlevel": 2
   },
   {
    "fieldname": "cb_per",
@@ -125,7 +138,8 @@
    "fieldname": "ed",
    "fieldtype": "Attach",
    "label": "ED (eksport deklaratsiya)",
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 2
   },
   {
    "fieldname": "cmr",
@@ -149,7 +163,8 @@
    "fieldname": "co",
    "fieldtype": "Attach",
    "label": "CO (kelib chiqish sertifikati)",
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 2
   },
   {
    "default": "0",
@@ -157,7 +172,8 @@
    "fieldtype": "Check",
    "label": "CO tayyor ✓",
    "no_copy": 1,
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 2
   },
   {
    "collapsible": 1,
@@ -246,7 +262,7 @@
    "description": "Harajat turi — Logistika Settings'dagi \"Dokument xarajatlari\" papkasidan. Summa shu KZ furadagi yuklarga tonna/kub bo'yicha bo'linadi.",
    "fieldname": "xarajatlar",
    "fieldtype": "Table",
-   "label": "Xarajatlar",
+   "label": "Xizmatlar (usluga va summa)",
    "options": "LD Xarajat",
    "permlevel": 1
   },
@@ -264,12 +280,22 @@
    "permlevel": 1
   },
   {
+   "fieldname": "kontragent",
+   "fieldtype": "Link",
+   "label": "Kontragent (kimdan qarz)",
+   "options": "Supplier",
+   "permlevel": 1,
+   "description": "Tashqi hujjat xizmati shu kontragentga qarz bo'lib yoziladi (JE: kreditor hisobi)."
+  },
+  {
    "description": "Bo'sh bo'lsa — Logistika Settings'dagi standart hisob",
    "fieldname": "tolov_hisobi",
    "fieldtype": "Link",
    "label": "To'lov hisobi",
    "options": "Account",
-   "permlevel": 1
+   "permlevel": 1,
+   "depends_on": "eval:doc.tolov_hisobi",
+   "read_only": 1
   },
   {
    "fieldname": "tannarx_je",
@@ -284,7 +310,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-24 12:00:00.000000",
+ "modified": "2026-11-28 23:50:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistic Documentation",
@@ -340,6 +366,24 @@
    "read": 1,
    "role": "Tashqi logistika bo'limi",
    "write": 1
+  },
+  {
+   "permlevel": 2,
+   "read": 1,
+   "write": 1,
+   "role": "System Manager"
+  },
+  {
+   "permlevel": 2,
+   "read": 1,
+   "write": 1,
+   "role": "Tashqi logistika bo'limi"
+  },
+  {
+   "permlevel": 2,
+   "read": 1,
+   "write": 1,
+   "role": "Ichki logistika bo'limi"
   }
  ],
  "row_format": "Dynamic",

@@ -137,6 +137,9 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .ykz-table tr.ykz-c6 td { background: color-mix(in srgb, var(--yellow-500) 10%, var(--card-bg)); }
 .ykz-table tr.ykz-c6 td.ykz-first { box-shadow: inset 5px 0 0 var(--yellow-500); }
 .ykz-table tr.ykz-start td { border-top: 2px solid var(--gray-400); }
+/* Xitoyda yo'lda, pekin list yo'q — qizil (Order rangi faqat chap chiziqda qoladi) */
+.ykz-table tr.ykz-nopekin td { background: color-mix(in srgb, var(--red-500) 16%, var(--card-bg)); }
+.ykz-nopekin-tag { color: var(--red-600); font-weight: 600; white-space: nowrap; }
 @media (max-width: 640px) { .ykz-bar .ykz-q, .ykz-bar .ykz-client { max-width: none; flex-basis: 100%; } }
 
 /* Yuklar kuzatuvi — xarita (2026-11-28) */
