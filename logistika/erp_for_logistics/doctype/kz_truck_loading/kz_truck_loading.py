@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from logistika.erp_for_logistics import bosqich_xabar, ombor_ledger, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import bosqich_xabar, ombor_ledger, ombor_tarozi, sana_tartibi, tannarx, xodimlar
 from logistika.erp_for_logistics.api import assert_no_duplicate_document
 
 
@@ -20,6 +20,7 @@ class KZTruckLoading(Document):
 		self.set_ombor()
 		ombor_ledger.validate_no_overissue(self)
 		sana_tartibi.kz_truck_loading(self)
+		ombor_tarozi.validate_loading(self)
 
 	def set_ombor(self):
 		"""Ombor — yuklarning Order Detail'idan (2026-11-25): yuk o'sha ombordan ortiladi."""

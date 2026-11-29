@@ -1356,3 +1356,126 @@ Truck Dispatch'da GPS qurilma ID yo'q,В Truck Dispatch нет ID GPS-устро
 Telegram ulanmagan,Telegram не подключён
 Boradigan ombor,Склад назначения
 GPS offline yoki ulanmagan,GPS офлайн или не подключён
+Algoritm,Алгоритм
+Aniqlik (m),Точность (м)
+Avval joylashuv va selfi kerak,Сначала нужны местоположение и селфи
+Avval joylashuvni bering,Сначала предоставьте местоположение
+Avval kirishni tasdiqlang: {0},Сначала подтвердите вход: {0}
+Avval login qiling,Сначала войдите в систему
+Birinchi marta: shu telefon akkauntingizga bog'lanadi.,Первый раз: этот телефон будет привязан к вашему аккаунту.
+Bo'sh fura vazni,Вес пустой фуры
+Bo'sh fura vazni (t),Вес пустой фуры (т)
+Bo'sh fura: tarozi va rasm,Пустая фура: весы и фото
+Bo'sh tarozi,Весы (пустая)
+Bo'sh tarozi rasmi,Фото весов (пустая)
+Bosh sahifa,Главная
+"Bu brauzer Face ID (passkey)ni qo'llamaydi. iPhone'da Safari, Android'da Chrome'dan oching.",Этот браузер не поддерживает Face ID (passkey). Откройте в Safari на iPhone или Chrome на Android.
+Bu sahifa omborchilar uchun,Эта страница для кладовщиков
+Chiqish,Выход
+Chiqish tarozi,Весы (выезд)
+Chiqish tarozi rasmi,Фото весов (выезд)
+Chiqish vazni,Вес на выезде
+Chiqish vazni (t),Вес на выезде (т)
+Chiqish vazni bo'sh fura vaznidan katta bo'lishi kerak,Вес на выезде должен быть больше веса пустой фуры
+Chiqish vazni − bo'sh fura vazni.,Вес на выезде − вес пустой фуры.
+Chiqish: tarozi va rasm,Выезд: весы и фото
+Credential ID,ID ключа
+Davom etayotganlar,В процессе
+Face ID / barmoq izi talab qilinadi,Требуется Face ID / отпечаток пальца
+Face ID bilan kirish,Войти с Face ID
+Face ID tasdiqlanmadi: {0},Face ID не подтверждён: {0}
+Hammasini ortish,Загрузить всё
+Hisobda,По учёту
+Hisoblagich,Счётчик
+Hujjat allaqachon tasdiqlangan,Документ уже подтверждён
+Hujjatni tasdiqlaysizmi? Keyin o'zgartirib bo'lmaydi.,Подтвердить документ? Потом изменить нельзя.
+IP,IP
+Jarayonda,В процессе
+Joylashuv noto'g'ri,Неверное местоположение
+Joylashuv va qurilma,Местоположение и устройство
+Joylashuvga ruxsat berilmadi. Telefon sozlamalarida brauzerga joylashuv ruxsatini bering.,Доступ к местоположению не разрешён. Разрешите браузеру доступ к геолокации в настройках телефона.
+Joylashuvni berish,Предоставить местоположение
+KZ furaga ortish,Загрузка в фуру KZ
+Keyingi,Далее
+Kirish,Въезд
+Kirish rasmi,Фото на въезде
+Kirish vazni,Вес на въезде
+Kirish vazni (t),Вес на въезде (т)
+Kirish: tarozi va rasm,Въезд: весы и фото
+"Kirishda, yuk ortilmasdan oldin.","На въезде, до загрузки."
+Kirishni tasdiqlash,Подтверждение входа
+Muvaffaqiyatli,Успешно
+Natija,Результат
+Noma'lum bosqich: {0},Неизвестный этап: {0}
+Noto'g'ri hujjat turi,Неверный тип документа
+Ochiq kalit,Открытый ключ
+Ombor Rasm,Фото склада
+Ombor — kirishni tasdiqlash,Склад — подтверждение входа
+Ombor: tarozi va rasmlar majburiy,Склад: весы и фото обязательны
+Omborchi Kirish,Вход кладовщика
+Omborchi Passkey,Passkey кладовщика
+Omborchi kirish himoyasi (GPS + selfi + Face ID),Защита входа кладовщика (GPS + селфи + Face ID)
+Orqaga,Назад
+Ortish,Загрузка
+Ortish jarayoni,Процесс загрузки
+Ortishga tayyor KZ fura yo'q (Truck Dispatch'da qo'yilmagan yoki omborda yuk yo'q),"Нет фуры KZ, готовой к загрузке (не назначена в Truck Dispatch или нет груза на складе)"
+Oxirgi ishlatilgan,Последнее использование
+Qaysi KZ fura?,Какая фура KZ?
+Qaysi fura keldi?,Какая фура прибыла?
+Qurilma,Устройство
+Qurilma (brauzer),Устройство (браузер)
+Rad etildi,Отклонено
+Rasm olish,Сделать фото
+Rasm shu hujjatga yuklanmagan,Фото не загружено в этот документ
+Rasm yuklanmadi — qayta urinib ko'ring,Фото не загружено — попробуйте ещё раз
+Rasm yuklanmoqda...,Загрузка фото...
+Rasmlar,Фото
+Selfi,Селфи
+Selfi olish,Сделать селфи
+Selfi rasmi juda katta yoki bo'sh,Селфи слишком большое или пустое
+Selfi rasmi kerak,Нужно селфи
+Tarozi bo'yicha yuk,Груз по весам
+Tarozi bo'yicha yuk (t),Груз по весам (т)
+"Tarozi bo'yicha yuk {0} t, hisobda {1} t — farq {2}%","Груз по весам {0} т, по учёту {1} т — разница {2}%"
+Tarozi va rasmlar,Весы и фото
+Tasdiqlandi,Подтверждено
+Tasdiqlash uchun kerak: {0},Для подтверждения нужно: {0}
+Telefon (passkey),Телефон (passkey)
+Telefon joylashuvni so'raganda «Ruxsat berish»ni bosing.,"Когда телефон запросит местоположение, нажмите «Разрешить»."
+Telefon shu kirishda bog'landi,Телефон привязан при этом входе
+Telefoningiz Face ID / barmoq izi bilan tasdiqlaydi.,Ваш телефон подтвердит вход через Face ID / отпечаток пальца.
+Tushirilgan,Выгружено
+Tushirilgan holati,После выгрузки
+Tushirish: fakt sonlar,Выгрузка: фактическое количество
+Xaritada ko'rish,Показать на карте
+Xatolik. Qayta urinib ko'ring.,Ошибка. Попробуйте ещё раз.
+"Xitoy fura kirishda taroziga chiqqandagi vazni, tonnada.","Вес китайской фуры на весах при въезде, в тоннах."
+Yo'ldagi fura yo'q,Нет фур в пути
+"Yoqilsa Omborchi roli bor foydalanuvchilar parol bilan kirgach joylashuv, selfi va Face ID (passkey) bilan tasdiqlaydi.","Если включено, пользователи с ролью «Omborchi» после входа по паролю подтверждают вход местоположением, селфи и Face ID (passkey)."
+Yoqilsa tushirish va ortishni tasdiqlash uchun tarozi vazni va rasmlar shart.,"Если включено, для подтверждения выгрузки и загрузки обязательны вес и фото."
+Yuk kelgan,Груз прибыл
+Yuk kelgan holati,Груз при прибытии
+"Yuk ortilgach, chiqishda.","После загрузки, на выезде."
+Yuk qatorlari yo'q,Нет строк груза
+Yuk tushirish,Выгрузка груза
+bu telefon akkauntga bog'lanmagan,этот телефон не привязан к аккаунту
+eskirgan so'rov — qaytadan urinib ko'ring,устаревший запрос — попробуйте снова
+farq,разница
+"joylashuv, selfi va Face ID","местоположение, селфи и Face ID"
+{0} ta rasm,{0} фото
+Bu sahifa himoyalangan omborchilar uchun,Эта страница для защищённых кладовщиков
+"Bu telefon {0} niki ekanini tekshirdingizmi (selfi, joylashuv)?","Вы проверили, что этот телефон принадлежит {0} (селфи, местоположение)?"
+Faqat System Manager tasdiqlaydi,Подтверждает только System Manager
+Kirish allaqachon tasdiqlangan,Вход уже подтверждён
+"Kirishlar (selfi, joylashuv)","Входы (селфи, местоположение)"
+Kutilmoqda,Ожидается
+Omborchi faqat {0} orqali kiradi,Кладовщик входит только через {0}
+Tasdiqladi,Подтвердил
+Telefon topilmadi,Телефон не найден
+Telefoningiz admin tasdig'ini kutmoqda. Admin tasdiqlagach qayta kiring.,Ваш телефон ожидает подтверждения администратора. Войдите снова после подтверждения.
+"Telefoningiz bog'landi. Admin tasdiqlagach, shu sahifani yangilab Face ID bilan kiring.",Телефон привязан. После подтверждения администратором обновите эту страницу и войдите через Face ID.
+Telefonni tasdiqlash,Подтвердить телефон
+Yangi telefon — admin tasdig'i kutilmoqda,Новый телефон — ожидается подтверждение администратора
+noto'g'ri javob,неверный ответ
+telefon admin tomonidan tasdiqlanmagan,телефон не подтверждён администратором
+{0} yangi telefon bog'ladi — tasdiqlang,{0} привязал новый телефон — подтвердите

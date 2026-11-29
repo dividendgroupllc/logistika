@@ -1,0 +1,110 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-11-29 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "qurilma",
+  "holat",
+  "tasdiqladi",
+  "credential_id",
+  "alg",
+  "sign_count",
+  "oxirgi_ishlatilgan",
+  "public_key"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Foydalanuvchi",
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "qurilma",
+   "fieldtype": "Data",
+   "label": "Qurilma",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "holat",
+   "fieldtype": "Select",
+   "label": "Holat",
+   "options": "Kutilmoqda\nTasdiqlangan",
+   "default": "Kutilmoqda",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "tasdiqladi",
+   "fieldtype": "Link",
+   "label": "Tasdiqladi",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credential_id",
+   "fieldtype": "Data",
+   "label": "Credential ID",
+   "unique": 1,
+   "reqd": 1,
+   "read_only": 1,
+   "length": 512
+  },
+  {
+   "fieldname": "alg",
+   "fieldtype": "Int",
+   "label": "Algoritm",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sign_count",
+   "fieldtype": "Int",
+   "label": "Hisoblagich",
+   "read_only": 1
+  },
+  {
+   "fieldname": "oxirgi_ishlatilgan",
+   "fieldtype": "Datetime",
+   "label": "Oxirgi ishlatilgan",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "public_key",
+   "fieldtype": "Long Text",
+   "label": "Ochiq kalit",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-29 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Omborchi Passkey",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "user",
+ "track_changes": 1
+}

@@ -9,3 +9,7 @@ def extend_bootinfo(bootinfo):
 	from logistika.mini_app.xarita import map_tiles
 
 	bootinfo.logistika_map = {**map_tiles(), "center": [41.31, 69.28], "zoom": 6}
+	# Omborchi kirishi tasdiqlanmagan bo'lsa — desk /ombor-kirish'ga yo'naltiradi.
+	from logistika.erp_for_logistics.ombor_kirish import boot
+
+	boot(bootinfo)

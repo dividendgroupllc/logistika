@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
-from logistika.erp_for_logistics import bosqich_xabar, furalar, ombor_ledger, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import bosqich_xabar, furalar, ombor_ledger, ombor_tarozi, sana_tartibi, tannarx, xodimlar
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 
 
@@ -25,6 +25,7 @@ class WarehouseIntake(Document):
 			)
 		self.set_ombor()
 		self.compute_farq()
+		ombor_tarozi.validate_intake(self)
 		sana_tartibi.warehouse_intake(self)
 		for row in self.tushirish_xarajatlari:
 			if row.harajat_turi:

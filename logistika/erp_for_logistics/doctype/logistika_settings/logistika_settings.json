@@ -59,7 +59,10 @@
   "cb_cogs",
   "daromad_hisobi",
   "fura_xizmat_item",
-  "logistika_xizmat_item"
+  "logistika_xizmat_item",
+  "omborchi_section",
+  "omborchi_kirish_himoyasi",
+  "ombor_tarozi_majburiy"
  ],
  "fields": [
   {
@@ -405,11 +408,30 @@
    "fieldname": "xarita_plitkalari",
    "fieldtype": "Data",
    "label": "Xarita plitkalari manzili"
+  },
+  {
+   "fieldname": "omborchi_section",
+   "fieldtype": "Section Break",
+   "label": "Omborchi"
+  },
+  {
+   "fieldname": "omborchi_kirish_himoyasi",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Omborchi kirish himoyasi (GPS + selfi + Face ID)",
+   "description": "Yoqilsa Omborchi roli bor foydalanuvchilar parol bilan kirgach joylashuv, selfi va Face ID (passkey) bilan tasdiqlaydi."
+  },
+  {
+   "fieldname": "ombor_tarozi_majburiy",
+   "fieldtype": "Check",
+   "default": "0",
+   "label": "Ombor: tarozi va rasmlar majburiy",
+   "description": "Yoqilsa tushirish va ortishni tasdiqlash uchun tarozi vazni va rasmlar shart."
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-25 12:00:00.000000",
+ "modified": "2026-11-29 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

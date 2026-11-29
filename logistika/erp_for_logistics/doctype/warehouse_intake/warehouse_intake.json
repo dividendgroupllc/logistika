@@ -16,6 +16,9 @@
   "holati",
   "sec_items",
   "items",
+  "sec_tarozi",
+  "kirish_vazni",
+  "rasmlar",
   "sec_tushirish_xarajati",
   "tushirish_xarajatlari",
   "valyuta",
@@ -96,6 +99,23 @@
    "options": "Warehouse Intake Item"
   },
   {
+   "fieldname": "sec_tarozi",
+   "fieldtype": "Section Break",
+   "label": "Tarozi va rasmlar"
+  },
+  {
+   "fieldname": "kirish_vazni",
+   "fieldtype": "Float",
+   "label": "Kirish vazni (t)",
+   "description": "Xitoy fura kirishda taroziga chiqqandagi vazni, tonnada."
+  },
+  {
+   "fieldname": "rasmlar",
+   "fieldtype": "Table",
+   "label": "Rasmlar",
+   "options": "Ombor Rasm"
+  },
+  {
    "fieldname": "amended_from",
    "fieldtype": "Link",
    "label": "Amended From",
@@ -146,7 +166,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-25 21:00:00.000000",
+ "modified": "2026-11-29 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Warehouse Intake",

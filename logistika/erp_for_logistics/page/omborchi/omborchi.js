@@ -1,0 +1,277 @@
+// Copyright (c) 2026, sardorbek qamchibekov and contributors
+// For license information, please see license.txt
+
+// Omborchi — telefon uchun (2026-11-29): yuk tushirish (Xitoy fura) va KZ furaga ortish
+// qadam-baqadam: tarozi vazni, har bosqich rasmlari, fakt sonlar, tasdiqlash. Har qadam
+// darhol qoralama hujjatga yoziladi (logistika.erp_for_logistics.omborchi).
+
+const OMB = "logistika.erp_for_logistics.omborchi";
+const OMB_WI = "Warehouse Intake";
+const OMB_KZL = "KZ Truck Loading";
+
+// hujjat → qadamlar: {title, weight?: maydon, photo?: bosqich, rows?: true, confirm?: true}
+const OMB_STEPS = {
+	[OMB_WI]: [
+		{ title: __("Kirish: tarozi va rasm"), weight: "kirish_vazni", weight_label: __("Kirish vazni (t)"), photo: "Kirish" },
+		{ title: __("Yuk kelgan holati"), photo: "Yuk kelgan" },
+		{ title: __("Tushirish: fakt sonlar"), rows: true },
+		{ title: __("Tushirilgan holati"), photo: "Tushirilgan" },
+		{ title: __("Tasdiqlash"), confirm: true },
+	],
+	[OMB_KZL]: [
+		{ title: __("Bo'sh fura: tarozi va rasm"), weight: "bosh_vazn", weight_label: __("Bo'sh fura vazni (t)"), photo: "Bo'sh tarozi" },
+		{ title: __("Ortish jarayoni"), photo: "Ortish", rows: true },
+		{ title: __("Chiqish: tarozi va rasm"), weight: "chiqish_vazn", weight_label: __("Chiqish vazni (t)"), photo: "Chiqish tarozi", net: true },
+		{ title: __("Tasdiqlash"), confirm: true },
+	],
+};
+
+frappe.pages["omborchi"].on_page_load = function (wrapper) {
+	wrapper.omb = new logistika.ui.OmborchiPage(wrapper);
+};
+
+frappe.pages["omborchi"].on_page_show = function (wrapper) {
+	wrapper.omb && !wrapper.omb.doc && wrapper.omb.home();
+};
+
+frappe.provide("logistika.ui");
+
+logistika.ui.OmborchiPage = class OmborchiPage {
+	constructor(wrapper) {
+		this.page = frappe.ui.make_app_page({ parent: wrapper, title: __("Ombor"), single_column: true });
+		this.$body = $('<div class="omb"></div>').appendTo(this.page.main);
+		this.doc = null;
+		this.step = 0;
+		this.bind();
+	}
+
+	call(method, args) {
+		return frappe.call({ method: `${OMB}.${method}`, args, freeze: true }).then((r) => r.message);
+	}
+
+	bind() {
+		const on = (sel, fn) => this.$body.on("click", sel, (e) => (e.preventDefault(), fn($(e.currentTarget), e)));
+		on("[data-home]", () => this.home());
+		on("[data-new]", ($b) => ($b.data("new") === "intake" ? this.pick_truck() : this.pick_kz()));
+		on("[data-open]", ($b) => this.open($b.data("doctype"), $b.data("open")));
+		on("[data-fura]", ($b) => this.call("start_intake", { fura: String($b.data("fura")) }).then((n) => this.open(OMB_WI, n)));
+		on("[data-kz]", ($b) => this.call("start_loading", { order: $b.data("order"), kz_truck: String($b.data("kz")) }).then((n) => this.open(OMB_KZL, n)));
+		on("[data-step]", ($b) => this.go(+$b.data("step")));
+		on("[data-next]", () => this.save_step().then(() => this.go(this.step + 1)));
+		on("[data-prev]", () => this.save_step().then(() => this.go(this.step - 1)));
+		on("[data-all]", () => this.$body.find(".omb-qty").each((_, el) => (el.value = el.dataset.max)));
+		on("[data-submit]", () => this.submit());
+		on("[data-shot]", () => this.$body.find(".omb-camera").trigger("click"));
+		this.$body.on("change", ".omb-camera", (e) => this.upload(e.target.files));
+	}
+
+	// ---------- bosh ekran ----------
+	home() {
+		this.doc = null;
+		this.call("home").then((data) => {
+			const drafts = (data.drafts || [])
+				.map(
+					(d) => `<button class="omb-card" data-doctype="${esc(d.doctype)}" data-open="${esc(d.name)}">
+						<b>${d.doctype === OMB_WI ? "📥" : "🚛"} ${esc(d.title || d.name)}</b><small>${esc(d.name)} · ${esc(frappe.datetime.str_to_user(d.sana || ""))}</small></button>`
+				)
+				.join("");
+			this.$body.html(`
+				<div class="omb-big">
+					<button class="omb-btn" data-new="intake">📥 ${__("Yuk tushirish")}<small>${__("Xitoy fura")}</small></button>
+					<button class="omb-btn" data-new="loading">🚛 ${__("KZ furaga ortish")}</button>
+				</div>
+				${drafts ? `<h4 class="omb-h">${__("Davom etayotganlar")}</h4>${drafts}` : ""}`);
+		});
+	}
+
+	pick_truck() {
+		this.call("home").then((data) => {
+			const trucks = data.trucks || [];
+			this.$body.html(`
+				${this.back()}<h4 class="omb-h">${__("Qaysi fura keldi?")}</h4>
+				${trucks.length ? trucks.map((t) => `<button class="omb-card" data-fura="${esc(t)}"><b>🚚 ${esc(t)}</b></button>`).join("") : `<div class="omb-empty">${__("Yo'ldagi fura yo'q")}</div>`}`);
+		});
+	}
+
+	pick_kz() {
+		this.call("kz_options").then((rows) => {
+			this.$body.html(`
+				${this.back()}<h4 class="omb-h">${__("Qaysi KZ fura?")}</h4>
+				${(rows || []).length
+					? rows.map((r) => `<button class="omb-card" data-order="${esc(r.order)}" data-kz="${esc(r.kz_truck)}"><b>🚛 ${esc(r.kz_truck)}</b><small>${esc(r.order)} · ${esc(r.client || "")}</small></button>`).join("")
+					: `<div class="omb-empty">${__("Ortishga tayyor KZ fura yo'q (Truck Dispatch'da qo'yilmagan yoki omborda yuk yo'q)")}</div>`}`);
+		});
+	}
+
+	back() {
+		return `<button class="omb-link" data-home>← ${__("Bosh sahifa")}</button>`;
+	}
+
+	// ---------- hujjat qadamlari ----------
+	open(doctype, name) {
+		this.call("get_doc", { doctype, name }).then((doc) => {
+			this.doc = doc;
+			this.go(this.first_open_step());
+		});
+	}
+
+	first_open_step() {
+		const steps = OMB_STEPS[this.doc.doctype];
+		const i = steps.findIndex((s) => (s.weight && !this.doc[s.weight]) || (s.photo && !this.photos(s.photo).length));
+		return i < 0 ? steps.length - 1 : i;
+	}
+
+	photos(bosqich) {
+		return (this.doc.rasmlar || []).filter((r) => r.bosqich === bosqich);
+	}
+
+	go(i) {
+		const steps = OMB_STEPS[this.doc.doctype];
+		this.step = Math.max(0, Math.min(i, steps.length - 1));
+		const s = steps[this.step];
+		const d = this.doc;
+		const title = d.doctype === OMB_WI ? `📥 ${esc(d.fura)}` : `🚛 ${esc(d.kz_truck)} · ${esc(d.order)}`;
+		const dots = steps.map((x, j) => `<button class="omb-dot ${j === this.step ? "on" : ""}" data-step="${j}" aria-label="${esc(x.title)}">${j + 1}</button>`).join("");
+		this.$body.html(`
+			${this.back()}
+			<div class="omb-title">${title}<small>${esc(d.name)} · ${esc(d.ombor || "")}</small></div>
+			<div class="omb-dots">${dots}</div>
+			<h4 class="omb-h">${this.step + 1}. ${esc(s.title)}</h4>
+			${s.weight ? this.weight_html(s) : ""}
+			${s.net ? this.net_html() : ""}
+			${s.photo ? this.photo_html(s.photo) : ""}
+			${s.rows ? this.rows_html() : ""}
+			${s.confirm ? this.confirm_html() : ""}
+			<div class="omb-nav">
+				${this.step > 0 ? `<button class="btn btn-default btn-lg" data-prev>← ${__("Orqaga")}</button>` : "<span></span>"}
+				${s.confirm ? "" : `<button class="btn btn-primary btn-lg" data-next>${__("Keyingi")} →</button>`}
+			</div>
+			<input type="file" class="omb-camera" accept="image/*" capture="environment" multiple hidden>`);
+	}
+
+	weight_html(s) {
+		return `<label class="omb-label">${esc(s.weight_label)}
+			<input class="form-control omb-weight" type="number" inputmode="decimal" step="0.001" min="0" data-field="${s.weight}" value="${this.doc[s.weight] || ""}" placeholder="0.000">
+		</label>`;
+	}
+
+	net_html() {
+		const d = this.doc;
+		if (!d.tarozi_yuk_vazni) return "";
+		const diff = d.hisob_tonna ? Math.round((Math.abs(d.tarozi_yuk_vazni - d.hisob_tonna) / d.hisob_tonna) * 100) : null;
+		return `<div class="omb-net ${diff > 10 ? "bad" : ""}">${__("Tarozi bo'yicha yuk")}: <b>${format_number(d.tarozi_yuk_vazni, null, 3)} t</b>
+			${d.hisob_tonna ? `<small>${__("Hisobda")}: ${format_number(d.hisob_tonna, null, 3)} t · ${__("farq")} ${diff}%</small>` : ""}</div>`;
+	}
+
+	photo_html(bosqich) {
+		const list = this.photos(bosqich);
+		return `<div class="omb-photos">
+			${list.map((p) => `<a href="${esc(p.rasm)}" target="_blank"><img src="${esc(p.rasm)}" alt="${esc(bosqich)}" loading="lazy"></a>`).join("")}
+			<button class="omb-shot" data-shot>📷<small>${__("Rasm olish")}</small></button>
+		</div><div class="omb-hint">${__("{0} ta rasm", [list.length])}</div>`;
+	}
+
+	rows_html() {
+		const rows = this.doc.rows || [];
+		if (!rows.length) return `<div class="omb-empty">${__("Yuk qatorlari yo'q")}</div>`;
+		const all = this.doc.doctype === OMB_KZL ? `<button class="btn btn-default btn-sm omb-all" data-all>✅ ${__("Hammasini ortish")}</button>` : "";
+		return `${all}<div class="omb-rows">${rows
+			.map(
+				(r) => `<label class="omb-row"><span>${esc(r.part_name)}<small>${esc(r.order)}${r.china_truck ? " · " + esc(r.china_truck) : ""} · ${__("reja")}: ${format_number(r.quantity, null, 2)}</small></span>
+				<input class="form-control omb-qty" type="number" inputmode="decimal" min="0" step="any" data-row="${esc(r.name)}" data-max="${r.quantity}" value="${r.fakt}"></label>`
+			)
+			.join("")}</div>`;
+	}
+
+	confirm_html() {
+		const d = this.doc;
+		const counts = OMB_STEPS[d.doctype].filter((s) => s.photo).map((s) => `${esc(s.photo)}: ${this.photos(s.photo).length}`);
+		const weights = OMB_STEPS[d.doctype].filter((s) => s.weight).map((s) => `${esc(s.weight_label)}: ${d[s.weight] || "—"}`);
+		return `<div class="omb-summary">${weights.concat(counts).map((x) => `<div>${x}</div>`).join("")}${this.net_html()}</div>
+			<button class="btn btn-success btn-lg omb-submit" data-submit>✔ ${__("Tasdiqlash")}</button>`;
+	}
+
+	save_step() {
+		const fields = {};
+		this.$body.find(".omb-weight").each((_, el) => (fields[el.dataset.field] = el.value));
+		const rows = {};
+		this.$body.find(".omb-qty").each((_, el) => (rows[el.dataset.row] = el.value));
+		if (!Object.keys(fields).length && !Object.keys(rows).length) return Promise.resolve();
+		return this.call("save_values", { doctype: this.doc.doctype, name: this.doc.name, values: JSON.stringify({ fields, rows }) }).then((doc) => (this.doc = doc));
+	}
+
+	submit() {
+		frappe.confirm(__("Hujjatni tasdiqlaysizmi? Keyin o'zgartirib bo'lmaydi."), () =>
+			this.call("submit", { doctype: this.doc.doctype, name: this.doc.name }).then(() => {
+				frappe.show_alert({ message: __("Tasdiqlandi"), indicator: "green" });
+				this.home();
+			})
+		);
+	}
+
+	// ---------- rasm ----------
+	upload(files) {
+		const bosqich = OMB_STEPS[this.doc.doctype][this.step].photo;
+		if (!files || !files.length || !bosqich) return;
+		frappe.dom.freeze(__("Rasm yuklanmoqda..."));
+		const tasks = Array.from(files).map((f) =>
+			Promise.all([omb_shrink(f), omb_position()]).then(([blob, pos]) =>
+				omb_upload(blob, this.doc.doctype, this.doc.name).then((url) =>
+					this.call("add_photo", { doctype: this.doc.doctype, name: this.doc.name, bosqich, file_url: url, lat: pos && pos.lat, lng: pos && pos.lng })
+				)
+			)
+		);
+		this.save_step()
+			.then(() => Promise.all(tasks))
+			.then((docs) => {
+				this.doc = docs[docs.length - 1] || this.doc;
+				this.go(this.step);
+			})
+			.catch(() => frappe.msgprint(__("Rasm yuklanmadi — qayta urinib ko'ring")))
+			.finally(() => frappe.dom.unfreeze());
+	}
+};
+
+function esc(v) {
+	return frappe.utils.escape_html(v == null ? "" : String(v));
+}
+
+// Telefon rasmi 3–8 MB — 1600px JPEG'ga kichraytiriladi.
+function omb_shrink(file, max = 1600) {
+	return new Promise((resolve) => {
+		const img = new Image();
+		img.onload = () => {
+			const k = Math.min(1, max / Math.max(img.width, img.height));
+			const canvas = document.createElement("canvas");
+			canvas.width = Math.round(img.width * k);
+			canvas.height = Math.round(img.height * k);
+			canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+			canvas.toBlob((b) => resolve(b || file), "image/jpeg", 0.85);
+			URL.revokeObjectURL(img.src);
+		};
+		img.onerror = () => resolve(file);
+		img.src = URL.createObjectURL(file);
+	});
+}
+
+function omb_position() {
+	return new Promise((resolve) => {
+		if (!navigator.geolocation) return resolve(null);
+		navigator.geolocation.getCurrentPosition(
+			(p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+			() => resolve(null),
+			{ enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }
+		);
+	});
+}
+
+function omb_upload(blob, doctype, name) {
+	const form = new FormData();
+	form.append("file", blob, `ombor-${Date.now()}.jpg`);
+	form.append("is_private", 1);
+	form.append("doctype", doctype);
+	form.append("docname", name);
+	return fetch("/api/method/upload_file", { method: "POST", body: form, headers: { "X-Frappe-CSRF-Token": frappe.csrf_token } })
+		.then((r) => (r.ok ? r.json() : Promise.reject(r)))
+		.then((r) => r.message.file_url);
+}

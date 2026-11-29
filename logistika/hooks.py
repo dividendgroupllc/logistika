@@ -74,6 +74,7 @@ app_include_css = [_asset("css/internal_logistics.css"), _asset("css/boshqaruv.c
 extend_bootinfo = "logistika.boot.extend_bootinfo"
 
 app_include_js = [
+	_asset("js/ombor_kirish_guard.js"),
 	_asset("js/xarita_sozlama.js"),
 	_asset("js/order_chat_widget.js"),
 	_asset("js/duplicate_warning.js"),
@@ -282,7 +283,14 @@ scheduler_events = {
 # ----------------
 # before_request = ["logistika.utils.before_request"]
 # Tashqi broker — faqat LD metodlari (ld_ruxsat.guard_request).
-before_request = ["logistika.erp_for_logistics.ld_ruxsat.guard_request"]
+before_request = [
+	"logistika.erp_for_logistics.ld_ruxsat.guard_request",
+	# Omborchi kirish himoyasi (2026-11-29): joylashuv + selfi + Face ID tasdiqlanmaguncha API yopiq.
+	"logistika.erp_for_logistics.ombor_kirish.guard_request",
+]
+on_session_creation = ["logistika.erp_for_logistics.ombor_kirish.on_session_creation"]
+# Token (API key / OAuth) bilan himoyalangan omborchi — rad (before_request token'dan oldin ishlaydi).
+auth_hooks = ["logistika.erp_for_logistics.ombor_kirish.auth_hook"]
 # after_request = ["logistika.utils.after_request"]
 
 # Job Events

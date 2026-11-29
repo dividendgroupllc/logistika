@@ -1298,3 +1298,126 @@ Truck Dispatch'da GPS qurilma ID yo'q,Truck Dispatch中没有GPS设备ID
 Telegram ulanmagan,未连接Telegram
 Boradigan ombor,目的仓库
 GPS offline yoki ulanmagan,GPS离线或未连接
+Algoritm,算法
+Aniqlik (m),精度（米）
+Avval joylashuv va selfi kerak,需要先提供位置和自拍
+Avval joylashuvni bering,请先提供位置
+Avval kirishni tasdiqlang: {0},请先确认登录：{0}
+Avval login qiling,请先登录
+Birinchi marta: shu telefon akkauntingizga bog'lanadi.,首次：此手机将绑定到您的账户。
+Bo'sh fura vazni,空车重量
+Bo'sh fura vazni (t),空车重量（吨）
+Bo'sh fura: tarozi va rasm,空车：过磅和照片
+Bo'sh tarozi,空车过磅
+Bo'sh tarozi rasmi,空车过磅照片
+Bosh sahifa,首页
+"Bu brauzer Face ID (passkey)ni qo'llamaydi. iPhone'da Safari, Android'da Chrome'dan oching.",此浏览器不支持Face ID（通行密钥）。请在iPhone的Safari或Android的Chrome中打开。
+Bu sahifa omborchilar uchun,此页面供仓库管理员使用
+Chiqish,退出
+Chiqish tarozi,出场过磅
+Chiqish tarozi rasmi,出场过磅照片
+Chiqish vazni,出场重量
+Chiqish vazni (t),出场重量（吨）
+Chiqish vazni bo'sh fura vaznidan katta bo'lishi kerak,出场重量必须大于空车重量
+Chiqish vazni − bo'sh fura vazni.,出场重量 − 空车重量。
+Chiqish: tarozi va rasm,出场：过磅和照片
+Credential ID,凭证ID
+Davom etayotganlar,进行中
+Face ID / barmoq izi talab qilinadi,需要Face ID / 指纹
+Face ID bilan kirish,使用Face ID登录
+Face ID tasdiqlanmadi: {0},Face ID未通过：{0}
+Hammasini ortish,全部装车
+Hisobda,账面
+Hisoblagich,计数器
+Hujjat allaqachon tasdiqlangan,单据已确认
+Hujjatni tasdiqlaysizmi? Keyin o'zgartirib bo'lmaydi.,确认该单据？确认后无法修改。
+IP,IP
+Jarayonda,进行中
+Joylashuv noto'g'ri,位置无效
+Joylashuv va qurilma,位置和设备
+Joylashuvga ruxsat berilmadi. Telefon sozlamalarida brauzerga joylashuv ruxsatini bering.,未允许访问位置。请在手机设置中允许浏览器访问位置。
+Joylashuvni berish,提供位置
+KZ furaga ortish,装上KZ货车
+Keyingi,下一步
+Kirish,进场
+Kirish rasmi,进场照片
+Kirish vazni,进场重量
+Kirish vazni (t),进场重量（吨）
+Kirish: tarozi va rasm,进场：过磅和照片
+"Kirishda, yuk ortilmasdan oldin.",进场时，装货前。
+Kirishni tasdiqlash,确认登录
+Muvaffaqiyatli,成功
+Natija,结果
+Noma'lum bosqich: {0},未知阶段：{0}
+Noto'g'ri hujjat turi,单据类型错误
+Ochiq kalit,公钥
+Ombor Rasm,仓库照片
+Ombor — kirishni tasdiqlash,仓库 — 确认登录
+Ombor: tarozi va rasmlar majburiy,仓库：过磅和照片为必填
+Omborchi Kirish,仓管员登录
+Omborchi Passkey,仓管员通行密钥
+Omborchi kirish himoyasi (GPS + selfi + Face ID),仓管员登录保护（GPS + 自拍 + Face ID）
+Orqaga,返回
+Ortish,装车
+Ortish jarayoni,装车过程
+Ortishga tayyor KZ fura yo'q (Truck Dispatch'da qo'yilmagan yoki omborda yuk yo'q),没有可装车的KZ货车（Truck Dispatch中未安排或仓库无货）
+Oxirgi ishlatilgan,最近使用
+Qaysi KZ fura?,哪辆KZ货车？
+Qaysi fura keldi?,哪辆货车到了？
+Qurilma,设备
+Qurilma (brauzer),设备（浏览器）
+Rad etildi,已拒绝
+Rasm olish,拍照
+Rasm shu hujjatga yuklanmagan,照片未上传到此单据
+Rasm yuklanmadi — qayta urinib ko'ring,照片上传失败 — 请重试
+Rasm yuklanmoqda...,正在上传照片...
+Rasmlar,照片
+Selfi,自拍
+Selfi olish,自拍
+Selfi rasmi juda katta yoki bo'sh,自拍过大或为空
+Selfi rasmi kerak,需要自拍
+Tarozi bo'yicha yuk,过磅货重
+Tarozi bo'yicha yuk (t),过磅货重（吨）
+"Tarozi bo'yicha yuk {0} t, hisobda {1} t — farq {2}%",过磅货重{0}吨，账面{1}吨 — 差异{2}%
+Tarozi va rasmlar,过磅和照片
+Tasdiqlandi,已确认
+Tasdiqlash uchun kerak: {0},确认需要：{0}
+Telefon (passkey),手机（通行密钥）
+Telefon joylashuvni so'raganda «Ruxsat berish»ni bosing.,手机请求位置时，请点击“允许”。
+Telefon shu kirishda bog'landi,本次登录时绑定了手机
+Telefoningiz Face ID / barmoq izi bilan tasdiqlaydi.,您的手机将通过Face ID / 指纹确认。
+Tushirilgan,已卸货
+Tushirilgan holati,卸货后状态
+Tushirish: fakt sonlar,卸货：实际数量
+Xaritada ko'rish,在地图上查看
+Xatolik. Qayta urinib ko'ring.,出错了。请重试。
+"Xitoy fura kirishda taroziga chiqqandagi vazni, tonnada.",中国货车进场过磅重量（吨）。
+Yo'ldagi fura yo'q,没有在途货车
+"Yoqilsa Omborchi roli bor foydalanuvchilar parol bilan kirgach joylashuv, selfi va Face ID (passkey) bilan tasdiqlaydi.",启用后，拥有Omborchi角色的用户在密码登录后需通过位置、自拍和Face ID（通行密钥）确认。
+Yoqilsa tushirish va ortishni tasdiqlash uchun tarozi vazni va rasmlar shart.,启用后，确认卸货和装车必须有过磅重量和照片。
+Yuk kelgan,货物到达
+Yuk kelgan holati,到货状态
+"Yuk ortilgach, chiqishda.",装货后，出场时。
+Yuk qatorlari yo'q,没有货物行
+Yuk tushirish,卸货
+bu telefon akkauntga bog'lanmagan,此手机未绑定到账户
+eskirgan so'rov — qaytadan urinib ko'ring,请求已过期 — 请重试
+farq,差异
+"joylashuv, selfi va Face ID",位置、自拍和Face ID
+{0} ta rasm,{0}张照片
+Bu sahifa himoyalangan omborchilar uchun,此页面供受保护的仓管员使用
+"Bu telefon {0} niki ekanini tekshirdingizmi (selfi, joylashuv)?",您是否已核实此手机属于{0}（自拍、位置）？
+Faqat System Manager tasdiqlaydi,仅System Manager可确认
+Kirish allaqachon tasdiqlangan,登录已确认
+"Kirishlar (selfi, joylashuv)",登录记录（自拍、位置）
+Kutilmoqda,等待中
+Omborchi faqat {0} orqali kiradi,仓管员只能通过{0}登录
+Tasdiqladi,确认人
+Telefon topilmadi,未找到手机
+Telefoningiz admin tasdig'ini kutmoqda. Admin tasdiqlagach qayta kiring.,您的手机正在等待管理员确认。确认后请重新登录。
+"Telefoningiz bog'landi. Admin tasdiqlagach, shu sahifani yangilab Face ID bilan kiring.",手机已绑定。管理员确认后，请刷新此页面并使用Face ID登录。
+Telefonni tasdiqlash,确认手机
+Yangi telefon — admin tasdig'i kutilmoqda,新手机 — 等待管理员确认
+noto'g'ri javob,无效响应
+telefon admin tomonidan tasdiqlanmagan,手机未经管理员确认
+{0} yangi telefon bog'ladi — tasdiqlang,{0}绑定了新手机 — 请确认

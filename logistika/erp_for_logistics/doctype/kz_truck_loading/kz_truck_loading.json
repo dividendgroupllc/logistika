@@ -18,6 +18,13 @@
   "sec_jami",
   "jami_kub",
   "jami_tonna",
+  "sec_tarozi",
+  "bosh_vazn",
+  "chiqish_vazn",
+  "cb_tarozi",
+  "tarozi_yuk_vazni",
+  "sec_tarozi_rasm",
+  "rasmlar",
   "sec_secure",
   "cb_secure",
   "masul_xodim",
@@ -112,6 +119,44 @@
    "label": "Jami tonna",
    "precision": "3",
    "read_only": 1
+  },
+  {
+   "fieldname": "sec_tarozi",
+   "fieldtype": "Section Break",
+   "label": "Tarozi va rasmlar"
+  },
+  {
+   "fieldname": "bosh_vazn",
+   "fieldtype": "Float",
+   "label": "Bo'sh fura vazni (t)",
+   "description": "Kirishda, yuk ortilmasdan oldin."
+  },
+  {
+   "fieldname": "chiqish_vazn",
+   "fieldtype": "Float",
+   "label": "Chiqish vazni (t)",
+   "description": "Yuk ortilgach, chiqishda."
+  },
+  {
+   "fieldname": "cb_tarozi",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tarozi_yuk_vazni",
+   "fieldtype": "Float",
+   "label": "Tarozi bo'yicha yuk (t)",
+   "read_only": 1,
+   "description": "Chiqish vazni − bo'sh fura vazni."
+  },
+  {
+   "fieldname": "sec_tarozi_rasm",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "rasmlar",
+   "fieldtype": "Table",
+   "label": "Rasmlar",
+   "options": "Ombor Rasm"
   },
   {
    "fieldname": "sec_secure",
@@ -211,7 +256,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-25 21:00:00.000000",
+ "modified": "2026-11-29 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Truck Loading",
