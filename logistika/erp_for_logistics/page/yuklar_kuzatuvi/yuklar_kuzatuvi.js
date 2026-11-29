@@ -239,7 +239,7 @@ class YuklarKuzatuvi {
 				const head =
 					i === 0
 						? `
-					<td${span} class="ykz-first"><a href="/app/order/${encodeURIComponent(r.order)}">${esc(r.order)}</a><small>${esc(r.client || "")}</small></td>
+					<td${span} class="ykz-first"><a href="/app/order/${encodeURIComponent(r.order)}">${esc(r.order)}</a><small>${esc(r.client || "")}</small>${r.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}</td>
 					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small></td>
 					<td${span}>${where(r.qayerda)}</td>
 					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}</td>
@@ -312,17 +312,20 @@ function pill(status) {
 	return `<span class="bsh-pill ${done ? "green" : bad ? "red" : ""}">${esc(__(status))}</span>`;
 }
 
+// Oxirgi ichki logistika joyi (kunlik kuzatuv) va qaysi omborga tushadi.
 function where(q) {
-	if (q.turi === "ombor") return `<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>`;
+	const last = q.joy ? `<div class="ykz-lastloc">📍 ${esc(q.joy)}</div><small>${date(q.joy_sana)}</small>` : "";
+	const target = q.ombor ? `<div class="ykz-target">→ <span class="bsh-pill">${esc(q.ombor)}</span></div>` : "";
+	if (q.turi === "ombor") return `${last}<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>`;
 	if (q.turi === "yolda")
-		return `${q.joy ? esc(q.joy) : `<span class="ykz-muted">${__("joy kiritilmagan")}</span>`}<small>${date(q.sana)}${q.reja ? " · " + __("kelish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
-	return `<span class="bsh-pill">${__("Zavodda")}</span><small>${q.reja ? __("chiqish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
+		return `${last || `<span class="ykz-muted">${__("joy kiritilmagan")}</span>`}${target}<small>${q.reja ? __("kelish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
+	return `<span class="bsh-pill">${__("Zavodda")}</span>${target}<small>${q.reja ? __("chiqish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
 }
 
 function where_text(q) {
 	if (q.turi === "ombor") return `${q.ombor || ""} (${q.sana || ""})`;
-	if (q.turi === "yolda") return `${q.joy || ""} (${q.sana || ""})`;
-	return __("Zavodda");
+	if (q.turi === "yolda") return `${q.joy || ""} (${q.joy_sana || q.sana || ""}) → ${q.ombor || ""}`;
+	return `${__("Zavodda")} → ${q.ombor || ""}`;
 }
 
 // Yo'ldagi KZ fura GPS signali yo'q — qator qizil miltillaydi, katakda sabab.
@@ -415,8 +418,11 @@ function yk_route_dialog(transit, color) {
 		setTimeout(() => {
 			const map = L.map(d.$wrapper.find(".ykz-routemap")[0]);
 			L.tileLayer(t.map.tiles, { maxZoom: 18, attribution: t.map.attribution || "" }).addTo(map);
+			// Yurilgan yo'l — ko'k; sirpang'ich orqaga surilganda qolgan qismi kulrang.
 			const line = t.points.map((p) => [p[0], p[1]]);
-			L.polyline(line, { color, weight: 5, opacity: 0.85 }).addTo(map);
+			const blue = yk_css("--blue-500");
+			L.polyline(line, { color: yk_css("--gray-400"), weight: 4, opacity: 0.7, dashArray: "6 6" }).addTo(map);
+			const done = L.polyline(line, { color: blue, weight: 5, opacity: 0.9 }).addTo(map);
 			L.circleMarker(line[0], { radius: 7, color: "#fff", weight: 2, fillColor: yk_css("--green-500"), fillOpacity: 1 })
 				.bindTooltip(__("Boshlanish: {0}", [yk_time(t.points[0][2])]))
 				.addTo(map);
@@ -427,7 +433,7 @@ function yk_route_dialog(transit, color) {
 					.addTo(map);
 				bounds.push([t.destination.lat, t.destination.lng]);
 			}
-			const truck = L.circleMarker(line[line.length - 1], { radius: 10, color: "#fff", weight: 3, fillColor: color, fillOpacity: 1 })
+			const truck = L.circleMarker(line[line.length - 1], { radius: 10, color: "#fff", weight: 3, fillColor: blue, fillOpacity: 1 })
 				.bindTooltip(esc(t.kz_truck), { permanent: true, direction: "top", offset: [0, -10], className: "ykz-tip" })
 				.addTo(map);
 			map.fitBounds(bounds, { padding: [30, 30] });
@@ -435,6 +441,7 @@ function yk_route_dialog(transit, color) {
 			const show = (i) => {
 				const p = t.points[i];
 				truck.setLatLng([p[0], p[1]]);
+				done.setLatLngs(line.slice(0, i + 1));
 				$info.text(`${yk_time(p[2])} · ${__("{0} km/soat", [Math.round((p[3] || 0) * YK_KNOT)])}`);
 			};
 			d.$wrapper.find(".ykz-replay input").on("input", (e) => show(+e.target.value));

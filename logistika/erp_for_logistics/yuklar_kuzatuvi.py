@@ -158,6 +158,7 @@ def rows(include_delivered=0):
 	)
 
 	od_of = {d.name: d for d in details}
+	telegram_clients = _telegram_clients({o.kliyent for o in orders.values() if o.kliyent})
 	on_road = [t for t in transits.values() if t.holati == "Yo'lda" and not t.fakt_yetib_borgan]
 	fixes = _last_fixes() if on_road else None
 	out = []
@@ -193,6 +194,7 @@ def rows(include_delivered=0):
 				}
 			)
 		row = _row(o, d, t, plate, kz, china_track, cargo, intake)
+		row["telegram"] = row["client"] in telegram_clients
 		if row["bosqich"] == "yetkazildi" and not int(include_delivered or 0):
 			continue
 		out.append(row)
@@ -200,6 +202,20 @@ def rows(include_delivered=0):
 	# Order ichidagi tartib (Order Detail, fura) saqlanadi — sort barqaror.
 	out.sort(key=lambda r: (orders[r["order"]].creation, r["order"]), reverse=True)
 	return {"rows": out, "today": today()}
+
+
+def _telegram_clients(customers):
+	"""Telegram botga ulangan Contact'i bor mijozlar (sahifada "Telegram ulanmagan" belgisi)."""
+	if not customers:
+		return set()
+	return set(
+		frappe.db.sql_list(
+			"""select distinct dl.link_name from `tabDynamic Link` dl inner join `tabContact` c on c.name = dl.parent
+			where dl.parenttype = 'Contact' and dl.link_doctype = 'Customer' and dl.link_name in %(c)s
+				and ifnull(c.telegram_chat_id, '') != ''""",
+			{"c": tuple(customers)},
+		)
+	)
 
 
 # ---------------------------------------------------------------- GPS holati (2026-11-28) ----
@@ -241,19 +257,17 @@ def _gps_state(transit, device, fixes):
 
 
 def _row(o, d, t, plate, kz, china_track, cargo, intake):
+	# Oxirgi ichki logistika joyi (kunlik kuzatuv) va qaysi omborga tushadi (2026-11-29).
+	point = china_track.get((d.name, plate)) or china_track.get((d.name, ""))
 	if t.fakt_kelish_sanasi:
 		wi = intake.get((d.name, plate)) or frappe._dict()
 		qayerda = {"turi": "ombor", "ombor": wi.ombor or d.ombor, "sana": wi.sana or t.fakt_kelish_sanasi}
 	elif t.fakt_chiqish_sanasi:
-		point = china_track.get((d.name, plate)) or china_track.get((d.name, ""))
-		qayerda = {
-			"turi": "yolda",
-			"joy": point.qayerdaligi if point else None,
-			"sana": point.sana if point else t.fakt_chiqish_sanasi,
-			"reja": t.kelish_sanasi,
-		}
+		qayerda = {"turi": "yolda", "ombor": d.ombor, "sana": point.sana if point else t.fakt_chiqish_sanasi, "reja": t.kelish_sanasi}
 	else:
-		qayerda = {"turi": "zavodda", "reja": t.zavoddan_chiqish_sanasi}
+		qayerda = {"turi": "zavodda", "ombor": d.ombor, "reja": t.zavoddan_chiqish_sanasi}
+	qayerda["joy"] = point.qayerdaligi if point else None
+	qayerda["joy_sana"] = point.sana if point else None
 
 	loaded = [k for k in kz if not k["reja"]]
 	if loaded and all(k["fakt"] for k in loaded):

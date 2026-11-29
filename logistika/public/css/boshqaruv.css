@@ -176,3 +176,7 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 	.ykz-maplist { border-left: 0; border-top: 1px solid var(--border-color); max-height: 40vh; }
 	.ykz-replay { flex-direction: column; align-items: stretch; }
 }
+/* Qayerda: oxirgi joy va qaysi omborga; Telegram ulanmagan mijoz (2026-11-29) */
+.ykz-lastloc { white-space: normal; }
+.ykz-target { margin-top: 4px; white-space: nowrap; color: var(--text-muted); }
+.ykz-notg { color: var(--orange-600) !important; font-weight: 600; }

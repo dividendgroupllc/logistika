@@ -78,6 +78,24 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		r = [r for r in yk.rows()["rows"] if r["order_detail"] == bare.name][0]
 		self.assertEqual((r["bosqich"], r["pekin_yoq"]), ("zavodda", False))
 
+	def test_where_shows_target_warehouse_and_last_location(self):  # 2026-11-29
+		self.assertEqual(self.row()["qayerda"]["ombor"], self.ombor)  # zavodda — qaysi omborga
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3))
+		self.track(add_days(today(), -1), "Urumchi")
+		q = self.row()["qayerda"]
+		self.assertEqual((q["turi"], q["joy"], q["ombor"]), ("yolda", "Urumchi", self.ombor))
+		self.set_fura(fakt_kelish_sanasi=today())
+		q = self.row()["qayerda"]
+		self.assertEqual((q["turi"], q["joy"], q["ombor"]), ("ombor", "Urumchi", self.ombor))
+
+	def test_telegram_flag(self):
+		self.assertFalse(self.row()["telegram"])
+		contact = frappe.get_doc({"doctype": "Contact", "first_name": "_T YK TG", "telegram_chat_id": "990011",
+			"links": [{"link_doctype": "Customer", "link_name": "_T YK Mijoz"}]}).insert(ignore_permissions=True)
+		self.assertTrue(self.row()["telegram"])
+		frappe.db.set_value("Contact", contact.name, "telegram_chat_id", "")
+		self.assertFalse(self.row()["telegram"])
+
 	def test_in_warehouse_with_planned_kz_truck(self):
 		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=add_days(today(), -1))
 		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ, "omborga_kirish_sanasi": today()}, docstatus=0)
