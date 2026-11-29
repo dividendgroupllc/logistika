@@ -75,6 +75,7 @@ extend_bootinfo = "logistika.boot.extend_bootinfo"
 
 app_include_js = [
 	_asset("js/ombor_kirish_guard.js"),
+	_asset("js/omborchi_mobil.js"),
 	_asset("js/xarita_sozlama.js"),
 	_asset("js/order_chat_widget.js"),
 	_asset("js/duplicate_warning.js"),

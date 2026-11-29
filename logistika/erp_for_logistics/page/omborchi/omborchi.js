@@ -30,8 +30,15 @@ frappe.pages["omborchi"].on_page_load = function (wrapper) {
 	wrapper.omb = new logistika.ui.OmborchiPage(wrapper);
 };
 
+// /app/omborchi/<doctype>/<name> — shu hujjat (formadagi "📱 Telefon rejimi"dan); aks holda bosh ekran.
 frappe.pages["omborchi"].on_page_show = function (wrapper) {
-	wrapper.omb && !wrapper.omb.doc && wrapper.omb.home();
+	if (!wrapper.omb) return;
+	const [, doctype, name] = frappe.get_route();
+	if (doctype && name && OMB_STEPS[doctype]) {
+		if (!wrapper.omb.doc || wrapper.omb.doc.name !== name) wrapper.omb.open(doctype, name);
+	} else {
+		wrapper.omb.home();
+	}
 };
 
 frappe.provide("logistika.ui");
@@ -68,6 +75,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 	// ---------- bosh ekran ----------
 	home() {
 		this.doc = null;
+		if (frappe.get_route().length > 1) return frappe.set_route("omborchi"); // on_page_show qayta chaqiradi
 		this.call("home").then((data) => {
 			const drafts = (data.drafts || [])
 				.map(
