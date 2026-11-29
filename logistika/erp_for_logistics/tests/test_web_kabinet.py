@@ -88,6 +88,33 @@ class TestWebKabinet(FrappeTestCase):
 		self.assertFalse(frappe.db.exists("Kabinet Foydalanuvchi", "998909999999"))
 		self.text.assert_called_once()
 
+	def test_start_reply_has_english(self):  # Meta tekshiruvi uchun (2026-11-29)
+		self.link()
+		self.assertIn("confirmed", self.text.call_args.args[1])
+
+	def test_data_deletion_request_notifies_admins(self):  # /privacy#delete
+		with patch.object(wh, "_notify_deletion") as notify:
+			wh.handle_payload(wa_payload(text="Delete my data"))
+		notify.assert_called_once()
+		self.assertEqual(notify.call_args.args[0], PHONE)
+		self.assertIn("30", self.text.call_args.args[1])
+		with patch.object(wh, "_notify_deletion") as notify:
+			wh.handle_payload(wa_payload(text="Удалить мои данные!"))
+			wh.handle_payload(wa_payload(text="Ma'lumotimni o'chiring"))
+		self.assertEqual(notify.call_count, 2)
+
+	def test_deletion_request_creates_todo(self):
+		before = frappe.db.count("ToDo", {"description": ["like", f"%+{PHONE}%"]})
+		wh.handle_payload(wa_payload(text="DELETE MY DATA"))
+		todo = frappe.get_last_doc("ToDo", filters={"description": ["like", f"%+{PHONE}%"]})
+		self.assertGreater(frappe.db.count("ToDo", {"description": ["like", f"%+{PHONE}%"]}), before)
+		self.assertEqual((todo.reference_type, todo.reference_name), ("Contact", self.contact))
+
+	def test_deletion_request_from_unknown_phone_also_accepted(self):
+		with patch.object(wh, "_notify_deletion") as notify:
+			wh.handle_payload(wa_payload("998909999999", "DELETE MY DATA"))
+		notify.assert_called_once()
+
 	# ---------- kod ----------
 	def test_code_requires_bot_start(self):
 		with self.assertRaises(frappe.ValidationError) as ctx:

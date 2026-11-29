@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — {{ company | e }}</title>
+<meta name="description" content="Privacy policy of {{ company | e }}: what data we collect through our logistics service, WhatsApp and Telegram, and how to delete it.">
+<style>
+:root{--bg:#fff;--text:#1f2328;--muted:#656d76;--line:#d8dee4;--link:#0969da;--soft:#f6f8fa}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--text:#e6edf3;--muted:#9198a1;--line:#30363d;--link:#4493f8;--soft:#161b22}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:40px 0 8px;padding-top:24px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:22px 0 6px}
+p,li{margin:6px 0}
+ul{padding-left:22px}
+a{color:var(--link)}
+.muted{color:var(--muted);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+nav a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-size:14px}
+.box{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy Policy</h1>
+  <div class="muted">{{ company | e }} · Last updated: {{ updated }}</div>
+  <nav aria-label="Language">
+    <a href="#en">English</a><a href="#ru">Русский</a><a href="#uz">O'zbekcha</a><a href="#delete">Data deletion</a>
+  </nav>
+  <div class="box">
+    <b>{{ company | e }}</b> — logistics services (China → Central Asia, warehouse in Khorgos).<br>
+    {% if phone %}Phone / WhatsApp: <a href="tel:{{ phone | e }}">{{ phone | e }}</a><br>{% endif %}
+    {% if email %}Email: <a href="mailto:{{ email | e }}">{{ email | e }}</a><br>{% endif %}
+    Website: <a href="{{ site | e }}">{{ site | e }}</a>
+  </div>
+
+  <!-- ===================================================================== English -->
+  <section id="en">
+    <h2>English</h2>
+    <p>This policy explains what personal data {{ company | e }} ("we") collects when you use our logistics services, our customer cabinet, and our WhatsApp and Telegram bots, and how we use and protect it.</p>
+    <h3>Data we collect</h3>
+    <ul>
+      <li><b>Contact data:</b> your name, company name and phone number.</li>
+      <li><b>Messages:</b> messages and files you send to our WhatsApp or Telegram bot or in the customer cabinet (for example a packing list or invoice).</li>
+      <li><b>Order and cargo data:</b> orders, cargo lists, truck numbers, shipment status, delivery address and related documents.</li>
+      <li><b>Technical data:</b> login time, device/browser type and IP address, used to keep your account secure.</li>
+      <li><b>Staff only:</b> our warehouse employees confirm their sign-in with location, a selfie and their phone's Face ID/fingerprint. This applies only to our staff accounts.</li>
+    </ul>
+    <h3>How we use it</h3>
+    <ul>
+      <li>To provide and track your shipments and prepare transport and customs documents.</li>
+      <li>To send you service messages: sign-in codes, shipment status and document requests.</li>
+      <li>To answer your questions and keep records required by law and accounting.</li>
+    </ul>
+    <p>We do not sell your data and do not use it for advertising.</p>
+    <h3>Who we share it with</h3>
+    <ul>
+      <li>Messaging providers that deliver our messages: Meta (WhatsApp Business Platform) and Telegram.</li>
+      <li>Partners needed to move your cargo (carriers, customs brokers), only the data they need.</li>
+      <li>Authorities, when required by law.</li>
+    </ul>
+    <h3>Storage and retention</h3>
+    <p>Data is stored on our secured server. Order and accounting records are kept for as long as the law requires; messages and contact data are kept while you use our services and deleted on request (see below).</p>
+    <h3>Your rights</h3>
+    <p>You can ask us what data we hold about you, ask us to correct it, or ask us to delete it (see <a href="#delete">Data deletion</a>). Our WhatsApp bot sends only service messages: sign-in codes you request and replies to your messages — no advertising.</p>
+  </section>
+
+  <!-- ===================================================================== Russian -->
+  <section id="ru" lang="ru">
+    <h2>Русский</h2>
+    <p>Эта политика объясняет, какие персональные данные {{ company | e }} («мы») собирает, когда вы пользуетесь нашими логистическими услугами, кабинетом клиента и ботами в WhatsApp и Telegram, и как мы их используем и защищаем.</p>
+    <h3>Какие данные мы собираем</h3>
+    <ul>
+      <li><b>Контактные данные:</b> имя, название компании, номер телефона.</li>
+      <li><b>Сообщения:</b> сообщения и файлы, которые вы отправляете боту в WhatsApp или Telegram или в кабинете (например, пекин-лист или инвойс).</li>
+      <li><b>Данные заказов и грузов:</b> заказы, списки грузов, номера фур, статус доставки, адрес доставки и связанные документы.</li>
+      <li><b>Технические данные:</b> время входа, тип устройства/браузера и IP-адрес — для защиты аккаунта.</li>
+      <li><b>Только для сотрудников:</b> наши кладовщики подтверждают вход геолокацией, селфи и Face ID/отпечатком пальца своего телефона.</li>
+    </ul>
+    <h3>Как мы их используем</h3>
+    <ul>
+      <li>Для оказания услуг и отслеживания ваших грузов, подготовки транспортных и таможенных документов.</li>
+      <li>Для служебных сообщений: коды входа, статус груза, запросы документов.</li>
+      <li>Для ответов на ваши вопросы и ведения учёта, требуемого законом.</li>
+    </ul>
+    <p>Мы не продаём ваши данные и не используем их для рекламы.</p>
+    <h3>Кому мы передаём данные</h3>
+    <ul>
+      <li>Сервисам доставки сообщений: Meta (WhatsApp Business Platform) и Telegram.</li>
+      <li>Партнёрам, необходимым для перевозки (перевозчики, таможенные брокеры) — только нужные им данные.</li>
+      <li>Государственным органам — когда этого требует закон.</li>
+    </ul>
+    <h3>Хранение</h3>
+    <p>Данные хранятся на нашем защищённом сервере. Учётные документы хранятся столько, сколько требует закон; сообщения и контакты — пока вы пользуетесь услугами, и удаляются по запросу.</p>
+    <h3>Ваши права</h3>
+    <p>Вы можете узнать, какие данные мы храним, исправить или удалить их (см. <a href="#delete">Удаление данных</a>). Наш бот в WhatsApp отправляет только служебные сообщения: коды входа по вашему запросу и ответы на ваши сообщения — без рекламы.</p>
+  </section>
+
+  <!-- ===================================================================== Uzbek -->
+  <section id="uz" lang="uz">
+    <h2>O'zbekcha</h2>
+    <p>Ushbu siyosat {{ company | e }} («biz») logistika xizmatlarimiz, mijoz kabineti hamda WhatsApp va Telegram botlarimizdan foydalanganingizda qanday shaxsiy ma'lumotlarni yig'ishi, ulardan qanday foydalanishi va ularni qanday himoya qilishini tushuntiradi.</p>
+    <h3>Qanday ma'lumotlarni yig'amiz</h3>
+    <ul>
+      <li><b>Aloqa ma'lumotlari:</b> ism, kompaniya nomi, telefon raqami.</li>
+      <li><b>Xabarlar:</b> WhatsApp yoki Telegram botimizga yoki kabinetda yuborgan xabar va fayllaringiz (masalan pekin list yoki invoys).</li>
+      <li><b>Buyurtma va yuk ma'lumotlari:</b> buyurtmalar, yuk ro'yxatlari, fura raqamlari, yetkazish holati va manzili, tegishli hujjatlar.</li>
+      <li><b>Texnik ma'lumotlar:</b> kirish vaqti, qurilma/brauzer turi va IP manzil — akkaunt xavfsizligi uchun.</li>
+      <li><b>Faqat xodimlar uchun:</b> omborchilarimiz kirishni joylashuv, selfi va telefonining Face ID/barmoq izi bilan tasdiqlaydi.</li>
+    </ul>
+    <h3>Ulardan qanday foydalanamiz</h3>
+    <ul>
+      <li>Yukingizni tashish va kuzatish, transport va bojxona hujjatlarini tayyorlash uchun.</li>
+      <li>Xizmat xabarlari uchun: kirish kodlari, yuk holati, hujjat so'rovlari.</li>
+      <li>Savollaringizga javob berish va qonun talab qiladigan hisobni yuritish uchun.</li>
+    </ul>
+    <p>Ma'lumotlaringizni sotmaymiz va reklama uchun ishlatmaymiz.</p>
+    <h3>Kimga beramiz</h3>
+    <ul>
+      <li>Xabarlarni yetkazuvchi xizmatlar: Meta (WhatsApp Business Platform) va Telegram.</li>
+      <li>Yukni tashish uchun zarur hamkorlar (tashuvchilar, bojxona brokerlari) — faqat kerakli ma'lumot.</li>
+      <li>Qonun talab qilganda — davlat organlariga.</li>
+    </ul>
+    <h3>Saqlash</h3>
+    <p>Ma'lumotlar himoyalangan serverimizda saqlanadi. Hisob hujjatlari qonun talab qilgan muddat saqlanadi; xabarlar va aloqa ma'lumotlari xizmatdan foydalanayotganingizda saqlanadi va so'rovingiz bo'yicha o'chiriladi.</p>
+    <h3>Huquqlaringiz</h3>
+    <p>Qanday ma'lumotingiz saqlanayotganini bilish, tuzatish yoki o'chirishni so'rashingiz mumkin (<a href="#delete">Ma'lumotni o'chirish</a>). WhatsApp botimiz faqat xizmat xabarlarini yuboradi: siz so'ragan kirish kodlari va xabarlaringizga javob — reklama yo'q.</p>
+  </section>
+
+  <!-- ===================================================================== Deletion -->
+  <section id="delete">
+    <h2>Data deletion / Удаление данных / Ma'lumotni o'chirish</h2>
+    <p>To delete your data, send the message <b>DELETE MY DATA</b> to our WhatsApp bot{% if phone %}, or contact us at <a href="tel:{{ phone | e }}">{{ phone | e }}</a>{% endif %}{% if email %} / <a href="mailto:{{ email | e }}">{{ email | e }}</a>{% endif %}. We will delete your contact data and messages within 30 days and confirm it to you. Records we must keep by law (invoices, customs documents) are kept for the required period only.</p>
+    <p lang="ru">Чтобы удалить свои данные, отправьте сообщение <b>УДАЛИТЬ МОИ ДАННЫЕ</b> нашему боту в WhatsApp или свяжитесь с нами по указанным контактам. Мы удалим контакты и сообщения в течение 30 дней и подтвердим это.</p>
+    <p lang="uz">Ma'lumotlaringizni o'chirish uchun WhatsApp botimizga <b>MA'LUMOTIMNI O'CHIRING</b> deb yozing yoki yuqoridagi aloqa orqali murojaat qiling. 30 kun ichida aloqa ma'lumotlari va xabarlaringizni o'chirib, sizga tasdiqlaymiz.</p>
+  </section>
+</main>
+</body>
+</html>
