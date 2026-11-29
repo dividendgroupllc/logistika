@@ -79,6 +79,7 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		self.assertEqual((r["bosqich"], r["pekin_yoq"]), ("zavodda", False))
 
 	def test_where_shows_target_warehouse_and_last_location(self):  # 2026-11-29
+		self.assertEqual(self.row()["ombor"], self.ombor)  # alohida ustun: Order Detail'dagi ombor
 		self.assertEqual(self.row()["qayerda"]["ombor"], self.ombor)  # zavodda — qaysi omborga
 		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3))
 		self.track(add_days(today(), -1), "Urumchi")

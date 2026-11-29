@@ -194,13 +194,24 @@ class YuklarKuzatuvi {
 	render() {
 		const base = this.rows.filter((r) => this.matches(r));
 		const count = (stage) => base.filter((r) => r.bosqich === stage).length;
+		// Muammoli qatorlar soni — qizil miltillaydi: Xitoyda yo'lda — pekin list yo'q,
+		// KZ yo'lda — GPS offline/ulanmagan.
+		const ALARMS = {
+			xitoy_yolda: ["pekin_yoq", __("pekin list yo'q")],
+			kz_yolda: ["gps_offline", __("GPS offline yoki ulanmagan")],
+		};
+		const alarm = (stage) => {
+			const [field, label] = ALARMS[stage] || [];
+			const n = field ? base.filter((r) => r.bosqich === stage && r[field]).length : 0;
+			return n ? ` <span class="ykz-alarm" title="${esc(label)}: ${n}">${n}</span>` : "";
+		};
 		const stages = Object.keys(YK_STAGES).filter((s) => s !== "yetkazildi" || this.state.delivered);
 		this.$root.find(".ykz-stages").html(
 			[`<button type="button" data-stage="" class="${this.state.stage ? "" : "on"}">${__("Hammasi")} · ${base.length}</button>`]
 				.concat(
 					stages.map(
 						(s) =>
-							`<button type="button" data-stage="${s}" class="${this.state.stage === s ? "on" : ""}">${YK_STAGES[s]} · ${count(s)}</button>`
+							`<button type="button" data-stage="${s}" class="${this.state.stage === s ? "on" : ""}">${YK_STAGES[s]} · ${count(s)}${alarm(s)}</button>`
 					)
 				)
 				.join("")
@@ -216,6 +227,7 @@ class YuklarKuzatuvi {
 					<th>${__("Order")}</th>
 					<th>${__("Xitoy fura")}</th>
 					<th>${__("Qayerda")}</th>
+					<th>${__("Boradigan ombor")}</th>
 					<th>${__("Yuk")}</th>
 					<th>${__("Miqdori")}</th>
 					<th>${__("KZ fura · omborga kirishi")}</th>
@@ -242,6 +254,7 @@ class YuklarKuzatuvi {
 					<td${span} class="ykz-first"><a href="/app/order/${encodeURIComponent(r.order)}">${esc(r.order)}</a><small>${esc(r.client || "")}</small>${r.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}</td>
 					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small></td>
 					<td${span}>${where(r.qayerda)}</td>
+					<td${span}>${r.ombor ? `<span class="bsh-pill">${esc(r.ombor)}</span>` : `<span class="ykz-muted">—</span>`}</td>
 					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}</td>
 					<td${span} class="ykz-num">${fmt_num(r.tonna)} t · ${fmt_num(r.kub)} m³<small>${r.fakt ? __("fakt (pekin list)") : __("taxminiy")}</small></td>`
 						: "";
@@ -276,14 +289,14 @@ class YuklarKuzatuvi {
 	export() {
 		const rows = this.visible();
 		const data = [
-			[__("Order"), __("Mijoz"), __("Xitoy fura"), __("Bosqich"), __("Qayerda"), __("Yuk"), __("Tonna"), __("Kub"),
+			[__("Order"), __("Mijoz"), __("Xitoy fura"), __("Bosqich"), __("Qayerda"), __("Boradigan ombor"), __("Yuk"), __("Tonna"), __("Kub"),
 				__("KZ fura"), __("Omborga kirishi"), __("Ichki deklaratsiya"), __("ED (Xitoy eksport)"), __("Tashqi hujjat"),
 				__("KZ yo'lga chiqdi"), __("KZ oxirgi joyi"), __("Yetib borish")],
 		];
 		rows.forEach((r) => {
 			(r.kz.length ? r.kz : [{}]).forEach((k) => {
 				data.push([
-					r.order, r.client || "", r.plate, YK_STAGES[r.bosqich], where_text(r.qayerda),
+					r.order, r.client || "", r.plate, YK_STAGES[r.bosqich], where_text(r.qayerda), r.ombor || "",
 					r.yuk.map((y) => `${y.nomi} (${y.soni})`).join("; "), r.tonna, r.kub,
 					k.truck || "", k.kirish || "", r.ichki || "", k.xeh || "", k.ld || "",
 					k.chiqdi || "", k.joy || "", r.eta.sana ? `${r.eta.sana}${r.eta.fakt ? "" : " (" + __("reja") + ")"}` : "",
@@ -315,17 +328,16 @@ function pill(status) {
 // Oxirgi ichki logistika joyi (kunlik kuzatuv) va qaysi omborga tushadi.
 function where(q) {
 	const last = q.joy ? `<div class="ykz-lastloc">📍 ${esc(q.joy)}</div><small>${date(q.joy_sana)}</small>` : "";
-	const target = q.ombor ? `<div class="ykz-target">→ <span class="bsh-pill">${esc(q.ombor)}</span></div>` : "";
 	if (q.turi === "ombor") return `${last}<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>`;
 	if (q.turi === "yolda")
-		return `${last || `<span class="ykz-muted">${__("joy kiritilmagan")}</span>`}${target}<small>${q.reja ? __("kelish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
-	return `<span class="bsh-pill">${__("Zavodda")}</span>${target}<small>${q.reja ? __("chiqish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
+		return `${last || `<span class="ykz-muted">${__("joy kiritilmagan")}</span>`}<small>${q.reja ? __("kelish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
+	return `<span class="bsh-pill">${__("Zavodda")}</span><small>${q.reja ? __("chiqish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
 }
 
 function where_text(q) {
 	if (q.turi === "ombor") return `${q.ombor || ""} (${q.sana || ""})`;
-	if (q.turi === "yolda") return `${q.joy || ""} (${q.joy_sana || q.sana || ""}) → ${q.ombor || ""}`;
-	return `${__("Zavodda")} → ${q.ombor || ""}`;
+	if (q.turi === "yolda") return `${q.joy || ""} (${q.joy_sana || q.sana || ""})`;
+	return __("Zavodda");
 }
 
 // Yo'ldagi KZ fura GPS signali yo'q — qator qizil miltillaydi, katakda sabab.

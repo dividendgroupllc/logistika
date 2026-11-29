@@ -1296,3 +1296,5 @@ signal hali kelmagan,尚未收到信号
 GPS ulanmagan,未连接GPS
 Truck Dispatch'da GPS qurilma ID yo'q,Truck Dispatch中没有GPS设备ID
 Telegram ulanmagan,未连接Telegram
+Boradigan ombor,目的仓库
+GPS offline yoki ulanmagan,GPS离线或未连接

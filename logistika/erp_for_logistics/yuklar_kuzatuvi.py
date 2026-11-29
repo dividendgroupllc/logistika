@@ -295,6 +295,7 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		"client": o.kliyent or d.kliyent,
 		"order_detail": d.name,
 		"plate": plate,
+		"ombor": d.ombor,  # boradigan ombor (Order Detail'da kiritilgan) — alohida ustun
 		"bosqich": bosqich,
 		"qayerda": qayerda,
 		"yuk": yuk,

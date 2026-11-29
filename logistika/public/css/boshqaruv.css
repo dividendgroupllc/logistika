@@ -178,5 +178,12 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 }
 /* Qayerda: oxirgi joy va qaysi omborga; Telegram ulanmagan mijoz (2026-11-29) */
 .ykz-lastloc { white-space: normal; }
-.ykz-target { margin-top: 4px; white-space: nowrap; color: var(--text-muted); }
 .ykz-notg { color: var(--orange-600) !important; font-weight: 600; }
+/* Bosqich tugmasidagi muammolar soni — qizil miltillaydi (2026-11-29) */
+@keyframes ykz-alarm-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.ykz-alarm {
+	display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px;
+	background: var(--red-500); color: #fff; font-weight: 700; font-size: 12px; line-height: 20px; text-align: center;
+	animation: ykz-alarm-blink 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) { .ykz-alarm { animation: none; } }

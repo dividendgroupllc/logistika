@@ -1354,3 +1354,5 @@ signal hali kelmagan,сигнала ещё не было
 GPS ulanmagan,GPS не подключён
 Truck Dispatch'da GPS qurilma ID yo'q,В Truck Dispatch нет ID GPS-устройства
 Telegram ulanmagan,Telegram не подключён
+Boradigan ombor,Склад назначения
+GPS offline yoki ulanmagan,GPS офлайн или не подключён
