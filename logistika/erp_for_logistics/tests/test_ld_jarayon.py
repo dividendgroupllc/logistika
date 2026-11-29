@@ -395,6 +395,18 @@ class TestLdJarayon(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.call(self.per, "make_peregruz_pdf", "[]")  # bo'sh
 
+	def test_order_choices_only_loaded_on_kz(self):  # 2026-11-29
+		from logistika.erp_for_logistics.api import orders_for_ld
+		from logistika.erp_for_logistics.tests.test_documents_pipeline import TestDocumentsPipeline
+		from logistika.erp_for_logistics.tests.utils import make_order
+
+		other = make_order(kliyent="_T LDJ Boshqa")  # hali Xitoyda — chiqmasin
+		names = lambda: [r[0] for r in orders_for_ld("Order", "", "name", 0, 500, {})]  # noqa: E731
+		self.assertNotIn(self.order.name, names())
+		TestDocumentsPipeline._load_onto_kz(self)
+		self.assertIn(self.order.name, names())
+		self.assertNotIn(other.name, names())
+
 	def test_form_info_for_broker(self):
 		self.to_broker()
 		info = self.call(self.broker, "form_info")

@@ -85,7 +85,7 @@ def rows(include_delivered=0):
 	intake = {
 		(r.order, r.fura): r
 		for r in frappe.db.sql(
-			"""select distinct it.`order`, w.fura, w.ombor, w.sana from `tabWarehouse Intake Item` it
+			"""select distinct it.`order`, w.fura, w.ombor, w.sana, w.tarozi_farq from `tabWarehouse Intake Item` it
 			inner join `tabWarehouse Intake` w on w.name = it.parent
 			where w.docstatus = 1 and it.`order` in %(ods)s""",
 			{"ods": tuple(od_names)},
@@ -157,6 +157,16 @@ def rows(include_delivered=0):
 		lambda r: r.parent,
 	)
 
+	# KZ ortish tarozisi farqi (2026-11-29) — (Order, KZ fura) bo'yicha oxirgi submit qilingan.
+	kz_scale = {
+		(r.order, r.kz_truck): r.tarozi_farq
+		for r in frappe.get_all(
+			"KZ Truck Loading",
+			filters={"order": ["in", order_names], "docstatus": 1},
+			fields=["order", "kz_truck", "tarozi_farq"],
+			order_by="creation asc",
+		)
+	}
 	od_of = {d.name: d for d in details}
 	telegram_clients = _telegram_clients({o.kliyent for o in orders.values() if o.kliyent})
 	on_road = [t for t in transits.values() if t.holati == "Yo'lda" and not t.fakt_yetib_borgan]
@@ -190,6 +200,7 @@ def rows(include_delivered=0):
 					"fakt": tr.fakt_yetib_borgan,
 					"joy": point.joylashuv if point else None,
 					"joy_sana": point.sana if point else None,
+					"tarozi_farq": None if planned else kz_scale.get((d.order, truck)),
 					**_gps_state(tr, devices.get((d.order, truck)), fixes),
 				}
 			)
@@ -256,12 +267,19 @@ def _gps_state(transit, device, fixes):
 	return {"gps": "online" if fix and traccar_client.is_fresh({"fixTime": fix}) else "offline", "gps_vaqt": fix}
 
 
+SCALE_LIMIT = 10  # % — ombor_tarozi.MISMATCH bilan bir xil
+
+
+def _scale_problem(farq):
+	return abs(flt(farq)) > SCALE_LIMIT
+
+
 def _row(o, d, t, plate, kz, china_track, cargo, intake):
 	# Oxirgi ichki logistika joyi (kunlik kuzatuv) va qaysi omborga tushadi (2026-11-29).
 	point = china_track.get((d.name, plate)) or china_track.get((d.name, ""))
 	if t.fakt_kelish_sanasi:
 		wi = intake.get((d.name, plate)) or frappe._dict()
-		qayerda = {"turi": "ombor", "ombor": wi.ombor or d.ombor, "sana": wi.sana or t.fakt_kelish_sanasi}
+		qayerda = {"turi": "ombor", "ombor": wi.ombor or d.ombor, "sana": wi.sana or t.fakt_kelish_sanasi, "tarozi_farq": wi.tarozi_farq}
 	elif t.fakt_chiqish_sanasi:
 		qayerda = {"turi": "yolda", "ombor": d.ombor, "sana": point.sana if point else t.fakt_chiqish_sanasi, "reja": t.kelish_sanasi}
 	else:
@@ -301,6 +319,8 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		"yuk": yuk,
 		# Fura Xitoydan chiqdi, pekin list hali yo'q — sahifada qizil qator (2026-11-28).
 		"pekin_yoq": bosqich == "xitoy_yolda" and not yuk,
+		# Tarozi va hisob farqi 10% dan oshgan — tushirishda yoki KZ ortishda (2026-11-29).
+		"tarozi_muammo": _scale_problem(qayerda.get("tarozi_farq")) or any(_scale_problem(k.get("tarozi_farq")) for k in kz),
 		# KZ fura yo'lda, lekin GPS signali yo'q — sahifada qizil miltillaydi (2026-11-28).
 		"gps_offline": bosqich == "kz_yolda" and any(k.get("gps") in ("offline", "yoq") for k in kz),
 		"tonna": flt(t.fakt_tonna if fakt else t.taxminiy_tonna, 3),

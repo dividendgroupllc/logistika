@@ -224,3 +224,5 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .omb-submit { width: 100%; margin-top: 16px; height: 56px; font-size: 18px; }
 .omb-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; }
 .omb-nav .btn { flex: 1; height: 52px; font-size: 16px; }
+/* Tarozi farqi > 10% — Yuklar kuzatuvida muammo (2026-11-29) */
+.ykz-scale { margin: 2px 0; color: var(--red-600); font-weight: 700; white-space: nowrap; }

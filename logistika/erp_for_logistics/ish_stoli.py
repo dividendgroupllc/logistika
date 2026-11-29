@@ -201,8 +201,26 @@ def _tb():
 	)
 
 
+def _warehouse_costs(days=30):
+	"""Ombor xarajatlari (2026-11-29): tushirish (Warehouse Intake) va ortish (KZ Truck Loading)
+	jadvallaridagi summalar — buxgalter ko'radi."""
+	since = add_days(today(), -days)
+	result = []
+	for doctype, table, who in (("Warehouse Intake", "tushirish_xarajatlari", "p.fura"), ("KZ Truck Loading", "yuklash_xarajatlari", "concat(p.kz_truck, ' · ', p.`order`)")):
+		result += frappe.db.sql(
+			f"""select %(dt)s as doctype, p.name, p.sana, {who} as nima, p.valyuta, p.tannarx_je, p.docstatus, sum(x.summa) as summa
+			from `tab{doctype}` p inner join `tabOmbor Xarajati Item` x on x.parent = p.name and x.parenttype = %(dt)s and x.parentfield = %(field)s
+			where p.docstatus < 2 and p.sana >= %(since)s
+			group by p.name having summa > 0""",
+			{"dt": doctype, "field": table, "since": since},
+			as_dict=True,
+		)
+	return sorted(result, key=lambda r: (str(r.sana), r.name), reverse=True)
+
+
 def _bx():
 	rows = _xeh_rows(["Buxgalter tasdig'ida"])
+	costs = _warehouse_costs()
 	rate = frappe.get_all("Currency Exchange", fields=["date", "from_currency", "to_currency", "exchange_rate"], order_by="date desc, creation desc", limit=1)
 	age = date_diff(today(), rate[0].date) if rate else None
 	draft_si = frappe.db.count("Sales Invoice", {"docstatus": 0})
@@ -213,7 +231,22 @@ def _bx():
 			kpi("draft_si", _("Draft Sales Invoice"), draft_si, "", ["List", "Sales Invoice", {"docstatus": 0}]),
 			kpi("rate", _("Oxirgi kurs"), f"{rate[0].from_currency}→{rate[0].to_currency} {flt(rate[0].exchange_rate, 4)}" if rate else "—", "amber" if age is None or age > 3 else "", ["List", "Currency Exchange"]),
 		],
-		[table(_("Tasdiqlash navbati"), [_("Hujjat"), _("Order"), _("Holat"), _("Kutmoqda")], rows)],
+		[
+			table(_("Tasdiqlash navbati"), [_("Hujjat"), _("Order"), _("Holat"), _("Kutmoqda")], rows),
+			table(
+				_("Ombor xarajatlari (30 kun)"),
+				[_("Hujjat"), _("Sana"), _("Fura"), _("Summa"), _("Journal Entry")],
+				[
+					row(
+						[c.name, _d(c.sana), c.nima, f"{flt(c.summa, 2):g} {c.valyuta or ''}".strip(), c.tannarx_je or (_("qoralama") if c.docstatus == 0 else "—")],
+						["Form", c.doctype, c.name],
+						"amber" if c.docstatus == 0 else "",
+					)
+					for c in costs
+				],
+				_("Xarajat yo'q"),
+			),
+		],
 		[_new("Kassa"), _new("Currency Exchange")],
 	)
 

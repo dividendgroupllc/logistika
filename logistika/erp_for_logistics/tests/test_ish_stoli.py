@@ -92,3 +92,13 @@ class TestIshStoli(FrappeTestCase):
 			self.assertEqual(ish_stoli.ish_stoli()["sections"], [])
 		finally:
 			frappe.set_user("Administrator")
+
+	def test_accountant_sees_warehouse_costs(self):  # 2026-11-29
+		from logistika.erp_for_logistics.tests.mini_app_utils import raw_insert
+
+		wi = raw_insert({"doctype": "Warehouse Intake", "sana": today(), "fura": "_T IS1", "valyuta": "USD",
+			"tushirish_xarajatlari": [{"harajat_turi": "_T acc", "summa": 120}, {"harajat_turi": "_T acc", "summa": 30}]})
+		s = self.sections("bx")["bx"]
+		costs = next(lst for lst in s["lists"] if lst["title"] == "Ombor xarajatlari (30 kun)")
+		row = next(r for r in costs["rows"] if r["route"][-1] == wi.name)
+		self.assertIn("150", " ".join(str(c) for c in row["cells"]))

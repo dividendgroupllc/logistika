@@ -1480,3 +1480,17 @@ noto'g'ri javob,неверный ответ
 telefon admin tomonidan tasdiqlanmagan,телефон не подтверждён администратором
 {0} yangi telefon bog'ladi — tasdiqlang,{0} привязал новый телефон — подтвердите
 📱 Telefon rejimi,📱 Режим телефона
+10% dan oshsa — Yuklar kuzatuvida muammo.,Если больше 10% — проблема в «Отслеживании грузов».
+Chiqish vazni kirish vaznidan kichik bo'lishi kerak,Вес на выезде должен быть меньше веса на въезде
+GPS offline/ulanmagan yoki tarozi farqi,GPS офлайн/не подключён или расхождение весов
+Hisobdan farqi (%),Расхождение с учётом (%)
+Kirish vazni − chiqish vazni.,Вес на въезде − вес на выезде.
+Ombor xarajatlari (30 kun),Складские расходы (30 дней)
+Pekin list'dan farqi (%),Расхождение с пекин-листом (%)
+Tarozi bo'yicha yuk hisobdagidan farq qiladi,Груз по весам отличается от учёта
+Tarozi farqi,Расхождение весов
+Tushirish: fakt sonlar va rasmlar,Выгрузка: фактическое количество и фото
+Xarajat yo'q,Расходов нет
+"Yuk tushirilgach, chiqishda taroziga chiqqandagi vazni.","Вес на весах при выезде, после выгрузки."
+qoralama,черновик
+tarozi farqi 10% dan ko'p,расхождение весов больше 10%

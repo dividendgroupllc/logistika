@@ -97,6 +97,29 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		frappe.db.set_value("Contact", contact.name, "telegram_chat_id", "")
 		self.assertFalse(self.row()["telegram"])
 
+	def test_scale_difference_shown_as_problem(self):  # 2026-11-29
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=today())
+		raw_insert({"doctype": "Warehouse Intake", "sana": today(), "fura": PLATE, "ombor": self.ombor, "tarozi_farq": 18,
+			"tarozi_yuk_vazni": 23.6, "items": [{"order": self.od.name, "part_name": "P0", "quantity": 1, "fakt_qty": 1}]})
+		r = self.row()
+		self.assertEqual(r["qayerda"]["tarozi_farq"], 18)
+		self.assertTrue(r["tarozi_muammo"])
+
+	def test_small_scale_difference_is_fine(self):
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=today())
+		raw_insert({"doctype": "Warehouse Intake", "sana": today(), "fura": PLATE, "ombor": self.ombor, "tarozi_farq": -4,
+			"items": [{"order": self.od.name, "part_name": "P0", "quantity": 1, "fakt_qty": 1}]})
+		self.assertFalse(self.row()["tarozi_muammo"])
+
+	def test_kz_loading_scale_difference(self):
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -5), fakt_kelish_sanasi=add_days(today(), -3))
+		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ}, docstatus=0)
+		raw_insert({"doctype": "KZ Truck Loading", "sana": today(), "order": self.order.name, "kz_truck": KZ, "ombor": self.ombor, "tarozi_farq": -22,
+			"yuklar": [{"order": self.od.name, "china_truck": PLATE, "part_name": "P0", "quantity": 10, "fakt_ortilgan": 10}]})
+		r = self.row()
+		self.assertEqual(r["kz"][0]["tarozi_farq"], -22)
+		self.assertTrue(r["tarozi_muammo"])
+
 	def test_in_warehouse_with_planned_kz_truck(self):
 		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=add_days(today(), -1))
 		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ, "omborga_kirish_sanasi": today()}, docstatus=0)

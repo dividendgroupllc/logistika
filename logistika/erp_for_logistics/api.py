@@ -244,6 +244,31 @@ def orders_with_stock(doctype, txt, searchfield, start, page_len, filters):
 
 
 @frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def orders_for_ld(doctype, txt, searchfield, start, page_len, filters):
+	"""Logistic Documentation'da "Order" tanlovi (2026-11-29): KZ furaga ortilgan (submit
+	qilingan yuklash yoki Peregruz) va hali tranzit rasmiylashtirilmagan yuki bor Order'lar."""
+	from logistika.erp_for_logistics.pipeline_status import PIPELINE_STAGES
+
+	stages = PIPELINE_STAGES[PIPELINE_STAGES.index("Товар погружен КЗ") : PIPELINE_STAGES.index("Транзитний оформеления")]
+	loaded = " or ".join(
+		f"""exists (select 1 from `tab{parent}` p inner join `tab{child}` i on i.parent = p.name
+			where p.docstatus = 1 and i.`order` = od.name and i.{qty} > 0)"""
+		for parent, child, qty in _LOADED_SOURCES
+	)
+	return frappe.db.sql(
+		f"""select o.name, o.kliyent from `tabOrder` o
+		where o.docstatus = 1 and (o.name like %(txt)s or o.kliyent like %(txt)s) and exists (
+			select 1 from `tabOrder Detail` od
+			where od.`order` = o.name and od.status in %(stages)s and ({loaded})
+		)
+		order by o.creation desc
+		limit %(start)s, %(page_len)s""",
+		{"txt": f"%{txt}%", "stages": tuple(stages), "start": int(start), "page_len": int(page_len)},
+	)
+
+
+@frappe.whitelist()
 def kz_trucks_for_loading(order, current=None):
 	"""KZ Truck Loading'da "KZ fura" tanlovi: shu Order'ga Truck Dispatch'da qo'yilgan, hali
 	yo'lga chiqmagan furalar (shu Order uchun submit qilingan yuklash yoki KZ Transit'i yo'q).

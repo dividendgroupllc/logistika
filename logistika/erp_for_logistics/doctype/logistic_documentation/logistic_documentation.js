@@ -41,6 +41,8 @@ function only_broker() {
 
 frappe.ui.form.on("Logistic Documentation", {
 	setup(frm) {
+		// Faqat KZ furaga ortilgan, hujjat bosqichidagi Order'lar (2026-11-29).
+		frm.set_query("order", () => ({ query: "logistika.erp_for_logistics.api.orders_for_ld" }));
 		// Dokument xarajati — faqat "Dokument xarajatlari" papkasidagi hisoblar.
 		frm.set_query("harajat_turi", "xarajatlar", () => ({
 			query: "logistika.erp_for_logistics.xarajat_guruhlari.xarajat_hisoblari",

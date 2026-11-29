@@ -35,9 +35,40 @@ def _throw(missing):
 	frappe.throw(_("Tasdiqlash uchun kerak: {0}").format(", ".join(missing)), title=_("Tarozi va rasmlar"))
 
 
+def intake_tonnage(doc):
+	"""Pekin list bo'yicha kelgan tonna — qatorlardan (fakt_qty ulushi)."""
+	from logistika.erp_for_logistics.ombor_ledger import _prorate_kub_tonna
+
+	return sum(_prorate_kub_tonna(r.fakt_qty, r.quantity, r.volume_cbm, r.net_weight)[1] for r in doc.get("items") or [])
+
+
+def _difference(doc, weighed, expected):
+	"""tarozi_farq = (tarozi − hisob) / hisob × 100; 10% dan oshsa — ogohlantirish."""
+	doc.tarozi_farq = flt((weighed - expected) / expected * 100, 2) if weighed and expected > 0 else 0
+	if abs(doc.tarozi_farq) > MISMATCH * 100:
+		frappe.msgprint(
+			_("Tarozi bo'yicha yuk {0} t, hisobda {1} t — farq {2}%").format(flt(weighed, 3), flt(expected, 3), round(doc.tarozi_farq)),
+			indicator="orange",
+			alert=True,
+		)
+
+
 def validate_intake(doc):
+	"""Xitoy fura: kirishda (yuk bilan) va chiqishda (bo'sh) tortiladi — farqi tushirilgan yuk."""
+	if flt(doc.kirish_vazni) and flt(doc.chiqish_vazni) and flt(doc.chiqish_vazni) >= flt(doc.kirish_vazni):
+		frappe.throw(_("Chiqish vazni kirish vaznidan kichik bo'lishi kerak"))
+	doc.tarozi_yuk_vazni = flt(doc.kirish_vazni) - flt(doc.chiqish_vazni) if flt(doc.kirish_vazni) and flt(doc.chiqish_vazni) else 0
+	_difference(doc, doc.tarozi_yuk_vazni, intake_tonnage(doc))
 	if doc.docstatus == 1 and _required():
-		missing = _missing(doc, [(flt(doc.kirish_vazni) > 0, _("Kirish vazni")), (has_photo(doc, "Kirish"), _("Kirish rasmi"))])
+		missing = _missing(
+			doc,
+			[
+				(flt(doc.kirish_vazni) > 0, _("Kirish vazni")),
+				(has_photo(doc, "Kirish"), _("Kirish rasmi")),
+				(flt(doc.chiqish_vazni) > 0, _("Chiqish vazni")),
+				(has_photo(doc, "Chiqish tarozi"), _("Chiqish tarozi rasmi")),
+			],
+		)
 		if missing:
 			_throw(missing)
 
@@ -46,17 +77,7 @@ def validate_loading(doc):
 	doc.tarozi_yuk_vazni = flt(doc.chiqish_vazn) - flt(doc.bosh_vazn) if flt(doc.chiqish_vazn) and flt(doc.bosh_vazn) else 0
 	if flt(doc.chiqish_vazn) and flt(doc.bosh_vazn) and flt(doc.chiqish_vazn) <= flt(doc.bosh_vazn):
 		frappe.throw(_("Chiqish vazni bo'sh fura vaznidan katta bo'lishi kerak"))
-	expected = loaded_tonnage(doc)
-	if doc.tarozi_yuk_vazni and expected > 0:
-		diff = abs(doc.tarozi_yuk_vazni - expected) / expected
-		if diff > MISMATCH:
-			frappe.msgprint(
-				_("Tarozi bo'yicha yuk {0} t, hisobda {1} t — farq {2}%").format(
-					flt(doc.tarozi_yuk_vazni, 3), flt(expected, 3), round(diff * 100)
-				),
-				indicator="orange",
-				alert=True,
-			)
+	_difference(doc, doc.tarozi_yuk_vazni, loaded_tonnage(doc))
 	if doc.docstatus == 1 and _required():
 		missing = _missing(
 			doc,

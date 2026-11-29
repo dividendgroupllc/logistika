@@ -197,12 +197,13 @@ class YuklarKuzatuvi {
 		// Muammoli qatorlar soni — qizil miltillaydi: Xitoyda yo'lda — pekin list yo'q,
 		// KZ yo'lda — GPS offline/ulanmagan.
 		const ALARMS = {
-			xitoy_yolda: ["pekin_yoq", __("pekin list yo'q")],
-			kz_yolda: ["gps_offline", __("GPS offline yoki ulanmagan")],
+			xitoy_yolda: [["pekin_yoq"], __("pekin list yo'q")],
+			omborda: [["tarozi_muammo"], __("tarozi farqi 10% dan ko'p")],
+			kz_yolda: [["gps_offline", "tarozi_muammo"], __("GPS offline/ulanmagan yoki tarozi farqi")],
 		};
 		const alarm = (stage) => {
-			const [field, label] = ALARMS[stage] || [];
-			const n = field ? base.filter((r) => r.bosqich === stage && r[field]).length : 0;
+			const [fields, label] = ALARMS[stage] || [];
+			const n = fields ? base.filter((r) => r.bosqich === stage && fields.some((f) => r[f])).length : 0;
 			return n ? ` <span class="ykz-alarm" title="${esc(label)}: ${n}">${n}</span>` : "";
 		};
 		const stages = Object.keys(YK_STAGES).filter((s) => s !== "yetkazildi" || this.state.delivered);
@@ -260,7 +261,7 @@ class YuklarKuzatuvi {
 						: "";
 				const kz_cells = k
 					? `
-					<td>${k.transit ? `<a href="#" class="ykz-route" data-transit="${esc(k.transit)}" data-order="${esc(r.order)}" title="${__("Yo'lni xaritada ko'rish")}">${esc(k.truck)} 🗺</a>` : esc(k.truck)}${k.reja ? ` <span class="bsh-pill">${__("reja")}</span>` : ""}<small>${k.kirish ? __("Omborga: {0}", [date(k.kirish)]) : __("kirish sanasi yo'q")}</small></td>`
+					<td>${scale_badge(k.tarozi_farq)}${k.transit ? `<a href="#" class="ykz-route" data-transit="${esc(k.transit)}" data-order="${esc(r.order)}" title="${__("Yo'lni xaritada ko'rish")}">${esc(k.truck)} 🗺</a>` : esc(k.truck)}${k.reja ? ` <span class="bsh-pill">${__("reja")}</span>` : ""}<small>${k.kirish ? __("Omborga: {0}", [date(k.kirish)]) : __("kirish sanasi yo'q")}</small></td>`
 					: `<td class="ykz-muted">—</td>`;
 				const ichki = i === 0 ? `<td${span}>${r.ichki ? `<a href="/app/ichki-deklaratsiya/${encodeURIComponent(r.ichki)}" class="bsh-green">✓</a>` : `<span class="ykz-muted">—</span>`}</td>` : "";
 				const docs = k
@@ -328,7 +329,8 @@ function pill(status) {
 // Oxirgi ichki logistika joyi (kunlik kuzatuv) va qaysi omborga tushadi.
 function where(q) {
 	const last = q.joy ? `<div class="ykz-lastloc">📍 ${esc(q.joy)}</div><small>${date(q.joy_sana)}</small>` : "";
-	if (q.turi === "ombor") return `${last}<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>`;
+	if (q.turi === "ombor")
+		return `${last}<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>${scale_badge(q.tarozi_farq)}`;
 	if (q.turi === "yolda")
 		return `${last || `<span class="ykz-muted">${__("joy kiritilmagan")}</span>`}<small>${q.reja ? __("kelish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
 	return `<span class="bsh-pill">${__("Zavodda")}</span><small>${q.reja ? __("chiqish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
@@ -348,6 +350,12 @@ function gps_badge(k) {
 		}</small>`;
 	if (k.gps === "yoq") return `<div class="ykz-gps-off">📡 ${__("GPS ulanmagan")}</div><small>${__("Truck Dispatch'da GPS qurilma ID yo'q")}</small>`;
 	return "";
+}
+
+// Tarozi va hisob (pekin list / ortilgan) farqi 10% dan oshsa — qizil.
+function scale_badge(farq) {
+	if (farq == null || Math.abs(farq) <= 10) return "";
+	return `<div class="ykz-scale" title="${esc(__("Tarozi bo'yicha yuk hisobdagidan farq qiladi"))}">⚖️ ${__("Tarozi farqi")} ${farq > 0 ? "+" : ""}${Math.round(farq)}%</div>`;
 }
 
 function cargo(items) {

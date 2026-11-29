@@ -60,7 +60,9 @@ class TestOmborTarozi(base.TestTannarx):
 			wi.submit()
 		wi.reload()
 		wi.kirish_vazni = 40
+		wi.chiqish_vazni = 20
 		wi.append("rasmlar", photo("Kirish"))
+		wi.append("rasmlar", photo("Chiqish tarozi"))
 		wi.save(ignore_permissions=True)
 		wi.submit()  # endi o'tadi
 		kz = self.loading_doc(od.reload(), bosh_vazn=15, chiqish_vazn=35, rasmlar=[photo("Bo'sh tarozi")])
@@ -83,6 +85,37 @@ class TestOmborTarozi(base.TestTannarx):
 			doc = self.loading_doc(od.reload(), bosh_vazn=15, chiqish_vazn=40)  # tarozi 25 t, hisob 20 t
 		self.assertTrue(any("25" in str(c.args[0]) for c in msg.call_args_list))
 		doc.submit()
+
+	# ---------- 2026-11-29: Xitoy fura chiqishda ham tortiladi ----------
+	def test_intake_net_weight_and_difference(self):
+		od = self._od(20)  # pekin list: 20 t
+		wi = self.intake_doc(od, kirish_vazni=38, chiqish_vazni=15)  # tarozi: 23 t
+		self.assertEqual(wi.tarozi_yuk_vazni, 23)
+		self.assertEqual(round(wi.tarozi_farq), 15)  # (23 − 20) / 20
+		with self.assertRaises(frappe.ValidationError):
+			self.intake_doc(self._od(5), kirish_vazni=10, chiqish_vazni=12)  # chiqish > kirish
+
+	def test_intake_exit_required_when_enabled(self):
+		self.required()
+		od = self._od(20)
+		wi = self.intake_doc(od, kirish_vazni=40, rasmlar=[photo("Kirish")])
+		with self.assertRaisesRegex(frappe.ValidationError, "Chiqish vazni"):
+			wi.submit()
+		wi.reload()
+		wi.chiqish_vazni = 20
+		wi.append("rasmlar", photo("Chiqish tarozi"))
+		wi.save(ignore_permissions=True)
+		wi.submit()
+
+	def test_loading_difference_stored(self):
+		od = self._od(20)
+		self.intake_doc(od).submit()
+		doc = self.loading_doc(od.reload(), bosh_vazn=15, chiqish_vazn=40)  # 25 t, hisob 20 t
+		self.assertEqual(round(doc.tarozi_farq), 25)
+
+	def test_accountants_can_read(self):
+		for dt in ("Warehouse Intake", "KZ Truck Loading"):
+			self.assertIn("Buxgalter yordamchisi", [p.role for p in frappe.get_meta(dt).permissions if p.read], dt)
 
 	def test_has_photo(self):
 		doc = frappe._dict(rasmlar=[frappe._dict(bosqich="Kirish", rasm=PHOTO)])

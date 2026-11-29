@@ -1,6 +1,6 @@
 // Omborchi — telefonda (2026-11-29): faqat Omborchi roli bor foydalanuvchi bosh sahifaga kirsa —
-// /app/omborchi; telefonda Warehouse Intake / KZ Truck Loading ro'yxati yoki formasi ochilsa —
-// telefon sahifasi (qoralama hujjat o'z qadamida). Boshqalarga formada "📱 Telefon rejimi" tugmasi.
+// /app/omborchi. Ro'yxat va formalar o'zgarishsiz ochiladi; telefonda qoralama formada va
+// ro'yxatda "📱 Telefon rejimi" tugmasi (telefon sahifasida davom ettirish).
 frappe.provide("logistika.omborchi");
 
 logistika.omborchi.DOCTYPES = ["Warehouse Intake", "KZ Truck Loading"];
@@ -15,19 +15,10 @@ logistika.omborchi.phone = function () {
 
 $(document).on("page-change", function () {
 	if (!frappe.session || frappe.session.user === "Guest" || !logistika.omborchi.only()) return;
-	const route = frappe.get_route() || [];
-	const [view, doctype, name] = route;
+	const [view, doctype] = frappe.get_route() || [];
 	if (!view || view === "Workspaces" || (view === "workspace" && !doctype)) {
 		frappe.set_route("omborchi");
 		return;
-	}
-	if (!logistika.omborchi.phone() || !logistika.omborchi.DOCTYPES.includes(doctype)) return;
-	if (view === "List" || (view === "Form" && (!name || name.startsWith("new-")))) {
-		frappe.set_route("omborchi");
-	} else if (view === "Form") {
-		frappe.db.get_value(doctype, name, "docstatus").then((r) => {
-			if (r.message && r.message.docstatus === 0) frappe.set_route("omborchi", doctype, name);
-		});
 	}
 });
 
@@ -42,3 +33,13 @@ logistika.omborchi.DOCTYPES.forEach((doctype) =>
 		},
 	})
 );
+
+// Ro'yxatda (telefonda): telefon sahifasini ochish.
+logistika.omborchi.DOCTYPES.forEach((doctype) => {
+	frappe.listview_settings[doctype] = frappe.listview_settings[doctype] || {};
+	const previous = frappe.listview_settings[doctype].onload;
+	frappe.listview_settings[doctype].onload = function (listview) {
+		previous && previous(listview);
+		if (logistika.omborchi.phone()) listview.page.add_inner_button(__("📱 Telefon rejimi"), () => frappe.set_route("omborchi"));
+	};
+});

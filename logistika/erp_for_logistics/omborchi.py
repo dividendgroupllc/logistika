@@ -15,11 +15,11 @@ ROLES = ("Omborchi", "System Manager")
 WI, KZL = "Warehouse Intake", "KZ Truck Loading"
 # hujjat → (o'zgartiriladigan maydonlar, qatorlar jadvali, qator fakt maydoni)
 EDIT = {
-	WI: (("kirish_vazni",), "items", "fakt_qty"),
+	WI: (("kirish_vazni", "chiqish_vazni"), "items", "fakt_qty"),
 	KZL: (("bosh_vazn", "chiqish_vazn"), "yuklar", "fakt_ortilgan"),
 }
 BOSQICHLAR = {
-	WI: ("Kirish", "Yuk kelgan", "Tushirilgan"),
+	WI: ("Kirish", "Yuk kelgan", "Tushirilgan", "Chiqish tarozi"),
 	KZL: ("Bo'sh tarozi", "Ortish", "Chiqish tarozi"),
 }
 
@@ -115,7 +115,8 @@ def get_doc(doctype, name):
 		"ombor": doc.ombor,
 		**{f: doc.get(f) for f in fields},
 		"tarozi_yuk_vazni": doc.get("tarozi_yuk_vazni"),
-		"hisob_tonna": flt(ombor_tarozi.loaded_tonnage(doc), 3) if doctype == KZL else None,
+		"tarozi_farq": doc.get("tarozi_farq"),
+		"hisob_tonna": flt(ombor_tarozi.loaded_tonnage(doc) if doctype == KZL else ombor_tarozi.intake_tonnage(doc), 3),
 		"rows": [
 			{
 				"name": r.name,

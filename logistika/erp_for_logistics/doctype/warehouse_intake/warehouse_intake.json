@@ -18,6 +18,11 @@
   "items",
   "sec_tarozi",
   "kirish_vazni",
+  "chiqish_vazni",
+  "cb_tarozi_wi",
+  "tarozi_yuk_vazni",
+  "tarozi_farq",
+  "sec_tarozi_rasm_wi",
   "rasmlar",
   "sec_tushirish_xarajati",
   "tushirish_xarajatlari",
@@ -110,6 +115,34 @@
    "description": "Xitoy fura kirishda taroziga chiqqandagi vazni, tonnada."
   },
   {
+   "fieldname": "chiqish_vazni",
+   "fieldtype": "Float",
+   "label": "Chiqish vazni (t)",
+   "description": "Yuk tushirilgach, chiqishda taroziga chiqqandagi vazni."
+  },
+  {
+   "fieldname": "cb_tarozi_wi",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tarozi_yuk_vazni",
+   "fieldtype": "Float",
+   "label": "Tarozi bo'yicha yuk (t)",
+   "read_only": 1,
+   "description": "Kirish vazni − chiqish vazni."
+  },
+  {
+   "fieldname": "tarozi_farq",
+   "fieldtype": "Percent",
+   "label": "Pekin list'dan farqi (%)",
+   "read_only": 1,
+   "description": "10% dan oshsa — Yuklar kuzatuvida muammo."
+  },
+  {
+   "fieldname": "sec_tarozi_rasm_wi",
+   "fieldtype": "Section Break"
+  },
+  {
    "fieldname": "rasmlar",
    "fieldtype": "Table",
    "label": "Rasmlar",
@@ -166,7 +199,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-29 10:00:00.000000",
+ "modified": "2026-11-29 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Warehouse Intake",
@@ -210,6 +243,13 @@
    "report": 1,
    "role": "Xitoy Ichki Logistikasi",
    "share": 1
+  },
+  {
+   "role": "Buxgalter yordamchisi",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1
   }
  ],
  "row_format": "Dynamic",

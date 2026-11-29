@@ -11,11 +11,11 @@ const OMB_KZL = "KZ Truck Loading";
 
 // hujjat → qadamlar: {title, weight?: maydon, photo?: bosqich, rows?: true, confirm?: true}
 const OMB_STEPS = {
+	// Xitoy fura: kirishda (yuk bilan) tarozi → tushirish → chiqishda (bo'sh) tarozi; farqi — yuk.
 	[OMB_WI]: [
 		{ title: __("Kirish: tarozi va rasm"), weight: "kirish_vazni", weight_label: __("Kirish vazni (t)"), photo: "Kirish" },
-		{ title: __("Yuk kelgan holati"), photo: "Yuk kelgan" },
-		{ title: __("Tushirish: fakt sonlar"), rows: true },
-		{ title: __("Tushirilgan holati"), photo: "Tushirilgan" },
+		{ title: __("Tushirish: fakt sonlar va rasmlar"), rows: true, photo: "Tushirilgan" },
+		{ title: __("Chiqish: tarozi va rasm"), weight: "chiqish_vazni", weight_label: __("Chiqish vazni (t)"), photo: "Chiqish tarozi", net: true },
 		{ title: __("Tasdiqlash"), confirm: true },
 	],
 	[OMB_KZL]: [
@@ -166,9 +166,9 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 	net_html() {
 		const d = this.doc;
 		if (!d.tarozi_yuk_vazni) return "";
-		const diff = d.hisob_tonna ? Math.round((Math.abs(d.tarozi_yuk_vazni - d.hisob_tonna) / d.hisob_tonna) * 100) : null;
-		return `<div class="omb-net ${diff > 10 ? "bad" : ""}">${__("Tarozi bo'yicha yuk")}: <b>${format_number(d.tarozi_yuk_vazni, null, 3)} t</b>
-			${d.hisob_tonna ? `<small>${__("Hisobda")}: ${format_number(d.hisob_tonna, null, 3)} t · ${__("farq")} ${diff}%</small>` : ""}</div>`;
+		const diff = Math.round(d.tarozi_farq || 0);
+		return `<div class="omb-net ${Math.abs(diff) > 10 ? "bad" : ""}">${__("Tarozi bo'yicha yuk")}: <b>${format_number(d.tarozi_yuk_vazni, null, 3)} t</b>
+			${d.hisob_tonna ? `<small>${__("Hisobda")}: ${format_number(d.hisob_tonna, null, 3)} t · ${__("farq")} ${diff > 0 ? "+" : ""}${diff}%</small>` : ""}</div>`;
 	}
 
 	photo_html(bosqich) {
