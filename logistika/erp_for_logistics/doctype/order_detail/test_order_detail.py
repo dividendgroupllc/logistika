@@ -195,6 +195,19 @@ class TestOrderDetail(FrappeTestCase):
 		self.assertEqual(log[0].new_status, "Подготовка фура КЗ")
 		self.assertEqual(log[0].fura, "粤B12345")
 
+	def test_status_log_label_fits_many_trucks(self):
+		# 2026-11-30: 22 furali Order Detail'da Warehouse Intake "Value too big" bilan to'xtagan
+		from logistika.erp_for_logistics import order_status_log
+
+		plates = [f"B{i:04d}Z" for i in range(22)]
+		label = order_status_log.fura_label(plates)
+		self.assertLessEqual(len(label), 140)
+		self.assertTrue(label.startswith("B0000Z, B0001Z"))
+		shown, extra = label.rsplit(" (+", 1)
+		self.assertEqual(len(shown.split(", ")) + int(extra.rstrip(")")), 22)  # hech biri yo'qolmaydi
+		self.assertEqual(order_status_log.fura_label(["A1", "A2"]), "A1, A2")
+		self.assertEqual(order_status_log.fura_label([]), "")
+
 	def test_order_cancel_blocked_with_order_details(self):
 		make_order_detail(self.order.name)
 		with self.assertRaises(frappe.ValidationError):

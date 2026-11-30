@@ -13,6 +13,23 @@ from frappe.utils import now_datetime
 from logistika.erp_for_logistics.pipeline_status import PIPELINE_STAGES
 
 
+FURA_MAX = 140  # "fura" — Data maydon (varchar 140)
+
+
+def fura_label(plates, limit=FURA_MAX):
+	"""Fura raqamlari bitta qatorda; sig'masa — boshidagilari + "(+N)" (22 furali
+	Order Detail'da butun saqlash "Value too big" bilan to'xtardi, 2026-11-30)."""
+	plates = [p for p in plates if p]
+	label = ", ".join(plates)
+	if len(label) <= limit:
+		return label
+	for shown in range(len(plates) - 1, 0, -1):
+		label = "{0} (+{1})".format(", ".join(plates[:shown]), len(plates) - shown)
+		if len(label) <= limit:
+			return label
+	return plates[0][: limit - 8] + " (+{0})".format(len(plates) - 1) if len(plates) > 1 else plates[0][:limit]
+
+
 def capture_status_changes(doc):
 	"""Order Detail.validate()da — bazadagi eski statusni joriy qiymat bilan
 	solishtirib, o'zgarishni doc.flags'da saqlaydi."""
@@ -36,8 +53,8 @@ def log_status_changes(doc):
 		{
 			"doctype": "Order Item Status Log",
 			"order": doc.name,
-			"fura": ", ".join(r.xitoy_mashina_nomeri for r in doc.get("furalar") or [] if r.xitoy_mashina_nomeri)
-			or frappe.db.get_value("Order", doc.order, "mahsulot_nomi"),
+			"fura": fura_label([r.xitoy_mashina_nomeri for r in doc.get("furalar") or [] if r.xitoy_mashina_nomeri])
+			or fura_label([frappe.db.get_value("Order", doc.order, "mahsulot_nomi") or ""]),
 			"old_status": change["old_status"],
 			"new_status": new_status,
 			"stage_index": PIPELINE_STAGES.index(new_status) if new_status in PIPELINE_STAGES else -1,
