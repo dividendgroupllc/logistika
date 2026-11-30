@@ -23,7 +23,6 @@ FIXED = (
 	("sugurta_xarajat_hisobi", "Sug'urta xarajati", "ichki"),
 	("fura_xarajat_hisobi", "Fura olib kelish xarajati", "ichki"),
 	("kz_xarajat_hisobi", "KZ tashish xarajati", "tashqi"),
-	("sarf_xarajat_hisobi", "Sarf materiallari xarajati", "ortish"),
 )
 # Bo'sh papkada "Harajat turi" tanlash uchun bitta boshlang'ich hisob.
 STARTER = {"tushirish": "Yuk tushirish", "kutilmagan": "Boshqa kutilmagan xarajat"}

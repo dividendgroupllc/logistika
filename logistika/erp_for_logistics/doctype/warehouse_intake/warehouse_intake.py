@@ -6,13 +6,14 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
-from logistika.erp_for_logistics import bosqich_xabar, furalar, ombor_ledger, ombor_tarozi, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import bosqich_xabar, furalar, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 
 
 class WarehouseIntake(Document):
 	def before_validate(self):
-		xodimlar.fill_employee(self, "tushirgan_xodim", required=True)
+		# 2026-11-30: xodim — hujjatni yaratgan foydalanuvchi ("foydalanuvchi"); Employee ixtiyoriy.
+		xodimlar.fill_employee(self, "tushirgan_xodim")
 
 	def validate(self):
 		# Faqat yo'ldagi (hali omborga kelmagan) va "Omborchiga ko'rinsin" belgisi qo'yilgan
@@ -25,11 +26,10 @@ class WarehouseIntake(Document):
 			)
 		self.set_ombor()
 		self.compute_farq()
+		ombor_xizmat.apply_defaults(self)
 		ombor_tarozi.validate_intake(self)
 		sana_tartibi.warehouse_intake(self)
-		for row in self.tushirish_xarajatlari:
-			if row.harajat_turi:
-				xg.assert_in_group(row.harajat_turi, "tushirish")
+		self.validate_costs()
 		for row in self.items:
 			if row.order and not furalar.find_row(row.order, self.fura):
 				frappe.throw(
@@ -37,6 +37,18 @@ class WarehouseIntake(Document):
 						row.idx, row.order, self.fura
 					)
 				)
+
+	def validate_costs(self):
+		for row in self.tushirish_xarajatlari:
+			if row.harajat_turi:
+				xg.assert_in_group(row.harajat_turi, "tushirish")
+
+	def before_update_after_submit(self):
+		# Xarajatni Xitoy ichki logistikasi submitdan keyin kiritadi (2026-11-30).
+		self.validate_costs()
+
+	def on_update_after_submit(self):
+		tannarx.sync_ombor_costs(self)
 
 	def set_ombor(self):
 		"""Ombor — Order Detail'dan (2026-11-25): yuk belgilangan omborga tushadi."""

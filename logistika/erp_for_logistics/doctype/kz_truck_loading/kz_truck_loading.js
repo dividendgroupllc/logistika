@@ -31,6 +31,10 @@ frappe.ui.form.on("KZ Truck Loading", {
 			frm.add_custom_button(__("📥 Yuklarni tortish"), () => pull_loads(frm), __("Yuklar"));
 			frm.add_custom_button(__("✅ Hammasini ortish"), () => load_all(frm), __("Yuklar"));
 		}
+		logistika.ombor_xizmat.attach(frm, "yuklash_xarajatlari", "ortish");
+		if (frm.doc.ortish_rejasi) {
+			frm.set_intro(__("Ofis rejasi bo'yicha: {0} — \"Reja\" ustunida ortilishi kerak bo'lgan miqdor", [frm.doc.ortish_rejasi]), "blue");
+		}
 		if (!frm.is_new() && frm.doc.order && frm.doc.kz_truck) {
 			frm.add_custom_button(__("Yuklash sxemasi (3D)"), () => {
 				frappe.route_options = { kz_truck_loading: frm.doc.name };
@@ -62,7 +66,10 @@ function load_all(frm) {
 		frappe.msgprint(__("Avval \"Yuklarni tortish\" bilan yuklarni tortib oling."));
 		return;
 	}
-	rows.forEach((row) => frappe.model.set_value(row.doctype, row.name, "fakt_ortilgan", flt(row.ombor_fakt)));
+	// Reja bo'lsa — reja miqdori (ombordagidan oshmaydi), bo'lmasa ombordagi hammasi.
+	rows.forEach((row) =>
+		frappe.model.set_value(row.doctype, row.name, "fakt_ortilgan", row.reja ? Math.min(flt(row.reja), flt(row.ombor_fakt)) : flt(row.ombor_fakt))
+	);
 	frm.dirty();
 	frappe.show_alert({ message: __("Barcha yuklar to'liq ortildi deb belgilandi"), indicator: "green" });
 }
@@ -115,6 +122,7 @@ function pull_loads(frm) {
 						part_name: item.part_name,
 						quantity: item.quantity,
 						ombor_fakt: item.ombor_fakt,
+						reja: item.reja || 0,
 						fakt_ortilgan: 0,
 						volume_cbm: item.volume_cbm,
 						net_weight: item.net_weight,

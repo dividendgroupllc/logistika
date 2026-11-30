@@ -36,6 +36,10 @@ TOLOV, TASDIQ, YAKUN = "To'lov kutilmoqda", "Buxgalter tasdig'ida", "Yakunlandi"
 
 class XitoyEksportHujjati(Document):
 	def validate(self):
+		from logistika.erp_for_logistics import hujjat_belgisi
+
+		if self.is_new() and not hujjat_belgisi.bizda(self.order, hujjat_belgisi.XITOY_EKSPORT):
+			frappe.throw(_("Bu Order uchun Xitoy eksport deklaratsiyasini mijoz o'zi qiladi (Order'da belgi olib tashlangan)"))
 		self.validate_status()
 		self.validate_furalar()
 		self.validate_editable()

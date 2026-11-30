@@ -26,6 +26,7 @@ frappe.ui.form.on("Warehouse Intake", {
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__("📥 Pekin list'dan tortish"), () => pull_from_order_details(frm), __("Yuklar"));
 		}
+		logistika.ombor_xizmat.attach(frm, "tushirish_xarajatlari", "tushirish");
 	},
 });
 

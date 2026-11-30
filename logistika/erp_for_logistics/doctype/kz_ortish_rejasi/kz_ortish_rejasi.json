@@ -1,0 +1,291 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "KOR-.YYYY.-.#####",
+ "creation": "2026-11-30 10:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "is_submittable": 1,
+ "module": "Erp for logistics",
+ "name": "KZ Ortish Rejasi",
+ "owner": "Administrator",
+ "modified": "2026-11-30 10:00:00",
+ "modified_by": "Administrator",
+ "naming_rule": "Expression (old style)",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "kz_truck",
+ "show_title_field_in_link": 0,
+ "field_order": [
+  "sec_top",
+  "sana",
+  "order",
+  "kz_truck",
+  "truck_dispatch",
+  "cb_top",
+  "holat",
+  "xodim",
+  "kz_tonna",
+  "kz_kub",
+  "sec_yuklar",
+  "yuklar",
+  "sec_jami",
+  "jami_tonna",
+  "jami_kub",
+  "cb_jami",
+  "toldirish_foiz",
+  "toldirish_kub_foiz",
+  "sec_fakt",
+  "kz_truck_loading",
+  "fakt_tonna",
+  "reja_farq",
+  "cb_fakt",
+  "tarozi_yuk_vazni",
+  "tarozi_farq",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_top",
+   "fieldtype": "Section Break",
+   "label": "Asosiy"
+  },
+  {
+   "fieldname": "sana",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "default": "Today",
+   "label": "Sana"
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "options": "Order",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Order"
+  },
+  {
+   "fieldname": "kz_truck",
+   "fieldtype": "Select",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "KZ fura",
+   "description": "Truck Dispatch'da shu Order'ga qo'yilgan KZ fura"
+  },
+  {
+   "fieldname": "truck_dispatch",
+   "fieldtype": "Link",
+   "options": "Truck Dispatch",
+   "read_only": 1,
+   "label": "Truck Dispatch"
+  },
+  {
+   "fieldname": "cb_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "holat",
+   "fieldtype": "Select",
+   "options": "Qoralama\nReja\nOrtildi",
+   "default": "Qoralama",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Holat"
+  },
+  {
+   "fieldname": "xodim",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "label": "Xodim",
+   "description": "Rejani tuzgan foydalanuvchi — o'zi yoziladi"
+  },
+  {
+   "fieldname": "kz_tonna",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "label": "KZ fura sig'imi — tonna"
+  },
+  {
+   "fieldname": "kz_kub",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "label": "KZ fura sig'imi — kub"
+  },
+  {
+   "fieldname": "sec_yuklar",
+   "fieldtype": "Section Break",
+   "label": "Ortiladigan yuklar"
+  },
+  {
+   "fieldname": "yuklar",
+   "fieldtype": "Table",
+   "options": "KZ Ortish Rejasi Item",
+   "reqd": 1,
+   "label": "Yuklar"
+  },
+  {
+   "fieldname": "sec_jami",
+   "fieldtype": "Section Break",
+   "label": "Jami"
+  },
+  {
+   "fieldname": "jami_tonna",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "label": "Jami tonna"
+  },
+  {
+   "fieldname": "jami_kub",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "label": "Jami kub"
+  },
+  {
+   "fieldname": "cb_jami",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "toldirish_foiz",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "label": "To'lishi (tonna bo'yicha)"
+  },
+  {
+   "fieldname": "toldirish_kub_foiz",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "label": "To'lishi (kub bo'yicha)"
+  },
+  {
+   "fieldname": "sec_fakt",
+   "fieldtype": "Section Break",
+   "label": "Fakt (ortilgandan keyin)",
+   "depends_on": "eval:doc.kz_truck_loading"
+  },
+  {
+   "fieldname": "kz_truck_loading",
+   "fieldtype": "Link",
+   "options": "KZ Truck Loading",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "label": "KZ Truck Loading"
+  },
+  {
+   "fieldname": "fakt_tonna",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "label": "Fakt ortilgan — tonna"
+  },
+  {
+   "fieldname": "reja_farq",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "label": "Rejadan farq"
+  },
+  {
+   "fieldname": "cb_fakt",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tarozi_yuk_vazni",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "label": "Tarozi bo'yicha yuk — tonna"
+  },
+  {
+   "fieldname": "tarozi_farq",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "label": "Tarozi va hisob farqi"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "options": "KZ Ortish Rejasi",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1,
+   "label": "Amended From"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Ichki logistika bo'limi",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "Omborchi",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Xitoy Ichki Logistikasi",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Tashqi logistika bo'limi",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Buxgalter yordamchisi",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+{
+ "actions": [],
+ "creation": "2026-11-30 10:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "istable": 1,
+ "module": "Erp for logistics",
+ "name": "KZ Ortish Rejasi Item",
+ "owner": "Administrator",
+ "modified": "2026-11-30 10:00:00",
+ "modified_by": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "order",
+  "china_truck",
+  "part_name",
+  "manba",
+  "mavjud",
+  "reja_miqdor",
+  "tonna",
+  "kub",
+  "mavjud_tonna",
+  "mavjud_kub"
+ ],
+ "fields": [
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "options": "Order Detail",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Order Detail"
+  },
+  {
+   "fieldname": "china_truck",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Xitoy fura"
+  },
+  {
+   "fieldname": "part_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Mahsulot"
+  },
+  {
+   "fieldname": "manba",
+   "fieldtype": "Select",
+   "options": "Ombor\nPekin list",
+   "read_only": 1,
+   "label": "Manba",
+   "description": "Ombor — yuk omborda; Pekin list — hali kelmagan, pekin list bo'yicha"
+  },
+  {
+   "fieldname": "mavjud",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Mavjud"
+  },
+  {
+   "fieldname": "reja_miqdor",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "reqd": 1,
+   "label": "Ortiladi (reja)"
+  },
+  {
+   "fieldname": "tonna",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Tonna"
+  },
+  {
+   "fieldname": "kub",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "label": "Kub"
+  },
+  {
+   "fieldname": "mavjud_tonna",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "hidden": 1,
+   "label": "Mavjud tonna"
+  },
+  {
+   "fieldname": "mavjud_kub",
+   "fieldtype": "Float",
+   "read_only": 1,
+   "hidden": 1,
+   "label": "Mavjud kub"
+  }
+ ]
+}

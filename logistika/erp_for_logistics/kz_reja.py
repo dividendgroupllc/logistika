@@ -1,0 +1,173 @@
+# Copyright (c) 2026, sardorbek qamchibekov and contributors
+# For license information, please see license.txt
+
+# KZ Ortish Rejasi (2026-11-30): ofis (Ichki logistika bo'limi) KZ furaga qaysi yuk qancha
+# ortilishini oldindan belgilaydi. Manba — Truck Dispatch'da shu KZ furaga biriktirilgan Xitoy
+# furalar (biriktirilmagan bo'lsa — Order'ning boshqa KZ furaga biriktirilmagan furalari): yuk
+# omborda bo'lsa ombor qoldig'i, hali kelmagan bo'lsa pekin list. Omborchi KZ Truck Loading'da
+# KZ furani tanlasa — faqat reja yuklari chiqadi; ortish submit bo'lganda rejaga fakt va tarozi
+# yoziladi (bekor qilinsa — qaytadi).
+
+from collections import defaultdict
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+from logistika.erp_for_logistics import furalar
+
+DOCTYPE = "KZ Ortish Rejasi"
+QORALAMA, REJA, ORTILDI = "Qoralama", "Reja", "Ortildi"
+POMBOR, PPEKIN = "Ombor", "Pekin list"
+
+
+def dispatch_name(order, kz_truck):
+	if not order or not kz_truck:
+		return None
+	return frappe.db.get_value("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}, "name", order_by="creation asc")
+
+
+@frappe.whitelist()
+def kz_trucks(order):
+	"""Reja formasidagi "KZ fura" tanlovi — shu Order'ga Truck Dispatch'da qo'yilgan furalar."""
+	if not order:
+		return []
+	frappe.has_permission("Order", "read", doc=order, throw=True)
+	return list(
+		dict.fromkeys(
+			frappe.get_all("Truck Dispatch", filters={"order": order, "mashina_raqami": ["is", "set"]}, pluck="mashina_raqami", order_by="creation asc")
+		)
+	)
+
+
+def _item(od, plate, part_name, manba, qty, tonna, kub):
+	return {
+		"order": od,
+		"china_truck": plate,
+		"part_name": part_name,
+		"manba": manba,
+		"mavjud": flt(qty, 6),
+		"reja_miqdor": flt(qty, 6),
+		"mavjud_tonna": flt(tonna, 6),
+		"mavjud_kub": flt(kub, 6),
+		"tonna": flt(tonna, 3),
+		"kub": flt(kub, 3),
+	}
+
+
+@frappe.whitelist()
+def plan_rows(order, kz_truck):
+	"""Reja uchun yuklar: omborda — qoldiq; hali kelmagan Xitoy fura — pekin list."""
+	from logistika.erp_for_logistics.doctype.ichki_deklaratsiya.ichki_deklaratsiya import get_pekin_rows
+	from logistika.erp_for_logistics.doctype.order_detail.order_detail import vazn_kg
+	from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import plates_for
+	from logistika.erp_for_logistics.ombor_ledger import stock_rows
+
+	frappe.has_permission(DOCTYPE, "read", throw=True)
+	if not dispatch_name(order, kz_truck):
+		return []
+	pairs = plates_for(order, kz_truck)
+	stock = defaultdict(list)
+	for r in stock_rows(list({od for od, _p in pairs})):
+		stock[(r.order, r.fura)].append(r)
+	arrived = {
+		(r.parent, r.xitoy_mashina_nomeri)
+		for r in frappe.get_all(
+			furalar.CHILD,
+			filters={"parent": ["in", [od for od, _p in pairs] or [""]], "parenttype": "Order Detail", "fakt_kelish_sanasi": ["is", "set"]},
+			fields=["parent", "xitoy_mashina_nomeri"],
+		)
+	}
+	out = []
+	for od, plate in pairs:
+		if stock.get((od, plate)):
+			out += [_item(od, plate, r.part_name, POMBOR, r.qoldiq, r.tonna, r.kub) for r in stock[(od, plate)]]
+		elif (od, plate) not in arrived:  # kelgan, lekin qoldig'i yo'q — allaqachon ortilgan
+			out += [_item(od, plate, p.part_name, PPEKIN, p.quantity, vazn_kg(p) / 1000, p.volume_cbm) for p in get_pekin_rows(od, plate)]
+	return out
+
+
+def active_plan(order, kz_truck):
+	if not order or not kz_truck:
+		return None
+	return frappe.db.get_value(DOCTYPE, {"order": order, "kz_truck": kz_truck, "docstatus": 1}, "name")
+
+
+def apply_plan(order, kz_truck, rows):
+	"""KZ Truck Loading tortishi: reja bo'lsa — faqat reja yuklari ("reja" miqdori bilan);
+	bo'lmasa, KZ fura aniq Xitoy furalarga biriktirilgan bo'lsa — faqat o'shalar."""
+	from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import assignments
+
+	plan = active_plan(order, kz_truck)
+	if plan:
+		reja = defaultdict(float)
+		for r in frappe.get_all(f"{DOCTYPE} Item", filters={"parent": plan, "parenttype": DOCTYPE}, fields=["order", "china_truck", "part_name", "reja_miqdor"]):
+			reja[(r.order, r.china_truck or "", r.part_name)] += flt(r.reja_miqdor)
+		out = []
+		for row in rows:
+			key = (row["order"], row.get("china_truck") or "", row["part_name"])
+			if key in reja:
+				out.append({**row, "reja": flt(reja[key], 6)})
+		return out
+	plates = assignments(order).get(kz_truck) if kz_truck else None
+	if plates:
+		return [row for row in rows if row.get("china_truck") in plates]
+	return rows
+
+
+def validate_plan(doc):
+	from logistika.erp_for_logistics.api import assert_no_duplicate_document
+
+	assert_no_duplicate_document(doc, ["order", "kz_truck"], "Bu Order + KZ fura uchun ortish rejasi")
+	if doc.is_new() and not doc.xodim:
+		doc.xodim = frappe.session.user
+	td = dispatch_name(doc.order, doc.kz_truck)
+	if not td:
+		frappe.throw(_('"{0}" KZ furasi "{1}" Order\'iga Truck Dispatch\'da qo\'yilmagan').format(doc.kz_truck, doc.order))
+	doc.truck_dispatch = td
+	doc.kz_tonna, doc.kz_kub = frappe.db.get_value("Truck Dispatch", td, ["tonna", "kub"])
+	for row in doc.yuklar:
+		if flt(row.reja_miqdor) <= 0:
+			frappe.throw(_("{0}-qator: ortiladigan miqdorni kiriting").format(row.idx))
+		if flt(row.reja_miqdor) > flt(row.mavjud) + 1e-6:
+			frappe.throw(_("{0}-qator ({1}): rejada {2}, mavjud {3}").format(row.idx, row.part_name, flt(row.reja_miqdor, 3), flt(row.mavjud, 3)))
+		share = flt(row.reja_miqdor) / flt(row.mavjud) if flt(row.mavjud) else 0
+		row.tonna = flt(flt(row.mavjud_tonna) * share, 3)
+		row.kub = flt(flt(row.mavjud_kub) * share, 3)
+	doc.jami_tonna = flt(sum(flt(r.tonna) for r in doc.yuklar), 3)
+	doc.jami_kub = flt(sum(flt(r.kub) for r in doc.yuklar), 3)
+	doc.toldirish_foiz = flt(doc.jami_tonna / flt(doc.kz_tonna) * 100, 1) if flt(doc.kz_tonna) else 0
+	doc.toldirish_kub_foiz = flt(doc.jami_kub / flt(doc.kz_kub) * 100, 1) if flt(doc.kz_kub) else 0
+	if doc.docstatus == 0:
+		doc.holat = QORALAMA
+
+
+def on_loading_submit(loading):
+	"""Ortish tugadi — rejaga fakt (hisob bo'yicha tonna, rejadan farq) va tarozi."""
+	from logistika.erp_for_logistics.ombor_tarozi import loaded_tonnage
+
+	if not loading.get("ortish_rejasi"):
+		return
+	plan = frappe.db.get_value(DOCTYPE, loading.ortish_rejasi, ["name", "jami_tonna"], as_dict=True)
+	fakt = flt(loaded_tonnage(loading), 3)
+	frappe.db.set_value(
+		DOCTYPE,
+		plan.name,
+		{
+			"holat": ORTILDI,
+			"kz_truck_loading": loading.name,
+			"fakt_tonna": fakt,
+			"reja_farq": flt((fakt - flt(plan.jami_tonna)) / flt(plan.jami_tonna) * 100, 1) if flt(plan.jami_tonna) else 0,
+			"tarozi_yuk_vazni": loading.get("tarozi_yuk_vazni"),
+			"tarozi_farq": loading.get("tarozi_farq"),
+		},
+	)
+
+
+def on_loading_cancel(loading):
+	for name in frappe.get_all(DOCTYPE, filters={"kz_truck_loading": loading.name}, pluck="name"):
+		frappe.db.set_value(
+			DOCTYPE,
+			name,
+			{"holat": REJA, "kz_truck_loading": None, "fakt_tonna": 0, "reja_farq": 0, "tarozi_yuk_vazni": 0, "tarozi_farq": 0},
+		)

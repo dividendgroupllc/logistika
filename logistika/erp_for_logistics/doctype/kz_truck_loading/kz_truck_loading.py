@@ -5,7 +5,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from logistika.erp_for_logistics import bosqich_xabar, ombor_ledger, ombor_tarozi, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import bosqich_xabar, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.api import assert_no_duplicate_document
 
 
@@ -18,6 +19,10 @@ class KZTruckLoading(Document):
 			self, ["order", "kz_truck"], "Bu order + KZ fura uchun yuklash hujjati"
 		)
 		self.set_ombor()
+		# 2026-11-30: ofis rejasi (KZ Ortish Rejasi) — bo'lsa bog'lanadi.
+		self.ortish_rejasi = kz_reja.active_plan(self.order, self.kz_truck)
+		ombor_xizmat.apply_defaults(self)
+		self.validate_costs()
 		ombor_ledger.validate_no_overissue(self)
 		sana_tartibi.kz_truck_loading(self)
 		ombor_tarozi.validate_loading(self)
@@ -35,15 +40,28 @@ class KZTruckLoading(Document):
 		if omborlar:
 			self.ombor = omborlar.pop()
 
+	def validate_costs(self):
+		for row in self.get("yuklash_xarajatlari") or []:
+			if row.harajat_turi:
+				xg.assert_in_group(row.harajat_turi, "ortish")
+
+	def before_update_after_submit(self):
+		# Xarajatni Xitoy ichki logistikasi submitdan keyin kiritadi (2026-11-30).
+		self.validate_costs()
+
+	def on_update_after_submit(self):
+		tannarx.sync_ombor_costs(self)
+
 	def on_submit(self):
 		ombor_ledger.sync_kz_truck_loading_ledger(self)
 		ombor_ledger.advance_kz_truck_loading_status(self)
 		tannarx.on_kz_truck_loading_submit(self)
+		kz_reja.on_loading_submit(self)
 		bosqich_xabar.on_kz_loading(self)
 
 	def on_cancel(self):
+		kz_reja.on_loading_cancel(self)
 		tannarx.on_source_cancel(self)
-		tannarx.cancel_consumables(self)
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)
 		tannarx.resync_ld_costs(self.order, self.kz_truck)
 

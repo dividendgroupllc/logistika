@@ -251,10 +251,33 @@ def pull_for_kz_loading(order, kz_truck=None, kz_truck_loading=None, china_truck
 		frappe.throw(_("KZ fura tanlanmagan"))
 	if not frappe.db.exists("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}):
 		frappe.throw(_('"{0}" KZ furasi "{1}" Order\'iga Truck Dispatch\'da qo\'yilmagan').format(kz_truck, order))
+	from logistika.erp_for_logistics import kz_reja
+
 	order_details = frappe.get_all("Order Detail", filters={"order": order}, pluck="name")
+	rows = [
+		{
+			"ombor": row.ombor,
+			"china_truck": row.fura,
+			"order": row.order,
+			"part_name": row.part_name,
+			"quantity": flt(row.qoldiq, 6),
+			"ombor_fakt": flt(row.qoldiq, 6),
+			"volume_cbm": flt(row.kub, 6),
+			"net_weight": flt(row.tonna * 1000, 3),
+		}
+		for row in stock_rows(order_details, kz_truck_loading, china_truck)
+	]
+	# 2026-11-30: KZ Ortish Rejasi bo'lsa — faqat reja yuklari (reja miqdori bilan); bo'lmasa
+	# Truck Dispatch'da shu KZ furaga biriktirilgan Xitoy furalarining yuklari.
+	return kz_reja.apply_plan(order, kz_truck, rows)
+
+
+def stock_rows(order_details, kz_truck_loading=None, china_truck=None):
+	"""Order Detail'lar yukining omborda qoldig'i — (ombor, Order Detail, mahsulot, Xitoy fura)
+	bo'yicha. `kz_truck_loading` — shu hujjatning o'z chiqimi hisobga olinmaydi."""
 	if not order_details:
 		return []
-	rows = frappe.db.sql(
+	return frappe.db.sql(
 		"""select ombor, `order`, part_name, fura,
 			sum(if(harakat_turi = 'Kirim', miqdor, -miqdor)) as qoldiq,
 			sum(if(harakat_turi = 'Kirim', kub, -kub)) as kub,
@@ -268,19 +291,6 @@ def pull_for_kz_loading(order, kz_truck=None, kz_truck_loading=None, china_truck
 		{"ods": tuple(order_details), "self": kz_truck_loading or "", "fura": china_truck or ""},
 		as_dict=True,
 	)
-	return [
-		{
-			"ombor": row.ombor,
-			"china_truck": row.fura,
-			"order": row.order,
-			"part_name": row.part_name,
-			"quantity": flt(row.qoldiq, 6),
-			"ombor_fakt": flt(row.qoldiq, 6),
-			"volume_cbm": flt(row.kub, 6),
-			"net_weight": flt(row.tonna * 1000, 3),
-		}
-		for row in rows
-	]
 
 
 @frappe.whitelist()

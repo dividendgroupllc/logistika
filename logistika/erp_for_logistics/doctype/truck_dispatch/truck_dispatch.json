@@ -16,6 +16,11 @@
   "truck_type",
   "kub",
   "tonna",
+  "sec_xitoy_furalar",
+  "xitoy_furalar",
+  "toldirish_foiz",
+  "cb_toldirish",
+  "toldirish_kub_foiz",
   "sec_driver",
   "haydovchi_ismi",
   "haydovchi_telefon",
@@ -55,7 +60,7 @@
   },
   {
    "fieldname": "china_truck",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "in_list_view": 1,
    "label": "Xitoy fura raqami",
    "read_only": 1
@@ -89,6 +94,34 @@
    "fieldtype": "Float",
    "label": "Tonnaji — tonna",
    "read_only": 1
+  },
+  {
+   "fieldname": "sec_xitoy_furalar",
+   "fieldtype": "Section Break",
+   "label": "Biriktirilgan Xitoy furalar",
+   "description": "Bo'sh qolsa — KZ fura Order'ga umumiy (qaysi yuk ketishi ortishda aniqlanadi)"
+  },
+  {
+   "fieldname": "xitoy_furalar",
+   "fieldtype": "Table",
+   "options": "Truck Dispatch Fura",
+   "label": "Xitoy furalar"
+  },
+  {
+   "fieldname": "toldirish_foiz",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "label": "To'lishi (tonna bo'yicha)"
+  },
+  {
+   "fieldname": "cb_toldirish",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "toldirish_kub_foiz",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "label": "To'lishi (kub bo'yicha)"
   },
   {
    "fieldname": "sec_driver",
@@ -165,7 +198,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-24 12:00:00.000000",
+ "modified": "2026-11-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Dispatch",

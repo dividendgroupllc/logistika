@@ -31,7 +31,6 @@ frappe.ui.form.on("Logistika Settings", {
 			wip_kutilmagan_hisobi: "Asset",
 			fura_xarajat_hisobi: "Expense",
 			kz_xarajat_hisobi: "Expense",
-			sarf_xarajat_hisobi: "Expense",
 			daromad_hisobi: "Income",
 		};
 		Object.entries(tannarx).forEach(([field, root_type]) => {

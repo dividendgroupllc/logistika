@@ -23,6 +23,7 @@ frappe.ui.form.on("Truck Dispatch", {
 	refresh(frm) {
 		logistika.quick_create.attach(frm, "haydovchi_ismi", "kz_haydovchi");
 		render_order_cargo(frm);
+		if (frm.doc.order) frm.add_custom_button(__("🚚 Xitoy furalarni biriktirish"), () => pick_china_trucks(frm));
 	},
 	order(frm) {
 		render_order_cargo(frm);
@@ -72,4 +73,73 @@ function render_order_cargo(frm) {
 				<th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th></tr></thead>
 				<tbody>${body}</tbody></table>`);
 		});
+}
+
+// 2026-11-30: KZ fura aniq Xitoy furalarga biriktiriladi — belgilash, sig'imga qarab avtomatik
+// tanlash, jonli to'lish foizi. Boshqa KZ furaga biriktirilgan yoki allaqachon ortilgan fura
+// belgilanmaydi (ko'rinadi, lekin o'chiq).
+const TD = "logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch";
+
+function pick_china_trucks(frm) {
+	const current = frm.is_new() ? null : frm.doc.name;
+	frappe.call(`${TD}.china_trucks`, { order: frm.doc.order, current }).then((r) => {
+		const trucks = r.message || [];
+		if (!trucks.length) return frappe.msgprint(__("Bu Order'da Xitoy fura yo'q"));
+		const chosen = new Set((frm.doc.xitoy_furalar || []).map((row) => row.china_truck));
+		const esc = frappe.utils.escape_html;
+		const d = new frappe.ui.Dialog({
+			title: __("Xitoy furalar — {0}", [frm.doc.mashina_raqami || __("KZ fura")]),
+			size: "large",
+			fields: [{ fieldtype: "HTML", fieldname: "body" }],
+			primary_action_label: __("Biriktirish"),
+			primary_action() {
+				frm.clear_table("xitoy_furalar");
+				trucks.filter((t) => chosen.has(t.plate)).forEach((t) => frm.add_child("xitoy_furalar", { china_truck: t.plate, tonna: t.tonna, kub: t.kub }));
+				frm.refresh_field("xitoy_furalar");
+				frm.dirty();
+				d.hide();
+			},
+		});
+		d.add_custom_action(__("⚡ Sig'adiganlarini tanlash"), () => {
+			if (!frm.doc.tonna) return frappe.msgprint(__("Avval KZ fura turini tanlang (tonnaji kerak)"));
+			frappe.call(`${TD}.suggest_china_trucks`, { order: frm.doc.order, tonna: frm.doc.tonna, kub: frm.doc.kub || 0, current }).then((s) => {
+				chosen.clear();
+				(s.message || []).forEach((p) => chosen.add(p));
+				draw();
+			});
+		});
+		const pct = (v, cap) => (cap ? Math.round((v / cap) * 1000) / 10 : 0);
+		function draw() {
+			const t = trucks.filter((x) => chosen.has(x.plate));
+			const tonna = t.reduce((a, x) => a + x.tonna, 0);
+			const kub = t.reduce((a, x) => a + x.kub, 0);
+			const p = pct(tonna, frm.doc.tonna);
+			const rows = trucks
+				.map((x) => {
+					const blocked = x.band.length || x.ortilgan;
+					const note = x.ortilgan ? __("ortilgan") : x.band.length ? __("band: {0}", [x.band.join(", ")]) : "";
+					return `<tr class="${blocked ? "text-muted" : ""}">
+						<td><input type="checkbox" data-plate="${esc(x.plate)}" ${chosen.has(x.plate) ? "checked" : ""} ${blocked && !chosen.has(x.plate) ? "disabled" : ""}></td>
+						<td><b>${esc(x.plate)}</b><div class="small text-muted">${esc(x.order_details.join(", "))}</div></td>
+						<td class="text-right">${format_number(x.tonna, null, 2)}</td>
+						<td class="text-right">${format_number(x.kub, null, 2)}</td>
+						<td class="small">${esc(note)}</td></tr>`;
+				})
+				.join("");
+			d.fields_dict.body.$wrapper.html(`
+				<div class="mb-2">${__("Sig'im")}: <b>${format_number(frm.doc.tonna || 0, null, 2)} t · ${format_number(frm.doc.kub || 0, null, 2)} m³</b> —
+					${__("tanlangan")}: <b>${format_number(tonna, null, 2)} t · ${format_number(kub, null, 2)} m³</b>
+					(<b class="${p > 100 ? "text-danger" : ""}">${p}%</b>${frm.doc.kub ? `, ${__("kub")} ${pct(kub, frm.doc.kub)}%` : ""})</div>
+				<div class="progress mb-3" style="height:8px"><div class="progress-bar ${p > 100 ? "bg-danger" : ""}" style="width:${Math.min(p, 100)}%"></div></div>
+				<table class="table table-bordered table-sm"><thead><tr><th></th><th>${__("Xitoy fura")}</th>
+				<th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th><th></th></tr></thead><tbody>${rows}</tbody></table>`);
+			d.fields_dict.body.$wrapper.find("input[data-plate]").on("change", (e) => {
+				const plate = e.target.dataset.plate;
+				e.target.checked ? chosen.add(plate) : chosen.delete(plate);
+				draw();
+			});
+		}
+		draw();
+		d.show();
+	});
 }

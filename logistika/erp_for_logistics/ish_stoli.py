@@ -11,6 +11,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, flt, getdate, today
 
+from logistika.erp_for_logistics import hujjat_belgisi
+
 ROLE_KEYS = (
 	("xil", "Xitoy Ichki Logistikasi"),
 	("om", "Omborchi"),
@@ -129,6 +131,7 @@ def _ilb():
 	user = frappe.session.user
 	counts = {s: frappe.db.count("Xitoy Eksport Hujjati", {"status": s}) for s in ("Qoralama", "Qo'shimcha hujjat kerak", "To'lov kutilmoqda")}
 	lists = [table(_("Eksport hujjatlari — mening navbatim"), [_("Hujjat"), _("Order"), _("Holat"), _("Kutmoqda")], _xeh_rows(list(counts)))]
+	lists.append(table(_("KZ furalar — ortish rejasi kerak"), [_("Truck Dispatch"), _("Order"), _("KZ fura"), _("To'lishi")], _no_plan_rows()))
 	if frappe.db.get_single_value("Logistika Settings", "ld_peregruz_xodimi") == user:
 		lds = frappe.get_all("Logistic Documentation", filters={"status": "Qoralama"}, fields=["name", "order", "kz_truck"])
 		lists.append(table(_("Peregruz danniy — mijozga yuborish"), [_("LD"), _("Order"), _("KZ fura")], [row([d.name, d.order, d.kz_truck], ["Form", "Logistic Documentation", d.name]) for d in lds]))
@@ -140,8 +143,21 @@ def _ilb():
 			kpi("payment", _("To'lov kutilmoqda"), counts["To'lov kutilmoqda"], "amber" if counts["To'lov kutilmoqda"] else ""),
 		],
 		lists,
-		[_new("Xitoy Eksport Hujjati")],
+		[_new("Xitoy Eksport Hujjati"), _new("KZ Ortish Rejasi")],
 	)
+
+
+def _no_plan_rows():
+	"""Truck Dispatch'da qo'yilgan, hali ortilmagan va ortish rejasi (2026-11-30) yo'q KZ furalar."""
+	rows = frappe.db.sql(
+		"""select td.name, td.`order`, td.mashina_raqami, td.toldirish_foiz from `tabTruck Dispatch` td
+		where ifnull(td.mashina_raqami, '') != ''
+			and not exists (select 1 from `tabKZ Ortish Rejasi` r where r.`order` = td.`order` and r.kz_truck = td.mashina_raqami and r.docstatus < 2)
+			and not exists (select 1 from `tabKZ Truck Loading` l where l.`order` = td.`order` and l.kz_truck = td.mashina_raqami and l.docstatus = 1)
+		order by td.creation asc limit 50""",
+		as_dict=True,
+	)
+	return [row([d.name, d.order, d.mashina_raqami, f"{flt(d.toldirish_foiz, 1)}%" if d.toldirish_foiz else ""], ["Form", "Truck Dispatch", d.name]) for d in rows]
 
 
 def _tlb():
@@ -158,6 +174,8 @@ def _tlb():
 		for d in frappe.get_all(
 			"Logistic Documentation", filters={"status": ["in", statuses], field: 0}, fields=["name", "order", "kz_truck", "status"]
 		):
+			if field == "ed_cmr_tayyor" and not hujjat_belgisi.bizda(d.order, hujjat_belgisi.ED_CMR):
+				continue  # ED/CMR'ni mijoz qiladi (2026-11-30)
 			mine.append(row([d.name, d.order, d.kz_truck, label, _(d.status)], ["Form", "Logistic Documentation", d.name], "red" if d.status == "Hujjat yetishmaydi" else ""))
 	status_counts = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in ("Invoice kutilmoqda", "Brokerda", "Hujjat yetishmaydi")}
 	transit = frappe.get_all("KZ Transit", filters={"holati": ["in", ["Jo'nashga tayyor", "Yo'lda"]]}, fields=["name", "order", "kz_truck", "holati", "gps_offline"])

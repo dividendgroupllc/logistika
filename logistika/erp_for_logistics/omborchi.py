@@ -125,6 +125,7 @@ def get_doc(doctype, name):
 				"part_name": r.part_name,
 				"quantity": flt(r.get("ombor_fakt") if doctype == KZL else r.quantity),
 				"fakt": flt(r.get(qty)),
+				"reja": flt(r.get("reja")) if doctype == KZL else 0,  # KZ Ortish Rejasi (2026-11-30)
 			}
 			for r in doc.get(table)
 		],

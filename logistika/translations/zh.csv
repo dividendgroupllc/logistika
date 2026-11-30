@@ -1436,3 +1436,48 @@ Xarajat yo'q,无费用
 "Yuk tushirilgach, chiqishda taroziga chiqqandagi vazni.",卸货后出场过磅重量。
 qoralama,草稿
 tarozi farqi 10% dan ko'p,过磅差异超过10%
+Belgi olib tashlansa — ED/CMR mijozda; Logistic Documentation'da ED/CMR talab qilinmaydi,取消勾选 — ED/CMR由客户办理；Logistic Documentation中不再要求ED/CMR
+"Belgi olib tashlansa — Xitoy eksport hujjatini mijoz o'zi qiladi, bu Order uchun eksport hujjati ochilmaydi",取消勾选 — 中国出口报关由客户自行办理，此订单不创建出口单据
+Biriktirilgan Xitoy furalar,已分配的中国车辆
+Bo'sh bo'lsa — Logistika Settings'dagi kontragent,为空时 — 使用Logistika Settings中的供应商
+Bo'sh qolsa — KZ fura Order'ga umumiy (qaysi yuk ketishi ortishda aniqlanadi),为空时 — KZ车辆对整个订单通用（装车时确定具体货物）
+ED va CMR'ni biz qilamiz,ED和CMR由我们办理
+Fakt (ortilgandan keyin),实际（装车后）
+Fakt ortilgan — tonna,实际装载 — 吨
+Hujjatlarni kim qiladi,由谁办理单据
+Hujjatni yaratgan foydalanuvchi — o'zi yoziladi,创建单据的用户 — 自动填写
+KZ Ortish Rejasi,KZ装车计划
+KZ Ortish Rejasi Item,KZ装车计划明细
+KZ Ortish Rejasi bo'yicha,按KZ装车计划
+KZ fura sig'imi — kub,KZ车辆容量 — 立方
+KZ fura sig'imi — tonna,KZ车辆容量 — 吨
+Mavjud kub,可用体积
+Mavjud tonna,可用吨位
+Ombor xizmatlari valyutasi,仓库服务币种
+Ombor xizmatlari — tushirish va ortish,仓库服务 — 卸货和装车
+"Ombor — yuk omborda; Pekin list — hali kelmagan, pekin list bo'yicha",仓库 — 货物在库；装箱单 — 尚未到达，按装箱单
+Ortgan (foydalanuvchi),装车人（用户）
+Ortiladi (reja),计划装载
+Ortiladigan yuklar,待装货物
+Ortildi,已装车
+Ortish narxi (bir KZ fura),装车价格（每辆KZ车）
+Ortish rejasi,装车计划
+Ortish — harajat turi,装车 — 费用类型
+Ortish — kontragent (Supplier),装车 — 供应商（Supplier）
+Reja,计划
+Rejadan farq,与计划差异
+Rejani tuzgan foydalanuvchi — o'zi yoziladi,制定计划的用户 — 自动填写
+Tarozi bo'yicha yuk — tonna,过磅货物 — 吨
+Tarozi va hisob farqi,过磅与计算差异
+To'lishi (kub bo'yicha),装载率（按体积）
+To'lishi (tonna bo'yicha),装载率（按吨位）
+Truck Dispatch Fura,Truck Dispatch车辆
+Truck Dispatch'da shu Order'ga qo'yilgan KZ fura,在Truck Dispatch中分配给此订单的KZ车辆
+Tushirgan (foydalanuvchi),卸货人（用户）
+Tushirib olish narxi (bir fura),卸货价格（每车）
+Tushirib olish — harajat turi,卸货 — 费用类型
+Tushirib olish — kontragent (Supplier),卸货 — 供应商（Supplier）
+Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx berilsa — har bir tushirish/ortish hujjatiga o'zi qo'shiladi,费用记为对该供应商的应付款并计入订单成本。如设置价格 — 自动添加到每张卸货/装车单据
+Xitoy eksport deklaratsiyasini biz qilamiz,中国出口报关由我们办理
+Xitoy furalar,中国车辆
+"KZ Truck Loading, Peregruz: yuklash xarajatlari",KZ Truck Loading、Peregruz：装车费用

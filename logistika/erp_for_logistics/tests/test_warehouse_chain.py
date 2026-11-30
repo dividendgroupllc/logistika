@@ -73,12 +73,14 @@ class TestWarehouseChain(FrappeTestCase):
 
 		self.assertEqual(self._intake().tushirgan_xodim, ensure_employee(frappe.session.user))
 
-	def test_intake_without_employee_rejected(self):
+	def test_intake_without_employee_records_user(self):
+		# 2026-11-30: Employee bo'lmasa ham qabul qilinadi — xodim = hujjatni yaratgan foydalanuvchi.
 		from unittest.mock import patch
 
 		with patch("logistika.erp_for_logistics.xodimlar.current_employee", return_value=None):
-			with self.assertRaises(frappe.ValidationError):
-				self._intake(submit=False)
+			intake = self._intake(submit=False)
+		self.assertFalse(intake.tushirgan_xodim)
+		self.assertEqual(intake.foydalanuvchi, frappe.session.user)
 
 	def test_loading_fills_responsible_employee(self):
 		from logistika.erp_for_logistics.tests.utils import ensure_employee

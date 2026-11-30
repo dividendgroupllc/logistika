@@ -266,8 +266,7 @@ def sync_source_costs(doc, lines, currency, credit_account=None, posting_date=No
 			"kategoriya": line["kategoriya"],
 			"wip_hisob": line["wip_account"],
 			"xarajat_hisob": line["expense_account"],
-			# Qatorda o'z valyutasi/kredit hisobi bo'lishi mumkin (masalan sarf materiallari —
-			# kompaniya valyutasida, oraliq hisobdan).
+			# Qatorda o'z valyutasi/kredit hisobi bo'lishi mumkin.
 			"valyuta": line.get("currency") or currency,
 			"kz_fura": line.get("kz_fura"),
 			"kredit_hisob": line.get("credit_account") or credit_account,
@@ -633,9 +632,7 @@ def on_warehouse_intake_submit(doc):
 	measures = _ledger_measures("Warehouse Intake", doc.name, "Kirim")
 	create_fura_purchase_invoices(doc, list(measures), doc.fura)
 	if doc.get("tushirish_xarajatlari"):
-		lines = _loading_cost_lines(doc, measures, "tushirish", table="tushirish_xarajatlari")
-		je = sync_source_costs(doc, lines, doc.valyuta, doc.tolov_hisobi, doc.sana)
-		doc.db_set("tannarx_je", je, update_modified=False)
+		sync_ombor_costs(doc)
 
 
 def peregruz_measures(doc):
@@ -673,82 +670,43 @@ def peregruz_trucks(doc):
 
 def on_kz_truck_loading_submit(doc):
 	resync_ld_costs(doc.order, doc.kz_truck)
-	if not doc.yuklash_xarajatlari and not doc.get("sarf_materiallari"):
-		return
-	measures = _ledger_measures("KZ Truck Loading", doc.name, "Chiqim")
-	lines = _loading_cost_lines(doc, measures, "ortish", kz_fura=doc.kz_truck) if doc.yuklash_xarajatlari else []
-	lines += _consumable_lines(doc, measures)
-	je = sync_source_costs(doc, lines, doc.valyuta or company_currency(), doc.tolov_hisobi, doc.sana)
-	doc.db_set("tannarx_je", je, update_modified=False)
+	if doc.yuklash_xarajatlari:
+		sync_ombor_costs(doc)
 
 
-def _consumable_lines(doc, measures_by_od):
-	"""Sarf materiallari (zanjir, kamar, paddon...): Logistika Settings'dagi ERPNext omboridan
-	Material Issue (tannarx — ERPNext valuation) oraliq hisobga, so'ng summa shu KZ fura
-	yuklariga (WIP, kategoriya KZ) tonna/kub bo'yicha — JE oraliq hisobni yopadi."""
-	rows = [r for r in doc.get("sarf_materiallari") or [] if r.item and flt(r.qty) > 0]
-	if not rows:
-		return []
-	store = get_required_setting("sarf_materiallari_ombori")
-	clearing = get_required_setting("sarf_materiallari_hisobi")
-	company = get_company()
-	se = frappe.get_doc(
-		{
-			"doctype": "Stock Entry",
-			"stock_entry_type": "Material Issue",
-			"purpose": "Material Issue",
-			"company": company,
-			"posting_date": doc.sana,
-			"set_posting_time": 1,
-			"remarks": _("KZ Truck Loading {0} — sarf materiallari ({1})").format(doc.name, doc.kz_truck or "-"),
-			"items": [
-				{
-					"item_code": r.item,
-					"qty": flt(r.qty),
-					"s_warehouse": store,
-					"expense_account": clearing,
-					"cost_center": frappe.get_cached_value("Company", company, "cost_center"),
-				}
-				for r in rows
-			],
-		}
-	)
-	se.insert(ignore_permissions=True)
-	se.submit()
-	doc.db_set("sarf_stock_entry", se.name, update_modified=False)
-	for row, item in zip(rows, se.items):
-		frappe.db.set_value(
-			row.doctype, row.name, {"narx": flt(item.valuation_rate, 4), "summa": flt(item.amount, 2)}, update_modified=False
-		)
-	total = flt(sum(flt(item.amount) for item in se.items), 2)
-	expense = get_required_setting("sarf_xarajat_hisobi")
-	wip = xg.wip_for("ortish", expense)
-	return [
-		{
-			"order_detail": od,
-			"kategoriya": xg.kategoriya("ortish"),
-			"wip_account": wip,
-			"expense_account": expense,
-			"amount": amount,
-			"kz_fura": doc.kz_truck,
-			"currency": company_currency(),
-			"credit_account": clearing,
-		}
-		for od, amount in allocate_by_tonnage(total, allocation_weights(measures_by_od)).items()
-	]
+OMBOR_COSTS = {
+	"Warehouse Intake": ("tushirish", "tushirish_xarajatlari", "Kirim"),
+	"KZ Truck Loading": ("ortish", "yuklash_xarajatlari", "Chiqim"),
+}
 
 
-def cancel_consumables(doc):
-	"""KZ Truck Loading bekor qilinganda — ombordan chiqim (Stock Entry) ham bekor."""
-	name = doc.get("sarf_stock_entry")
-	if name and frappe.db.get_value("Stock Entry", name, "docstatus") == 1:
-		frappe.get_doc("Stock Entry", name).cancel()
-	if name:
-		doc.db_set("sarf_stock_entry", None, update_modified=False)
+def sync_ombor_costs(doc):
+	"""Tushirish / ortish xarajati (2026-11-30) — kontragentga (Supplier) qarz, Order Detail'larga
+	tonna/kub bo'yicha. Submitda ham, submitdan keyin Xitoy ichki logistikasi xarajatni
+	kiritganda/o'zgartirganda ham chaqiriladi — faqat farq yoziladi. Kontragent almashsa — eski
+	kontragentdagi qarz teskari, keyin yangisiga."""
+	key, table, harakat = OMBOR_COSTS[doc.doctype]
+	currency = doc.valyuta or company_currency()
+	before = doc.get_doc_before_save()
+	if (
+		before
+		and before.docstatus == 1
+		and before.get("kontragent") != doc.get("kontragent")
+		and _source_rows(doc.doctype, doc.name)
+	):
+		credit, party = ld_credit(before)
+		sync_source_costs(doc, [], before.valyuta or currency, credit, party=party)
+	measures = _ledger_measures(doc.doctype, doc.name, harakat)
+	lines = _loading_cost_lines(doc, measures, key, kz_fura=doc.get("kz_truck"), table=table)
+	credit, party = ld_credit(doc)
+	je = sync_source_costs(doc, lines, currency, credit, doc.sana, party=party)
+	if je != doc.get("tannarx_je"):
+		doc.db_set("tannarx_je", je, update_modified=False)
 
 
 def on_source_cancel(doc):
-	cancel_source_costs(doc.doctype, doc.name)
+	# Kontragentga qarz bo'lib yozilgan bo'lsa (ombor xizmatlari, 2026-11-30) — teskari yozuv ham unga.
+	cancel_source_costs(doc.doctype, doc.name, party=ld_credit(doc)[1] if doc.get("kontragent") else None)
 	cancel_fura_purchase_invoices(doc)
 	if doc.meta.has_field("tannarx_je"):
 		doc.db_set("tannarx_je", None, update_modified=False)
@@ -966,8 +924,23 @@ def ld_credit(doc):
 	from erpnext.accounts.party import get_party_account
 
 	if doc.get("kontragent"):
-		return get_party_account("Supplier", doc.kontragent, get_company()), ("Supplier", doc.kontragent)
+		company = get_company()
+		try:
+			account = get_party_account("Supplier", doc.kontragent, company)
+		except frappe.PermissionError:
+			# Xarajatni Account ruxsati yo'q foydalanuvchi kiritdi (masalan Xitoy ichki logistikasi
+			# ombor xizmatini, 2026-11-30) — qarz hisobi tizim tomonidan aniqlanadi.
+			account = _supplier_payable(doc.kontragent, company)
+		return account, ("Supplier", doc.kontragent)
 	return doc.tolov_hisobi, None
+
+
+def _supplier_payable(supplier, company):
+	account = frappe.db.get_value("Party Account", {"parenttype": "Supplier", "parent": supplier, "company": company}, "account")
+	if not account:
+		group = frappe.db.get_value("Supplier", supplier, "supplier_group")
+		account = frappe.db.get_value("Party Account", {"parenttype": "Supplier Group", "parent": group, "company": company}, "account")
+	return account or frappe.get_cached_value("Company", company, "default_payable_account")
 
 
 def resync_ld_costs(order, kz_truck):

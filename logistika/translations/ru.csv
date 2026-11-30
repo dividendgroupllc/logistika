@@ -1494,3 +1494,84 @@ Xarajat yo'q,Расходов нет
 "Yuk tushirilgach, chiqishda taroziga chiqqandagi vazni.","Вес на весах при выезде, после выгрузки."
 qoralama,черновик
 tarozi farqi 10% dan ko'p,расхождение весов больше 10%
+"""{0}"" — ""{1}"" Order'ining Xitoy furasi emas","""{0}"" — не китайская фура заказа ""{1}"""
+Avval KZ fura turini tanlang (tonnaji kerak),Сначала выберите тип фуры КЗ (нужен тоннаж)
+Avval Order va KZ furani tanlang,Сначала выберите Order и фуру КЗ
+Belgi olib tashlansa — ED/CMR mijozda; Logistic Documentation'da ED/CMR talab qilinmaydi,Если снять — ED/CMR делает клиент; в Logistic Documentation ED/CMR не требуется
+"Belgi olib tashlansa — Xitoy eksport hujjatini mijoz o'zi qiladi, bu Order uchun eksport hujjati ochilmaydi","Если снять — китайскую экспортную декларацию делает клиент, экспортный документ для этого заказа не создаётся"
+Biriktirilgan Xitoy furalar,Привязанные китайские фуры
+Biriktirish,Привязать
+Bo'sh bo'lsa — Logistika Settings'dagi kontragent,Если пусто — контрагент из Logistika Settings
+Bo'sh qolsa — KZ fura Order'ga umumiy (qaysi yuk ketishi ortishda aniqlanadi),"Если пусто — фура КЗ общая для заказа (какой груз поедет, определяется при погрузке)"
+Bu KZ fura uchun ortiladigan yuk topilmadi,Для этой фуры КЗ груз для погрузки не найден
+Bu Order uchun Xitoy eksport deklaratsiyasini mijoz o'zi qiladi (Order'da belgi olib tashlangan),Китайскую экспортную декларацию для этого заказа делает клиент (флажок в заказе снят)
+Bu Order'da Xitoy fura yo'q,В этом заказе нет китайских фур
+ED va CMR'ni biz qilamiz,ED и CMR делаем мы
+ED/CMR mijozda,ED/CMR у клиента
+Fakt (ortilgandan keyin),Факт (после погрузки)
+Fakt ortilgan — tonna,Фактически погружено — тонн
+Hujjatlarni kim qiladi,Кто оформляет документы
+Hujjatni yaratgan foydalanuvchi — o'zi yoziladi,"Пользователь, создавший документ, — заполняется автоматически"
+KZ Ortish Rejasi,План погрузки КЗ
+KZ Ortish Rejasi Item,Строка плана погрузки КЗ
+KZ Ortish Rejasi bo'yicha,По плану погрузки КЗ
+KZ fura sig'imi — kub,Вместимость фуры КЗ — м³
+KZ fura sig'imi — tonna,Вместимость фуры КЗ — тонн
+"KZ fura sig'imidan oshdi: tonna {0}%, kub {1}%","Превышена вместимость фуры КЗ: тонны {0}%, м³ {1}%"
+KZ fura to'lishi (biriktirilgan Xitoy furalar),Загрузка фуры КЗ (привязанные китайские фуры)
+KZ furalar — ortish rejasi kerak,Фуры КЗ — нужен план погрузки
+Logistika Settings narxi,Цена из Logistika Settings
+Mavjud kub,Доступно м³
+Mavjud tonna,Доступно тонн
+Mijozda,У клиента
+"Ofis rejasi bo'yicha: {0} — ""Reja"" ustunida ortilishi kerak bo'lgan miqdor",По плану офиса: {0} — в колонке «План» количество для погрузки
+Ombor xizmatlari valyutasi,Валюта складских услуг
+Ombor xizmatlari — tushirish va ortish,Складские услуги — разгрузка и погрузка
+"Ombor — yuk omborda; Pekin list — hali kelmagan, pekin list bo'yicha","Склад — груз на складе; Пекин-лист — ещё не прибыл, по пекин-листу"
+Ortdi: {0},Погрузил: {0}
+Ortgan (foydalanuvchi),Погрузил (пользователь)
+Ortiladi (reja),Погрузить (план)
+Ortiladigan yuklar,Грузы к погрузке
+Ortildi,Погружено
+Ortish narxi (bir KZ fura),Цена погрузки (одна фура КЗ)
+Ortish rejasi,План погрузки
+Ortish — harajat turi,Погрузка — вид расхода
+Ortish — kontragent (Supplier),Погрузка — контрагент (Supplier)
+Reja,План
+Reja bo'yicha ortilgan ({0}) — avval KZ Truck Loading'ni bekor qiling,По плану уже погружено ({0}) — сначала отмените KZ Truck Loading
+"Reja tasdiqlangan — omborchi KZ Truck Loading'da shu KZ furani tanlasa, faqat shu yuklar chiqadi",План утверждён — кладовщик в KZ Truck Loading при выборе этой фуры увидит только эти грузы
+Rejadan farq,Отклонение от плана
+Rejani tuzgan foydalanuvchi — o'zi yoziladi,"Пользователь, составивший план, — заполняется автоматически"
+Sig'im,Вместимость
+Tarozi bo'yicha yuk — tonna,Груз по весам — тонн
+Tarozi va hisob farqi,Разница весов и расчёта
+To'lishi,Загрузка
+To'lishi (kub bo'yicha),Загрузка (по м³)
+To'lishi (tonna bo'yicha),Загрузка (по тоннам)
+Truck Dispatch Fura,Фура Truck Dispatch
+Truck Dispatch'da shu Order'ga qo'yilgan KZ fura,"Фура КЗ, назначенная этому заказу в Truck Dispatch"
+Tushirdi: {0},Разгрузил: {0}
+Tushirgan (foydalanuvchi),Разгрузил (пользователь)
+Tushirib olish narxi (bir fura),Цена разгрузки (одна фура)
+Tushirib olish — harajat turi,Разгрузка — вид расхода
+Tushirib olish — kontragent (Supplier),Разгрузка — контрагент (Supplier)
+Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx berilsa — har bir tushirish/ortish hujjatiga o'zi qo'shiladi,Расход записывается как долг этому контрагенту и входит в себестоимость заказа. Если указана цена — добавляется в каждый документ разгрузки/погрузки автоматически
+Xarajatlar saqlandi va tannarxga yozildi,Расходы сохранены и записаны в себестоимость
+Xarajatlar — {0},Расходы — {0}
+Xarajatlarni kiritish huquqingiz yo'q,У вас нет права вносить расходы
+Xitoy eksport deklaratsiyasini biz qilamiz,Китайскую экспортную декларацию делаем мы
+Xitoy furalar,Китайские фуры
+Xitoy furalar — {0},Китайские фуры — {0}
+Yuklarni tortish,Подтянуть грузы
+band: {0},занята: {0}
+kub,м³
+mijozda,у клиента
+ortilgan,погружено
+ortish rejasi,план погрузки
+tanlangan,выбрано
+"{0}-qator ({1}): rejada {2}, mavjud {3}","Строка {0} ({1}): в плане {2}, доступно {3}"
+{0}-qator: ortiladigan miqdorni kiriting,Строка {0}: укажите количество для погрузки
+⚡ Sig'adiganlarini tanlash,⚡ Выбрать помещающиеся
+💵 Xarajatlarni kiritish,💵 Внести расходы
+🚚 Xitoy furalarni biriktirish,🚚 Привязать китайские фуры
+"KZ Truck Loading, Peregruz: yuklash xarajatlari","KZ Truck Loading, Peregruz: расходы на погрузку"

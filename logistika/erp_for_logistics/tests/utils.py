@@ -192,7 +192,6 @@ def setup_tannarx_settings():
 			"sugurta_xarajat_hisobi": ensure_account("_T G Sugurta xarajati", groups["ichki"]),
 			"fura_xarajat_hisobi": ensure_account("_T G Fura xarajati", groups["ichki"]),
 			"kz_xarajat_hisobi": ensure_account("_T G KZ xarajati", groups["tashqi"]),
-			"sarf_xarajat_hisobi": ensure_account("_T G Sarf xarajati", groups["ortish"]),
 			"daromad_hisobi": ensure_account("_T Logistika daromadi", f"Direct Income - {abbr}"),
 			"sugurta_tolov_hisobi": f"Cash - {abbr}",
 			"fura_xizmat_item": ensure_service_item("_T Fura olib kelish xizmati"),

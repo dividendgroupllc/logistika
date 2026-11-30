@@ -1,0 +1,54 @@
+{
+ "actions": [],
+ "creation": "2026-11-30 10:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "istable": 1,
+ "module": "Erp for logistics",
+ "name": "Truck Dispatch Fura",
+ "owner": "Administrator",
+ "modified": "2026-11-30 10:00:00",
+ "modified_by": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "china_truck",
+  "order_detail",
+  "tonna",
+  "kub"
+ ],
+ "fields": [
+  {
+   "fieldname": "china_truck",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "reqd": 1,
+   "label": "Xitoy fura"
+  },
+  {
+   "fieldname": "order_detail",
+   "fieldtype": "Link",
+   "options": "Order Detail",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Order Detail"
+  },
+  {
+   "fieldname": "tonna",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Tonna"
+  },
+  {
+   "fieldname": "kub",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "read_only": 1,
+   "label": "Kub"
+  }
+ ]
+}

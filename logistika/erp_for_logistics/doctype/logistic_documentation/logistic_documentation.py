@@ -221,8 +221,10 @@ def mark_co_ready(name):
 
 
 def _require_ready(doc):
-	# CO ixtiyoriy (2026-11-28): brokerga ED va CMR yetadi.
-	if not doc.ed_cmr_tayyor:
+	# CO ixtiyoriy (2026-11-28): brokerga ED va CMR yetadi. ED/CMR'ni mijoz qilsa — talab yo'q (2026-11-30).
+	from logistika.erp_for_logistics import hujjat_belgisi
+
+	if not doc.ed_cmr_tayyor and hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED_CMR):
 		frappe.throw(_("ED va CMR tayyor deb belgilanishi kerak"))
 
 

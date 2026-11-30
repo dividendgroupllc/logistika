@@ -38,7 +38,9 @@ class TestDoctypeFields(FrappeTestCase):
 		for name in ("valyuta", "tolov_hisobi", "tannarx_je"):
 			self.assertTrue(field("Warehouse Intake", name), name)
 		xodim = field("Warehouse Intake", "tushirgan_xodim")
-		self.assertEqual((xodim.fieldtype, xodim.options, xodim.reqd), ("Link", "Employee", 1))
+		# 2026-11-30: Employee ixtiyoriy — hujjatni yaratgan foydalanuvchi "foydalanuvchi"ga yoziladi.
+		self.assertEqual((xodim.fieldtype, xodim.options, xodim.reqd), ("Link", "Employee", 0))
+		self.assertEqual(field("Warehouse Intake", "foydalanuvchi").options, "User")
 
 	def test_truck_dispatch_skat_document(self):
 		self.assertEqual(field("Truck Dispatch", "skat_hujjat").fieldtype, "Attach")

@@ -66,7 +66,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		on("[data-step]", ($b) => this.go(+$b.data("step")));
 		on("[data-next]", () => this.save_step().then(() => this.go(this.step + 1)));
 		on("[data-prev]", () => this.save_step().then(() => this.go(this.step - 1)));
-		on("[data-all]", () => this.$body.find(".omb-qty").each((_, el) => (el.value = el.dataset.max)));
+		on("[data-all]", () => this.$body.find(".omb-qty").each((_, el) => (el.value = el.dataset.fill || el.dataset.max)));
 		on("[data-submit]", () => this.submit());
 		on("[data-shot]", () => this.$body.find(".omb-camera").trigger("click"));
 		this.$body.on("change", ".omb-camera", (e) => this.upload(e.target.files));
@@ -185,8 +185,10 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		const all = this.doc.doctype === OMB_KZL ? `<button class="btn btn-default btn-sm omb-all" data-all>✅ ${__("Hammasini ortish")}</button>` : "";
 		return `${all}<div class="omb-rows">${rows
 			.map(
-				(r) => `<label class="omb-row"><span>${esc(r.part_name)}<small>${esc(r.order)}${r.china_truck ? " · " + esc(r.china_truck) : ""} · ${__("reja")}: ${format_number(r.quantity, null, 2)}</small></span>
-				<input class="form-control omb-qty" type="number" inputmode="decimal" min="0" step="any" data-row="${esc(r.name)}" data-max="${r.quantity}" value="${r.fakt}"></label>`
+				(r) => `<label class="omb-row"><span>${esc(r.part_name)}<small>${esc(r.order)}${r.china_truck ? " · " + esc(r.china_truck) : ""} · ${
+					r.reja ? `<b>${__("ortish rejasi")}: ${format_number(r.reja, null, 2)}</b> · ${__("omborda")}: ${format_number(r.quantity, null, 2)}` : `${__("reja")}: ${format_number(r.quantity, null, 2)}`
+				}</small></span>
+				<input class="form-control omb-qty" type="number" inputmode="decimal" min="0" step="any" data-row="${esc(r.name)}" data-max="${r.quantity}" data-fill="${r.reja ? Math.min(r.reja, r.quantity) : ""}" value="${r.fakt}"></label>`
 			)
 			.join("")}</div>`;
 	}

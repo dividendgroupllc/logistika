@@ -261,13 +261,13 @@ class YuklarKuzatuvi {
 						: "";
 				const kz_cells = k
 					? `
-					<td>${scale_badge(k.tarozi_farq)}${k.transit ? `<a href="#" class="ykz-route" data-transit="${esc(k.transit)}" data-order="${esc(r.order)}" title="${__("Yo'lni xaritada ko'rish")}">${esc(k.truck)} 🗺</a>` : esc(k.truck)}${k.reja ? ` <span class="bsh-pill">${__("reja")}</span>` : ""}<small>${k.kirish ? __("Omborga: {0}", [date(k.kirish)]) : __("kirish sanasi yo'q")}</small></td>`
+					<td>${scale_badge(k.tarozi_farq)}${k.transit ? `<a href="#" class="ykz-route" data-transit="${esc(k.transit)}" data-order="${esc(r.order)}" title="${__("Yo'lni xaritada ko'rish")}">${esc(k.truck)} 🗺</a>` : esc(k.truck)}${k.reja ? ` <span class="bsh-pill">${__("reja")}</span>` : ""}${k.toldirish != null ? ` <span class="bsh-pill ${k.toldirish > 100 ? "red" : "blue"}" title="${__("KZ fura to'lishi (biriktirilgan Xitoy furalar)")}">${fmt_num(k.toldirish)}%</span>` : ""}<small>${k.kirish ? __("Omborga: {0}", [date(k.kirish)]) : __("kirish sanasi yo'q")}</small>${k.ortdi ? `<small>${__("Ortdi: {0}", [esc(k.ortdi)])}</small>` : ""}</td>`
 					: `<td class="ykz-muted">—</td>`;
 				const ichki = i === 0 ? `<td${span}>${r.ichki ? `<a href="/app/ichki-deklaratsiya/${encodeURIComponent(r.ichki)}" class="bsh-green">✓</a>` : `<span class="ykz-muted">—</span>`}</td>` : "";
 				const docs = k
 					? `
-					<td>${k.xeh ? pill(k.xeh) : `<span class="ykz-muted">—</span>`}</td>
-					<td>${k.ld ? `${pill(k.ld)}<small>ED/CMR ${k.ed ? "✓" : "—"} · CO ${k.co ? "✓" : "—"}</small>` : `<span class="ykz-muted">—</span>`}</td>
+					<td>${k.xeh_mijozda ? `<span class="ykz-muted">${__("Mijozda")}</span>` : k.xeh ? pill(k.xeh) : `<span class="ykz-muted">—</span>`}</td>
+					<td>${k.ld ? `${pill(k.ld)}<small>ED/CMR ${k.ed_mijozda ? __("mijozda") : k.ed ? "✓" : "—"} · CO ${k.co ? "✓" : "—"}</small>` : k.ed_mijozda ? `<small class="ykz-muted">${__("ED/CMR mijozda")}</small>` : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.chiqdi ? date(k.chiqdi) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}${gps_badge(k)}</td>`
 					: `<td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td>`;
@@ -330,7 +330,9 @@ function pill(status) {
 function where(q) {
 	const last = q.joy ? `<div class="ykz-lastloc">📍 ${esc(q.joy)}</div><small>${date(q.joy_sana)}</small>` : "";
 	if (q.turi === "ombor")
-		return `${last}<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>${scale_badge(q.tarozi_farq)}`;
+		return `${last}<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>${
+			q.tushirdi ? `<small>${__("Tushirdi: {0}", [esc(q.tushirdi)])}</small>` : ""
+		}${scale_badge(q.tarozi_farq)}`;
 	if (q.turi === "yolda")
 		return `${last || `<span class="ykz-muted">${__("joy kiritilmagan")}</span>`}<small>${q.reja ? __("kelish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
 	return `<span class="bsh-pill">${__("Zavodda")}</span><small>${q.reja ? __("chiqish rejasi: {0}", [date(q.reja)]) : ""}</small>`;

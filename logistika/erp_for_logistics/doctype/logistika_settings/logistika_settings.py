@@ -28,7 +28,6 @@ TANNARX_ACCOUNT_FIELDS = {
 	"wip_kutilmagan_hisobi": "Asset",
 	"fura_xarajat_hisobi": "Expense",
 	"kz_xarajat_hisobi": "Expense",
-	"sarf_xarajat_hisobi": "Expense",
 	"daromad_hisobi": "Income",
 }
 LEAF_GROUP_FIELDS = {

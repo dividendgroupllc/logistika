@@ -32,6 +32,10 @@
   "yetkazish_sanasi",
   "yetkazish_manzili",
   "yetkazish_nuqtasi",
+  "sec_hujjatlar",
+  "xitoy_eksport_bizda",
+  "cb_hujjatlar",
+  "ed_cmr_bizda",
   "amended_from",
   "sec_chat",
   "javob_kutilmoqda",
@@ -232,6 +236,31 @@
    "fieldname": "yetkazish_nuqtasi",
    "fieldtype": "Geolocation",
    "label": "Yetkazish nuqtasi"
+  },
+  {
+   "fieldname": "sec_hujjatlar",
+   "fieldtype": "Section Break",
+   "label": "Hujjatlarni kim qiladi"
+  },
+  {
+   "fieldname": "xitoy_eksport_bizda",
+   "fieldtype": "Check",
+   "default": "1",
+   "allow_on_submit": 1,
+   "label": "Xitoy eksport deklaratsiyasini biz qilamiz",
+   "description": "Belgi olib tashlansa — Xitoy eksport hujjatini mijoz o'zi qiladi, bu Order uchun eksport hujjati ochilmaydi"
+  },
+  {
+   "fieldname": "cb_hujjatlar",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ed_cmr_bizda",
+   "fieldtype": "Check",
+   "default": "1",
+   "allow_on_submit": 1,
+   "label": "ED va CMR'ni biz qilamiz",
+   "description": "Belgi olib tashlansa — ED/CMR mijozda; Logistic Documentation'da ED/CMR talab qilinmaydi"
   }
  ],
  "grid_page_length": 50,
@@ -263,7 +292,7 @@
    "link_fieldname": "order"
   }
  ],
- "modified": "2026-11-24 18:00:00.000000",
+ "modified": "2026-11-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order",

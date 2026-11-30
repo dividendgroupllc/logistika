@@ -73,7 +73,8 @@ def wip_for(key, expense_account, required=True):
 def leaf_accounts(key):
 	return [
 		a
-		for a in get_descendants_of("Account", get_required_setting(get(key).group_field))
+		# Ichki tekshiruv — foydalanuvchining Account ruxsatiga bog'liq emas (2026-11-30).
+		for a in get_descendants_of("Account", get_required_setting(get(key).group_field), ignore_permissions=True)
 		if not frappe.get_cached_value("Account", a, "is_group")
 	]
 

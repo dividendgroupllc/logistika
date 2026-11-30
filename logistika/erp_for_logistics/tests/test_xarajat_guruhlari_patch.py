@@ -50,7 +50,6 @@ class TestXarajatGuruhlariPatch(FrappeTestCase):
 		for field in ("sugurta_xarajat_hisobi", "fura_xarajat_hisobi"):
 			self.assertIn(self._setting(field), ichki, field)
 		self.assertIn(self._setting("kz_xarajat_hisobi"), get_descendants_of("Account", self._setting("tashqi_xarajat_guruhi")))
-		self.assertIn(self._setting("sarf_xarajat_hisobi"), get_descendants_of("Account", self._setting("yuklash_xarajat_guruhi")))
 
 	def test_patch_moves_old_costs_to_new_asset(self):
 		patch.execute()

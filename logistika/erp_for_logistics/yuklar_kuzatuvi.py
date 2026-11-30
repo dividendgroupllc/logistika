@@ -13,9 +13,10 @@ from collections import defaultdict
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate, today
+from frappe.utils import flt, get_fullname, getdate, today
 
 from logistika.erp_for_logistics import traccar_client
+from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import kz_trucks_for_plate
 from logistika.mini_app import xarita
 
 ROLES = (
@@ -47,7 +48,7 @@ def rows(include_delivered=0):
 	_require_role()
 	orders = {
 		o.name: o
-		for o in frappe.get_all("Order", filters={"docstatus": ["<", 2]}, fields=["name", "kliyent", "yetkazish_sanasi", "creation"])
+		for o in frappe.get_all("Order", filters={"docstatus": ["<", 2]}, fields=["name", "kliyent", "yetkazish_sanasi", "creation", "xitoy_eksport_bizda", "ed_cmr_bizda"])
 	}
 	details = frappe.get_all(
 		"Order Detail", filters={"order": ["in", list(orders) or [""]]}, fields=["name", "order", "kliyent", "ombor"], order_by="name desc"
@@ -85,7 +86,8 @@ def rows(include_delivered=0):
 	intake = {
 		(r.order, r.fura): r
 		for r in frappe.db.sql(
-			"""select distinct it.`order`, w.fura, w.ombor, w.sana, w.tarozi_farq from `tabWarehouse Intake Item` it
+			"""select distinct it.`order`, w.fura, w.ombor, w.sana, w.tarozi_farq, ifnull(w.foydalanuvchi, w.owner) as kim
+			from `tabWarehouse Intake Item` it
 			inner join `tabWarehouse Intake` w on w.name = it.parent
 			where w.docstatus = 1 and it.`order` in %(ods)s""",
 			{"ods": tuple(od_names)},
@@ -110,16 +112,31 @@ def rows(include_delivered=0):
 	order_names = list({d.order for d in details})
 	dispatch = defaultdict(dict)
 	devices = {}
-	for r in frappe.get_all(
+	# 2026-11-30: KZ fura aniq Xitoy furalarga biriktirilishi mumkin (Truck Dispatch Fura) —
+	# {Order: {KZ fura: [Xitoy furalar] yoki None (umumiy)}}; to'lish foizi.
+	assigned = defaultdict(dict)
+	fill = {}
+	td_rows = frappe.get_all(
 		"Truck Dispatch",
 		filters={"order": ["in", order_names]},
-		fields=["order", "mashina_raqami", "omborga_kirish_sanasi", "gps_device_id"],
+		fields=["name", "order", "mashina_raqami", "omborga_kirish_sanasi", "gps_device_id", "toldirish_foiz"],
 		order_by="creation asc",
+	)
+	td_plates = defaultdict(list)
+	for r in frappe.get_all(
+		"Truck Dispatch Fura",
+		filters={"parenttype": "Truck Dispatch", "parent": ["in", [t.name for t in td_rows] or [""]]},
+		fields=["parent", "china_truck"],
+		order_by="parent asc, idx asc",
 	):
+		td_plates[r.parent].append(r.china_truck)
+	for r in td_rows:
 		if r.mashina_raqami and r.gps_device_id:
 			devices[(r.order, r.mashina_raqami)] = r.gps_device_id.strip()
 		if r.mashina_raqami:
 			dispatch[r.order][r.mashina_raqami] = r.omborga_kirish_sanasi
+			assigned[r.order][r.mashina_raqami] = td_plates.get(r.name) or None
+			fill[(r.order, r.mashina_raqami)] = flt(r.toldirish_foiz, 1) if td_plates.get(r.name) else None
 	xeh = {}
 	for r in frappe.db.sql(
 		"""select h.`order`, f.fura, h.status from `tabXitoy Eksport Fura` f
@@ -158,15 +175,15 @@ def rows(include_delivered=0):
 	)
 
 	# KZ ortish tarozisi farqi (2026-11-29) — (Order, KZ fura) bo'yicha oxirgi submit qilingan.
-	kz_scale = {
-		(r.order, r.kz_truck): r.tarozi_farq
-		for r in frappe.get_all(
-			"KZ Truck Loading",
-			filters={"order": ["in", order_names], "docstatus": 1},
-			fields=["order", "kz_truck", "tarozi_farq"],
-			order_by="creation asc",
-		)
-	}
+	kz_scale, loader = {}, {}
+	for r in frappe.get_all(
+		"KZ Truck Loading",
+		filters={"order": ["in", order_names], "docstatus": 1},
+		fields=["order", "kz_truck", "tarozi_farq", "foydalanuvchi", "owner"],
+		order_by="creation asc",
+	):
+		kz_scale[(r.order, r.kz_truck)] = r.tarozi_farq
+		loader[(r.order, r.kz_truck)] = get_fullname(r.foydalanuvchi or r.owner)
 	od_of = {d.name: d for d in details}
 	telegram_clients = _telegram_clients({o.kliyent for o in orders.values() if o.kliyent})
 	on_road = [t for t in transits.values() if t.holati == "Yo'lda" and not t.fakt_yetib_borgan]
@@ -179,7 +196,7 @@ def rows(include_delivered=0):
 		kz_trucks = loaded.get((d.name, plate), [])
 		planned = not kz_trucks
 		if planned:
-			kz_trucks = list(dispatch.get(d.order, {}))
+			kz_trucks = kz_trucks_for_plate(assigned.get(d.order, {}), plate)
 		kz = []
 		for truck in kz_trucks:
 			doc = ld.get((d.order, truck)) or frappe._dict()
@@ -201,6 +218,11 @@ def rows(include_delivered=0):
 					"joy": point.joylashuv if point else None,
 					"joy_sana": point.sana if point else None,
 					"tarozi_farq": None if planned else kz_scale.get((d.order, truck)),
+					"toldirish": fill.get((d.order, truck)),
+					"ortdi": None if planned else loader.get((d.order, truck)),
+					# Hujjatni mijoz o'zi qiladi (Order belgilari, 2026-11-30).
+					"xeh_mijozda": o.xitoy_eksport_bizda == 0,
+					"ed_mijozda": o.ed_cmr_bizda == 0,
 					**_gps_state(tr, devices.get((d.order, truck)), fixes),
 				}
 			)
@@ -279,7 +301,13 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 	point = china_track.get((d.name, plate)) or china_track.get((d.name, ""))
 	if t.fakt_kelish_sanasi:
 		wi = intake.get((d.name, plate)) or frappe._dict()
-		qayerda = {"turi": "ombor", "ombor": wi.ombor or d.ombor, "sana": wi.sana or t.fakt_kelish_sanasi, "tarozi_farq": wi.tarozi_farq}
+		qayerda = {
+			"turi": "ombor",
+			"ombor": wi.ombor or d.ombor,
+			"sana": wi.sana or t.fakt_kelish_sanasi,
+			"tarozi_farq": wi.tarozi_farq,
+			"tushirdi": get_fullname(wi.kim) if wi.kim else None,  # kim tushirib oldi (2026-11-30)
+		}
 	elif t.fakt_chiqish_sanasi:
 		qayerda = {"turi": "yolda", "ombor": d.ombor, "sana": point.sana if point else t.fakt_chiqish_sanasi, "reja": t.kelish_sanasi}
 	else:
