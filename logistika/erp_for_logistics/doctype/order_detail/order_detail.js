@@ -6,11 +6,8 @@ const OD_METHOD = "logistika.erp_for_logistics.doctype.order_detail.order_detail
 frappe.ui.form.on("Order Detail", {
 	setup(frm) {
 		frm.set_query("order", () => ({ filters: { docstatus: 1 } }));
-		// Zavodlar — Order'dagi zavodlardan (2026-12-01).
-		frm.set_query("zavod", "zavodlar", () => ({
-			query: "logistika.erp_for_logistics.zavodlar.zavod_query",
-			filters: { order: frm.doc.order },
-		}));
+		// "Zavodlar" (Table MultiSelect, faqat o'qish) — pekin listlardan o'zi to'ladi. Unga
+		// set_query("zavod", "zavodlar") yozilmaydi: MultiSelect'da grid yo'q, forma yiqiladi.
 		frm.set_query("truck_type", "furalar", () => ({ filters: { davlat: "China" } }));
 		// Settings'dagi guruh; yo'ldagi haydovchilar chiqmaydi (ular "Yo'ldagi furaga qo'shish"dan).
 		frm.set_query("xitoy_haydovchi", "furalar", () => ({
