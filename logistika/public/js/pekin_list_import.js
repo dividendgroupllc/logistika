@@ -23,7 +23,13 @@ const PART_NAME_MAX = 140;
 logistika.pekin_import.render = function (frm, html_fieldname, table_fieldname) {
 	const field = frm.fields_dict[html_fieldname];
 	if (!field) return;
-	const $wrapper = field.$wrapper;
+	const $status = logistika.pekin_import.dropzone(field.$wrapper, (file) =>
+		logistika.pekin_import.handle_file(frm, table_fieldname, file, $status)
+	);
+};
+
+// Fayl tashlash / tanlash maydoni: `on_file(file)` chaqiriladi; holat yozuvi ($status) qaytadi.
+logistika.pekin_import.dropzone = function ($wrapper, on_file) {
 	$wrapper.html(`
 		<div class="pekin-dropzone" style="border: 1px dashed #c3c9d1; border-radius: 6px; padding: 12px; text-align: center; cursor: pointer; color: #6b7280; font-size: 12px;">
 			${__("📥 Pekin list faylini shu yerga tashlang yoki bosing (Excel / CSV / PDF)")}
@@ -34,11 +40,10 @@ logistika.pekin_import.render = function (frm, html_fieldname, table_fieldname) 
 	const $zone = $wrapper.find(".pekin-dropzone");
 	const $file = $wrapper.find(".pekin-file");
 	const $status = $wrapper.find(".pekin-status");
-	const handle = (file) => logistika.pekin_import.handle_file(frm, table_fieldname, file, $status);
 
 	$zone.on("click", () => $file.trigger("click"));
 	$file.on("change", function (e) {
-		handle(e.target.files[0]);
+		on_file(e.target.files[0]);
 		$(this).val("");
 	});
 	$wrapper.on("dragover drop", (e) => e.preventDefault());
@@ -55,8 +60,9 @@ logistika.pekin_import.render = function (frm, html_fieldname, table_fieldname) 
 		e.stopPropagation();
 		$zone.css({ "background-color": "", "border-color": "" });
 		const dt = e.originalEvent.dataTransfer;
-		if (dt && dt.files[0]) handle(dt.files[0]);
+		if (dt && dt.files[0]) on_file(dt.files[0]);
 	});
+	return $status;
 };
 
 logistika.pekin_import.add_rows = function (frm, table_fieldname, rows) {
@@ -67,15 +73,23 @@ logistika.pekin_import.add_rows = function (frm, table_fieldname, rows) {
 };
 
 logistika.pekin_import.handle_file = function (frm, table_fieldname, file, $status) {
+	logistika.pekin_import.read_file(file, $status, (rows) => logistika.pekin_import.add_rows(frm, table_fieldname, rows || []));
+};
+
+// Faylni o'qish (CSV andoza, mos kelmasa / Excel / PDF — Kimi): natija `on_rows(rows)` ga keladi.
+// Order Detail'dagi "Pekin list yuklash" oynasi ham shuni ishlatadi (2026-12-02).
+logistika.pekin_import.read_file = function (file, $status, on_rows_cb, on_error_cb) {
 	if (!file) return;
 	const on_rows = (rows) => {
 		$status.text("");
-		logistika.pekin_import.add_rows(frm, table_fieldname, rows || []);
+		on_rows_cb(rows || []);
 	};
-	const on_error = (message) =>
+	const on_error = (message) => {
 		$status
 			.css("color", "#dc2626")
 			.text(message || __("Kimi orqali o'qib bo'lmadi — tafsilot yuqoridagi xabarda"));
+		if (on_error_cb) on_error_cb(message);
+	};
 	// Fayl fonda bo'laklab o'qiladi (katta PDF bir so'rovga sig'maydi) — jarayon va natija
 	// realtime orqali keladi; sahifa qotmaydi.
 	const call_kimi = (kind, content, file_extension) => {

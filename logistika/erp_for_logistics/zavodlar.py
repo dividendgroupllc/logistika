@@ -46,10 +46,27 @@ def sync_order(doc, submitted=False):
 		doc.xitoy_postavshik = doc.zavodlar[0].zavod
 
 
+def pekin_zavodlar(order_detail, exclude=None):
+	"""Order Detail'ga yuklangan pekin listlar zavodlari (yuklangan tartibda)."""
+	if not order_detail:
+		return []
+	rows = frappe.get_all(
+		"Ichki Deklaratsiya",
+		filters={"order_detail": order_detail, "name": ["!=", exclude or ""], "xitoy_postavshik": ["is", "set"]},
+		pluck="xitoy_postavshik",
+		order_by="creation asc",
+	)
+	return list(dict.fromkeys(rows))
+
+
 def sync_detail(doc):
-	"""Order Detail: zavodlar Order'dagilardan; Order'da bitta zavod bo'lsa — o'zi."""
+	"""Order Detail: zavodlar — yuklangan pekin listlardan (2026-12-02); pekin list hali bo'lmasa —
+	Order'dagilardan (Order'da bitta zavod bo'lsa o'zi)."""
 	allowed = order_zavodlar(doc.order)
-	if not doc.get("zavodlar") and len(allowed) == 1:
+	from_lists = pekin_zavodlar(doc.name) if not doc.is_new() else []
+	if from_lists:
+		doc.set("zavodlar", [{"zavod": z} for z in from_lists])
+	elif not doc.get("zavodlar") and len(allowed) == 1:
 		doc.append("zavodlar", {"zavod": allowed[0]})
 	for row in doc.get("zavodlar") or []:
 		if allowed and row.zavod not in allowed:
@@ -58,21 +75,49 @@ def sync_detail(doc):
 	doc.xitoy_postavshik = chosen[0] if chosen else (allowed[0] if allowed else None)
 
 
+def refresh_detail(order_detail, exclude=None):
+	"""Pekin list saqlandi/o'chirildi — Order Detail'dagi "Zavodlar" shu pekin listlardan qayta
+	yoziladi (Order Detail'ni to'liq saqlamasdan)."""
+	zavods = pekin_zavodlar(order_detail, exclude=exclude)
+	if not zavods:
+		return
+	frappe.db.delete("Order Detail Zavod", {"parent": order_detail, "parenttype": "Order Detail"})
+	for idx, zavod in enumerate(zavods, 1):
+		frappe.get_doc(
+			{"doctype": "Order Detail Zavod", "parent": order_detail, "parenttype": "Order Detail", "parentfield": "zavodlar", "idx": idx, "zavod": zavod}
+		).db_insert()
+	frappe.db.set_value("Order Detail", order_detail, "xitoy_postavshik", zavods[0], update_modified=False)
+
+
+def add_to_order(order, zavod):
+	"""Pekin list yuklashda tanlangan zavod Order'da bo'lmasa — Order'ga qo'shiladi (guruh
+	tekshiruvi Order'ning o'zida)."""
+	if not (order and zavod) or zavod in order_zavodlar(order):
+		return
+	doc = frappe.get_doc("Order", order)
+	if not doc.zavodlar and doc.xitoy_postavshik:
+		doc.append("zavodlar", {"zavod": doc.xitoy_postavshik, "zavod_raqami": doc.xitoy_zavod_raqami})
+	doc.append("zavodlar", {"zavod": zavod})
+	doc.flags.ignore_permissions = True
+	doc.save()
+
+
 def sync_declaration(doc):
-	"""Pekin list: zavod — Order Detail zavodlaridan (bitta bo'lsa o'zi, bir nechta bo'lsa majburiy)."""
-	allowed = detail_zavodlar(doc.order_detail)
+	"""Pekin list: zavod — Order zavodlaridan (bitta bo'lsa o'zi, bir nechta bo'lsa majburiy)."""
+	allowed = order_zavodlar(frappe.db.get_value("Order Detail", doc.order_detail, "order"))
 	if not doc.xitoy_postavshik and len(allowed) == 1:
 		doc.xitoy_postavshik = allowed[0]
 	if len(allowed) > 1 and not doc.xitoy_postavshik:
 		frappe.throw(_("Pekin list qaysi zavodniki — \"Zavod\"ni tanlang ({0})").format(", ".join(allowed)))
 	if doc.xitoy_postavshik and allowed and doc.xitoy_postavshik not in allowed:
-		frappe.throw(_('"{0}" zavodi bu Order Detail zavodlarida yo\'q: {1}').format(doc.xitoy_postavshik, ", ".join(allowed)))
+		frappe.throw(_('"{0}" zavodi "{1}" Order\'ida yo\'q: {2}').format(doc.xitoy_postavshik, doc.order or "", ", ".join(allowed)))
 
 
 @frappe.whitelist()
 def zavod_query(doctype, txt, searchfield, start, page_len, filters):
-	"""Link tanlovi: Order (yoki Order Detail) zavodlari."""
+	"""Link tanlovi: Order zavodlari (Order Detail berilsa — uning Order'i)."""
 	filters = frappe.parse_json(filters) if isinstance(filters, str) else filters or {}
-	names = detail_zavodlar(filters.get("order_detail")) if filters.get("order_detail") else order_zavodlar(filters.get("order"))
+	order = filters.get("order") or frappe.db.get_value("Order Detail", filters.get("order_detail"), "order")
+	names = order_zavodlar(order)
 	txt = (txt or "").lower()
 	return [(n,) for n in names if txt in n.lower()][int(start) : int(start) + int(page_len)]

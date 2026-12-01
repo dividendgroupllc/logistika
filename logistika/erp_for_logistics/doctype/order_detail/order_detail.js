@@ -33,24 +33,11 @@ frappe.ui.form.on("Order Detail", {
 			__("Fura")
 		);
 		const saved_rows = (frm.doc.furalar || []).filter((r) => !r.__islocal);
+		// Pekin list bitta oynada (2026-12-02): fura + zavod + fayl → Kimi o'qiydi → saqlanadi.
 		if (!frm.is_new() && saved_rows.length) {
-			frm.add_custom_button(__("Ichki Deklaratsiya (pekin list)"), () =>
-				choose_row(frm, saved_rows, (row) => {
-					// Bir nechta zavod (2026-12-01) — har zavodga alohida pekin list: ro'yxatdan.
-					if ((frm.doc.zavodlar || []).length > 1) {
-						frappe.route_options = { order_detail: frm.doc.name, xitoy_mashina_nomeri: row.xitoy_mashina_nomeri };
-						frappe.set_route("List", "Ichki Deklaratsiya");
-					} else if (row.ichki_deklaratsiya) {
-						frappe.set_route("Form", "Ichki Deklaratsiya", row.ichki_deklaratsiya);
-					} else {
-						frappe.new_doc("Ichki Deklaratsiya", {
-							order_detail: frm.doc.name,
-							xitoy_mashina_nomeri: row.xitoy_mashina_nomeri,
-						});
-					}
-				})
-			);
+			frm.add_custom_button(__("📦 Pekin list yuklash"), () => open_pekin_dialog(frm, saved_rows));
 		}
+		render_pekin_lists(frm);
 		apply_tracking_row_states(frm);
 		setTimeout(() => apply_tracking_row_states(frm), 200);
 		bind_tracking_row_clicks();
@@ -83,26 +70,129 @@ frappe.ui.form.on("Order Detail Fura", {
 	},
 });
 
-function choose_row(frm, rows, callback) {
-	if (rows.length === 1) return callback(rows[0]);
+const PEKIN_METHOD = "logistika.erp_for_logistics.pekin_yuklash";
+
+// Pekin list oynasi: fura, zavod (istalgan zavod — Order'da bo'lmasa qo'shiladi), fayl. Kimi
+// o'qigach "N qator · X t · Y m³" ko'rinadi; "Saqlash" — shu fura + zavod pekin listi o'zi
+// yaratiladi. "Saqlash va keyingi zavod" — oyna yopilmaydi, keyingi zavod va fayl.
+function open_pekin_dialog(frm, rows) {
+	const plates = rows.map((r) => r.xitoy_mashina_nomeri);
+	let parsed = null;
 	const dialog = new frappe.ui.Dialog({
-		title: __("Furani tanlang"),
+		title: __("Pekin list yuklash"),
 		fields: [
+			{ fieldname: "fura", fieldtype: "Select", label: __("Fura"), reqd: 1, options: plates, default: plates[0] },
 			{
-				fieldname: "fura",
-				fieldtype: "Select",
-				label: __("Fura"),
+				fieldname: "zavod",
+				fieldtype: "Link",
+				options: "Customer",
+				label: __("Zavod"),
 				reqd: 1,
-				options: rows.map((r) => r.xitoy_mashina_nomeri),
+				get_query: () => ({ query: `${PEKIN_METHOD}.zavod_search`, filters: { order: frm.doc.order } }),
 			},
+			{ fieldname: "fayl", fieldtype: "HTML" },
+			{ fieldname: "natija", fieldtype: "HTML" },
 		],
-		primary_action_label: __("Tanlash"),
-		primary_action(values) {
-			dialog.hide();
-			callback(rows.find((r) => r.xitoy_mashina_nomeri === values.fura));
-		},
+		primary_action_label: __("Saqlash"),
+		primary_action: () => submit(true),
+		secondary_action_label: __("Saqlash va keyingi zavod"),
+		secondary_action: () => submit(false),
 	});
+	const show_result = (html) => dialog.fields_dict.natija.$wrapper.html(html || "");
+	const $status = logistika.pekin_import.dropzone(dialog.fields_dict.fayl.$wrapper, (file) => {
+		parsed = null;
+		show_result("");
+		logistika.pekin_import.read_file(file, $status, (data) => {
+			parsed = data;
+			const tonna = data.reduce((s, r) => s + (flt(r.gross_weight) || flt(r.net_weight)), 0) / 1000;
+			const kub = data.reduce((s, r) => s + flt(r.volume_cbm), 0);
+			show_result(
+				`<div class="text-success" style="font-weight:600">${frappe.utils.escape_html(file.name)}: ` +
+					__("{0} qator · {1} t · {2} m³", [data.length, flt(tonna, 3), flt(kub, 3)]) +
+					"</div>"
+			);
+		});
+	});
+	const reset = () => {
+		parsed = null;
+		dialog.set_value("zavod", "");
+		show_result("");
+		$status.text("");
+	};
+	const submit = (close) => {
+		const values = dialog.get_values();
+		if (!values) return;
+		if (!parsed || !parsed.length) {
+			frappe.msgprint(__("Avval pekin list faylini yuklang (Kimi o'qib bo'lsin)."));
+			return;
+		}
+		const save = (replace) =>
+			frappe
+				.call({
+					method: `${PEKIN_METHOD}.save`,
+					args: { order_detail: frm.doc.name, fura: values.fura, zavod: values.zavod, rows: JSON.stringify(parsed), replace },
+					freeze: true,
+				})
+				.then((r) => {
+					const res = r.message || {};
+					if (res.exists) {
+						frappe.confirm(
+							__("{0} furasida {1} zavodining pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?", [
+								values.fura,
+								values.zavod,
+								res.qatorlar,
+							]),
+							() => save(1)
+						);
+						return;
+					}
+					frappe.show_alert({
+						message: __("Pekin list saqlandi: {0} — {1} qator, {2} t, {3} m³", [res.name, res.qatorlar, res.jami_tonna, res.jami_kub]),
+						indicator: "green",
+					});
+					frm.reload_doc();
+					if (close) dialog.hide();
+					else reset();
+				});
+		save(0);
+	};
 	dialog.show();
+}
+
+// Furalar ostida: yuklangan pekin listlar (fura, zavod, qatorlar, tonna, kub) — bosilsa ochiladi.
+function render_pekin_lists(frm) {
+	const field = frm.fields_dict.pekin_listlar_html;
+	if (!field) return;
+	if (frm.is_new()) {
+		field.$wrapper.html("");
+		return;
+	}
+	frappe.call({ method: `${PEKIN_METHOD}.uploaded`, args: { order_detail: frm.doc.name } }).then((r) => {
+		const docs = r.message || [];
+		if (!docs.length) {
+			field.$wrapper.html(`<div class="text-muted small">${__("Pekin list hali yuklanmagan — \"📦 Pekin list yuklash\" tugmasi.")}</div>`);
+			return;
+		}
+		const esc = frappe.utils.escape_html;
+		const body = docs
+			.map(
+				(d) => `<tr>
+					<td><a href="/app/ichki-deklaratsiya/${encodeURIComponent(d.name)}">${esc(d.fura || "")}</a></td>
+					<td>${esc(d.zavod || "")}</td>
+					<td class="text-right">${d.qatorlar}</td>
+					<td class="text-right">${flt(d.jami_tonna, 3)}</td>
+					<td class="text-right">${flt(d.jami_kub, 3)}</td>
+				</tr>`
+			)
+			.join("");
+		const sum = (f) => flt(docs.reduce((s, d) => s + flt(d[f]), 0), 3);
+		field.$wrapper.html(`<table class="table table-bordered table-sm small" style="margin:0">
+			<thead><tr><th>${__("Fura")}</th><th>${__("Zavod")}</th><th class="text-right">${__("Qatorlar")}</th>
+				<th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th></tr></thead>
+			<tbody>${body}</tbody>
+			<tfoot><tr><th colspan="3">${__("Jami")}</th><th class="text-right">${sum("jami_tonna")}</th><th class="text-right">${sum("jami_kub")}</th></tr></tfoot>
+		</table>`);
+	});
 }
 
 // "Zavoddan chiqdi": bitta, bir nechta yoki hamma fura — nakladnoysiz fura uchun xabar faqat

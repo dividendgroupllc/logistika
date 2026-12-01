@@ -22,6 +22,7 @@
   "ortishga_ruxsat",
   "sec_fura",
   "furalar",
+  "pekin_listlar_html",
   "sec_container",
   "container",
   "container_raqami",
@@ -147,6 +148,11 @@
    "options": "Order Detail Fura"
   },
   {
+   "fieldname": "pekin_listlar_html",
+   "fieldtype": "HTML",
+   "label": "Pekin listlar"
+  },
+  {
    "fieldname": "sec_container",
    "fieldtype": "Section Break",
    "label": "Container"
@@ -218,11 +224,12 @@
    "read_only": 1
   },
   {
-   "description": "Order'dagi zavodlardan — shu yuk qaysi zavodlardan. Pekin list har zavod uchun alohida yuklanadi.",
+   "description": "Yuklangan pekin listlardan o'zi to'ladi (\"📦 Pekin list yuklash\").",
    "fieldname": "zavodlar",
    "fieldtype": "Table MultiSelect",
    "label": "Zavodlar (shu yukda)",
-   "options": "Order Detail Zavod"
+   "options": "Order Detail Zavod",
+   "read_only": 1
   }
  ],
  "links": [
@@ -276,7 +283,7 @@
    "link_fieldname": "order_detail"
   }
  ],
- "modified": "2026-12-01 22:00:00.000000",
+ "modified": "2026-12-02 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail",

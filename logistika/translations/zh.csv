@@ -1531,3 +1531,17 @@ Zavod (Xitoy postavshik),工厂（中国供应商）
 Zavod raqami,工厂电话
 Zavodlar,工厂
 Zavodlar (shu yukda),工厂（本批货物）
+"""{0}"" zavodi ""{1}"" Order'ida yo'q: {2}","工厂""{0}""不在订单""{1}""中：{2}"
+Avval pekin list faylini yuklang (Kimi o'qib bo'lsin).,请先上传装箱单文件（等待Kimi读取完成）。
+Pekin list bo'sh — faylda mahsulot qatori topilmadi,装箱单为空——文件中未找到货物行
+"Pekin list hali yuklanmagan — ""📦 Pekin list yuklash"" tugmasi.","尚未上传装箱单——请点击""📦 上传装箱单""。"
+"Pekin list saqlandi: {0} — {1} qator, {2} t, {3} m³",装箱单已保存：{0} — {1} 行，{2} 吨，{3} 立方米
+Pekin list yuklash,上传装箱单
+Pekin listlar,装箱单
+Qatorlar,行数
+Saqlash va keyingi zavod,保存并继续下一个工厂
+"Yuklangan pekin listlardan o'zi to'ladi (""📦 Pekin list yuklash"").","根据已上传的装箱单自动填写（""📦 上传装箱单""）。"
+Zavodni tanlang,请选择工厂
+{0} furasida {1} zavodining pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?,车辆{0}已有工厂{1}的装箱单（{2}行）。是否用新文件替换？
+{0} qator · {1} t · {2} m³,{0} 行 · {1} 吨 · {2} 立方米
+📦 Pekin list yuklash,📦 上传装箱单

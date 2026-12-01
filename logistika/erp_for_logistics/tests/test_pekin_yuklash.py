@@ -1,0 +1,88 @@
+"""Pekin list bitta oynada (2026-12-02): Order Detail'dan fura + zavod tanlanadi, fayl Kimi orqali
+o'qiladi va saqlanadi — Ichki Deklaratsiya (fura + zavod) o'zi yaratiladi. Zavod Order'da bo'lmasa
+Order'ga qo'shiladi; Order Detail'dagi "Zavodlar" — yuklangan pekin listlardan."""
+
+import json
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from logistika.erp_for_logistics import pekin_yuklash
+from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
+from logistika.erp_for_logistics.tests import test_tannarx as base
+from logistika.erp_for_logistics.tests.utils import ensure_customer, make_order
+
+PLATE = "_T PY1"
+ID = "Ichki Deklaratsiya"
+
+
+def rows(tonnes, name="P"):
+	return [{"part_name": name, "quantity": 10, "total_boxes": 5, "gross_weight": tonnes * 1000, "volume_cbm": tonnes * 3, "begona": "x"}]
+
+
+class TestPekinYuklash(FrappeTestCase):
+	setUp, tearDown = base.TestTannarx.setUp, base.TestTannarx.tearDown
+
+	def _zavod(self, name):
+		group = frappe.db.get_single_value("Logistika Settings", "postavshik_customer_group")
+		return ensure_customer(name, "+8613800138001", group)
+
+	def _od(self):
+		self.z1, self.z2 = self._zavod("_T PY Zavod 1"), self._zavod("_T PY Zavod 2")
+		self.order2 = make_order(kliyent="_T PY Mijoz", zavodlar=[{"zavod": self.z1}])
+		return make_order_detail(self.order2.name, xitoy_mashina_nomeri=PLATE, xitoy_haydovchi=self.driver)
+
+	def _save(self, od, zavod, tonnes, replace=0, name="P"):
+		return pekin_yuklash.save(od.name, PLATE, zavod, json.dumps(rows(tonnes, name)), replace)
+
+	def test_upload_per_factory_creates_lists_and_fills_factories(self):
+		od = self._od()
+		first = self._save(od, self.z1, 4)
+		self.assertEqual((first["qatorlar"], first["jami_tonna"], first["jami_kub"]), (1, 4, 12))
+		self._save(od, self.z2, 6)  # Order'da yo'q zavod — o'zi qo'shiladi
+		self.assertEqual([r.zavod for r in frappe.get_doc("Order", self.order2.name).zavodlar], [self.z1, self.z2])
+		od.reload()
+		self.assertEqual([r.zavod for r in od.zavodlar], [self.z1, self.z2])
+		self.assertAlmostEqual(od.furalar[0].fakt_tonna, 10)
+		lists = pekin_yuklash.uploaded(od.name)
+		self.assertEqual([(r["fura"], r["zavod"], r["jami_tonna"]) for r in lists], [(PLATE, self.z1, 4), (PLATE, self.z2, 6)])
+		decl = frappe.get_doc(ID, first["name"])
+		self.assertEqual((decl.xitoy_postavshik, decl.pekin_list[0].part_name), (self.z1, "P"))
+
+	def test_reupload_asks_then_replaces(self):
+		od = self._od()
+		first = self._save(od, self.z1, 4)
+		again = self._save(od, self.z1, 9, name="Yangi")
+		self.assertEqual(again, {"exists": first["name"], "qatorlar": 1})
+		self.assertAlmostEqual(frappe.db.get_value(ID, first["name"], "jami_tonna"), 4)  # o'zgarmadi
+		replaced = self._save(od, self.z1, 9, replace=1, name="Yangi")
+		self.assertEqual(replaced["name"], first["name"])
+		doc = frappe.get_doc(ID, first["name"])
+		self.assertEqual([r.part_name for r in doc.pekin_list], ["Yangi"])
+		self.assertAlmostEqual(doc.jami_tonna, 9)
+
+	def test_rejects_non_factory_and_bad_input(self):
+		od = self._od()
+		with self.assertRaises(frappe.ValidationError):
+			self._save(od, self.order2.kliyent, 1)  # mijoz — zavod emas
+		with self.assertRaises(frappe.ValidationError):
+			pekin_yuklash.save(od.name, PLATE, self.z1, "[]")  # bo'sh fayl
+		with self.assertRaises(frappe.ValidationError):
+			pekin_yuklash.save(od.name, "_T BOSHQA", self.z1, json.dumps(rows(1)))  # furalarda yo'q
+		self.assertFalse(frappe.db.exists(ID, {"order_detail": od.name}))
+		self.assertEqual([r.zavod for r in frappe.get_doc("Order", self.order2.name).zavodlar], [self.z1])
+
+	def test_deleting_list_updates_factories(self):
+		od = self._od()
+		self._save(od, self.z1, 4)
+		second = self._save(od, self.z2, 6)
+		frappe.delete_doc(ID, second["name"], ignore_permissions=True)
+		self.assertEqual([r.zavod for r in od.reload().zavodlar], [self.z1])
+		self.assertAlmostEqual(od.furalar[0].fakt_tonna, 4)
+
+	def test_factory_search_lists_order_factories_first(self):
+		od = self._od()
+		self._zavod("_T PY Zavod 2")
+		found = [r[0] for r in pekin_yuklash.zavod_search("Customer", "_T PY Zavod", "name", 0, 20, {"order": od.order})]
+		self.assertEqual(found[:2], [self.z1, self.z2])
+		self.assertNotIn(self.order2.kliyent, [r[0] for r in pekin_yuklash.zavod_search("Customer", "_T PY", "name", 0, 50, {"order": od.order})])

@@ -68,10 +68,13 @@ class IchkiDeklaratsiya(Document):
 			)
 
 	def on_update(self):
+		from logistika.erp_for_logistics import zavodlar
+
 		before = self.get_doc_before_save()
 		if before and before.xitoy_mashina_nomeri != self.xitoy_mashina_nomeri:
 			self._refresh_row(before.xitoy_mashina_nomeri)
 		self._refresh_row(self.xitoy_mashina_nomeri)
+		zavodlar.refresh_detail(self.order_detail)  # Order Detail "Zavodlar" — pekin listlardan
 
 	def _refresh_row(self, plate, exclude=None):
 		"""Fura qatoriga — shu furadagi hamma pekin listlar jami (bo'lmasa tozalanadi)."""
@@ -98,7 +101,10 @@ class IchkiDeklaratsiya(Document):
 			umumiy_fura.resync_trip(row.reys)  # umumiy furada sug'urta ulushi pekin list bo'yicha
 
 	def on_trash(self):
+		from logistika.erp_for_logistics import zavodlar
+
 		self._refresh_row(self.xitoy_mashina_nomeri, exclude=self.name)
+		zavodlar.refresh_detail(self.order_detail, exclude=self.name)
 
 
 def _totals(order_detail, plate, exclude=None):

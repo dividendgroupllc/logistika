@@ -1682,3 +1682,17 @@ yaratildi,создан
 {0} — dosmotrga tushdimi?,{0} — попала на досмотр?
 {0} — tarix,{0} — история
 🛃 Dosmotrga tushdi,🛃 Попала на досмотр
+"""{0}"" zavodi ""{1}"" Order'ida yo'q: {2}","Завода ""{0}"" нет в заказе ""{1}"": {2}"
+Avval pekin list faylini yuklang (Kimi o'qib bo'lsin).,"Сначала загрузите файл пекин-листа (дождитесь, пока Kimi его прочитает)."
+Pekin list bo'sh — faylda mahsulot qatori topilmadi,Пекин-лист пуст — в файле не найдено строк с товарами
+"Pekin list hali yuklanmagan — ""📦 Pekin list yuklash"" tugmasi.",Пекин-лист ещё не загружен — кнопка «📦 Загрузить пекин-лист».
+"Pekin list saqlandi: {0} — {1} qator, {2} t, {3} m³","Пекин-лист сохранён: {0} — {1} строк, {2} т, {3} м³"
+Pekin list yuklash,Загрузка пекин-листа
+Pekin listlar,Пекин-листы
+Qatorlar,Строки
+Saqlash va keyingi zavod,Сохранить и следующий завод
+"Yuklangan pekin listlardan o'zi to'ladi (""📦 Pekin list yuklash"").",Заполняется автоматически из загруженных пекин-листов («📦 Загрузить пекин-лист»).
+Zavodni tanlang,Выберите завод
+{0} furasida {1} zavodining pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?,На фуре {0} уже есть пекин-лист завода {1} ({2} строк). Заменить новым файлом?
+{0} qator · {1} t · {2} m³,{0} строк · {1} т · {2} м³
+📦 Pekin list yuklash,📦 Загрузить пекин-лист

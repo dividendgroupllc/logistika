@@ -196,7 +196,7 @@ def order_detail_plates(order_detail, current=None):
 	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
 	from collections import Counter
 
-	from logistika.erp_for_logistics.zavodlar import detail_zavodlar
+	from logistika.erp_for_logistics.zavodlar import order_zavodlar
 
 	# 2026-12-01: pekin list fura + zavod bo'yicha — hamma zavodlariniki kiritilmaguncha fura qoladi.
 	declared = Counter(
@@ -206,7 +206,8 @@ def order_detail_plates(order_detail, current=None):
 			pluck="xitoy_mashina_nomeri",
 		)
 	)
-	need = max(1, len(detail_zavodlar(order_detail)))
+	# 2026-12-02: Order Detail zavodlari pekin listlardan to'ladi — Order'dagi zavodlar soni bo'yicha.
+	need = max(1, len(order_zavodlar(frappe.db.get_value("Order Detail", order_detail, "order"))))
 	return [plate for plate in furalar.plates_of(order_detail) if declared[plate] < need]
 
 
@@ -223,10 +224,7 @@ def undeclared_order_details(doctype, txt, searchfield, start, page_len, filters
 				and (
 					select count(*) from `tabIchki Deklaratsiya` d
 					where d.order_detail = od.name and d.xitoy_mashina_nomeri = f.xitoy_mashina_nomeri
-				) < greatest(1, coalesce(
-					nullif((select count(*) from `tabOrder Detail Zavod` z where z.parent = od.name and z.parenttype = 'Order Detail'), 0),
-					(select count(*) from `tabOrder Zavod` oz where oz.parent = od.`order` and oz.parenttype = 'Order')
-				))
+				) < greatest(1, (select count(*) from `tabOrder Zavod` oz where oz.parent = od.`order` and oz.parenttype = 'Order'))
 		)
 		order by od.creation desc
 		limit %(start)s, %(page_len)s""",
