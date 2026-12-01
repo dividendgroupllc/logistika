@@ -54,7 +54,7 @@ def log_status_changes(doc):
 			"doctype": "Order Item Status Log",
 			"order": doc.name,
 			"fura": fura_label([r.xitoy_mashina_nomeri for r in doc.get("furalar") or [] if r.xitoy_mashina_nomeri])
-			or fura_label([frappe.db.get_value("Order", doc.order, "mahsulot_nomi") or ""]),
+			or fura_label([doc.get("mahsulot_nomi") or frappe.db.get_value("Order", doc.order, "mahsulot_nomi") or ""]),
 			"old_status": change["old_status"],
 			"new_status": new_status,
 			"stage_index": PIPELINE_STAGES.index(new_status) if new_status in PIPELINE_STAGES else -1,

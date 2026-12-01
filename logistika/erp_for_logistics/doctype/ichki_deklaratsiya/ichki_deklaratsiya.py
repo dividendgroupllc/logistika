@@ -7,10 +7,13 @@
 # ("Fakt tonna"/"Fakt kub") yoziladi — sig'im, ombor, Peregruz va kuzatuv shu qiymatlardan
 # foydalanadi. "Kim to'ladi" — shu Order'ning mijozi yoki Xitoy postavshigi; deklaratsiyani
 # o'sha tomon o'zi to'laydi, shuning uchun bizda buxgalteriya yozuvi yo'q.
+# 2026-12-01: bitta furada bir nechta zavod yuki — pekin list fura + zavod bo'yicha alohida;
+# fura qatoridagi fakt tonna/kub — shu furadagi hamma pekin listlar yig'indisi.
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 
 from logistika.erp_for_logistics import furalar
 from logistika.erp_for_logistics.doctype.order_detail.order_detail import compute_pekin_totals, validate_capacity
@@ -20,13 +23,18 @@ CLEARED = {"fakt_tonna": 0, "fakt_kub": 0, "ichki_deklaratsiya": None}
 
 class IchkiDeklaratsiya(Document):
 	def validate(self):
+		from logistika.erp_for_logistics import zavodlar
+
 		self.validate_fura()
+		zavodlar.sync_declaration(self)
+		self.validate_unique()
 		compute_pekin_totals(self)
 		order_detail = frappe.get_doc("Order Detail", self.order_detail)
+		others = _totals(self.order_detail, self.xitoy_mashina_nomeri, exclude=self.name)
 		for row in order_detail.furalar:
 			if row.xitoy_mashina_nomeri == self.xitoy_mashina_nomeri:
-				row.fakt_tonna = self.jami_tonna
-				row.fakt_kub = self.jami_kub
+				row.fakt_tonna = flt(others[0] + flt(self.jami_tonna), 3)
+				row.fakt_kub = flt(others[1] + flt(self.jami_kub), 3)
 		validate_capacity(order_detail)
 
 	def validate_fura(self):
@@ -39,32 +47,68 @@ class IchkiDeklaratsiya(Document):
 					self.order_detail, self.xitoy_mashina_nomeri or "-"
 				)
 			)
+
+	def validate_unique(self):
+		"""Bitta fura + zavod uchun bitta pekin list."""
 		duplicate = frappe.db.get_value(
 			"Ichki Deklaratsiya",
-			{"order_detail": self.order_detail, "xitoy_mashina_nomeri": self.xitoy_mashina_nomeri, "name": ["!=", self.name]},
+			{
+				"order_detail": self.order_detail,
+				"xitoy_mashina_nomeri": self.xitoy_mashina_nomeri,
+				"xitoy_postavshik": self.xitoy_postavshik or ["is", "not set"],
+				"name": ["!=", self.name],
+			},
 		)
 		if duplicate:
 			frappe.throw(
-				_('"{0}" furasi uchun Ichki Deklaratsiya allaqachon bor: {1}').format(self.xitoy_mashina_nomeri, duplicate),
+				_('"{0}" furasi{1} uchun Ichki Deklaratsiya allaqachon bor: {2}').format(
+					self.xitoy_mashina_nomeri, f" ({self.xitoy_postavshik})" if self.xitoy_postavshik else "", duplicate
+				),
 				frappe.DuplicateEntryError,
 			)
 
 	def on_update(self):
 		before = self.get_doc_before_save()
 		if before and before.xitoy_mashina_nomeri != self.xitoy_mashina_nomeri:
-			self._set_row(before.xitoy_mashina_nomeri, CLEARED)
-		self._set_row(
-			self.xitoy_mashina_nomeri,
-			{"fakt_tonna": self.jami_tonna, "fakt_kub": self.jami_kub, "ichki_deklaratsiya": self.name},
+			self._refresh_row(before.xitoy_mashina_nomeri)
+		self._refresh_row(self.xitoy_mashina_nomeri)
+
+	def _refresh_row(self, plate, exclude=None):
+		"""Fura qatoriga — shu furadagi hamma pekin listlar jami (bo'lmasa tozalanadi)."""
+		if not plate:
+			return
+		names = frappe.get_all(
+			"Ichki Deklaratsiya",
+			filters={"order_detail": self.order_detail, "xitoy_mashina_nomeri": plate, "name": ["!=", exclude or ""]},
+			pluck="name",
+			order_by="creation asc",
 		)
+		if not names:
+			self._set_row(plate, CLEARED)
+			return
+		tonna, kub = _totals(self.order_detail, plate, exclude=exclude)
+		self._set_row(plate, {"fakt_tonna": tonna, "fakt_kub": kub, "ichki_deklaratsiya": names[0]})
 
 	def _set_row(self, plate, values):
+		from logistika.erp_for_logistics import umumiy_fura
+
 		row = furalar.find_row(self.order_detail, plate) if plate else None
 		if row:
 			frappe.db.set_value(furalar.CHILD, row.name, values, update_modified=False)
+			umumiy_fura.resync_trip(row.reys)  # umumiy furada sug'urta ulushi pekin list bo'yicha
 
 	def on_trash(self):
-		self._set_row(self.xitoy_mashina_nomeri, CLEARED)
+		self._refresh_row(self.xitoy_mashina_nomeri, exclude=self.name)
+
+
+def _totals(order_detail, plate, exclude=None):
+	"""(tonna, kub) — shu Order Detail + furadagi pekin listlar jami."""
+	row = frappe.db.sql(
+		"""select sum(jami_tonna), sum(jami_kub) from `tabIchki Deklaratsiya`
+		where order_detail = %s and xitoy_mashina_nomeri = %s and name != %s""",
+		(order_detail, plate, exclude or ""),
+	)[0]
+	return flt(row[0], 3), flt(row[1], 3)
 
 
 def get_pekin_rows(order_detail, fura=None):

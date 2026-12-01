@@ -104,14 +104,9 @@ class TestXitoyEksport(FrappeTestCase):
 		self.as_(self.broker, xeh.upload_export_document, doc.name, url)
 		return url
 
-	def pay(self, doc):
-		def fill():
-			d = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
-			d.chek = self.file(d, "chek", "chek.jpg")
-			d.save()
-
-		self.as_(self.log, fill)
-		self.as_(self.log, xeh.send_to_accountant, doc.name)
+	def pay(self, doc, kim="Zavod"):
+		"""2026-12-01: chek va buxgalter tasdig'i yo'q — ichki logistika kim to'lashini tanlaydi."""
+		self.as_(self.log, xeh.set_payer, doc.name, kim)
 
 	# ---------- tuzilma ----------
 	def test_roles_exist(self):
@@ -198,7 +193,6 @@ class TestXitoyEksport(FrappeTestCase):
 		self.assertTrue(self.as_(self.broker, find_file_by_url, url))
 		self.assertTrue(self.as_(self.bux, find_file_by_url, url))
 		self.pay(doc)
-		self.as_(self.bux, xeh.approve, doc.name, self.cny_cash)
 		self.assertEqual(self.status(doc), "Yakunlandi")
 		natija = frappe.db.get_value("Xitoy Eksport Hujjati", doc.name, "eksport_hujjat_natija")
 		self.assertTrue(self.as_(self.log, find_file_by_url, natija))  # endi ochiq
@@ -213,28 +207,27 @@ class TestXitoyEksport(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.as_(self.broker, xeh.upload_export_document, doc.name, foreign)
 
-	def test_approve_keeps_user_session(self):
+	def test_set_payer_keeps_user_session(self):
 		doc = self.new_doc()
 		self.to_payment(doc)
-		self.pay(doc)
 
-		def approve():
+		def choose():
 			frappe.local.session.data["csrf_token"] = "tok"
-			xeh.approve(doc.name, self.cny_cash)
+			xeh.set_payer(doc.name, "Zavod")
 			return frappe.session.user, frappe.local.session.data.get("csrf_token")
 
-		self.assertEqual(self.as_(self.bux, approve), (self.bux, "tok"))
+		self.assertEqual(self.as_(self.log, choose), (self.log, "tok"))
 
 	def test_price_from_settings(self):
 		frappe.db.set_single_value("Logistika Settings", "broker_xizmat_summa", 750)
 		doc = self.new_doc()
 		self.to_payment(doc)
 		self.pay(doc)
-		self.as_(self.bux, xeh.approve, doc.name, self.cny_cash)
 		doc = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
 		self.assertEqual((doc.summa, doc.valyuta), (750, "CNY"))
-		self.assertEqual(flt(frappe.db.get_value("Payment Entry", doc.payment_entry, "received_amount"), 2), 750)
-		self.assertEqual(frappe.db.get_value("Sales Invoice", doc.sales_invoice, "outstanding_amount"), 0)
+		self.assertFalse(doc.payment_entry)  # to'lov yozilmaydi — to'lovchiga qarz
+		si = frappe.db.get_value("Sales Invoice", doc.sales_invoice, ["outstanding_amount", "grand_total"], as_dict=True)
+		self.assertEqual(flt(si.outstanding_amount), flt(si.grand_total))
 
 	def test_summa_hidden_and_extra_documents_only_after_return(self):
 		meta = frappe.get_meta("Xitoy Eksport Hujjati")
@@ -255,8 +248,7 @@ class TestXitoyEksport(FrappeTestCase):
 		doc = self.new_doc()
 		self.to_payment(doc)
 		self.pay(doc)
-		self.as_(self.bux, xeh.approve, doc.name, self.cny_cash)
-		fields = ("chek", "summa", "valyuta", "tolov_hisobi", "sales_invoice", "payment_entry")
+		fields = ("kim_tolaydi", "tolovchi", "summa", "valyuta", "sales_invoice")
 
 		def seen():
 			d = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
@@ -281,8 +273,7 @@ class TestXitoyEksport(FrappeTestCase):
 		self.as_(self.log, xeh.resend_to_broker, doc.name)
 		self.as_(self.broker, xeh.upload_export_document, doc.name, self.broker_file(doc))
 		self.pay(doc)
-		self.as_(self.bux, xeh.approve, doc.name, self.cny_cash)
-		visible = ("sana", "order", "status", "eksport_hujjat_natija", "chek", "sales_invoice", "payment_entry")
+		visible = ("sana", "order", "status", "eksport_hujjat_natija", "kim_tolaydi", "sales_invoice")
 		hidden = ("furalar", "litsenziyalar", "qoshimcha_hujjatlar", "qaytarishlar")
 
 		def seen(user):
@@ -296,22 +287,6 @@ class TestXitoyEksport(FrappeTestCase):
 		self.assertEqual(seen(self.bux), {**{f: True for f in visible}, **{f: False for f in hidden}})
 		self.assertTrue(all(seen(self.log)[f] for f in hidden))
 		self.assertTrue(all(seen(self.broker)[f] for f in hidden))
-
-	def test_approve_with_newer_erpnext_payment_entry_signature(self):
-		"""ERPNext 15.124+: get_payment_entry'da ignore_permissions parametri yo'q."""
-		from erpnext.accounts.doctype.payment_entry import payment_entry as pe_mod
-
-		real = pe_mod.get_payment_entry
-
-		def newer(dt, dn, party_amount=None, bank_account=None, bank_amount=None, party_type=None, payment_type=None, reference_date=None, created_from_payment_request=False):
-			return real(dt, dn, party_amount=party_amount, bank_account=bank_account, bank_amount=bank_amount, party_type=party_type, payment_type=payment_type, reference_date=reference_date)
-
-		doc = self.new_doc()
-		self.to_payment(doc)
-		self.pay(doc)
-		with patch.object(pe_mod, "get_payment_entry", newer):
-			self.as_(self.bux, xeh.approve, doc.name, self.cny_cash)
-		self.assertEqual(self.status(doc), "Yakunlandi")
 
 	def test_ld_reasons_not_accepted_here(self):
 		settings = frappe.get_single("Logistika Settings")
@@ -345,33 +320,33 @@ class TestXitoyEksport(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.as_(self.log, frappe.delete_doc, "Xitoy Eksport Hujjati", doc.name)
 
-	def test_accountant_approval_creates_sale_and_payment(self):
+	def test_payer_zavod_gets_broker_sale(self):
 		doc = self.new_doc()
 		self.to_payment(doc)
-		with self.assertRaises(frappe.ValidationError):
-			self.as_(self.log, xeh.send_to_accountant, doc.name)  # chek yo'q
-		self.pay(doc)
-		self.assertEqual(self.status(doc), "Buxgalter tasdig'ida")
-		self.assertEqual(frappe.db.get_value("Xitoy Eksport Hujjati", doc.name, ["summa", "valyuta"]), (600, "CNY"))  # avtomatik
 		with self.assertRaises(frappe.PermissionError):
-			self.as_(self.log, xeh.approve, doc.name, self.cny_cash)
-		self.as_(self.bux, xeh.approve, doc.name, self.cny_cash)
+			self.as_(self.broker, xeh.set_payer, doc.name, "Zavod")
+		with self.assertRaises(frappe.ValidationError):
+			self.as_(self.log, xeh.set_payer, doc.name, "Boshqa")
+		self.pay(doc, "Zavod")
 		doc = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
+		self.assertEqual((doc.status, doc.kim_tolaydi, doc.tolovchi), ("Yakunlandi", "Zavod", self.order.xitoy_postavshik))
+		self.assertEqual((doc.summa, doc.valyuta), (600, "CNY"))  # Settings'dan
 		si = frappe.get_doc("Sales Invoice", doc.sales_invoice)
-		pe = frappe.get_doc("Payment Entry", doc.payment_entry)
 		self.assertEqual((si.docstatus, si.customer, si.company), (1, self.order.xitoy_postavshik, TEST_COMPANY))
 		self.assertEqual(si.items[0].item_code, "_T Broker xizmati")
-		self.assertEqual((pe.docstatus, pe.paid_to, flt(pe.received_amount, 2)), (1, self.cny_cash, 600))
-		self.assertEqual(pe.references[0].reference_name, si.name)
-		self.assertEqual(frappe.db.get_value("Sales Invoice", si.name, "outstanding_amount"), 0)
+		self.assertTrue(doc.eksport_hujjat_natija)
 
-	def test_accountant_rejects_with_comment(self):
+	def test_payer_mijoz_gets_broker_sale(self):
 		doc = self.new_doc()
 		self.to_payment(doc)
-		self.pay(doc)
-		self.as_(self.bux, xeh.reject, doc.name, "Chek o'qilmaydi")
+		self.pay(doc, "Mijoz")
 		doc = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
-		self.assertEqual((doc.status, doc.rad_izohi, doc.sales_invoice), ("To'lov kutilmoqda", "Chek o'qilmaydi", None))
+		self.assertEqual((doc.kim_tolaydi, doc.tolovchi), ("Mijoz", self.order.kliyent))
+		self.assertEqual(frappe.db.get_value("Sales Invoice", doc.sales_invoice, "customer"), self.order.kliyent)
+
+	def test_no_accountant_step(self):
+		self.assertNotIn("Buxgalter tasdig'ida", frappe.get_meta("Xitoy Eksport Hujjati").get_field("status").options)
+		self.assertFalse(hasattr(xeh, "approve") or hasattr(xeh, "send_to_accountant"))
 
 	# ---------- forma uchun ----------
 	def test_roles_can_pick_orders(self):
@@ -384,8 +359,4 @@ class TestXitoyEksport(FrappeTestCase):
 		self.new_doc(plates=("_T E1",))
 		self.assertEqual(self.as_(self.log, xeh.order_trucks, self.order.name), ["_T E2"])  # band fura chiqmaydi
 		self.assertEqual(self.as_(self.broker, xeh.return_reasons), ["Invoys kerak", "Shartnoma kerak"])
-		accounts = self.as_(self.bux, xeh.payment_accounts)
-		self.assertIn(f"Cash - {_abbr()}", [a["name"] for a in accounts])
-		with self.assertRaises(frappe.PermissionError):
-			self.as_(self.log, xeh.payment_accounts)
 

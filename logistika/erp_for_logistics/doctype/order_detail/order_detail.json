@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "sec_asosiy",
+  "mahsulot_nomi",
   "sana",
   "order",
   "kliyent",
@@ -13,10 +14,12 @@
   "kliyent_zavodi",
   "cb_asosiy",
   "xitoy_postavshik",
+  "zavodlar",
   "xitoy_zavod_raqami",
   "xizmat_olchovi",
   "ombor",
   "status",
+  "ortishga_ruxsat",
   "sec_fura",
   "furalar",
   "sec_container",
@@ -35,6 +38,17 @@
    "fieldname": "sec_asosiy",
    "fieldtype": "Section Break",
    "label": "Asosiy"
+  },
+  {
+   "bold": 1,
+   "description": "Avval mahsulot nomi, keyin fura tanlanadi. Bo'sh qoldirilsa — Order'dan olinadi.",
+   "fetch_from": "order.mahsulot_nomi",
+   "fetch_if_empty": 1,
+   "fieldname": "mahsulot_nomi",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Mahsulot nomi"
   },
   {
    "default": "Today",
@@ -82,10 +96,9 @@
    "fieldtype": "Column Break"
   },
   {
-   "fetch_from": "order.xitoy_postavshik",
    "fieldname": "xitoy_postavshik",
    "fieldtype": "Link",
-   "label": "Xitoy postavshik",
+   "label": "Xitoy postavshik (asosiy zavod)",
    "options": "Customer",
    "read_only": 1
   },
@@ -195,6 +208,21 @@
    "label": "Konteyner summasi",
    "non_negative": 1,
    "options": "valyuta"
+  },
+  {
+   "default": "1",
+   "description": "Ombor Holati sahifasida (mijoz bo'yicha) belgilanadi. Ruxsat yo'q bo'lsa — yuk uchun KZ fura qidirilmaydi.",
+   "fieldname": "ortishga_ruxsat",
+   "fieldtype": "Check",
+   "label": "Ortishga ruxsat",
+   "read_only": 1
+  },
+  {
+   "description": "Order'dagi zavodlardan — shu yuk qaysi zavodlardan. Pekin list har zavod uchun alohida yuklanadi.",
+   "fieldname": "zavodlar",
+   "fieldtype": "Table MultiSelect",
+   "label": "Zavodlar (shu yukda)",
+   "options": "Order Detail Zavod"
   }
  ],
  "links": [
@@ -248,7 +276,7 @@
    "link_fieldname": "order_detail"
   }
  ],
- "modified": "2026-11-25 21:00:00.000000",
+ "modified": "2026-12-01 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail",
@@ -329,7 +357,7 @@
    "share": 1
   }
  ],
- "search_fields": "kliyent,brand",
+ "search_fields": "mahsulot_nomi,kliyent,brand",
  "show_title_field_in_link": 0,
  "sort_field": "modified",
  "sort_order": "DESC",

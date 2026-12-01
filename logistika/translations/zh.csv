@@ -1481,3 +1481,53 @@ Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx b
 Xitoy eksport deklaratsiyasini biz qilamiz,中国出口报关由我们办理
 Xitoy furalar,中国车辆
 "KZ Truck Loading, Peregruz: yuklash xarajatlari",KZ Truck Loading、Peregruz：装车费用
+"""{0}"" furasidagi boshqa yuklar {1} valyutasida — fura summasi va sug'urta bitta valyutada bo'lishi kerak",“{0}”车上的其他货物以 {1} 计价——车费和保险必须使用同一币种
+"""{0}"" furasining puli Purchase Invoice'ga yozilgan ({1}) — fura summasini o'zgartirib bo'lmaydi",“{0}”的车费已记入采购发票（{1}）——不能修改车费
+(umumiy fura {0} dan ulush),（整车 {0} 中的份额）
+"Avval ""Mahsulot nomi""ni kiriting, keyin furani tanlang.",请先填写“货物名称”，再选择车辆。
+"Avval mahsulot nomi, keyin fura tanlanadi. Bo'sh qoldirilsa — Order'dan olinadi.",先填货物名称，再选车辆。留空则取自订单。
+Bitta Xitoy furasining bitta qatnovi — shu furadagi barcha mijozlar qatorlarida bir xil.,一辆中国货车的一趟运输——该车所有客户行中相同。
+Bu furadagi boshqa yuklar {0} valyutasida — valyutani bir xil qiling.,该车其他货物以 {0} 计价——请统一币种。
+Butun fura uchun — fura summasi kabi ulush bo'yicha bo'linadi.,整车费用——与车费一样按份额分摊。
+Butun fura uchun. Furada bir nechta mijoz yuki bo'lsa — hammasida bir xil; tannarxga pekin list (tonna yoki kub) ulushi bo'yicha bo'linadi.,整车费用。若车上有多个客户的货物——各行相同；按装箱单（吨或立方）份额计入成本。
+"Fura qaysi kompaniya orqali (matn, ma'lumot uchun). Fura puli (Purchase Invoice) haydovchiga yoziladi.",车辆通过哪家公司（文本，仅供参考）。车费（采购发票）记给司机。
+Fura summasi va sug'urta shu furadan olinadi (butun fura uchun) — tannarxga har mijozning pekin list ulushi bo'yicha bo'linadi.,车费和保险取自该车（整车）——按各客户装箱单份额计入成本。
+Reys,车次
+"""To'lov kutilmoqda""da tanlanadi: broker xizmati shu tomonga sotiladi va ichki eksport hujjati ochiladi.",在“待付款”状态选择：报关服务开票给该方，出口文件随即开放。
+"Asosiy (birinchi) zavod — ""Zavodlar"" jadvalidan avtomatik.",主要（第一个）工厂——自动取自“工厂”表。
+Belgiladi,标记人
+Bitta KZ furada bir nechta mijoz: to'lish foizi hammasi bo'yicha.,一辆哈方车装多个客户的货：装载率按全部计算。
+Bitta Order (truck)da bir nechta zavod yuki bo'lishi mumkin. Order Detail'da qaysi zavodlar yuki kelayotgani tanlanadi; pekin list har zavod uchun alohida.,一个订单（一车）可装多个工厂的货。在 Order Detail 中选择来自哪些工厂；装箱单按工厂分别填写。
+Bojxona dosmotri,海关查验
+Boshqa mijozlar yuki (m³),其他客户货物（m³）
+Broker xizmati sotuvi (Sales Invoice),报关服务销售（Sales Invoice）
+Dosmotrga tushdi,已进入查验
+Eksport hujjati har pekin list uchun bittadan (2026-12-01): zavod va KZ furalar shundan.,每份装箱单一份出口文件：工厂和哈方车由此确定。
+"Haydovchi telefonidagi Traccar Client ""Device identifier"" — omborchi ortishda kiritadi; KZ Transit joylashuvni shundan oladi.",司机手机 Traccar Client 的“Device identifier”——仓管装车时填写；KZ Transit 据此获取位置。
+Kim to'laydi,付款方
+Kub (ortilgan),方数（已装）
+Ombor Holati sahifasida (mijoz bo'yicha) belgilanadi. Ruxsat yo'q bo'lsa — yuk uchun KZ fura qidirilmaydi.,在“仓库状态”页面按客户勾选。无许可则不为该货物找哈方车。
+"Ombor Holati sahifasida mijoz yukiga ""Ortishga ruxsat"" belgisini shu foydalanuvchi qo'yadi.",该用户在“仓库状态”页面为客户货物勾选“允许装车”。
+Order (bitta mijoz bo'lsa),Order（单一客户时）
+Order Detail Zavod,Order Detail 工厂
+Order Zavod,订单工厂
+Order'dagi zavodlardan — shu yuk qaysi zavodlardan. Pekin list har zavod uchun alohida yuklanadi.,从订单的工厂中选——该货物来自哪些工厂。装箱单按工厂分别上传。
+Order'lar (mijozlar),订单（客户）
+Ortishga ruxsat,允许装车
+Ortishga ruxsat beruvchi,装车许可人
+Pekin list (Ichki Deklaratsiya),装箱单（Ichki Deklaratsiya）
+Pekin list shu zavodniki. Order Detail'da bitta zavod bo'lsa — o'zi.,装箱单属于该工厂。Order Detail 只有一个工厂时自动填写。
+Shu KZ furadagi boshqa mijozlar yuki (t),该哈方车上其他客户货物（吨）
+Tarozi bo'yicha yuk − hisobdagi (ortilgan) tonna.,地磅货重 − 账面（已装）吨数。
+Tarozi farqi (t),地磅差（吨）
+To'lov cheki (eski),付款凭证（旧）
+To'lovchi,付款人
+Tonna (ortilgan),吨（已装）
+Traccar ID (GPS),Traccar ID（GPS）
+"Truck Dispatch'da qo'yilgan, hali ortilmagan KZ fura — unga qo'yilgan hamma mijozlar yuki chiqadi.",Truck Dispatch 中已安排、尚未装车的哈方车——显示其所有客户的货物。
+Xitoy postavshik (asosiy zavod),中国供应商（主要工厂）
+"Yuklar qatorlaridan avtomatik. Bitta KZ furada bir nechta mijoz bo'lsa — bo'sh, ro'yxati ""Order'lar""da.",根据货物行自动填写。一辆哈方车多个客户时为空，列表见“订单”。
+Zavod (Xitoy postavshik),工厂（中国供应商）
+Zavod raqami,工厂电话
+Zavodlar,工厂
+Zavodlar (shu yukda),工厂（本批货物）

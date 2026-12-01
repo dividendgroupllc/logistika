@@ -2,7 +2,7 @@
 // For license information, please see license.txt
 
 // Xitoy Eksport Hujjati: holat va rolga qarab tugmalar — ichki logistika → broker →
-// (qo'shimcha hujjat) → to'lov cheki → buxgalter yordamchisi tasdig'i.
+// (qo'shimcha hujjat) → ichki logistika kim to'lashini tanlaydi (Zavod / Mijoz) → hujjat ochiladi.
 
 const XEH = "logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati.xitoy_eksport_hujjati";
 const ROLES = { log: "Ichki logistika bo'limi", broker: "Broker", bux: "Buxgalter yordamchisi" };
@@ -37,6 +37,7 @@ function hide_restricted(frm) {
 frappe.ui.form.on("Xitoy Eksport Hujjati", {
 	setup(frm) {
 		frm.set_query("order", () => ({ filters: { docstatus: 1 } }));
+		frm.set_query("ichki_deklaratsiya", () => (frm.doc.order ? { filters: { order: frm.doc.order } } : {}));
 	},
 	refresh(frm) {
 		hide_restricted(frm);
@@ -56,14 +57,13 @@ frappe.ui.form.on("Xitoy Eksport Hujjati", {
 			frm.add_custom_button(__("Brokerga qayta yuborish"), () => run(frm, "resend_to_broker")).addClass("btn-primary");
 		}
 		if (s === "To'lov kutilmoqda" && has(ROLES.log)) {
-			frm.add_custom_button(__("Buxgalterga yuborish"), () => run(frm, "send_to_accountant")).addClass("btn-primary");
-		}
-		if (s === "Buxgalter tasdig'ida" && has(ROLES.bux)) {
-			frm.add_custom_button(__("Tasdiqlash"), () => approve(frm)).addClass("btn-primary");
-			frm.add_custom_button(__("Rad etish"), () => reject(frm));
+			frm.add_custom_button(__("Kim to'laydi?"), () => choose_payer(frm)).addClass("btn-primary");
 		}
 	},
 	order(frm) {
+		set_truck_options(frm);
+	},
+	ichki_deklaratsiya(frm) {
 		set_truck_options(frm);
 	},
 });
@@ -80,7 +80,7 @@ function run(frm, method, args = {}) {
 function set_truck_options(frm) {
 	if (!frm.doc.order || !frappe.perm.has_perm(frm.doctype, 3, "write")) return;
 	frappe
-		.call(`${XEH}.order_trucks`, { order: frm.doc.order, current: frm.is_new() ? null : frm.doc.name })
+		.call(`${XEH}.order_trucks`, { order: frm.doc.order, current: frm.is_new() ? null : frm.doc.name, ichki_deklaratsiya: frm.doc.ichki_deklaratsiya || null })
 		.then((r) => {
 			const plates = r.message || [];
 			(frm.doc.furalar || []).forEach((row) => row.fura && !plates.includes(row.fura) && plates.push(row.fura));
@@ -94,7 +94,6 @@ function lock_fields(frm) {
 	frm.set_df_property("litsenziyalar", "read_only", s !== "Qoralama");
 	// Qo'shimcha hujjat — faqat broker qaytarganda (bo'lim ham shundagina ko'rinadi).
 	frm.set_df_property("qoshimcha_hujjatlar", "read_only", s !== "Qo'shimcha hujjat kerak");
-	frm.set_df_property("chek", "read_only", s !== "To'lov kutilmoqda");
 	frm.toggle_display("eksport_hujjat_natija", s === "Yakunlandi");
 }
 
@@ -108,13 +107,9 @@ function show_intro(frm) {
 			last.izoh ? " — " + frappe.utils.escape_html(last.izoh) : "",
 		]), "orange");
 	} else if (s === "To'lov kutilmoqda" && has(ROLES.log)) {
-		frm.set_intro(
-			(frm.doc.rad_izohi ? __("Buxgalter rad etdi: {0}", [frappe.utils.escape_html(frm.doc.rad_izohi)]) + "<br>" : "") +
-				__("To'lov chekini yuklang, so'ng \"Buxgalterga yuborish\" (summa avtomatik)."),
-			frm.doc.rad_izohi ? "red" : "blue"
-		);
+		frm.set_intro(__("Ichki eksport hujjati tayyor. \"Kim to'laydi?\" — Zavod yoki Mijoz: broker xizmati o'shanga sotiladi va hujjat darhol ochiladi."), "blue");
 	} else if (s === "Yakunlandi") {
-		frm.set_intro(__("To'lov tasdiqlandi — ichki eksport hujjati quyida."), "green");
+		frm.set_intro(__("Ichki eksport hujjati quyida — yuklab olish mumkin."), "green");
 	}
 }
 
@@ -156,34 +151,15 @@ function request_documents(frm) {
 	});
 }
 
-function approve(frm) {
-	frappe.call(`${XEH}.payment_accounts`).then((r) => {
-		const accounts = (r.message || []).filter((a) => a.account_currency === frm.doc.valyuta);
-		if (!accounts.length) {
-			frappe.msgprint(__("{0} valyutasidagi Cash/Bank hisobi topilmadi.", [frm.doc.valyuta]));
-			return;
-		}
-		const d = new frappe.ui.Dialog({
-			title: __("To'lovni tasdiqlash"),
-			fields: [
-				{
-					fieldtype: "HTML",
-					options: `<p>${__("Summa")}: <b>${format_currency(frm.doc.summa, frm.doc.valyuta)}</b></p>`,
-				},
-				{ fieldname: "hisob", fieldtype: "Select", label: __("To'lov hisobi"), options: accounts.map((a) => a.name), reqd: 1 },
-			],
-			primary_action_label: __("Tasdiqlash"),
-			primary_action(v) {
-				d.hide();
-				run(frm, "approve", { tolov_hisobi: v.hisob });
-			},
-		});
-		d.show();
-	});
-}
-
-function reject(frm) {
-	frappe.prompt({ fieldname: "izoh", fieldtype: "Small Text", label: __("Rad etish sababi"), reqd: 1 }, (v) =>
-		run(frm, "reject", { izoh: v.izoh })
-	, __("Chekni rad etish"));
+function choose_payer(frm) {
+	const options = [
+		{ value: "Zavod", label: `${__("Zavod")}${frm.doc.xitoy_postavshik ? " — " + frm.doc.xitoy_postavshik : ""}` },
+		{ value: "Mijoz", label: `${__("Mijoz")}${frm.doc.kliyent ? " — " + frm.doc.kliyent : ""}` },
+	];
+	frappe.prompt(
+		{ fieldname: "kim", fieldtype: "Select", label: __("Kim to'laydi"), options, reqd: 1 },
+		(v) => run(frm, "set_payer", { kim_tolaydi: v.kim }),
+		__("Kim to'laydi?"),
+		__("Tanlash")
+	);
 }

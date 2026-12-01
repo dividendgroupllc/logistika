@@ -87,8 +87,11 @@ def peregruz(doc):
 
 def kz_transit(doc):
 	loaded = None
-	for doctype in ("KZ Truck Loading", "Peregruz"):
-		dates = frappe.get_all(doctype, filters={"order": doc.order, "kz_truck": doc.kz_truck, "docstatus": 1}, pluck="sana")
+	from logistika.erp_for_logistics import kz_fura
+
+	for doctype in (kz_fura.KZL, kz_fura.PEREGRUZ):
+		parents = kz_fura.names(doctype, doc.order, doc.kz_truck)
+		dates = frappe.get_all(doctype, filters={"name": ["in", parents]}, pluck="sana") if parents else []
 		loaded = max([d for d in dates + [loaded] if d], default=None)
 	not_before(doc.sana, loaded, _("KZ Transit sanasi"), _("KZ furaga yuklangan sana"))
 	not_before(doc.fakt_yetib_borgan, doc.sana, _("Fakt yetib borgan sana"), _("KZ Transit sanasi"))

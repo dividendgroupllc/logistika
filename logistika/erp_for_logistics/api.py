@@ -194,14 +194,20 @@ def order_detail_plates(order_detail, current=None):
 	if not order_detail:
 		return []
 	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
-	declared = set(
+	from collections import Counter
+
+	from logistika.erp_for_logistics.zavodlar import detail_zavodlar
+
+	# 2026-12-01: pekin list fura + zavod bo'yicha — hamma zavodlariniki kiritilmaguncha fura qoladi.
+	declared = Counter(
 		frappe.get_all(
 			"Ichki Deklaratsiya",
 			filters={"order_detail": order_detail, "name": ["!=", current or ""]},
 			pluck="xitoy_mashina_nomeri",
 		)
 	)
-	return [plate for plate in furalar.plates_of(order_detail) if plate not in declared]
+	need = max(1, len(detail_zavodlar(order_detail)))
+	return [plate for plate in furalar.plates_of(order_detail) if declared[plate] < need]
 
 
 @frappe.whitelist()
@@ -214,10 +220,13 @@ def undeclared_order_details(doctype, txt, searchfield, start, page_len, filters
 		where od.name like %(txt)s and exists (
 			select 1 from `tabOrder Detail Fura` f
 			where f.parent = od.name and f.parenttype = 'Order Detail' and ifnull(f.xitoy_mashina_nomeri, '') != ''
-				and not exists (
-					select 1 from `tabIchki Deklaratsiya` d
+				and (
+					select count(*) from `tabIchki Deklaratsiya` d
 					where d.order_detail = od.name and d.xitoy_mashina_nomeri = f.xitoy_mashina_nomeri
-				)
+				) < greatest(1, coalesce(
+					nullif((select count(*) from `tabOrder Detail Zavod` z where z.parent = od.name and z.parenttype = 'Order Detail'), 0),
+					(select count(*) from `tabOrder Zavod` oz where oz.parent = od.`order` and oz.parenttype = 'Order')
+				))
 		)
 		order by od.creation desc
 		limit %(start)s, %(page_len)s""",
@@ -282,16 +291,27 @@ def kz_trucks_for_loading(order, current=None):
 		pluck="mashina_raqami",
 		order_by="creation asc",
 	)
-	departed = set(
-		frappe.get_all(
-			"KZ Truck Loading",
-			filters={"order": order, "docstatus": 1, "name": ["!=", current or ""]},
-			pluck="kz_truck",
-		)
-	) | set(frappe.get_all("Peregruz", filters={"order": order, "docstatus": 1}, pluck="kz_truck"))
+	from logistika.erp_for_logistics import kz_fura
+
+	departed = set(kz_fura.loaded_trucks(order))  # sarlavha yoki qatorlar orqali (2026-12-01)
 	departed |= set(frappe.get_all("KZ Transit", filters={"order": order}, pluck="kz_truck"))
 	own = frappe.db.get_value("KZ Truck Loading", current, "kz_truck") if current else None
 	return [t for t in dict.fromkeys(trucks) if t not in departed or t == own]
+
+
+@frappe.whitelist()
+def open_kz_trucks(current=None):
+	"""KZ fura tanlovi (ortish rejasi, ortish): Truck Dispatch'da qo'yilgan, hali ortilmagan KZ
+	furalar va ularga qo'yilgan mijozlar — [{kz_truck, orders: [{order, client}]}]."""
+	from logistika.erp_for_logistics import kz_fura
+
+	frappe.has_permission("Truck Dispatch", "read", throw=True)
+	trucks = kz_fura.open_trucks()
+	own = frappe.db.get_value("KZ Truck Loading", current, "kz_truck") if current else None
+	if own and own not in trucks:
+		trucks[own] = kz_fura.active_orders(own, exclude_loading=current)
+	clients = dict(frappe.get_all("Order", filters={"name": ["in", [o for v in trucks.values() for o in v] or [""]]}, fields=["name", "kliyent"], as_list=True))
+	return [{"kz_truck": t, "orders": [{"order": o, "client": clients.get(o)} for o in orders]} for t, orders in trucks.items()]
 
 
 _LOADED_SOURCES = (("KZ Truck Loading", "KZ Load Item", "fakt_ortilgan"), ("Peregruz", "Peregruz Item", "fakt_transload"))
@@ -326,8 +346,8 @@ def kz_trucks_for_transit(order, current=None):
 	if not order:
 		return []
 	frappe.has_permission("Order", "read", doc=order, throw=True)
-	loaded = []
-	for parent, _child, _qty in _LOADED_SOURCES:
-		loaded += frappe.get_all(parent, filters={"order": order, "docstatus": 1}, pluck="kz_truck", order_by="creation asc")
+	from logistika.erp_for_logistics import kz_fura
+
+	loaded = kz_fura.loaded_trucks(order)
 	taken = set(frappe.get_all("KZ Transit", filters={"order": order, "name": ["!=", current or ""]}, pluck="kz_truck"))
 	return [t for t in dict.fromkeys(loaded) if t and t not in taken]

@@ -69,7 +69,7 @@ class TestBoshqaruv(FrappeTestCase):
 
 	def test_hujjatlar(self):
 		data = boshqaruv.hujjatlar()
-		self.assertEqual(len(data["xeh"]["statuses"]), 6)
+		self.assertEqual(len(data["xeh"]["statuses"]), 5)  # 2026-12-01: buxgalter tasdig'i yo'q
 		self.assertEqual(len(data["ld"]["statuses"]), 6)
 		self.assertIn("open", data["xeh"])
 

@@ -58,12 +58,13 @@
    "read_only": 1
   },
   {
-   "fetch_from": "order_detail.xitoy_postavshik",
+   "description": "Pekin list shu zavodniki. Order Detail'da bitta zavod bo'lsa — o'zi.",
    "fieldname": "xitoy_postavshik",
    "fieldtype": "Link",
-   "label": "Xitoy postavshik",
-   "options": "Customer",
-   "read_only": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Zavod",
+   "options": "Customer"
   },
   {
    "fieldname": "xitoy_mashina_nomeri",
@@ -113,7 +114,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-01 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Ichki Deklaratsiya",

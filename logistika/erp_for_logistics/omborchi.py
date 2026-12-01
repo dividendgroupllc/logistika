@@ -13,10 +13,11 @@ from logistika.erp_for_logistics import ombor_tarozi
 
 ROLES = ("Omborchi", "System Manager")
 WI, KZL = "Warehouse Intake", "KZ Truck Loading"
+TEXT_FIELDS = ("gps_device_id",)  # raqam emas — matn sifatida saqlanadi
 # hujjat → (o'zgartiriladigan maydonlar, qatorlar jadvali, qator fakt maydoni)
 EDIT = {
 	WI: (("kirish_vazni", "chiqish_vazni"), "items", "fakt_qty"),
-	KZL: (("bosh_vazn", "chiqish_vazn"), "yuklar", "fakt_ortilgan"),
+	KZL: (("bosh_vazn", "chiqish_vazn", "gps_device_id"), "yuklar", "fakt_ortilgan"),
 }
 BOSQICHLAR = {
 	WI: ("Kirish", "Yuk kelgan", "Tushirilgan", "Chiqish tarozi"),
@@ -52,10 +53,18 @@ def home():
 		{"doctype": WI, "name": d.name, "title": d.fura, "sana": d.sana}
 		for d in frappe.get_list(WI, filters={"docstatus": 0}, fields=["name", "fura", "sana"], order_by="modified desc", limit=20)
 	] + [
-		{"doctype": KZL, "name": d.name, "title": f"{d.kz_truck} · {d.order}", "sana": d.sana}
-		for d in frappe.get_list(KZL, filters={"docstatus": 0}, fields=["name", "kz_truck", "order", "sana"], order_by="modified desc", limit=20)
+		{"doctype": KZL, "name": d.name, "title": f"{d.kz_truck} · {d.orderlar or d.order or ''}", "sana": d.sana}
+		for d in frappe.get_list(KZL, filters={"docstatus": 0}, fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="modified desc", limit=20)
 	]
-	return {"drafts": drafts, "trucks": china_plates_on_road()}
+	# Ortilgan, hali "Dosmotrga tushdi" belgilanmagan KZ furalar (2026-12-01).
+	dosmotr = [
+		{"name": d.name, "title": f"{d.kz_truck} · {d.orderlar or d.order or ''}", "sana": d.sana}
+		for d in frappe.get_list(
+			KZL, filters={"docstatus": 1, "dosmotr_vaqti": ["is", "not set"], "sana": [">=", frappe.utils.add_days(frappe.utils.today(), -14)]},
+			fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="sana desc", limit=20,
+		)
+	]
+	return {"drafts": drafts, "trucks": china_plates_on_road(), "dosmotr": dosmotr}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -74,29 +83,28 @@ def start_intake(fura):
 
 @frappe.whitelist()
 def kz_options():
-	"""Ortishga tayyor (Order, KZ fura): Truck Dispatch'da qo'yilgan, hali ortilmagan, Order'ning
-	omborda yuki bor."""
+	"""Ortishga tayyor KZ furalar: Truck Dispatch'da qo'yilgan, hali ortilmagan; yonida shu
+	furaga qo'yilgan mijozlar (2026-12-01: bitta KZ furada bir nechta mijoz)."""
 	_require_role()
-	from logistika.erp_for_logistics.api import kz_trucks_for_loading, orders_with_stock
+	from logistika.erp_for_logistics.api import open_kz_trucks
 
-	result = []
-	for order, client in orders_with_stock("Order", "", "name", 0, 200, {}):
-		for truck in kz_trucks_for_loading(order):
-			result.append({"order": order, "client": client, "kz_truck": truck})
-	return result
+	return [
+		{"kz_truck": t["kz_truck"], "order": ", ".join(o["order"] for o in t["orders"]), "client": ", ".join(o["client"] or o["order"] for o in t["orders"])}
+		for t in open_kz_trucks()
+	]
 
 
 @frappe.whitelist(methods=["POST"])
-def start_loading(order, kz_truck):
+def start_loading(order=None, kz_truck=None):
 	_require_role()
+	from logistika.erp_for_logistics import kz_fura
 	from logistika.erp_for_logistics.ombor_ledger import pull_for_kz_loading
 
-	existing = frappe.db.get_value(KZL, {"order": order, "kz_truck": kz_truck, "docstatus": 0}, "name")
-	if existing:
-		return existing
-	doc = frappe.get_doc(
-		{"doctype": KZL, "order": order, "kz_truck": kz_truck, "sana": frappe.utils.today(), "yuklar": pull_for_kz_loading(order, kz_truck)}
-	)
+	for name in frappe.get_all(KZL, filters={"kz_truck": kz_truck, "docstatus": 0}, pluck="name", order_by="creation desc"):
+		return name  # shu KZ furaning qoralamasi
+	if not kz_fura.active_orders(kz_truck):
+		frappe.throw(_("{0} KZ furasiga ortiladigan yuk yo'q").format(kz_truck))
+	doc = frappe.get_doc({"doctype": KZL, "kz_truck": kz_truck, "sana": frappe.utils.today(), "yuklar": pull_for_kz_loading(order, kz_truck)})
 	doc.insert()
 	return doc.name
 
@@ -112,7 +120,9 @@ def get_doc(doctype, name):
 		"fura": doc.get("fura"),
 		"order": doc.get("order"),
 		"kz_truck": doc.get("kz_truck"),
+		"orderlar": doc.get("orderlar"),
 		"ombor": doc.ombor,
+		"tarozi_farq_tonna": doc.get("tarozi_farq_tonna"),
 		**{f: doc.get(f) for f in fields},
 		"tarozi_yuk_vazni": doc.get("tarozi_yuk_vazni"),
 		"tarozi_farq": doc.get("tarozi_farq"),
@@ -126,6 +136,8 @@ def get_doc(doctype, name):
 				"quantity": flt(r.get("ombor_fakt") if doctype == KZL else r.quantity),
 				"fakt": flt(r.get(qty)),
 				"reja": flt(r.get("reja")) if doctype == KZL else 0,  # KZ Ortish Rejasi (2026-11-30)
+				"tonna": flt(r.get("tonna"), 3) if doctype == KZL else 0,
+				"birlik_tonna": flt(flt(r.get("net_weight")) / 1000 / flt(r.quantity), 6) if doctype == KZL and flt(r.quantity) else 0,
 			}
 			for r in doc.get(table)
 		],
@@ -144,7 +156,7 @@ def save_values(doctype, name, values):
 	fields, table, qty = EDIT[doctype]
 	for field, value in (values.get("fields") or {}).items():
 		if field in fields:
-			doc.set(field, flt(value))
+			doc.set(field, str(value or "").strip() if field in TEXT_FIELDS else flt(value))
 	rows = values.get("rows") or {}
 	for row in doc.get(table):
 		if row.name in rows:
@@ -172,3 +184,16 @@ def submit(doctype, name):
 	_draft(doc)
 	doc.submit()
 	return {"name": doc.name, "docstatus": doc.docstatus}
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_dosmotr(name):
+	"""Ortilgan KZ fura bojxonada dosmotrga tushdi (2026-12-01) — vaqt va kim belgilagani."""
+	doc = _load(KZL, name, "read")
+	if doc.docstatus != 1:
+		frappe.throw(_("Avval ortishni tasdiqlang"))
+	if doc.dosmotr_vaqti:
+		frappe.throw(_("Allaqachon belgilangan: {0}").format(frappe.utils.format_datetime(doc.dosmotr_vaqti)))
+	doc.db_set({"dosmotr_vaqti": now_datetime(), "dosmotr_belgiladi": frappe.session.user})
+	doc.add_comment("Info", _("Dosmotrga tushdi"))
+	return {"name": doc.name, "dosmotr_vaqti": str(doc.dosmotr_vaqti)}

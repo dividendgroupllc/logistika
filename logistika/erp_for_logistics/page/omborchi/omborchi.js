@@ -21,7 +21,8 @@ const OMB_STEPS = {
 	[OMB_KZL]: [
 		{ title: __("Bo'sh fura: tarozi va rasm"), weight: "bosh_vazn", weight_label: __("Bo'sh fura vazni (t)"), photo: "Bo'sh tarozi" },
 		{ title: __("Ortish jarayoni"), photo: "Ortish", rows: true },
-		{ title: __("Chiqish: tarozi va rasm"), weight: "chiqish_vazn", weight_label: __("Chiqish vazni (t)"), photo: "Chiqish tarozi", net: true },
+		{ title: __("Chiqish: tarozi va rasm"), weight: "chiqish_vazn", weight_label: __("Chiqish vazni (t)"), photo: "Chiqish tarozi", net: true,
+			text: "gps_device_id", text_label: __("Traccar ID (haydovchi telefonidagi)") },
 		{ title: __("Tasdiqlash"), confirm: true },
 	],
 };
@@ -62,12 +63,21 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		on("[data-new]", ($b) => ($b.data("new") === "intake" ? this.pick_truck() : this.pick_kz()));
 		on("[data-open]", ($b) => this.open($b.data("doctype"), $b.data("open")));
 		on("[data-fura]", ($b) => this.call("start_intake", { fura: String($b.data("fura")) }).then((n) => this.open(OMB_WI, n)));
-		on("[data-kz]", ($b) => this.call("start_loading", { order: $b.data("order"), kz_truck: String($b.data("kz")) }).then((n) => this.open(OMB_KZL, n)));
+		on("[data-kz]", ($b) => this.call("start_loading", { kz_truck: String($b.data("kz")) }).then((n) => this.open(OMB_KZL, n)));
 		on("[data-step]", ($b) => this.go(+$b.data("step")));
 		on("[data-next]", () => this.save_step().then(() => this.go(this.step + 1)));
 		on("[data-prev]", () => this.save_step().then(() => this.go(this.step - 1)));
-		on("[data-all]", () => this.$body.find(".omb-qty").each((_, el) => (el.value = el.dataset.fill || el.dataset.max)));
+		on("[data-all]", () => (this.$body.find(".omb-qty").each((_, el) => (el.value = el.dataset.fill || el.dataset.max)), this.update_tonnage()));
 		on("[data-submit]", () => this.submit());
+		on("[data-dosmotr]", ($b) =>
+			frappe.confirm(__("{0} — dosmotrga tushdimi?", [$b.data("title")]), () =>
+				this.call("mark_dosmotr", { name: $b.data("dosmotr") }).then(() => {
+					frappe.show_alert({ message: __("Belgilandi"), indicator: "green" });
+					this.home();
+				})
+			)
+		);
+		this.$body.on("input", ".omb-qty", () => this.update_tonnage());
 		on("[data-shot]", () => this.$body.find(".omb-camera").trigger("click"));
 		this.$body.on("change", ".omb-camera", (e) => this.upload(e.target.files));
 	}
@@ -88,7 +98,10 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 					<button class="omb-btn" data-new="intake">📥 ${__("Yuk tushirish")}<small>${__("Xitoy fura")}</small></button>
 					<button class="omb-btn" data-new="loading">🚛 ${__("KZ furaga ortish")}</button>
 				</div>
-				${drafts ? `<h4 class="omb-h">${__("Davom etayotganlar")}</h4>${drafts}` : ""}`);
+				${drafts ? `<h4 class="omb-h">${__("Davom etayotganlar")}</h4>${drafts}` : ""}
+				${(data.dosmotr || []).length ? `<h4 class="omb-h">🛃 ${__("Ortilgan — dosmotr kutilmoqda")}</h4>${data.dosmotr
+					.map((d) => `<button class="omb-card" data-dosmotr="${esc(d.name)}" data-title="${esc(d.title)}"><b>🛃 ${esc(d.title)}</b><small>${esc(d.name)} · ${__("bosing: \"Dosmotrga tushdi\"")}</small></button>`)
+					.join("")}` : ""}`);
 		});
 	}
 
@@ -138,7 +151,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		this.step = Math.max(0, Math.min(i, steps.length - 1));
 		const s = steps[this.step];
 		const d = this.doc;
-		const title = d.doctype === OMB_WI ? `📥 ${esc(d.fura)}` : `🚛 ${esc(d.kz_truck)} · ${esc(d.order)}`;
+		const title = d.doctype === OMB_WI ? `📥 ${esc(d.fura)}` : `🚛 ${esc(d.kz_truck)} · ${esc(d.orderlar || d.order || "")}`;
 		const dots = steps.map((x, j) => `<button class="omb-dot ${j === this.step ? "on" : ""}" data-step="${j}" aria-label="${esc(x.title)}">${j + 1}</button>`).join("");
 		this.$body.html(`
 			${this.back()}
@@ -146,6 +159,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			<div class="omb-dots">${dots}</div>
 			<h4 class="omb-h">${this.step + 1}. ${esc(s.title)}</h4>
 			${s.weight ? this.weight_html(s) : ""}
+			${s.text ? this.text_html(s) : ""}
 			${s.net ? this.net_html() : ""}
 			${s.photo ? this.photo_html(s.photo) : ""}
 			${s.rows ? this.rows_html() : ""}
@@ -163,12 +177,31 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		</label>`;
 	}
 
+	text_html(s) {
+		return `<label class="omb-label">${esc(s.text_label)}
+			<input class="form-control omb-weight" type="text" autocomplete="off" data-field="${s.text}" value="${esc(this.doc[s.text] || "")}">
+		</label>`;
+	}
+
+	// Har qatorda ortilgan tonna va jami — fakt kiritilishi bilan (2026-12-01).
+	update_tonnage() {
+		let total = 0;
+		this.$body.find(".omb-qty").each((_, el) => {
+			const t = flt(el.value) * flt(el.dataset.unit);
+			total += t;
+			this.$body.find(`.omb-t[data-row="${el.dataset.row}"]`).text(`${format_number(t, null, 3)} t`);
+		});
+		this.$body.find(".omb-total b").text(`${format_number(total, null, 3)} t`);
+	}
+
 	net_html() {
 		const d = this.doc;
 		if (!d.tarozi_yuk_vazni) return "";
 		const diff = Math.round(d.tarozi_farq || 0);
 		return `<div class="omb-net ${Math.abs(diff) > 10 ? "bad" : ""}">${__("Tarozi bo'yicha yuk")}: <b>${format_number(d.tarozi_yuk_vazni, null, 3)} t</b>
-			${d.hisob_tonna ? `<small>${__("Hisobda")}: ${format_number(d.hisob_tonna, null, 3)} t · ${__("farq")} ${diff > 0 ? "+" : ""}${diff}%</small>` : ""}</div>`;
+			${d.hisob_tonna ? `<small>${__("Hisobda")}: ${format_number(d.hisob_tonna, null, 3)} t · ${__("farq")} ${diff > 0 ? "+" : ""}${diff}%${
+				d.tarozi_farq_tonna ? ` (${d.tarozi_farq_tonna > 0 ? "+" : ""}${format_number(d.tarozi_farq_tonna, null, 3)} t)` : ""
+			}</small>` : ""}</div>`;
 	}
 
 	photo_html(bosqich) {
@@ -188,9 +221,11 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 				(r) => `<label class="omb-row"><span>${esc(r.part_name)}<small>${esc(r.order)}${r.china_truck ? " · " + esc(r.china_truck) : ""} · ${
 					r.reja ? `<b>${__("ortish rejasi")}: ${format_number(r.reja, null, 2)}</b> · ${__("omborda")}: ${format_number(r.quantity, null, 2)}` : `${__("reja")}: ${format_number(r.quantity, null, 2)}`
 				}</small></span>
-				<input class="form-control omb-qty" type="number" inputmode="decimal" min="0" step="any" data-row="${esc(r.name)}" data-max="${r.quantity}" data-fill="${r.reja ? Math.min(r.reja, r.quantity) : ""}" value="${r.fakt}"></label>`
+				<span class="omb-cell"><input class="form-control omb-qty" type="number" inputmode="decimal" min="0" step="any" data-row="${esc(r.name)}" data-unit="${r.birlik_tonna || 0}" data-max="${r.quantity}" data-fill="${r.reja ? Math.min(r.reja, r.quantity) : ""}" value="${r.fakt}">
+				${r.birlik_tonna ? `<small class="omb-t" data-row="${esc(r.name)}">${format_number(flt(r.fakt) * r.birlik_tonna, null, 3)} t</small>` : ""}</span></label>`
 			)
-			.join("")}</div>`;
+			.join("")}</div>
+			${this.doc.doctype === OMB_KZL ? `<div class="omb-total">${__("Ortilgan jami")}: <b>${format_number(rows.reduce((t, r) => t + flt(r.fakt) * flt(r.birlik_tonna), 0), null, 3)} t</b></div>` : ""}`;
 	}
 
 	confirm_html() {

@@ -66,6 +66,10 @@ class YuklarKuzatuvi {
 			this.$root.find(".ykz-mapview").prop("hidden", this.state.view !== "map");
 			if (this.state.view === "map") this.load_map();
 		});
+		this.$root.on("click", ".ykz-tarix", (e) => {
+			e.preventDefault();
+			this.show_history($(e.currentTarget).data("order"));
+		});
 		this.$root.on("click", ".ykz-route", (e) => {
 			e.preventDefault();
 			yk_route_dialog($(e.currentTarget).data("transit"), this.color_of($(e.currentTarget).data("order")));
@@ -243,6 +247,25 @@ class YuklarKuzatuvi {
 			</table>`);
 	}
 
+	// Order tarixi (2026-12-01): har bir hujjat va bosqich o'zgarishi — sana-vaqt, kim.
+	show_history(order) {
+		frappe.call("logistika.erp_for_logistics.order_tarixi.timeline", { order }).then((r) => {
+			const events = r.message || [];
+			const body = events.length
+				? `<table class="table table-bordered table-sm"><thead><tr><th>${__("Sana va vaqt")}</th><th>${__("Hujjat")}</th><th>${__("Hodisa")}</th><th>${__("Kim")}</th></tr></thead><tbody>${events
+						.map(
+							(e) => `<tr><td style="white-space:nowrap">${esc(frappe.datetime.str_to_user(e.vaqt))}</td>
+							<td><a href="/app/${frappe.router.slug(e.doctype)}/${encodeURIComponent(e.name)}">${esc(e.doctype_label)} · ${esc(e.name)}</a></td>
+							<td>${esc(e.hodisa)}</td><td>${esc(e.kim || "")}</td></tr>`
+						)
+						.join("")}</tbody></table>`
+				: `<div class="text-muted">${__("Tarix yo'q")}</div>`;
+			const d = new frappe.ui.Dialog({ title: __("{0} — tarix", [order]), size: "extra-large", fields: [{ fieldtype: "HTML", fieldname: "body" }] });
+			d.fields_dict.body.$wrapper.html(body);
+			d.show();
+		});
+	}
+
 	row_html(r, starts_order) {
 		const lines = r.kz.length ? r.kz : [null];
 		const span = lines.length > 1 ? ` rowspan="${lines.length}"` : "";
@@ -252,7 +275,7 @@ class YuklarKuzatuvi {
 				const head =
 					i === 0
 						? `
-					<td${span} class="ykz-first"><a href="/app/order/${encodeURIComponent(r.order)}">${esc(r.order)}</a><small>${esc(r.client || "")}</small>${r.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}</td>
+					<td${span} class="ykz-first"><a href="/app/order/${encodeURIComponent(r.order)}">${esc(r.order)}</a> <a href="#" class="ykz-tarix" data-order="${esc(r.order)}" title="${__("Order tarixi: har bir hujjat va bosqich, sana-vaqt")}">🕒</a><small>${esc(r.client || "")}</small>${r.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}</td>
 					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small></td>
 					<td${span}>${where(r.qayerda)}</td>
 					<td${span}>${r.ombor ? `<span class="bsh-pill">${esc(r.ombor)}</span>` : `<span class="ykz-muted">—</span>`}</td>

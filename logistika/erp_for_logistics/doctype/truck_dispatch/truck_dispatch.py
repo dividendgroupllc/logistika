@@ -49,8 +49,12 @@ class TruckDispatch(Document):
 			info = own[row.china_truck]
 			row.order_detail = info["order_details"][0]
 			row.tonna, row.kub = info["tonna"], info["kub"]
-		self.toldirish_foiz = _percent(sum(flt(r.tonna) for r in rows), self.tonna) if rows else 0
-		self.toldirish_kub_foiz = _percent(sum(flt(r.kub) for r in rows), self.kub) if rows else 0
+		# Bitta KZ furada bir nechta mijoz (2026-12-01) — to'lish hammasi bo'yicha.
+		self.boshqa_mijozlar_tonna, self.boshqa_mijozlar_kub = other_clients_load(self.mashina_raqami, self.order)
+		own_t, own_k = sum(flt(r.tonna) for r in rows), sum(flt(r.kub) for r in rows)
+		total_t, total_k = own_t + flt(self.boshqa_mijozlar_tonna), own_k + flt(self.boshqa_mijozlar_kub)
+		self.toldirish_foiz = _percent(total_t, self.tonna) if total_t else 0
+		self.toldirish_kub_foiz = _percent(total_k, self.kub) if total_k else 0
 		if flt(self.toldirish_foiz) > 100 or flt(self.toldirish_kub_foiz) > 100:
 			frappe.msgprint(
 				_("KZ fura sig'imidan oshdi: tonna {0}%, kub {1}%").format(flt(self.toldirish_foiz, 1), flt(self.toldirish_kub_foiz, 1)),
@@ -128,7 +132,8 @@ def order_plates(order):
 	bir nechta Order Detail yukini olib kelishi mumkin — yuk yig'iladi)."""
 	if not order:
 		return {}
-	ods = frappe.get_all("Order Detail", filters={"order": order}, pluck="name", order_by="name asc")
+	# Ortishga ruxsat berilmagan yuk (Ombor Holati, 2026-12-01) uchun KZ fura qidirilmaydi.
+	ods = frappe.get_all("Order Detail", filters={"order": order, "ortishga_ruxsat": 1}, pluck="name", order_by="name asc")
 	out = {}
 	for r in frappe.get_all(
 		furalar.CHILD,
@@ -214,12 +219,35 @@ def china_trucks(order, current=None):
 	]
 
 
+def other_clients_load(kz_truck, order):
+	"""Shu KZ furaga (joriy reysda) qo'yilgan BOSHQA mijozlar yuki (tonna, kub): Xitoy furalari
+	biriktirilgan bo'lsa — o'shalar, bo'lmasa Order'ning hali ortilmagan hamma furalari."""
+	from logistika.erp_for_logistics import kz_fura
+
+	if not kz_truck:
+		return 0, 0
+	tonna = kub = 0
+	for other in kz_fura.active_orders(kz_truck):
+		if other == order:
+			continue
+		plates = order_plates(other)
+		chosen = assignments(other).get(kz_truck) or [p for p in plates if p not in _loaded_plates(other)]
+		for plate in chosen:
+			if plate in plates:
+				tonna += flt(plates[plate]["tonna"])
+				kub += flt(plates[plate]["kub"])
+	return flt(tonna, 3), flt(kub, 3)
+
+
 @frappe.whitelist()
-def suggest_china_trucks(order, tonna, kub=0, current=None):
-	"""KZ fura sig'imiga (tonna, berilsa kub ham) sig'adigan, boshqa KZ furaga biriktirilmagan va
-	hali ortilmagan Xitoy furalar — Order'dagi tartibda, birin-ketin."""
+def suggest_china_trucks(order, tonna, kub=0, current=None, kz_truck=None):
+	"""KZ fura sig'imiga (tonna, berilsa kub ham; shu furadagi boshqa mijozlar yuki ayirib)
+	sig'adigan, boshqa KZ furaga biriktirilmagan va hali ortilmagan Xitoy furalar — Order'dagi
+	tartibda, birin-ketin."""
 	frappe.has_permission("Truck Dispatch", "read", throw=True)
-	tonna, kub = flt(tonna), flt(kub)
+	kz_truck = kz_truck or (frappe.db.get_value("Truck Dispatch", current, "mashina_raqami") if current else None)
+	other_t, other_k = other_clients_load(kz_truck, order)
+	tonna, kub = flt(tonna) - other_t, (flt(kub) - other_k if flt(kub) else 0)
 	picked, total_t, total_k = [], 0, 0
 	for truck in china_trucks(order, current):
 		if truck["band"] or truck["ortilgan"]:

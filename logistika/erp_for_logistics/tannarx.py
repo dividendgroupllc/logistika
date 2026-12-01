@@ -22,7 +22,7 @@ from frappe import _
 from erpnext.accounts.party import get_party_account_currency
 from frappe.utils import flt, today
 
-from logistika.erp_for_logistics import furalar
+from logistika.erp_for_logistics import furalar, umumiy_fura
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.doctype.kassa.kassa import get_account_currency_amount, get_exchange_rate
 from logistika.erp_for_logistics.doctype.logistika_settings.logistika_settings import get_required_setting
@@ -390,7 +390,8 @@ def fura_row_lines(od, row):
 			"kategoriya": xg.kategoriya("ichki"),
 			"wip_account": xg.wip_for("ichki", settings.sugurta_xarajat_hisobi, required=False),
 			"expense_account": settings.sugurta_xarajat_hisobi,
-			"amount": row.sugurta,
+			# Umumiy furada — butun fura sug'urtasining shu mijozga tushgan ulushi.
+			"amount": umumiy_fura.row_amount(row, "sugurta"),
 		},
 	]
 
@@ -669,7 +670,10 @@ def peregruz_trucks(doc):
 
 
 def on_kz_truck_loading_submit(doc):
-	resync_ld_costs(doc.order, doc.kz_truck)
+	from logistika.erp_for_logistics import kz_fura
+
+	for order in kz_fura.orders_of_rows(doc):  # bitta KZ furada bir nechta mijoz (2026-12-01)
+		resync_ld_costs(order, doc.kz_truck)
 	if doc.yuklash_xarajatlari:
 		sync_ombor_costs(doc)
 
@@ -718,13 +722,15 @@ def on_source_cancel(doc):
 def create_fura_purchase_invoices(source_doc, order_details, plate):
 	"""Fura omborga (yoki Peregruz orqali KZ furaga) kelganda — shu raqamdagi har bir
 	Order Detail fura qatorining "fura olib kelish summasi" uchun haydovchidan Purchase
-	Invoice (debet: aktiv)."""
+	Invoice (debet: aktiv). Umumiy furada (umumiy_fura) — butun fura summasining shu Order
+	Detail'ga pekin list ulushi bo'yicha tushgani."""
 	if not plate:
 		return
 	settings = frappe.get_single("Logistika Settings")
 	for name in order_details:
 		row = furalar.find_row(name, plate)
-		if not row or flt(row.xitoy_fura_summasi) <= 0:
+		share = umumiy_fura.row_amount(row, "xitoy_fura_summasi") if row else 0
+		if share <= 0:
 			continue
 		if row.fura_pi and frappe.db.get_value("Purchase Invoice", row.fura_pi, "docstatus") == 1:
 			continue
@@ -738,9 +744,9 @@ def create_fura_purchase_invoices(source_doc, order_details, plate):
 		# Invoice valyutasi — haydovchining kreditor hisobi valyutasi (ERPNext boshqasini
 		# qabul qilmaydi); CNY summa kurs bo'yicha aylantiriladi.
 		currency = get_party_account_currency("Supplier", row.xitoy_haydovchi, get_company())
-		company_amount = to_company_amount(row.xitoy_fura_summasi, source_currency, posting_date)
+		company_amount = to_company_amount(share, source_currency, posting_date)
 		rate_to_company = to_company_amount(1, currency, posting_date) if currency != company_currency() else 1
-		amount = flt(company_amount / rate_to_company, 2) if currency != source_currency else flt(row.xitoy_fura_summasi)
+		amount = flt(company_amount / rate_to_company, 2) if currency != source_currency else share
 		pi = frappe.new_doc("Purchase Invoice")
 		pi.supplier = row.xitoy_haydovchi
 		pi.company = get_company()
@@ -749,9 +755,9 @@ def create_fura_purchase_invoices(source_doc, order_details, plate):
 		pi.bill_no = name
 		pi.currency = currency
 		pi.conversion_rate = rate_to_company
-		pi.remarks = _("Fura olib kelish: {0} ({1}) — {2} {3}").format(
-			name, plate, flt(row.xitoy_fura_summasi), source_currency
-		)
+		pi.remarks = _("Fura olib kelish: {0} ({1}) — {2} {3}").format(name, plate, share, source_currency)
+		if share != flt(row.xitoy_fura_summasi):
+			pi.remarks += " " + _("(umumiy fura {0} dan ulush)").format(flt(row.xitoy_fura_summasi))
 		pi.append(
 			"items",
 			{
@@ -775,7 +781,7 @@ def create_fura_purchase_invoices(source_doc, order_details, plate):
 				"wip_hisob": xg.wip_for("ichki", settings.fura_xarajat_hisobi),
 				"xarajat_hisob": settings.fura_xarajat_hisobi,
 				"summa": flt(pi.base_grand_total, 2),
-				"summa_valyutada": flt(row.xitoy_fura_summasi, 2),
+				"summa_valyutada": flt(share, 2),
 				"valyuta": source_currency,
 				"turi": "Xarajat" if direct else "Kirim",
 			},

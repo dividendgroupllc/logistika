@@ -152,8 +152,12 @@ def _no_plan_rows():
 	rows = frappe.db.sql(
 		"""select td.name, td.`order`, td.mashina_raqami, td.toldirish_foiz from `tabTruck Dispatch` td
 		where ifnull(td.mashina_raqami, '') != ''
-			and not exists (select 1 from `tabKZ Ortish Rejasi` r where r.`order` = td.`order` and r.kz_truck = td.mashina_raqami and r.docstatus < 2)
-			and not exists (select 1 from `tabKZ Truck Loading` l where l.`order` = td.`order` and l.kz_truck = td.mashina_raqami and l.docstatus = 1)
+			and not exists (select 1 from `tabKZ Ortish Rejasi` r
+				left join `tabKZ Ortish Rejasi Item` ri on ri.parent = r.name left join `tabOrder Detail` rod on rod.name = ri.`order`
+				where r.kz_truck = td.mashina_raqami and r.docstatus < 2 and (r.`order` = td.`order` or rod.`order` = td.`order`))
+			and not exists (select 1 from `tabKZ Truck Loading` l
+				left join `tabKZ Load Item` li on li.parent = l.name left join `tabOrder Detail` lod on lod.name = li.`order`
+				where l.kz_truck = td.mashina_raqami and l.docstatus = 1 and (l.`order` = td.`order` or lod.`order` = td.`order`))
 		order by td.creation asc limit 50""",
 		as_dict=True,
 	)
@@ -198,7 +202,7 @@ def _tlb():
 
 def _br():
 	rows = _xeh_rows(["Brokerda"])
-	done = frappe.db.count("Xitoy Eksport Hujjati", {"status": ["in", ["To'lov kutilmoqda", "Buxgalter tasdig'ida", "Yakunlandi"]], "modified": [">=", add_days(today(), -30)]})
+	done = frappe.db.count("Xitoy Eksport Hujjati", {"status": ["in", ["To'lov kutilmoqda", "Yakunlandi"]], "modified": [">=", add_days(today(), -30)]})
 	return section(
 		"br", _("Broker"), _("Nimani rasmiylashtirishim kerak?"),
 		[kpi("queue", _("Ko'rib chiqish kerak"), len(rows), "blue" if rows else ""), kpi("done", _("30 kunda bajarilgan"), done)],
@@ -237,7 +241,6 @@ def _warehouse_costs(days=30):
 
 
 def _bx():
-	rows = _xeh_rows(["Buxgalter tasdig'ida"])
 	costs = _warehouse_costs()
 	rate = frappe.get_all("Currency Exchange", fields=["date", "from_currency", "to_currency", "exchange_rate"], order_by="date desc, creation desc", limit=1)
 	age = date_diff(today(), rate[0].date) if rate else None
@@ -245,12 +248,10 @@ def _bx():
 	return section(
 		"bx", _("Buxgalteriya"), _("Nimani tasdiqlashim kerak?"),
 		[
-			kpi("approve", _("Tasdiq kutmoqda (XEH)"), len(rows), "blue" if rows else ""),
 			kpi("draft_si", _("Draft Sales Invoice"), draft_si, "", ["List", "Sales Invoice", {"docstatus": 0}]),
 			kpi("rate", _("Oxirgi kurs"), f"{rate[0].from_currency}→{rate[0].to_currency} {flt(rate[0].exchange_rate, 4)}" if rate else "—", "amber" if age is None or age > 3 else "", ["List", "Currency Exchange"]),
 		],
 		[
-			table(_("Tasdiqlash navbati"), [_("Hujjat"), _("Order"), _("Holat"), _("Kutmoqda")], rows),
 			table(
 				_("Ombor xarajatlari (30 kun)"),
 				[_("Hujjat"), _("Sana"), _("Fura"), _("Summa"), _("Journal Entry")],

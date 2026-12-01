@@ -11,6 +11,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from logistika.erp_for_logistics import zavodlar
+
 from logistika.erp_for_logistics.cn_validators import validate_cn_phone
 
 
@@ -19,11 +21,15 @@ class Order(Document):
 		if self.xitoy_zavod_raqami and (self.is_new() or self.has_value_changed("xitoy_zavod_raqami")):
 			self.xitoy_zavod_raqami = validate_cn_phone(self.xitoy_zavod_raqami, "Xitoy zavod raqami")
 		self.validate_postavshik_group()
+		zavodlar.sync_order(self)  # bir nechta zavod (2026-12-01)
 		self.validate_kliyent_group()
 		self.validate_narxlar()
 		from logistika.erp_for_logistics.sana_tartibi import not_before
 
 		not_before(self.yetkazish_sanasi, self.zakaz_sanasi, _("Mijozga yetkazish sanasi"), _("Order sanasi"))
+
+	def before_update_after_submit(self):
+		zavodlar.sync_order(self, submitted=True)
 
 	def validate_narxlar(self):
 		"""Har bir qator — bitta birlik uchun taxminiy narx: "Truck" (bitta truck uchun),

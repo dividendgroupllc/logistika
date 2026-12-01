@@ -7,6 +7,8 @@
 # omborda bo'lsa ombor qoldig'i, hali kelmagan bo'lsa pekin list. Omborchi KZ Truck Loading'da
 # KZ furani tanlasa — faqat reja yuklari chiqadi; ortish submit bo'lganda rejaga fakt va tarozi
 # yoziladi (bekor qilinsa — qaytadi).
+# 2026-12-01: reja — KZ fura uchun bitta, ichida shu furaga Truck Dispatch'da qo'yilgan hamma
+# mijozlar (Order'lar) yuki; fura to'lishi hammasi bo'yicha (kz_fura).
 
 from collections import defaultdict
 
@@ -14,7 +16,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from logistika.erp_for_logistics import furalar
+from logistika.erp_for_logistics import furalar, kz_fura
 
 DOCTYPE = "KZ Ortish Rejasi"
 QORALAMA, REJA, ORTILDI = "Qoralama", "Reja", "Ortildi"
@@ -25,19 +27,6 @@ def dispatch_name(order, kz_truck):
 	if not order or not kz_truck:
 		return None
 	return frappe.db.get_value("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}, "name", order_by="creation asc")
-
-
-@frappe.whitelist()
-def kz_trucks(order):
-	"""Reja formasidagi "KZ fura" tanlovi — shu Order'ga Truck Dispatch'da qo'yilgan furalar."""
-	if not order:
-		return []
-	frappe.has_permission("Order", "read", doc=order, throw=True)
-	return list(
-		dict.fromkeys(
-			frappe.get_all("Truck Dispatch", filters={"order": order, "mashina_raqami": ["is", "set"]}, pluck="mashina_raqami", order_by="creation asc")
-		)
-	)
 
 
 def _item(od, plate, part_name, manba, qty, tonna, kub):
@@ -56,14 +45,22 @@ def _item(od, plate, part_name, manba, qty, tonna, kub):
 
 
 @frappe.whitelist()
-def plan_rows(order, kz_truck):
-	"""Reja uchun yuklar: omborda — qoldiq; hali kelmagan Xitoy fura — pekin list."""
+def plan_rows(order=None, kz_truck=None):
+	"""Reja uchun yuklar — shu KZ furaga qo'yilgan (hali ortilmagan) hamma mijozlarniki:
+	omborda — qoldiq; hali kelmagan Xitoy fura — pekin list."""
+	frappe.has_permission(DOCTYPE, "read", throw=True)
+	out = []
+	for one in [order] if order else kz_fura.active_orders(kz_truck):
+		out += _order_rows(one, kz_truck)
+	return out
+
+
+def _order_rows(order, kz_truck):
 	from logistika.erp_for_logistics.doctype.ichki_deklaratsiya.ichki_deklaratsiya import get_pekin_rows
 	from logistika.erp_for_logistics.doctype.order_detail.order_detail import vazn_kg
 	from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import plates_for
 	from logistika.erp_for_logistics.ombor_ledger import stock_rows
 
-	frappe.has_permission(DOCTYPE, "read", throw=True)
 	if not dispatch_name(order, kz_truck):
 		return []
 	pairs = plates_for(order, kz_truck)
@@ -88,9 +85,17 @@ def plan_rows(order, kz_truck):
 
 
 def active_plan(order, kz_truck):
-	if not order or not kz_truck:
-		return None
-	return frappe.db.get_value(DOCTYPE, {"order": order, "kz_truck": kz_truck, "docstatus": 1}, "name")
+	"""Shu Order yuki bor (submit qilingan) reja — sarlavha yoki qatorlar orqali."""
+	plans = kz_fura.names(DOCTYPE, order, kz_truck)
+	return plans[0] if plans else None
+
+
+def active_plan_for(kz_truck, orders):
+	for order in orders:
+		plan = active_plan(order, kz_truck)
+		if plan:
+			return plan
+	return None
 
 
 def apply_plan(order, kz_truck, rows):
@@ -116,14 +121,19 @@ def apply_plan(order, kz_truck, rows):
 
 
 def validate_plan(doc):
-	from logistika.erp_for_logistics.api import assert_no_duplicate_document
-
-	assert_no_duplicate_document(doc, ["order", "kz_truck"], "Bu Order + KZ fura uchun ortish rejasi")
+	orders = kz_fura.set_header_order(doc)
+	kz_fura.assert_no_overlap(doc, _("Bu Order + KZ fura uchun ortish rejasi"))
 	if doc.is_new() and not doc.xodim:
 		doc.xodim = frappe.session.user
-	td = dispatch_name(doc.order, doc.kz_truck)
+	dispatches = []
+	for order in orders:
+		td = dispatch_name(order, doc.kz_truck)
+		if not td:
+			frappe.throw(_('"{0}" KZ furasi "{1}" Order\'iga Truck Dispatch\'da qo\'yilmagan').format(doc.kz_truck, order))
+		dispatches.append(td)
+	td = dispatches[0] if dispatches else frappe.db.get_value("Truck Dispatch", {"mashina_raqami": doc.kz_truck}, "name", order_by="creation desc")
 	if not td:
-		frappe.throw(_('"{0}" KZ furasi "{1}" Order\'iga Truck Dispatch\'da qo\'yilmagan').format(doc.kz_truck, doc.order))
+		frappe.throw(_('"{0}" KZ furasi Truck Dispatch\'da yo\'q').format(doc.kz_truck))
 	doc.truck_dispatch = td
 	doc.kz_tonna, doc.kz_kub = frappe.db.get_value("Truck Dispatch", td, ["tonna", "kub"])
 	for row in doc.yuklar:
@@ -169,5 +179,5 @@ def on_loading_cancel(loading):
 		frappe.db.set_value(
 			DOCTYPE,
 			name,
-			{"holat": REJA, "kz_truck_loading": None, "fakt_tonna": 0, "reja_farq": 0, "tarozi_yuk_vazni": 0, "tarozi_farq": 0},
+			{"holat": REJA, "kz_truck_loading": None, "fakt_tonna": 0, "reja_farq": 0, "tarozi_yuk_vazni": 0, "tarozi_farq": 0, "tarozi_farq_tonna": 0},
 		)

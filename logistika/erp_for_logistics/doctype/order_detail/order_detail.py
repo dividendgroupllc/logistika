@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, formatdate, getdate, today
 
-from logistika.erp_for_logistics import furalar, order_status_log, sana_tartibi, tannarx
+from logistika.erp_for_logistics import furalar, order_status_log, sana_tartibi, tannarx, umumiy_fura, zavodlar
 from logistika.erp_for_logistics.cn_validators import validate_cn_phone
 from logistika.erp_for_logistics.doctype.internal_logistics_item.internal_logistics_item import dims_to_cm
 from logistika.erp_for_logistics.pipeline_status import PIPELINE_STAGES
@@ -27,8 +27,10 @@ DIMENSION_MISMATCH_TOLERANCE = 0.15
 class OrderDetail(Document):
 	def validate(self):
 		self.validate_order_submitted()
+		zavodlar.sync_detail(self)
 		self.validate_ombor()
 		self.validate_furalar()
+		umumiy_fura.assign(self)
 		self.validate_tracking_rows()
 		sana_tartibi.order_detail(self)
 		validate_capacity(self)
@@ -39,11 +41,17 @@ class OrderDetail(Document):
 
 		order_status_log.log_status_changes(self)
 		tannarx.sync_order_detail(self)
+		umumiy_fura.on_update(self)
 		bosqich_xabar.on_china_trucks(self)
 
 	def on_trash(self):
 		tannarx.delete_order_detail_costs(self)
 		frappe.db.delete("Order Item Status Log", {"order": self.name})
+		self.flags.umumiy_fura_peers = umumiy_fura.trip_parents_for_delete(self)
+
+	def after_delete(self):
+		# Umumiy furadagi boshqa mijozlarning ulushi endi kattaroq.
+		umumiy_fura.resync(self.flags.get("umumiy_fura_peers") or [])
 
 	def validate_ombor(self):
 		"""Yuk tushadigan ombor (2026-11-25): Warehouse Intake shu omborga qabul qiladi, KZ Truck
@@ -280,6 +288,8 @@ def get_open_trucks(exclude=None):
 		if (bosh_tonna is not None and bosh_tonna <= EPS) or (bosh_kub is not None and bosh_kub <= EPS):
 			continue
 		latest = rows[-1]
+		host = next((r for r in rows if r.reys), latest)
+		parents = list(dict.fromkeys(r.order_detail for r in rows))
 		result.append(
 			{
 				"fura": plate,
@@ -290,6 +300,16 @@ def get_open_trucks(exclude=None):
 				"kelish_sanasi": latest.kelish_sanasi,
 				"bosh_tonna": round(bosh_tonna, 3) if bosh_tonna is not None else None,
 				"bosh_kub": round(bosh_kub, 3) if bosh_kub is not None else None,
+				# Umumiy fura (2026-12-01): summa, sug'urta va reys — butun fura uchun, qo'shilgan
+				# qatorga ham shu qiymatlar o'tadi.
+				"reys": host.reys,
+				"xitoy_fura_summasi": flt(host.xitoy_fura_summasi),
+				"sugurta": flt(host.sugurta),
+				"ichki_logistika_kompaniyasi": host.ichki_logistika_kompaniyasi,
+				"valyuta": frappe.db.get_value("Order Detail", host.order_detail, "valyuta"),
+				"mahsulotlar": [
+					m for m in dict.fromkeys(frappe.get_all("Order Detail", filters={"name": ["in", parents]}, pluck="mahsulot_nomi")) if m
+				],
 			}
 		)
 	return result

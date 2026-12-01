@@ -170,14 +170,17 @@ class TestTannarx(FrappeTestCase):
 		pi = frappe.get_doc("Purchase Invoice", fura(od1.reload()).fura_pi)
 		self.assertEqual((pi.docstatus, pi.supplier), (1, self.driver))
 		self.assertEqual(pi.items[0].expense_account, self.acc.wip_ichki_hisobi)
-		self.assertAlmostEqual(pi.base_grand_total, 1400 * CNY_RATE)
-		self.assertFalse(fura(od2.reload()).fura_pi)
+		# Umumiy fura (2026-12-01): 1400 — butun fura uchun, pekin list 20 t : 10 t bo'yicha.
+		self.assertAlmostEqual(pi.base_grand_total, flt(1400 * 2 / 3, 2) * CNY_RATE, places=2)
+		pi2 = fura(od2.reload()).fura_pi
+		self.assertAlmostEqual(frappe.db.get_value("Purchase Invoice", pi2, "base_grand_total"), flt(1400 / 3, 2) * CNY_RATE, places=2)
 
 		# Tushirish xarajati kiritilmagan — "Yuk tushirib olish" yozuvi yo'q.
 		self.assertEqual(self._rows(od1.name, kategoriya="Yuk tushirib olish"), [])
 
 		wi.cancel()
 		self.assertEqual(frappe.db.get_value("Purchase Invoice", pi.name, "docstatus"), 2)
+		self.assertEqual(frappe.db.get_value("Purchase Invoice", pi2, "docstatus"), 2)
 		self.assertFalse(fura(od1.reload()).fura_pi)
 		self.assertAlmostEqual(self._wip_balance(od1.name), 0)
 		self.assertAlmostEqual(self._wip_balance(od2.name), 0)
@@ -349,16 +352,19 @@ class TestTannarx(FrappeTestCase):
 
 	def _ld(self, kz, costs, account=None, **values):
 		values.setdefault("kontragent", self._broker_supplier())
-		return frappe.get_doc(
-			{
-				"doctype": "Logistic Documentation",
-				"order": self.order.name,
-				"kz_truck": kz,
-				"valyuta": "USD",
-				"xarajatlar": [{"harajat_turi": account or self.acc.dokument_leaf, "summa": c} for c in costs],
-				**values,
-			}
-		).insert(ignore_permissions=True)
+		data = {
+			"valyuta": "USD",
+			"xarajatlar": [{"harajat_turi": account or self.acc.dokument_leaf, "summa": c} for c in costs],
+			**values,
+		}
+		# 2026-12-01: ortish submit bo'lganda LD o'zi yaratiladi — bo'lsa o'sha to'ldiriladi.
+		existing = frappe.db.get_value("Logistic Documentation", {"order": self.order.name, "kz_truck": kz})
+		if existing:
+			doc = frappe.get_doc("Logistic Documentation", existing)
+			doc.update(data)
+			doc.save(ignore_permissions=True)
+			return doc
+		return frappe.get_doc({"doctype": "Logistic Documentation", "order": self.order.name, "kz_truck": kz, **data}).insert(ignore_permissions=True)
 
 	def _broker_supplier(self, name="_T Tashqi hujjatchi"):
 		return ensure_supplier(name, frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group"))

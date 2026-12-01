@@ -15,6 +15,7 @@
   "cb1",
   "xitoy_postavshik",
   "xitoy_zavod_raqami",
+  "zavodlar",
   "izoh",
   "sec_yuk",
   "mahsulot_nomi",
@@ -87,6 +88,7 @@
    "fieldtype": "Column Break"
   },
   {
+   "description": "Asosiy (birinchi) zavod — \"Zavodlar\" jadvalidan avtomatik.",
    "fieldname": "xitoy_postavshik",
    "fieldtype": "Link",
    "label": "Xitoy postavshik",
@@ -243,24 +245,32 @@
    "label": "Hujjatlarni kim qiladi"
   },
   {
+   "allow_on_submit": 1,
+   "default": "1",
+   "description": "Belgi olib tashlansa — Xitoy eksport hujjatini mijoz o'zi qiladi, bu Order uchun eksport hujjati ochilmaydi",
    "fieldname": "xitoy_eksport_bizda",
    "fieldtype": "Check",
-   "default": "1",
-   "allow_on_submit": 1,
-   "label": "Xitoy eksport deklaratsiyasini biz qilamiz",
-   "description": "Belgi olib tashlansa — Xitoy eksport hujjatini mijoz o'zi qiladi, bu Order uchun eksport hujjati ochilmaydi"
+   "label": "Xitoy eksport deklaratsiyasini biz qilamiz"
   },
   {
    "fieldname": "cb_hujjatlar",
    "fieldtype": "Column Break"
   },
   {
+   "allow_on_submit": 1,
+   "default": "1",
+   "description": "Belgi olib tashlansa — ED/CMR mijozda; Logistic Documentation'da ED/CMR talab qilinmaydi",
    "fieldname": "ed_cmr_bizda",
    "fieldtype": "Check",
-   "default": "1",
+   "label": "ED va CMR'ni biz qilamiz"
+  },
+  {
    "allow_on_submit": 1,
-   "label": "ED va CMR'ni biz qilamiz",
-   "description": "Belgi olib tashlansa — ED/CMR mijozda; Logistic Documentation'da ED/CMR talab qilinmaydi"
+   "description": "Bitta Order (truck)da bir nechta zavod yuki bo'lishi mumkin. Order Detail'da qaysi zavodlar yuki kelayotgani tanlanadi; pekin list har zavod uchun alohida.",
+   "fieldname": "zavodlar",
+   "fieldtype": "Table",
+   "label": "Zavodlar",
+   "options": "Order Zavod"
   }
  ],
  "grid_page_length": 50,
@@ -292,7 +302,7 @@
    "link_fieldname": "order"
   }
  ],
- "modified": "2026-11-30 12:00:00.000000",
+ "modified": "2026-12-01 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order",

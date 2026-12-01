@@ -1575,3 +1575,110 @@ tanlangan,выбрано
 💵 Xarajatlarni kiritish,💵 Внести расходы
 🚚 Xitoy furalarni biriktirish,🚚 Привязать китайские фуры
 "KZ Truck Loading, Peregruz: yuklash xarajatlari","KZ Truck Loading, Peregruz: расходы на погрузку"
+"""{0}"" furasidagi boshqa yuklar {1} valyutasida — fura summasi va sug'urta bitta valyutada bo'lishi kerak","Остальные грузы в фуре ""{0}"" в валюте {1} — сумма фуры и страховка должны быть в одной валюте"
+"""{0}"" furasining puli Purchase Invoice'ga yozilgan ({1}) — fura summasini o'zgartirib bo'lmaydi","Оплата фуры ""{0}"" уже проведена в Purchase Invoice ({1}) — сумму фуры изменить нельзя"
+(umumiy fura {0} dan ulush),(доля от общей фуры {0})
+"Avval ""Mahsulot nomi""ni kiriting, keyin furani tanlang.","Сначала введите ""Наименование товара"", затем выберите фуру."
+"Avval mahsulot nomi, keyin fura tanlanadi. Bo'sh qoldirilsa — Order'dan olinadi.","Сначала наименование товара, затем выбирается фура. Если пусто — берётся из Order."
+Bitta Xitoy furasining bitta qatnovi — shu furadagi barcha mijozlar qatorlarida bir xil.,Один рейс китайской фуры — одинаков во всех строках клиентов этой фуры.
+Bu furadagi boshqa yuklar {0} valyutasida — valyutani bir xil qiling.,Остальные грузы в этой фуре в валюте {0} — сделайте валюту одинаковой.
+Butun fura uchun — fura summasi kabi ulush bo'yicha bo'linadi.,"За всю фуру — делится по долям, как сумма фуры."
+Butun fura uchun. Furada bir nechta mijoz yuki bo'lsa — hammasida bir xil; tannarxga pekin list (tonna yoki kub) ulushi bo'yicha bo'linadi.,За всю фуру. Если в фуре грузы нескольких клиентов — у всех одинаково; в себестоимость делится по доле в пекин-листе (тонна или куб).
+"Fura qaysi kompaniya orqali (matn, ma'lumot uchun). Fura puli (Purchase Invoice) haydovchiga yoziladi.","Через какую компанию фура (текст, для информации). Оплата фуры (Purchase Invoice) — на водителя."
+Fura summasi va sug'urta shu furadan olinadi (butun fura uchun) — tannarxga har mijozning pekin list ulushi bo'yicha bo'linadi.,Сумма фуры и страховка берутся из этой фуры (за всю фуру) — в себестоимость делятся по доле каждого клиента в пекин-листе.
+Reys,Рейс
+"""To'lov kutilmoqda""da tanlanadi: broker xizmati shu tomonga sotiladi va ichki eksport hujjati ochiladi.","Выбирается в статусе ""Ожидается оплата"": услуга брокера продаётся этой стороне и экспортный документ открывается."
+"""{0}"" KZ furasi Truck Dispatch'da yo'q","Фуры KZ ""{0}"" нет в Truck Dispatch"
+"""{0}"" furasi{1} uchun Ichki Deklaratsiya allaqachon bor: {2}","Для фуры ""{0}""{1} Ichki Deklaratsiya уже есть: {2}"
+"""{0}"" zavodi ""{1}"" Order'ida yo'q","Завода ""{0}"" нет в Order ""{1}"""
+"""{0}"" zavodi bu Order Detail zavodlarida yo'q: {1}","Завода ""{0}"" нет среди заводов этого Order Detail: {1}"
+"""{0}"" — ""{1}"" pekin list yuki ortilgan KZ fura emas","""{0}"" — не фура KZ, в которую загружен груз пекин-листа ""{1}"""
+Allaqachon belgilangan: {0},Уже отмечено: {0}
+"Asosiy (birinchi) zavod — ""Zavodlar"" jadvalidan avtomatik.","Основной (первый) завод — автоматически из таблицы ""Заводы""."
+Avval KZ furani tanlang,Сначала выберите фуру KZ
+Avval KZ furani tanlang.,Сначала выберите фуру KZ.
+Avval ortishni tasdiqlang,Сначала подтвердите погрузку
+Belgiladi,Отметил
+Belgilandi,Отмечено
+Bitta KZ furada bir nechta mijoz: to'lish foizi hammasi bo'yicha.,В одной фуре KZ несколько клиентов: процент заполнения — по всем.
+Bitta Order (truck)da bir nechta zavod yuki bo'lishi mumkin. Order Detail'da qaysi zavodlar yuki kelayotgani tanlanadi; pekin list har zavod uchun alohida.,"В одном Order (траке) может быть груз нескольких заводов. В Order Detail выбирается, грузы каких заводов едут; пекин-лист — отдельно по каждому заводу."
+Bojxona dosmotri,Таможенный досмотр
+Boshqa mijozlar yuki (m³),Груз других клиентов (м³)
+Broker xizmati sotuvi (Sales Invoice),Продажа услуги брокера (Sales Invoice)
+"Broker xizmati — {0} ({1}), {2} {3}. Tanladi: {4}","Услуга брокера — {0} ({1}), {2} {3}. Выбрал: {4}"
+Bu KZ furaga qo'yilgan mijozlarning omborda yuki yo'q.,"У клиентов, назначенных на эту фуру KZ, нет груза на складе."
+Bu Order + KZ fura uchun ortish rejasi,План погрузки для этого Order + фуры KZ
+Bu Order + KZ fura uchun yuklash hujjati,Документ погрузки для этого Order + фуры KZ
+Bu pekin list uchun eksport hujjati allaqachon bor: {0},Для этого пекин-листа экспортный документ уже есть: {0}
+Dosmotrga tushdi,Попала на досмотр
+Eksport hujjati har pekin list uchun bittadan (2026-12-01): zavod va KZ furalar shundan.,Экспортный документ — по одному на каждый пекин-лист: завод и фуры KZ берутся из него.
+"Haydovchi telefonidagi Traccar Client ""Device identifier"" — omborchi ortishda kiritadi; KZ Transit joylashuvni shundan oladi.","""Device identifier"" из Traccar Client на телефоне водителя — вводит кладовщик при погрузке; KZ Transit берёт местоположение отсюда."
+Hodisa,Событие
+Hujjatda {0} ko'rsatilmagan,В документе не указан {0}
+Ichki eksport hujjati quyida — yuklab olish mumkin.,Внутренний экспортный документ ниже — можно скачать.
+"Ichki eksport hujjati tayyor. ""Kim to'laydi?"" — Zavod yoki Mijoz: broker xizmati o'shanga sotiladi va hujjat darhol ochiladi.","Внутренний экспортный документ готов. ""Кто платит?"" — Завод или Клиент: услуга брокера продаётся ему, документ сразу открывается."
+Joriy qoldiq — mijoz va tovar,Текущий остаток — клиент и товар
+KZ fura bojxonada dosmotrga tushdimi?,Фура KZ попала на таможенный досмотр?
+Kim to'lashini tanlang: Zavod yoki Mijoz,"Выберите, кто платит: Завод или Клиент"
+Kim to'laydi,Кто платит
+Kim to'laydi?,Кто платит?
+Kub (ortilgan),Куб (погружено)
+Logistic Documentation yaratildi: {0},Создан Logistic Documentation: {0}
+Ombor Holati sahifasida (mijoz bo'yicha) belgilanadi. Ruxsat yo'q bo'lsa — yuk uchun KZ fura qidirilmaydi.,"Отмечается на странице ""Ombor Holati"" (по клиенту). Без разрешения фура KZ для груза не подбирается."
+"Ombor Holati sahifasida mijoz yukiga ""Ortishga ruxsat"" belgisini shu foydalanuvchi qo'yadi.","Этот пользователь ставит отметку ""Разрешено к погрузке"" грузу клиента на странице ""Ombor Holati""."
+Omborda yuk yo'q,На складе нет груза
+Order (bitta mijoz bo'lsa),Order (если один клиент)
+Order Detail Zavod,Завод Order Detail
+Order Zavod,Завод Order
+"Order tarixi: har bir hujjat va bosqich, sana-vaqt","История Order: каждый документ и этап, дата-время"
+Order'dagi zavodlardan — shu yuk qaysi zavodlardan. Pekin list har zavod uchun alohida yuklanadi.,Из заводов Order — с каких заводов этот груз. Пекин-лист загружается отдельно по каждому заводу.
+Order'lar (mijozlar),Order (клиенты)
+Ortilgan jami,Погружено всего
+Ortilgan — dosmotr kutilmoqda,Погружено — ожидается досмотр
+Ortishga ruxsat,Разрешено к погрузке
+Ortishga ruxsat berildi,Погрузка разрешена
+Ortishga ruxsat beruvchi,Кто разрешает погрузку
+Ortishga ruxsat olib qo'yildi,Разрешение на погрузку снято
+Ortishga ruxsatni faqat Logistika Settings'da tanlangan foydalanuvchi belgilaydi,"Разрешение на погрузку отмечает только пользователь, выбранный в Logistika Settings"
+Pekin list (Ichki Deklaratsiya),Пекин-лист (Ichki Deklaratsiya)
+"Pekin list qaysi zavodniki — ""Zavod""ni tanlang ({0})","Чей пекин-лист — выберите ""Завод"" ({0})"
+Pekin list shu zavodniki. Order Detail'da bitta zavod bo'lsa — o'zi.,Пекин-лист этого завода. Если в Order Detail один завод — автоматически.
+Pekin list topilmadi: {0},Пекин-лист не найден: {0}
+Ruxsat,Разрешено
+Ruxsat yo'q,Нет разрешения
+Sana va vaqt,Дата и время
+Shu KZ furadagi boshqa mijozlar yuki (t),Груз других клиентов в этой фуре KZ (т)
+Tarozi bo'yicha yuk − hisobdagi (ortilgan) tonna.,Груз по весам − учётный (погруженный) тоннаж.
+Tarozi farqi (t),Разница весов (т)
+To'lov cheki (eski),Чек оплаты (старый)
+To'lovchi,Плательщик
+To'lovchi tanlanmagan (XEH),Плательщик не выбран (XEH)
+Tonna (ortilgan),Тонна (погружено)
+Tovar nomi,Наименование товара
+Traccar ID (GPS),Traccar ID (GPS)
+Traccar ID (haydovchi telefonidagi),Traccar ID (на телефоне водителя)
+"Truck Dispatch'da qo'yilgan, hali ortilmagan KZ fura — unga qo'yilgan hamma mijozlar yuki chiqadi.","Фура KZ из Truck Dispatch, ещё не загруженная — показываются грузы всех назначенных на неё клиентов."
+Xitoy eksport hujjati (pekin list bo'yicha) yaratildi: {0},Создан экспортный документ Китая (по пекин-листу): {0}
+Xitoy postavshik (asosiy zavod),Китайский поставщик (основной завод)
+"Yuklar bir nechta omborda: {0}. Avval ""Xitoy fura"" ni tanlang.","Грузы на нескольких складах: {0}. Сначала выберите ""Китайская фура""."
+"Yuklar qatorlaridan avtomatik. Bitta KZ furada bir nechta mijoz bo'lsa — bo'sh, ro'yxati ""Order'lar""da.","Автоматически из строк грузов. Если в фуре KZ несколько клиентов — пусто, список в ""Order""."
+"Zavod ""{0}"" ""{1}"" guruhidan bo'lishi kerak","Завод ""{0}"" должен быть из группы ""{1}"""
+Zavod (Xitoy postavshik),Завод (китайский поставщик)
+Zavod raqami,Телефон завода
+Zavodlar,Заводы
+Zavodlar (shu yukda),Заводы (в этом грузе)
+"Zavodlar: ""{0}"" ikki marta","Заводы: ""{0}"" дважды"
+boshqa mijozlar,другие клиенты
+"bosing: ""Dosmotrga tushdi""","нажмите: ""Попала на досмотр"""
+ichki eksport hujjati tayyor — kim to'lashini tanlang,"внутренний экспортный документ готов — выберите, кто платит"
+to'lovchi tanlandi ({0}) — ichki eksport hujjati ochildi,плательщик выбран ({0}) — внутренний экспортный документ открыт
+to'lovchi tanlanmagan,плательщик не выбран
+yaratildi,создан
+{0} KZ furasi dosmotrga tushdi,Фура KZ {0} попала на досмотр
+{0} KZ furasiga ortiladigan yuk yo'q,Для фуры KZ {0} нет груза к погрузке
+"{0} allaqachon bor: {1} (""{2}"" Order, ""{3}"" KZ fura)","{0} уже есть: {1} (Order ""{2}"", фура KZ ""{3}"")"
+{0} furasi omborga keldi,Фура {0} прибыла на склад
+{0} furasi zavoddan chiqdi,Фура {0} выехала с завода
+{0} — dosmotrga tushdimi?,{0} — попала на досмотр?
+{0} — tarix,{0} — история
+🛃 Dosmotrga tushdi,🛃 Попала на досмотр

@@ -18,6 +18,9 @@ class Peregruz(Document):
 			furalar.mark_arrived(order_details, plate, self.sana)
 		peregruz.advance_status(self)
 		tannarx.on_peregruz_submit(self)
+		from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati.xitoy_eksport_hujjati import ensure_for_loading
+
+		ensure_for_loading(self)  # har pekin list uchun eksport hujjati (2026-12-01)
 		bosqich_xabar.on_kz_loading(self, tannarx.peregruz_measures(self))
 
 	def on_trash(self):

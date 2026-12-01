@@ -102,7 +102,7 @@ function pick_china_trucks(frm) {
 		});
 		d.add_custom_action(__("⚡ Sig'adiganlarini tanlash"), () => {
 			if (!frm.doc.tonna) return frappe.msgprint(__("Avval KZ fura turini tanlang (tonnaji kerak)"));
-			frappe.call(`${TD}.suggest_china_trucks`, { order: frm.doc.order, tonna: frm.doc.tonna, kub: frm.doc.kub || 0, current }).then((s) => {
+			frappe.call(`${TD}.suggest_china_trucks`, { order: frm.doc.order, tonna: frm.doc.tonna, kub: frm.doc.kub || 0, current, kz_truck: frm.doc.mashina_raqami || null }).then((s) => {
 				chosen.clear();
 				(s.message || []).forEach((p) => chosen.add(p));
 				draw();
@@ -111,8 +111,10 @@ function pick_china_trucks(frm) {
 		const pct = (v, cap) => (cap ? Math.round((v / cap) * 1000) / 10 : 0);
 		function draw() {
 			const t = trucks.filter((x) => chosen.has(x.plate));
-			const tonna = t.reduce((a, x) => a + x.tonna, 0);
-			const kub = t.reduce((a, x) => a + x.kub, 0);
+			// Shu KZ furadagi boshqa mijozlar yuki ham hisobga (2026-12-01).
+			const other_t = flt(frm.doc.boshqa_mijozlar_tonna), other_k = flt(frm.doc.boshqa_mijozlar_kub);
+			const tonna = t.reduce((a, x) => a + x.tonna, 0) + other_t;
+			const kub = t.reduce((a, x) => a + x.kub, 0) + other_k;
 			const p = pct(tonna, frm.doc.tonna);
 			const rows = trucks
 				.map((x) => {
@@ -129,6 +131,7 @@ function pick_china_trucks(frm) {
 			d.fields_dict.body.$wrapper.html(`
 				<div class="mb-2">${__("Sig'im")}: <b>${format_number(frm.doc.tonna || 0, null, 2)} t · ${format_number(frm.doc.kub || 0, null, 2)} m³</b> —
 					${__("tanlangan")}: <b>${format_number(tonna, null, 2)} t · ${format_number(kub, null, 2)} m³</b>
+					${other_t ? `<span class="text-muted">(${__("boshqa mijozlar")}: ${format_number(other_t, null, 2)} t)</span>` : ""}
 					(<b class="${p > 100 ? "text-danger" : ""}">${p}%</b>${frm.doc.kub ? `, ${__("kub")} ${pct(kub, frm.doc.kub)}%` : ""})</div>
 				<div class="progress mb-3" style="height:8px"><div class="progress-bar ${p > 100 ? "bg-danger" : ""}" style="width:${Math.min(p, 100)}%"></div></div>
 				<table class="table table-bordered table-sm"><thead><tr><th></th><th>${__("Xitoy fura")}</th>

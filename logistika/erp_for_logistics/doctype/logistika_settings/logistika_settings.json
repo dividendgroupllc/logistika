@@ -58,6 +58,7 @@
   "omborchi_section",
   "omborchi_kirish_himoyasi",
   "ombor_tarozi_majburiy",
+  "ortish_ruxsat_foydalanuvchi",
   "ombor_xizmat_section",
   "tushirish_kontragenti",
   "tushirish_narxi",
@@ -389,30 +390,30 @@
    "label": "Omborchi"
   },
   {
+   "default": "0",
+   "description": "Yoqilsa Omborchi roli bor foydalanuvchilar parol bilan kirgach joylashuv, selfi va Face ID (passkey) bilan tasdiqlaydi.",
    "fieldname": "omborchi_kirish_himoyasi",
    "fieldtype": "Check",
-   "default": "0",
-   "label": "Omborchi kirish himoyasi (GPS + selfi + Face ID)",
-   "description": "Yoqilsa Omborchi roli bor foydalanuvchilar parol bilan kirgach joylashuv, selfi va Face ID (passkey) bilan tasdiqlaydi."
+   "label": "Omborchi kirish himoyasi (GPS + selfi + Face ID)"
   },
   {
+   "default": "0",
+   "description": "Yoqilsa tushirish va ortishni tasdiqlash uchun tarozi vazni va rasmlar shart.",
    "fieldname": "ombor_tarozi_majburiy",
    "fieldtype": "Check",
-   "default": "0",
-   "label": "Ombor: tarozi va rasmlar majburiy",
-   "description": "Yoqilsa tushirish va ortishni tasdiqlash uchun tarozi vazni va rasmlar shart."
+   "label": "Ombor: tarozi va rasmlar majburiy"
   },
   {
+   "description": "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx berilsa — har bir tushirish/ortish hujjatiga o'zi qo'shiladi",
    "fieldname": "ombor_xizmat_section",
    "fieldtype": "Section Break",
-   "label": "Ombor xizmatlari — tushirish va ortish",
-   "description": "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx berilsa — har bir tushirish/ortish hujjatiga o'zi qo'shiladi"
+   "label": "Ombor xizmatlari — tushirish va ortish"
   },
   {
    "fieldname": "tushirish_kontragenti",
    "fieldtype": "Link",
-   "options": "Supplier",
-   "label": "Tushirib olish — kontragent (Supplier)"
+   "label": "Tushirib olish — kontragent (Supplier)",
+   "options": "Supplier"
   },
   {
    "fieldname": "tushirish_narxi",
@@ -423,8 +424,8 @@
   {
    "fieldname": "tushirish_harajat_turi",
    "fieldtype": "Link",
-   "options": "Account",
-   "label": "Tushirib olish — harajat turi"
+   "label": "Tushirib olish — harajat turi",
+   "options": "Account"
   },
   {
    "fieldname": "cb_ombor_xizmat",
@@ -433,8 +434,8 @@
   {
    "fieldname": "ortish_kontragenti",
    "fieldtype": "Link",
-   "options": "Supplier",
-   "label": "Ortish — kontragent (Supplier)"
+   "label": "Ortish — kontragent (Supplier)",
+   "options": "Supplier"
   },
   {
    "fieldname": "ortish_narxi",
@@ -445,19 +446,26 @@
   {
    "fieldname": "ortish_harajat_turi",
    "fieldtype": "Link",
-   "options": "Account",
-   "label": "Ortish — harajat turi"
+   "label": "Ortish — harajat turi",
+   "options": "Account"
   },
   {
    "fieldname": "ombor_xizmat_valyuta",
    "fieldtype": "Link",
-   "options": "Currency",
-   "label": "Ombor xizmatlari valyutasi"
+   "label": "Ombor xizmatlari valyutasi",
+   "options": "Currency"
+  },
+  {
+   "description": "Ombor Holati sahifasida mijoz yukiga \"Ortishga ruxsat\" belgisini shu foydalanuvchi qo'yadi.",
+   "fieldname": "ortish_ruxsat_foydalanuvchi",
+   "fieldtype": "Link",
+   "label": "Ortishga ruxsat beruvchi",
+   "options": "User"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-30 14:00:00.000000",
+ "modified": "2026-12-01 21:30:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

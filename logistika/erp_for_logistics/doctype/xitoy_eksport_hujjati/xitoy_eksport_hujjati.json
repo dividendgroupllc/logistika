@@ -8,6 +8,7 @@
   "sec_asosiy",
   "sana",
   "order",
+  "ichki_deklaratsiya",
   "cb_asosiy",
   "kliyent",
   "xitoy_postavshik",
@@ -23,6 +24,8 @@
   "eksport_hujjat",
   "eksport_hujjat_natija",
   "sec_tolov",
+  "kim_tolaydi",
+  "tolovchi",
   "chek",
   "summa",
   "valyuta",
@@ -67,7 +70,6 @@
    "read_only": 1
   },
   {
-   "fetch_from": "order.xitoy_postavshik",
    "fieldname": "xitoy_postavshik",
    "fieldtype": "Link",
    "label": "Xitoy postavshik (zavod)",
@@ -81,7 +83,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Qoralama\nBrokerda\nQo'shimcha hujjat kerak\nTo'lov kutilmoqda\nBuxgalter tasdig'ida\nYakunlandi",
+   "options": "Qoralama\nBrokerda\nQo'shimcha hujjat kerak\nTo'lov kutilmoqda\nYakunlandi",
    "read_only": 1
   },
   {
@@ -162,10 +164,12 @@
    "permlevel": 2
   },
   {
+   "depends_on": "eval:doc.chek",
    "fieldname": "chek",
    "fieldtype": "Attach",
-   "label": "To'lov cheki",
-   "permlevel": 2
+   "label": "To'lov cheki (eski)",
+   "permlevel": 2,
+   "read_only": 1
   },
   {
    "fieldname": "summa",
@@ -187,6 +191,7 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.rad_izohi",
    "fieldname": "rad_izohi",
    "fieldtype": "Small Text",
    "label": "Buxgalter izohi (rad etilgan)",
@@ -199,6 +204,7 @@
    "permlevel": 2
   },
   {
+   "depends_on": "eval:doc.tolov_hisobi",
    "fieldname": "tolov_hisobi",
    "fieldtype": "Link",
    "label": "To'lov hisobi",
@@ -209,13 +215,14 @@
   {
    "fieldname": "sales_invoice",
    "fieldtype": "Link",
-   "label": "Broker xizmati (Sales Invoice)",
+   "label": "Broker xizmati sotuvi (Sales Invoice)",
    "no_copy": 1,
    "options": "Sales Invoice",
    "permlevel": 2,
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.payment_entry",
    "fieldname": "payment_entry",
    "fieldtype": "Link",
    "label": "To'lov (Payment Entry)",
@@ -223,10 +230,39 @@
    "options": "Payment Entry",
    "permlevel": 2,
    "read_only": 1
+  },
+  {
+   "description": "\"To'lov kutilmoqda\"da tanlanadi: broker xizmati shu tomonga sotiladi va ichki eksport hujjati ochiladi.",
+   "fieldname": "kim_tolaydi",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kim to'laydi",
+   "options": "\nZavod\nMijoz",
+   "permlevel": 2,
+   "read_only": 1
+  },
+  {
+   "fieldname": "tolovchi",
+   "fieldtype": "Link",
+   "label": "To'lovchi",
+   "no_copy": 1,
+   "options": "Customer",
+   "permlevel": 2,
+   "read_only": 1
+  },
+  {
+   "description": "Eksport hujjati har pekin list uchun bittadan (2026-12-01): zavod va KZ furalar shundan.",
+   "fieldname": "ichki_deklaratsiya",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Pekin list (Ichki Deklaratsiya)",
+   "options": "Ichki Deklaratsiya",
+   "search_index": 1
   }
  ],
  "links": [],
- "modified": "2026-11-24 20:00:00.000000",
+ "modified": "2026-12-01 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Xitoy Eksport Hujjati",

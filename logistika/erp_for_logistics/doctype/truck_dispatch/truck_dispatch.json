@@ -21,6 +21,8 @@
   "toldirish_foiz",
   "cb_toldirish",
   "toldirish_kub_foiz",
+  "boshqa_mijozlar_tonna",
+  "boshqa_mijozlar_kub",
   "sec_driver",
   "haydovchi_ismi",
   "haydovchi_telefon",
@@ -96,22 +98,22 @@
    "read_only": 1
   },
   {
+   "description": "Bo'sh qolsa — KZ fura Order'ga umumiy (qaysi yuk ketishi ortishda aniqlanadi)",
    "fieldname": "sec_xitoy_furalar",
    "fieldtype": "Section Break",
-   "label": "Biriktirilgan Xitoy furalar",
-   "description": "Bo'sh qolsa — KZ fura Order'ga umumiy (qaysi yuk ketishi ortishda aniqlanadi)"
+   "label": "Biriktirilgan Xitoy furalar"
   },
   {
    "fieldname": "xitoy_furalar",
    "fieldtype": "Table",
-   "options": "Truck Dispatch Fura",
-   "label": "Xitoy furalar"
+   "label": "Xitoy furalar",
+   "options": "Truck Dispatch Fura"
   },
   {
    "fieldname": "toldirish_foiz",
    "fieldtype": "Percent",
-   "read_only": 1,
-   "label": "To'lishi (tonna bo'yicha)"
+   "label": "To'lishi (tonna bo'yicha)",
+   "read_only": 1
   },
   {
    "fieldname": "cb_toldirish",
@@ -120,8 +122,8 @@
   {
    "fieldname": "toldirish_kub_foiz",
    "fieldtype": "Percent",
-   "read_only": 1,
-   "label": "To'lishi (kub bo'yicha)"
+   "label": "To'lishi (kub bo'yicha)",
+   "read_only": 1
   },
   {
    "fieldname": "sec_driver",
@@ -193,12 +195,27 @@
    "fieldname": "gps_device_id",
    "fieldtype": "Data",
    "label": "GPS Device ID (Traccar)"
+  },
+  {
+   "description": "Bitta KZ furada bir nechta mijoz: to'lish foizi hammasi bo'yicha.",
+   "fieldname": "boshqa_mijozlar_tonna",
+   "fieldtype": "Float",
+   "label": "Shu KZ furadagi boshqa mijozlar yuki (t)",
+   "precision": "3",
+   "read_only": 1
+  },
+  {
+   "fieldname": "boshqa_mijozlar_kub",
+   "fieldtype": "Float",
+   "label": "Boshqa mijozlar yuki (m³)",
+   "precision": "3",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-30 12:00:00.000000",
+ "modified": "2026-12-01 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Dispatch",

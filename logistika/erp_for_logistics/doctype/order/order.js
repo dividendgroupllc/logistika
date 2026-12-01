@@ -11,6 +11,11 @@ frappe.ui.form.on("Order", {
 			const group = frm._postavshik_group;
 			return group ? { filters: { customer_group: group } } : {};
 		});
+		// Zavodlar jadvali (2026-12-01) — Xitoy postavshik guruhidan.
+		frm.set_query("zavod", "zavodlar", () => {
+			const group = frm._postavshik_group;
+			return group ? { filters: { customer_group: group } } : {};
+		});
 	},
 
 	onload(frm) {

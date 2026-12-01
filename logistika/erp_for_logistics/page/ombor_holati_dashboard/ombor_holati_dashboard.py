@@ -11,6 +11,7 @@ from logistika.erp_for_logistics.ombor_ledger import (
 	dashboard_total_stock,
 )
 from logistika.erp_for_logistics.order_status_log import attach_current_stage_durations
+from logistika.erp_for_logistics.ortish_ruxsati import can_edit, client_stock
 from logistika.erp_for_logistics.pipeline_status import PIPELINE_STAGES
 from logistika.erp_for_logistics.pipeline_status import get_pipeline_rows as _get_pipeline_rows
 from logistika.erp_for_logistics.pipeline_status import get_stat_tiles as _get_pipeline_stat_tiles
@@ -37,6 +38,9 @@ def get_dashboard_data(ombor=None, fura=None):
 		},
 		"pipeline_stages": PIPELINE_STAGES,
 		"rows": get_report_rows(report_filters),
+		# Joriy qoldiq mijoz/tovar bo'yicha va "Ortishga ruxsat" (2026-12-01).
+		"mijoz_qoldiq": client_stock(ombor),
+		"ruxsat_tahrir": can_edit(),
 		"trend": _get_daily_trend(days=TREND_DAYS),
 		"pipeline": {
 			"stat_tiles": _get_pipeline_stat_tiles(pipeline_rows),

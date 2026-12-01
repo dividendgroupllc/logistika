@@ -216,6 +216,9 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .omb-row { display: grid; grid-template-columns: 1fr 110px; gap: 10px; align-items: center; padding: 10px 12px; margin: 0;
 	border: 1px solid var(--border-color); border-radius: 10px; font-weight: 600; }
 .omb-row .omb-qty { margin: 0; height: 46px; font-size: 18px; }
+.omb-cell { display: grid; gap: 2px; text-align: right; }
+.omb-cell .omb-t { color: var(--text-muted); font-size: 12px; }
+.omb-total { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--subtle-fg, #f4f5f6); text-align: right; }
 .omb-all { margin-top: 6px; }
 .omb-net { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--green-50, #f0fdf4); }
 .omb-net.bad { background: var(--red-50, #fef2f2); color: var(--red-700, #b91c1c); }

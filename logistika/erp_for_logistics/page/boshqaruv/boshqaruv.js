@@ -268,7 +268,7 @@ logistika.ui.BoshqaruvPage = class BoshqaruvPage {
 				<div class="bsh-card bsh-kpi blue"><span>${__("Yo'ldagi tannarx (aktiv)")}</span><b>${this.money(d.wip)}</b></div>
 				<div class="bsh-card bsh-kpi"><span>${__("Xarajatga o'tgan")}</span><b>${this.money(d.exp)}</b></div>
 				<a href="#" class="bsh-card bsh-kpi" ${r(["query-report", "Accounts Receivable"])}><span>${__("Mijozlar qarzi")}</span><b>${this.money(d.receivable.total)}</b></a>
-				<a href="#" class="bsh-card bsh-kpi ${d.approve ? "amber" : ""}" ${r(["boshqaruv", "hujjatlar"])}><span>${__("Tasdiq kutmoqda (XEH)")}</span><b>${d.approve}</b></a>
+				<a href="#" class="bsh-card bsh-kpi ${d.approve ? "amber" : ""}" ${r(["boshqaruv", "hujjatlar"])}><span>${__("To'lovchi tanlanmagan (XEH)")}</span><b>${d.approve}</b></a>
 				<a href="#" class="bsh-card bsh-kpi" ${r(["List", "Sales Invoice", { docstatus: 0 }])}><span>${__("Draft Sales Invoice")}</span><b>${d.draft_si}</b></a>
 				<a href="#" class="bsh-card bsh-kpi" ${r(["List", "Currency Exchange"])}><span>${__("Oxirgi kurs")}</span><b style="font-size:16px">${esc(rate)}</b><small>${d.rate ? frappe.datetime.str_to_user(d.rate.date) : ""}</small></a>
 			</section>

@@ -5,10 +5,24 @@ frappe.ui.form.on("Ichki Deklaratsiya", {
 	setup(frm) {
 		// Barcha furalariga pekin list kiritilgan Order Detail'lar chiqmaydi.
 		frm.set_query("order_detail", () => ({ query: "logistika.erp_for_logistics.api.undeclared_order_details" }));
+		// Zavod — Order Detail (bo'lmasa Order) zavodlaridan (2026-12-01).
+		frm.set_query("xitoy_postavshik", () => ({
+			query: "logistika.erp_for_logistics.zavodlar.zavod_query",
+			filters: { order_detail: frm.doc.order_detail },
+		}));
 	},
 	refresh(frm) {
 		logistika.pekin_import.render(frm, "pekin_import_html", "pekin_list");
 		load_plates(frm);
+		if (!frm.is_new()) {
+			frm.add_custom_button(__("Xitoy eksport hujjati"), () =>
+				frappe.db.get_value("Xitoy Eksport Hujjati", { ichki_deklaratsiya: frm.doc.name }, "name").then((r) =>
+					r.message && r.message.name
+						? frappe.set_route("Form", "Xitoy Eksport Hujjati", r.message.name)
+						: frappe.new_doc("Xitoy Eksport Hujjati", { ichki_deklaratsiya: frm.doc.name, order: frm.doc.order })
+				)
+			);
+		}
 	},
 	order_detail(frm) {
 		load_plates(frm, true);

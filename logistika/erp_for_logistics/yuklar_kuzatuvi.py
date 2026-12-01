@@ -176,11 +176,16 @@ def rows(include_delivered=0):
 
 	# KZ ortish tarozisi farqi (2026-11-29) — (Order, KZ fura) bo'yicha oxirgi submit qilingan.
 	kz_scale, loader = {}, {}
-	for r in frappe.get_all(
-		"KZ Truck Loading",
-		filters={"order": ["in", order_names], "docstatus": 1},
-		fields=["order", "kz_truck", "tarozi_farq", "foydalanuvchi", "owner"],
-		order_by="creation asc",
+	# Bitta KZ furada bir nechta mijoz (2026-12-01) — Order qatorlardan (Order Detail orqali).
+	for r in frappe.db.sql(
+		"""select distinct od.`order`, l.kz_truck, l.tarozi_farq, l.foydalanuvchi, l.owner, l.creation
+		from `tabKZ Truck Loading` l
+		inner join `tabKZ Load Item` i on i.parent = l.name and i.parenttype = 'KZ Truck Loading'
+		inner join `tabOrder Detail` od on od.name = i.`order`
+		where l.docstatus = 1 and od.`order` in %(orders)s
+		order by l.creation asc""",
+		{"orders": tuple(order_names) or ("",)},
+		as_dict=True,
 	):
 		kz_scale[(r.order, r.kz_truck)] = r.tarozi_farq
 		loader[(r.order, r.kz_truck)] = get_fullname(r.foydalanuvchi or r.owner)

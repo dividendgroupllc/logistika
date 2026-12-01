@@ -88,7 +88,6 @@ class TestKursTuzatishXEH(xeh_base.TestXitoyEksport):
 		doc = self.new_doc()
 		self.to_payment(doc)
 		self.pay(doc)
-		self.as_(self.bux, xeh_base.xeh.approve, doc.name, self.cny_cash)
 		old = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
 		set_today_rate(CNY_RATE)
 
@@ -96,13 +95,12 @@ class TestKursTuzatishXEH(xeh_base.TestXitoyEksport):
 
 		new = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
 		self.assertEqual(frappe.db.get_value("Sales Invoice", old.sales_invoice, "docstatus"), 2)
-		self.assertEqual(frappe.db.get_value("Payment Entry", old.payment_entry, "docstatus"), 2)
 		self.assertNotEqual(new.sales_invoice, old.sales_invoice)
 		si = frappe.db.get_value("Sales Invoice", new.sales_invoice, ["docstatus", "base_grand_total", "outstanding_amount"], as_dict=True)
 		self.assertEqual(si.docstatus, 1)
 		self.assertAlmostEqual(flt(si.base_grand_total), flt(new.summa) * CNY_RATE, places=1)
-		self.assertEqual(flt(si.outstanding_amount), 0)
-		self.assertEqual(frappe.db.get_value("Payment Entry", new.payment_entry, "docstatus"), 1)
+		self.assertEqual(flt(si.outstanding_amount), flt(frappe.db.get_value("Sales Invoice", new.sales_invoice, "grand_total")))
+		self.assertFalse(new.payment_entry)
 
 
 # Asosiy klasslarning testlari bu modulda qayta ishlamasin.

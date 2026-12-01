@@ -106,7 +106,6 @@ class TestOrderOchirishXEH(xeh_base.TestXitoyEksport):
 		doc = self.new_doc()
 		self.to_payment(doc)
 		self.pay(doc)
-		self.as_(self.bux, xeh_base.xeh.approve, doc.name, self.cny_cash)
 		doc = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
 		si, pe = doc.sales_invoice, doc.payment_entry
 		fresh_request()
@@ -115,6 +114,8 @@ class TestOrderOchirishXEH(xeh_base.TestXitoyEksport):
 
 		self.assertFalse(frappe.db.exists("Xitoy Eksport Hujjati", doc.name))
 		for dt, name in (("Sales Invoice", si), ("Payment Entry", pe)):
+			if not name:
+				continue
 			self.assertFalse(frappe.db.exists(dt, name), name)
 			self.assertFalse(frappe.db.exists("GL Entry", {"voucher_no": name}), name)
 

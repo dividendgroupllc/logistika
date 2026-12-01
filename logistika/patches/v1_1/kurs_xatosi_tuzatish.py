@@ -98,12 +98,25 @@ def _repair_xeh(name):
 	from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksport_hujjati as xeh
 
 	doc = frappe.get_doc(XEH, name)
-	remarks = frappe.db.get_value("Sales Invoice", doc.sales_invoice, "remarks") or ""
-	match = re.search(r"Tasdiqladi: (\S+)", remarks)
+	old = frappe.db.get_value("Sales Invoice", doc.sales_invoice, ["remarks", "customer"], as_dict=True) or frappe._dict()
+	match = re.search(r"(?:Tasdiqladi|Tanladi): (\S+)", old.remarks or "")
 	_cancel("Payment Entry", doc.payment_entry)
 	_cancel("Sales Invoice", doc.sales_invoice)
-	si, pe = xeh._create_sale_and_payment(doc, doc.tolov_hisobi, match.group(1) if match else "kurs tuzatish")
+	si = xeh._create_sale(doc, old.customer or doc.tolovchi or doc.xitoy_postavshik, match.group(1) if match else "kurs tuzatish")
+	pe = _payment(si, doc) if doc.payment_entry and doc.tolov_hisobi else None
 	frappe.db.set_value(XEH, name, {"sales_invoice": si, "payment_entry": pe}, update_modified=False)
+
+
+def _payment(si, doc):
+	"""Eski (2026-12-01 gacha, buxgalter tasdiqlagan) hujjatlarda to'lov ham bo'lgan."""
+	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+
+	pe = get_payment_entry("Sales Invoice", si, bank_account=doc.tolov_hisobi)
+	pe.reference_no = doc.name
+	pe.reference_date = frappe.utils.today()
+	pe.insert(ignore_permissions=True)
+	pe.submit()
+	return pe.name
 
 
 def _cancel(doctype, name):

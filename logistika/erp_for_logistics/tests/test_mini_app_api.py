@@ -20,8 +20,9 @@ class TestMiniAppApi(FrappeTestCase):
 		linked_contact(USER, A)
 		self.order = make_order(kliyent=A, mahsulot_nomi="Ventilyator")
 		self.od = make_order_detail(order=self.order.name, taxminiy_tonna=9)
-		# Ichki xarajatlar (JE yaratmasdan) — javobda chiqmasligi kerak.
-		frappe.db.set_value("Order Detail Fura", self.od.furalar[0].name, {"xitoy_fura_summasi": 500, "sugurta": 50})
+		# Ichki xarajatlar (JE yaratmasdan) — javobda chiqmasligi kerak. Reyssiz: shu furaga qo'shilgan
+		# boshqa mijoz qatori summani meros olib, tannarx sozlamalarisiz JE yozmasin (umumiy_fura).
+		frappe.db.set_value("Order Detail Fura", self.od.furalar[0].name, {"xitoy_fura_summasi": 500, "sugurta": 50, "reys": None})
 
 	def tearDown(self):
 		frappe.cache().delete_keys("tg_mini")

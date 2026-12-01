@@ -60,6 +60,13 @@ def ensure_user(email, *roles):
 
 
 def make_ld(order, kz_truck="_T LDKZ1", **values):
+	# 2026-12-01: KZ ortish submit bo'lganda LD o'zi yaratiladi — bo'lsa o'sha to'ldiriladi.
+	existing = frappe.db.get_value("Logistic Documentation", {"order": order, "kz_truck": kz_truck})
+	if existing:
+		doc = frappe.get_doc("Logistic Documentation", existing)
+		doc.update(values)
+		doc.save(ignore_permissions=True)
+		return doc
 	return frappe.get_doc(
 		{"doctype": "Logistic Documentation", "order": order, "kz_truck": kz_truck, **values}
 	).insert(ignore_permissions=True)

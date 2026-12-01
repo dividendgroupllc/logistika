@@ -78,6 +78,13 @@ logistika.ui.OmborHolatiDashboardPage = class OmborHolatiDashboardPage {
 
 					<section class="oh-panel oh-table-panel">
 						<div class="oh-panel-head">
+							<div class="oh-panel-title">${__("Joriy qoldiq — mijoz va tovar")}</div>
+						</div>
+						<div class="oh-table-wrap" data-region="client-stock"></div>
+					</section>
+
+					<section class="oh-panel oh-table-panel">
+						<div class="oh-panel-head">
 							<div class="oh-panel-title">${__("Buyurtma / Fura / Mahsulot kesimida qoldiq")}</div>
 							<div class="oh-filters" data-region="filters"></div>
 							<input type="text" class="oh-quick-search" data-region="quick-search"
@@ -94,6 +101,17 @@ logistika.ui.OmborHolatiDashboardPage = class OmborHolatiDashboardPage {
 		this.$trend = this.page.main.find('[data-region="trend"]');
 		this.$trendLegend = this.page.main.find('[data-region="trend-legend"]');
 		this.$table = this.page.main.find('[data-region="table"]');
+		this.$clientStock = this.page.main.find('[data-region="client-stock"]');
+		this.$clientStock.on("change", "input[data-ruxsat]", (e) => {
+			const el = e.currentTarget;
+			frappe
+				.call({
+					method: "logistika.erp_for_logistics.ortish_ruxsati.set_client_permission",
+					args: { kliyent: el.dataset.ruxsat, ruxsat: el.checked ? 1 : 0 },
+					freeze: true,
+				})
+				.then(() => this.load_data(), () => this.load_data());
+		});
 
 		this.$pipelineTiles = this.page.main.find('[data-region="pipeline-tiles"]');
 		this.$pipelineTable = this.page.main.find('[data-region="pipeline-table"]');
@@ -123,6 +141,7 @@ logistika.ui.OmborHolatiDashboardPage = class OmborHolatiDashboardPage {
 		this.render_filters();
 		this.render_tiles();
 		this.render_trend();
+		this.render_client_stock();
 		this.render_table();
 		this.render_pipeline_tiles();
 		this.render_pipeline_table();
@@ -279,6 +298,41 @@ logistika.ui.OmborHolatiDashboardPage = class OmborHolatiDashboardPage {
 		const isFinal = idx === stages.length - 1;
 		const cls = isFinal ? "oh-badge--done" : `oh-badge--stage-${idx + 1}`;
 		return `<span class="oh-badge ${cls}">${frappe.utils.escape_html(status)}</span>`;
+	}
+
+	// Mijoz → tovarlar: qoldiq, kub, tonna; "Ortishga ruxsat" — mijoz bo'yicha bitta belgi
+	// (Settings'dagi foydalanuvchi o'zgartiradi; ruxsat yo'q yukka KZ fura qidirilmaydi).
+	render_client_stock() {
+		const esc = frappe.utils.escape_html;
+		const clients = this.data.mijoz_qoldiq || [];
+		const edit = !!this.data.ruxsat_tahrir;
+		if (!clients.length) {
+			this.$clientStock.html(`<div class="text-muted" style="padding:12px">${__("Omborda yuk yo'q")}</div>`);
+			return;
+		}
+		const num = (v) => format_number(v, null, 2);
+		const body = clients
+			.map((c) => {
+				const items = c.tovarlar || [];
+				const box = `<label style="margin:0;display:flex;gap:6px;align-items:center">
+					<input type="checkbox" data-ruxsat="${esc(c.kliyent)}" ${c.ruxsat ? "checked" : ""} ${edit ? "" : "disabled"}>
+					${c.ruxsat ? __("Ruxsat") : `<span class="text-danger">${__("Ruxsat yo'q")}</span>`}</label>`;
+				return items
+					.map(
+						(i, j) => `<tr>
+						${j === 0 ? `<td rowspan="${items.length + 1}"><b>${esc(c.kliyent || "—")}</b></td>` : ""}
+						<td>${esc(i.part_name)}</td><td class="text-right">${num(i.qoldiq)}</td>
+						<td class="text-right">${num(i.kub)}</td><td class="text-right">${num(i.tonna)}</td>
+						${j === 0 ? `<td rowspan="${items.length + 1}">${box}</td>` : ""}</tr>`
+					)
+					.join("") + `<tr class="text-muted"><td>${__("Jami")}</td><td class="text-right">${num(c.qoldiq)}</td>
+						<td class="text-right"><b>${num(c.kub)}</b></td><td class="text-right"><b>${num(c.tonna)}</b></td></tr>`;
+			})
+			.join("");
+		this.$clientStock.html(`<table class="table table-bordered table-sm" style="margin:0">
+			<thead><tr><th>${__("Mijoz")}</th><th>${__("Tovar nomi")}</th><th class="text-right">${__("Qoldiq")}</th>
+			<th class="text-right">${__("Jami kub")}</th><th class="text-right">${__("Jami tonna")}</th><th>${__("Ortishga ruxsat")}</th></tr></thead>
+			<tbody>${body}</tbody></table>`);
 	}
 
 	render_table() {

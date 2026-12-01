@@ -108,19 +108,22 @@ class TestOrderDetail(FrappeTestCase):
 		self.assertEqual(second.name, f"{self.order.name}-2")
 		self.assertEqual(first.kliyent, "_T OD Mijoz")
 
-	def test_fura_logistics_company_and_contract(self):  # 2026-11-28
-		from logistika.erp_for_logistics.tests.utils import ensure_supplier, ensure_supplier_group
-
-		company = ensure_supplier("_T Ichki logistika MChJ", ensure_supplier_group("_T Logistika kompaniyalari"))
+	def test_fura_logistics_company_and_contract(self):  # 2026-11-28; 2026-12-01 — oddiy matn
 		od = make_order_detail(self.order.name)
-		od.furalar[0].ichki_logistika_kompaniyasi = company
+		od.furalar[0].ichki_logistika_kompaniyasi = "Horgos Trans (Pekin)"
 		od.furalar[0].shartnoma = "/private/files/_t_shartnoma.pdf"
 		od.save(ignore_permissions=True)
 		row = frappe.db.get_value("Order Detail Fura", od.furalar[0].name, ["ichki_logistika_kompaniyasi", "shartnoma"], as_dict=True)
-		self.assertEqual((row.ichki_logistika_kompaniyasi, row.shartnoma), (company, "/private/files/_t_shartnoma.pdf"))
+		self.assertEqual((row.ichki_logistika_kompaniyasi, row.shartnoma), ("Horgos Trans (Pekin)", "/private/files/_t_shartnoma.pdf"))
 		meta = frappe.get_meta("Order Detail Fura")
-		self.assertEqual(meta.get_field("ichki_logistika_kompaniyasi").options, "Supplier")
+		self.assertEqual(meta.get_field("ichki_logistika_kompaniyasi").fieldtype, "Data")
 		self.assertEqual(meta.get_field("shartnoma").fieldtype, "Attach")
+
+	def test_product_name_first_and_from_order(self):  # 2026-12-01
+		self.assertEqual(frappe.get_meta("Order Detail").fields[1].fieldname, "mahsulot_nomi")
+		frappe.db.set_value("Order", self.order.name, "mahsulot_nomi", "Radiator")
+		self.assertEqual(make_order_detail(self.order.name).mahsulot_nomi, "Radiator")
+		self.assertEqual(make_order_detail(self.order.name, mahsulot_nomi="Kabel", xitoy_mashina_nomeri="粤B777").mahsulot_nomi, "Kabel")
 
 	def test_requires_submitted_order(self):
 		draft = make_order(kliyent="_T OD Mijoz", submit=False)

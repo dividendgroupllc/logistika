@@ -45,6 +45,8 @@ def intake_tonnage(doc):
 def _difference(doc, weighed, expected):
 	"""tarozi_farq = (tarozi − hisob) / hisob × 100; 10% dan oshsa — ogohlantirish."""
 	doc.tarozi_farq = flt((weighed - expected) / expected * 100, 2) if weighed and expected > 0 else 0
+	if doc.meta.has_field("tarozi_farq_tonna"):  # 2026-12-01: farq tonnada ham
+		doc.tarozi_farq_tonna = flt(weighed - expected, 3) if weighed else 0
 	if abs(doc.tarozi_farq) > MISMATCH * 100:
 		frappe.msgprint(
 			_("Tarozi bo'yicha yuk {0} t, hisobda {1} t — farq {2}%").format(flt(weighed, 3), flt(expected, 3), round(doc.tarozi_farq)),
@@ -74,6 +76,10 @@ def validate_intake(doc):
 
 
 def validate_loading(doc):
+	from logistika.erp_for_logistics.ombor_ledger import _prorate_kub_tonna
+
+	for row in doc.get("yuklar") or []:  # har qatorda ortilgan tonna/kub (2026-12-01)
+		row.kub, row.tonna = (flt(v, 3) for v in _prorate_kub_tonna(row.fakt_ortilgan, row.quantity, row.volume_cbm, row.net_weight))
 	doc.tarozi_yuk_vazni = flt(doc.chiqish_vazn) - flt(doc.bosh_vazn) if flt(doc.chiqish_vazn) and flt(doc.bosh_vazn) else 0
 	if flt(doc.chiqish_vazn) and flt(doc.bosh_vazn) and flt(doc.chiqish_vazn) <= flt(doc.bosh_vazn):
 		frappe.throw(_("Chiqish vazni bo'sh fura vaznidan katta bo'lishi kerak"))

@@ -5,9 +5,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from logistika.erp_for_logistics import bosqich_xabar, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import bosqich_xabar, kz_fura, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
-from logistika.erp_for_logistics.api import assert_no_duplicate_document
+from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksport_hujjati
 
 
 class KZTruckLoading(Document):
@@ -15,17 +15,18 @@ class KZTruckLoading(Document):
 		xodimlar.fill_employee(self, "masul_xodim")
 
 	def validate(self):
-		assert_no_duplicate_document(
-			self, ["order", "kz_truck"], "Bu order + KZ fura uchun yuklash hujjati"
-		)
+		# 2026-12-01: bitta KZ furada bir nechta mijoz — Order'lar qatorlardan (kz_fura).
+		orders = kz_fura.set_header_order(self)
+		kz_fura.assert_no_overlap(self, _("Bu Order + KZ fura uchun yuklash hujjati"))
 		self.set_ombor()
 		# 2026-11-30: ofis rejasi (KZ Ortish Rejasi) — bo'lsa bog'lanadi.
-		self.ortish_rejasi = kz_reja.active_plan(self.order, self.kz_truck)
+		self.ortish_rejasi = kz_reja.active_plan_for(self.kz_truck, orders)
 		ombor_xizmat.apply_defaults(self)
 		self.validate_costs()
 		ombor_ledger.validate_no_overissue(self)
 		sana_tartibi.kz_truck_loading(self)
 		ombor_tarozi.validate_loading(self)
+		kz_fura.sync_gps(self)
 
 	def set_ombor(self):
 		"""Ombor — yuklarning Order Detail'idan (2026-11-25): yuk o'sha ombordan ortiladi."""
@@ -50,6 +51,7 @@ class KZTruckLoading(Document):
 		self.validate_costs()
 
 	def on_update_after_submit(self):
+		kz_fura.sync_gps(self)
 		tannarx.sync_ombor_costs(self)
 
 	def on_submit(self):
@@ -57,13 +59,16 @@ class KZTruckLoading(Document):
 		ombor_ledger.advance_kz_truck_loading_status(self)
 		tannarx.on_kz_truck_loading_submit(self)
 		kz_reja.on_loading_submit(self)
+		kz_fura.ensure_lds(self)
+		xitoy_eksport_hujjati.ensure_for_loading(self)  # har pekin list uchun (2026-12-01)
 		bosqich_xabar.on_kz_loading(self)
 
 	def on_cancel(self):
 		kz_reja.on_loading_cancel(self)
 		tannarx.on_source_cancel(self)
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)
-		tannarx.resync_ld_costs(self.order, self.kz_truck)
+		for order in kz_fura.orders_of_rows(self):
+			tannarx.resync_ld_costs(order, self.kz_truck)
 
 	def on_trash(self):
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)

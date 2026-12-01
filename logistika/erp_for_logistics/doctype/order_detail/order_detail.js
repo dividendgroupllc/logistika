@@ -6,6 +6,11 @@ const OD_METHOD = "logistika.erp_for_logistics.doctype.order_detail.order_detail
 frappe.ui.form.on("Order Detail", {
 	setup(frm) {
 		frm.set_query("order", () => ({ filters: { docstatus: 1 } }));
+		// Zavodlar — Order'dagi zavodlardan (2026-12-01).
+		frm.set_query("zavod", "zavodlar", () => ({
+			query: "logistika.erp_for_logistics.zavodlar.zavod_query",
+			filters: { order: frm.doc.order },
+		}));
 		frm.set_query("truck_type", "furalar", () => ({ filters: { davlat: "China" } }));
 		// Settings'dagi guruh; yo'ldagi haydovchilar chiqmaydi (ular "Yo'ldagi furaga qo'shish"dan).
 		frm.set_query("xitoy_haydovchi", "furalar", () => ({
@@ -31,7 +36,11 @@ frappe.ui.form.on("Order Detail", {
 		if (!frm.is_new() && saved_rows.length) {
 			frm.add_custom_button(__("Ichki Deklaratsiya (pekin list)"), () =>
 				choose_row(frm, saved_rows, (row) => {
-					if (row.ichki_deklaratsiya) {
+					// Bir nechta zavod (2026-12-01) — har zavodga alohida pekin list: ro'yxatdan.
+					if ((frm.doc.zavodlar || []).length > 1) {
+						frappe.route_options = { order_detail: frm.doc.name, xitoy_mashina_nomeri: row.xitoy_mashina_nomeri };
+						frappe.set_route("List", "Ichki Deklaratsiya");
+					} else if (row.ichki_deklaratsiya) {
 						frappe.set_route("Form", "Ichki Deklaratsiya", row.ichki_deklaratsiya);
 					} else {
 						frappe.new_doc("Ichki Deklaratsiya", {
@@ -154,12 +163,19 @@ function truck_label(t) {
 	const parts = [];
 	if (t.bosh_tonna !== null && t.bosh_tonna !== undefined) parts.push(`${t.bosh_tonna} t`);
 	if (t.bosh_kub !== null && t.bosh_kub !== undefined) parts.push(`${t.bosh_kub} m³`);
-	return `${t.fura} — ${t.haydovchi || "?"} — ${__("bo'sh")}: ${parts.join(", ") || "?"}`;
+	const yuk = (t.mahsulotlar || []).length ? ` — ${t.mahsulotlar.join(", ")}` : "";
+	return `${t.fura}${yuk} — ${t.haydovchi || "?"} — ${__("bo'sh")}: ${parts.join(", ") || "?"}`;
 }
 
 // Yo'ldagi (omborga hali kelmagan), bo'sh joyi qolgan furani tanlab jadvalga qo'shadi —
-// haydovchi, telefon, raqam va Truck Type shu furadan.
+// haydovchi, telefon, raqam, Truck Type, ichki logistika kompaniyasi, fura summasi va sug'urta
+// (butun fura uchun — tannarxga pekin list ulushi bo'yicha bo'linadi) shu furadan.
 function add_open_truck(frm) {
+	if (!frm.doc.mahsulot_nomi) {
+		frappe.msgprint(__("Avval \"Mahsulot nomi\"ni kiriting, keyin furani tanlang."));
+		frm.scroll_to_field("mahsulot_nomi");
+		return;
+	}
 	frappe.call(`${OD_METHOD}.get_open_trucks`, { exclude: frm.is_new() ? null : frm.doc.name }).then((r) => {
 		const used = new Set((frm.doc.furalar || []).map((row) => row.xitoy_mashina_nomeri));
 		const trucks = (r.message || []).filter((t) => !used.has(t.fura));
@@ -176,6 +192,9 @@ function add_open_truck(frm) {
 					label: __("Yo'ldagi fura"),
 					reqd: 1,
 					options: trucks.map((t) => ({ value: t.fura, label: truck_label(t) })),
+					description: __(
+						"Fura summasi va sug'urta shu furadan olinadi (butun fura uchun) — tannarxga har mijozning pekin list ulushi bo'yicha bo'linadi."
+					),
 				},
 			],
 			primary_action_label: __("Qo'shish"),
@@ -189,7 +208,16 @@ function add_open_truck(frm) {
 					xitoy_mashina_nomeri: truck.fura,
 					zavoddan_chiqish_sanasi: truck.zavoddan_chiqish_sanasi || "",
 					kelish_sanasi: truck.kelish_sanasi || "",
+					ichki_logistika_kompaniyasi: truck.ichki_logistika_kompaniyasi || "",
+					xitoy_fura_summasi: truck.xitoy_fura_summasi || 0,
+					sugurta: truck.sugurta || 0,
+					reys: truck.reys || "",
 				});
+				if (truck.valyuta && frm.doc.valyuta && truck.valyuta !== frm.doc.valyuta) {
+					frappe.msgprint(
+						__("Bu furadagi boshqa yuklar {0} valyutasida — valyutani bir xil qiling.", [truck.valyuta])
+					);
+				}
 				// set_value — Truck Type'ning tonna/kubi (fetch) darhol ko'rinsin.
 				frappe.model.set_value(row.doctype, row.name, "truck_type", truck.truck_type);
 				frm.refresh_field("furalar");

@@ -219,12 +219,23 @@ def pull_for_warehouse_intake(fura):
 	return result
 
 
+def _loading_orders(order=None, kz_truck=None, kz_truck_loading=None):
+	"""KZ ortish uchun Order'lar: berilgan bitta Order yoki KZ furaga qo'yilgan (hali ortilmagan)
+	hamma mijozlar (2026-12-01, bitta KZ furada bir nechta mijoz)."""
+	from logistika.erp_for_logistics import kz_fura
+
+	if order:
+		return [order]
+	return kz_fura.active_orders(kz_truck, exclude_loading=kz_truck_loading) if kz_truck else []
+
+
 @frappe.whitelist()
-def china_trucks_with_stock(order, kz_truck_loading=None):
-	"""Order'ning omborda qoldig'i bor yuklari kelgan Xitoy furalari — KZ Truck Loading'dagi
+def china_trucks_with_stock(order=None, kz_truck_loading=None, kz_truck=None):
+	"""Omborda qoldig'i bor yuklari kelgan Xitoy furalari — KZ Truck Loading'dagi
 	"Xitoy fura (ixtiyoriy)" ro'yxati."""
 	frappe.has_permission("KZ Truck Loading", "read", throw=True)
-	order_details = frappe.get_all("Order Detail", filters={"order": order}, pluck="name") if order else []
+	orders = _loading_orders(order, kz_truck, kz_truck_loading)
+	order_details = frappe.get_all("Order Detail", filters={"order": ["in", orders]}, pluck="name") if orders else []
 	if not order_details:
 		return []
 	return frappe.db.sql_list(
@@ -239,37 +250,38 @@ def china_trucks_with_stock(order, kz_truck_loading=None):
 
 
 @frappe.whitelist()
-def pull_for_kz_loading(order, kz_truck=None, kz_truck_loading=None, china_truck=None):
-	"""KZ Truck Loading'dagi "Yuklarni tortish": mijoz Order'ining omborda qoldig'i bor BARCHA
-	yuklari (qaysi Xitoy furadan kelganidan qat'i nazar), (ombor, Order Detail, mahsulot, Xitoy
-	fura) bo'yicha — joriy qoldiq, uning kub va og'irligi bilan. KZ fura shu Order'ga Truck
-	Dispatch'da qo'yilgan bo'lishi kerak."""
+def pull_for_kz_loading(order=None, kz_truck=None, kz_truck_loading=None, china_truck=None):
+	"""KZ Truck Loading'dagi "Yuklarni tortish": KZ furaga (Truck Dispatch'da) qo'yilgan
+	mijozlar (yoki berilgan bitta Order) yuklarining omborda qoldig'i bor qatorlari, (ombor,
+	Order Detail, mahsulot, Xitoy fura) bo'yicha — joriy qoldiq, uning kub va og'irligi bilan."""
 	frappe.has_permission("KZ Truck Loading", "read", throw=True)
-	if not order:
-		frappe.throw(_("Order tanlanmagan"))
 	if not kz_truck:
 		frappe.throw(_("KZ fura tanlanmagan"))
-	if not frappe.db.exists("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}):
+	if order and not frappe.db.exists("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}):
 		frappe.throw(_('"{0}" KZ furasi "{1}" Order\'iga Truck Dispatch\'da qo\'yilmagan').format(kz_truck, order))
 	from logistika.erp_for_logistics import kz_reja
 
-	order_details = frappe.get_all("Order Detail", filters={"order": order}, pluck="name")
-	rows = [
-		{
-			"ombor": row.ombor,
-			"china_truck": row.fura,
-			"order": row.order,
-			"part_name": row.part_name,
-			"quantity": flt(row.qoldiq, 6),
-			"ombor_fakt": flt(row.qoldiq, 6),
-			"volume_cbm": flt(row.kub, 6),
-			"net_weight": flt(row.tonna * 1000, 3),
-		}
-		for row in stock_rows(order_details, kz_truck_loading, china_truck)
-	]
-	# 2026-11-30: KZ Ortish Rejasi bo'lsa — faqat reja yuklari (reja miqdori bilan); bo'lmasa
-	# Truck Dispatch'da shu KZ furaga biriktirilgan Xitoy furalarining yuklari.
-	return kz_reja.apply_plan(order, kz_truck, rows)
+	result = []
+	for one in _loading_orders(order, kz_truck, kz_truck_loading):
+		# Ortishga ruxsat berilmagan yuk tortilmaydi (2026-12-01).
+		order_details = frappe.get_all("Order Detail", filters={"order": one, "ortishga_ruxsat": 1}, pluck="name")
+		rows = [
+			{
+				"ombor": row.ombor,
+				"china_truck": row.fura,
+				"order": row.order,
+				"part_name": row.part_name,
+				"quantity": flt(row.qoldiq, 6),
+				"ombor_fakt": flt(row.qoldiq, 6),
+				"volume_cbm": flt(row.kub, 6),
+				"net_weight": flt(row.tonna * 1000, 3),
+			}
+			for row in stock_rows(order_details, kz_truck_loading, china_truck)
+		]
+		# 2026-11-30: KZ Ortish Rejasi bo'lsa — faqat reja yuklari (reja miqdori bilan); bo'lmasa
+		# Truck Dispatch'da shu KZ furaga biriktirilgan Xitoy furalarining yuklari.
+		result += kz_reja.apply_plan(one, kz_truck, rows)
+	return result
 
 
 def stock_rows(order_details, kz_truck_loading=None, china_truck=None):
