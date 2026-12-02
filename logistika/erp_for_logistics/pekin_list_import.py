@@ -14,6 +14,7 @@ import re
 from io import BytesIO
 
 import frappe
+from frappe.utils import cint
 import xlrd
 from openpyxl import load_workbook
 from PIL import Image
@@ -63,10 +64,11 @@ tildagisini ol (inglizcha bo'lsa — o'sha, bo'lmasa asl nomi)
 - gross_weight: brutto vazn (kg, 毛重 / Gross Weight / Брутто), JAMI (bitta emas)
 - volume_cbm: hajm / CBM (m³), JAMI
 - uzunlik, kenglik, balandlik: bitta quti/karobkaning o'lchamlari (sm)
-- supplier: Xitoy yetkazib beruvchi (zavod) — jadvalda alohida ustun bo'lsa (masalan "Chinese \
-supplier", "供应商", "厂家" yoki xitoycha kompaniya nomlari yozilgan ustun), katakdagi matnni \
-o'zgartirmay ol. Mijoz tomoni ustunlari (Factory, Consignee, Contact person, telefonlar) supplier \
-EMAS. Bunday ustun bo'lmasa — maydonni tashlab ket
+- supplier: Xitoy yetkazib beruvchi (zavod) — sarlavhasida "supplier" / "供应商" / "厂家" / \
+"工厂联系人" bo'lgan ustun (masalan "Chinese supplier contact" — ism va telefon), katakdagi matnni \
+o'zgartirmay ol (telefonni tizim o'zi olib tashlaydi). Mijoz tomoni ustunlari (Factory, Consignee, \
+Contact person) va sarlavhasiz izoh ustunlari supplier EMAS. Bunday ustun bo'lmasa — maydonni \
+tashlab ket
 
 Fayl bir nechta bo'limdan iborat bo'lishi mumkin: yuqorida mahsulot nomi/soni bilan asosiy \
 jadval, pastroqda esa xuddi shu mahsulotlarning o'lchami/vazni ALOHIDA, boshqa ustun tartibida \
@@ -119,6 +121,20 @@ def _extract_json(content):
 		frappe.throw("Kimi javobidagi JSON buzilgan (to'liq kelmagan bo'lishi mumkin)", PekinJsonError)
 
 
+PHONE = re.compile(r"\+?\d[\d\s\-()]{5,}\d")
+PHONE_LABEL = re.compile(r"(?i)\b(mobile|mob|tel|phone|wechat)\b\s*[:：]?|手机|电话|微信")
+
+
+def supplier_name(text):
+	"""Supplier katagidan zavod nomi: telefon raqamlari va "Mobile:" kabi yorliqlarsiz
+	("Allen 15205633388" → "Allen", "139 2324 3252/巴布尔" → "巴布尔")."""
+	if _is_shared(text):
+		return str(text).strip()
+	name = PHONE_LABEL.sub(" ", PHONE.sub(" ", str(text or "")))
+	name = " ".join(name.split()).strip(" /,;:：|-")
+	return name[:PART_NAME_MAX]
+
+
 def _clean_row(raw):
 	row = {}
 	part_name = " ".join(str(raw.get("part_name") or "").split())
@@ -139,7 +155,7 @@ def _clean_row(raw):
 	if not row.get("quantity") and row.get("total_boxes"):
 		row["quantity"] = row["total_boxes"]
 	# Mix zakaz (2026-12-02): Xitoy supplier — oynada qatorga zavod tanlashda ko'rsatma (saqlanmaydi).
-	supplier = " ".join(str(raw.get("supplier") or "").split())[:PART_NAME_MAX]
+	supplier = supplier_name(raw.get("supplier"))
 	if supplier and not _is_shared(supplier):
 		row["supplier"] = supplier
 	# part_name Internal Logistics Item'da majburiy (reqd) — nomsiz qatorni saqlab
@@ -231,6 +247,24 @@ def split_chunks(text, max_chars=CHUNK_CHARS):
 	return [joiner.join([header, *chunk]) for chunk in chunks] or [header]
 
 
+def _supplier_hint():
+	"""Foydalanuvchi tanlagan zavod ustuni (mix zakaz, 2026-12-02) — Kimi'ga aniq ko'rsatma."""
+	sup = getattr(frappe.local, "pekin_supplier", None) or {}
+	title, index = (sup.get("title") or "").strip(), sup.get("index")
+	if title:
+		label = f'"{title}" ustuni'
+	elif index is not None:
+		label = f"chapdan {cint(index) + 1}-ustun (sarlavhasiz)"
+	else:
+		return ""
+	samples = [str(s) for s in sup.get("samples") or [] if s][:5]
+	example = f" (masalan: {', '.join(samples)})" if samples else ""
+	return (
+		f"\n\nUSHBU FAYL UCHUN MUHIM: supplier — FAQAT {label}dagi matn{example}. Boshqa ustundan supplier "
+		"olma. Shu ustunda katak birlashgan katak davomi bo'lsa (bo'sh yoki \"〃\") — \"〃\" qaytar."
+	)
+
+
 def _parse_chunk(text, images=None):
 	"""Bitta bo'lak (matn yoki sahifa rasmlari): vaqt tugasa, bo'sh yoki JSON'siz javob kelsa —
 	bir marta qayta urinadi; oxirgi muvaffaqiyatsiz javobning boshi Error Log'ga yoziladi."""
@@ -244,7 +278,7 @@ def _parse_chunk(text, images=None):
 		user = [{"type": "text", "text": text}] + [
 			{"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image}"}} for image in images
 		]
-	messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+	messages = [{"role": "system", "content": SYSTEM_PROMPT + _supplier_hint()}, {"role": "user", "content": user}]
 	for attempt in range(CHUNK_TIMEOUT_RETRIES + 1):
 		content = None
 		try:
@@ -404,7 +438,7 @@ def _numeric_cell(rows, r, c):
 	return not isinstance(value, bool) and value not in (None, "") and _number(value) is not None
 
 
-def _xlsx_sheets(file_bytes):
+def _xlsx_sheets(file_bytes, text_col=None):
 	"""[(nomi, qatorlar)] — ko'rinadigan sheet'lar; birlashgan katakning pastki qatorlari SHARED.
 	read_only emas: u merged_cells bermaydi va ayrim (WPS) fayllarda o'lchamni noto'g'ri o'qiydi."""
 	wb = load_workbook(filename=BytesIO(file_bytes), data_only=True)
@@ -414,17 +448,21 @@ def _xlsx_sheets(file_bytes):
 			continue
 		rows = [list(row) for row in ws.iter_rows(values_only=True)]
 		for rng in ws.merged_cells.ranges:
+			cols = range(rng.min_col, rng.max_col + 1)
 			if not _numeric_cell(rows, rng.min_row - 1, rng.min_col - 1):
-				continue  # sarlavha/manzil kabi matnli blok
+				# Matnli blok — faqat tanlangan zavod ustunida (mix zakaz, 2026-12-02) tarqatiladi.
+				if text_col is None or not rng.min_col - 1 <= text_col <= rng.max_col - 1:
+					continue  # sarlavha/manzil kabi matnli blok
+				cols = [text_col + 1]
 			for r in range(rng.min_row + 1, rng.max_row + 1):
-				for c in range(rng.min_col, rng.max_col + 1):
+				for c in cols:
 					if r <= len(rows) and c <= len(rows[r - 1]):
 						rows[r - 1][c - 1] = SHARED
 		sheets.append((ws.title, rows))
 	return sheets
 
 
-def _xls_sheets(file_bytes):
+def _xls_sheets(file_bytes, text_col=None):
 	try:
 		book = xlrd.open_workbook(file_contents=file_bytes, formatting_info=True)
 	except Exception:
@@ -435,26 +473,86 @@ def _xls_sheets(file_bytes):
 			continue
 		rows = [list(sh.row_values(i)) for i in range(sh.nrows)]
 		for rlo, rhi, clo, chi in getattr(sh, "merged_cells", None) or []:
+			cols = range(clo, chi)
 			if not _numeric_cell(rows, rlo, clo):
-				continue
+				if text_col is None or not clo <= text_col < chi:
+					continue
+				cols = [text_col]
 			for r in range(rlo + 1, min(rhi, len(rows))):
-				for c in range(clo, min(chi, len(rows[r]))):
-					rows[r][c] = SHARED
+				for c in cols:
+					if c < len(rows[r]):
+						rows[r][c] = SHARED
 		sheets.append((sh.name, rows))
 	return sheets
 
 
 def _pick_sheet(sheets):
 	"""Packing list sheet'i (nomi, so'ng sarlavhasi bo'yicha); topilmasa — birinchi bo'sh bo'lmagani."""
-	texts = [(title, _excel_rows_to_text(rows)) for title, rows in sheets]
-	texts = [(title, text) for title, text in texts if text]
-	for title, text in texts:
+	return _pick(sheets)[1]
+
+
+def _pick(sheets):
+	"""(qatorlar, matn) — tanlangan sheet."""
+	texts = [(rows, _excel_rows_to_text(rows), title) for title, rows in sheets]
+	texts = [t for t in texts if t[1]]
+	for rows, text, title in texts:
 		if PACKING_TITLE.search(title or ""):
-			return text
-	for _title, text in texts:
+			return rows, text
+	for rows, text, _title in texts:
 		if PACKING_CONTENT.search(text[:2000]):
-			return text
-	return texts[0][1] if texts else ""
+			return rows, text
+	return (texts[0][0], texts[0][1]) if texts else ([], "")
+
+
+SUPPLIER_TITLE = re.compile(r"supplier|供应商|厂家|工厂", re.I)
+
+
+def _cell_text(value):
+	if value is None or value == SHARED:
+		return ""
+	if isinstance(value, float) and value.is_integer():
+		value = int(value)
+	return " ".join(str(value).split())
+
+
+def _header_row(rows):
+	"""Sarlavha qatori — birinchi 15 qatordan 3+ matnli (raqam emas) katagi borining birinchisi."""
+	for i, row in enumerate(rows[:15]):
+		if sum(1 for v in row if _cell_text(v) and _number(v) is None) >= 3:
+			return i
+	return 0
+
+
+@frappe.whitelist()
+def excel_columns(content, file_extension="xlsx"):
+	"""Mix zakaz (2026-12-02): zavod ustunini tanlash uchun — Excel (packing sheet) ustunlari:
+	{"columns": [{"index", "title", "samples"}], "guess": supplier ustuni indeksi yoki None}."""
+	ext = (file_extension or "").lower().lstrip(".")
+	try:
+		sheets = _xls_sheets(_decode(content)) if ext == "xls" else _xlsx_sheets(_decode(content))
+	except Exception:
+		frappe.throw("Excel faylini o'qib bo'lmadi — fayl buzilgan yoki boshqa formatda bo'lishi mumkin")
+	rows, _text = _pick(sheets)
+	if not rows:
+		return {"columns": [], "guess": None}
+	head = _header_row(rows)
+	width = max(len(r) for r in rows)
+	columns, guess = [], None
+	for c in range(width):
+		title = _cell_text(rows[head][c]) if c < len(rows[head]) else ""
+		samples = []
+		for row in rows[head + 1 :]:
+			value = _cell_text(row[c]) if c < len(row) else ""
+			if value and value not in samples:
+				samples.append(value[:60])
+			if len(samples) == 3:
+				break
+		if not title and not samples:
+			continue
+		columns.append({"index": c, "title": title[:140], "samples": samples})
+		if guess is None and SUPPLIER_TITLE.search(title):
+			guess = c
+	return {"columns": columns, "guess": guess}
 
 
 def _decode(file_content_base64):
@@ -464,10 +562,10 @@ def _decode(file_content_base64):
 		frappe.throw("Fayl mazmunini o'qib bo'lmadi (noto'g'ri fayl formati)")
 
 
-def _excel_text(file_bytes, file_extension="xlsx"):
+def _excel_text(file_bytes, file_extension="xlsx", supplier_index=None):
 	ext = (file_extension or "").lower().lstrip(".")
 	try:
-		sheets = _xls_sheets(file_bytes) if ext == "xls" else _xlsx_sheets(file_bytes)
+		sheets = _xls_sheets(file_bytes, supplier_index) if ext == "xls" else _xlsx_sheets(file_bytes, supplier_index)
 	except Exception:
 		frappe.throw("Excel faylini o'qib bo'lmadi — fayl buzilgan yoki boshqa formatda bo'lishi mumkin")
 	text = _pick_sheet(sheets)
@@ -596,7 +694,9 @@ def _to_text(kind, content, file_extension=None):
 	if kind == "pdf":
 		return _pdf_content(_decode(content))
 	if kind == "excel":
-		return _excel_text(_decode(content), file_extension)
+		sup = getattr(frappe.local, "pekin_supplier", None) or {}
+		index = sup.get("index")
+		return _excel_text(_decode(content), file_extension, cint(index) if index is not None else None)
 	return content
 
 
@@ -610,8 +710,22 @@ def smart_parse_pekin_list_pdf(file_content_base64):
 	return parse_document(_to_text("pdf", file_content_base64))
 
 
+def _supplier_column(value):
+	"""Brauzerdan kelgan zavod ustuni: {"index": int|None, "title": str, "samples": [str]} yoki None."""
+	value = frappe.parse_json(value) if isinstance(value, str) else value
+	if not isinstance(value, dict):
+		return None
+	index = value.get("index")
+	out = {
+		"index": cint(index) if index not in (None, "") else None,
+		"title": " ".join(str(value.get("title") or "").split())[:140],
+		"samples": [" ".join(str(x).split())[:60] for x in (value.get("samples") or [])[:5] if x],
+	}
+	return out if out["title"] or out["index"] is not None else None
+
+
 @frappe.whitelist()
-def start_pekin_parse(kind, content, file_extension=None, token=None):
+def start_pekin_parse(kind, content, file_extension=None, token=None, supplier_column=None):
 	"""Fon vazifasi: fayl (kind: "pdf" | "excel" | "text") bo'laklab o'qiladi; jarayon va
 	natija foydalanuvchiga realtime (PROGRESS_EVENT, DONE_EVENT) bilan keladi."""
 	if kind not in ("pdf", "excel", "text"):
@@ -630,11 +744,12 @@ def start_pekin_parse(kind, content, file_extension=None, token=None):
 		kind=kind,
 		content=content,
 		file_extension=file_extension,
+		supplier_column=_supplier_column(supplier_column),
 	)
 	return {"token": token}
 
 
-def run_pekin_parse(token, user, kind, content, file_extension=None):
+def run_pekin_parse(token, user, kind, content, file_extension=None, supplier_column=None):
 	def publish(event, data):
 		frappe.publish_realtime(event, {"token": token, **data}, user=user)
 
@@ -642,6 +757,7 @@ def run_pekin_parse(token, user, kind, content, file_extension=None):
 
 	jurnal = pekin_jurnal.Jurnal(token)
 	frappe.local.pekin_jurnal = jurnal
+	frappe.local.pekin_supplier = supplier_column  # mix zakaz: foydalanuvchi tanlagan zavod ustuni
 	jurnal.start()
 
 	def progress(i, n):
@@ -657,7 +773,7 @@ def run_pekin_parse(token, user, kind, content, file_extension=None):
 	except frappe.ValidationError as e:
 		frappe.clear_messages()
 		jurnal.fail(e)
-		frappe.local.pekin_jurnal = None
+		frappe.local.pekin_jurnal = frappe.local.pekin_supplier = None
 		# Foydalanuvchi ko'rgan xato Error Log'da ham bo'lsin — sababini keyin aniqlash uchun.
 		frappe.log_error(
 			title="Pekin list o'qilmadi",
@@ -672,9 +788,9 @@ def run_pekin_parse(token, user, kind, content, file_extension=None):
 	except Exception:
 		frappe.log_error(title="Pekin list fon o'qish xatosi")
 		jurnal.fail(frappe.get_traceback().strip().splitlines()[-1])
-		frappe.local.pekin_jurnal = None
+		frappe.local.pekin_jurnal = frappe.local.pekin_supplier = None
 		publish(DONE_EVENT, {"error": "Pekin list'ni o'qishda kutilmagan xato — Error Log'ga yozildi"})
 		return
 	jurnal.done(len(rows))
-	frappe.local.pekin_jurnal = None
+	frappe.local.pekin_jurnal = frappe.local.pekin_supplier = None
 	publish(DONE_EVENT, {"rows": rows})

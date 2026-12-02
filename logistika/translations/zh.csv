@@ -1610,3 +1610,13 @@ Bu furadagi yuk omborga qabul qilingan ({0}) — pekin listlarni qayta bo'lish u
 "Kerakli zavod qatorlardagi ro'yxatda bo'lmasa — shu yerda tanlang, keyin qatorlarda tanlaysiz",如行中的列表没有所需工厂 — 请在此选择，然后在行中选择
 Yangi zavod qo'shish,添加工厂
 {0} ro'yxatga qo'shildi — qatorlarda tanlang,{0} 已加入列表 — 请在行中选择
+"""{0}"" nomli mijoz bor, lekin u ""{1}"" guruhida emas — boshqa nom yozing",已有名为“{0}”的客户，但不在“{1}”组 — 请填写其他名称
+"Logistika Settings'da ""Xitoy postavshik"" mijoz guruhi tanlanmagan",Logistika Settings 中未选择“中国供应商”客户组
+Yangi zavod — saqlanganda ochiladi,新工厂 — 保存时创建
+{0} ta yangi zavod saqlanganda ochiladi va Order'ga qo'shiladi,保存时将创建 {0} 个新工厂并加入订单
+{0}-qator: {1},第 {0} 行：{1}
+"Ustun sarlavhasi, masalan: Chinese supplier contact",列标题，例如：Chinese supplier contact
+Zavod (Xitoy supplier) qaysi ustunda?,工厂（中国供应商）在哪一列？
+Zavod ustuni,工厂列
+{0}-ustun (sarlavhasiz),第 {0} 列（无标题）
+— ustun yo'q (Kimi o'zi topsin),— 无此列（由 Kimi 自行识别）

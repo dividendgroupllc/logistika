@@ -1761,3 +1761,13 @@ Bu furadagi yuk omborga qabul qilingan ({0}) — pekin listlarni qayta bo'lish u
 "Kerakli zavod qatorlardagi ro'yxatda bo'lmasa — shu yerda tanlang, keyin qatorlarda tanlaysiz","Если нужного завода нет в списке строк — выберите его здесь, затем выберите в строках"
 Yangi zavod qo'shish,Добавить завод
 {0} ro'yxatga qo'shildi — qatorlarda tanlang,{0} добавлен в список — выберите в строках
+"""{0}"" nomli mijoz bor, lekin u ""{1}"" guruhida emas — boshqa nom yozing","Клиент «{0}» существует, но не в группе «{1}» — укажите другое название"
+"Logistika Settings'da ""Xitoy postavshik"" mijoz guruhi tanlanmagan",В Logistika Settings не выбрана группа клиентов «Китайский поставщик»
+Yangi zavod — saqlanganda ochiladi,Новый завод — будет создан при сохранении
+{0} ta yangi zavod saqlanganda ochiladi va Order'ga qo'shiladi,"При сохранении будет создано новых заводов: {0}, они добавятся в заказ"
+{0}-qator: {1},Строка {0}: {1}
+"Ustun sarlavhasi, masalan: Chinese supplier contact","Заголовок столбца, например: Chinese supplier contact"
+Zavod (Xitoy supplier) qaysi ustunda?,В каком столбце завод (китайский поставщик)?
+Zavod ustuni,Столбец завода
+{0}-ustun (sarlavhasiz),Столбец {0} (без заголовка)
+— ustun yo'q (Kimi o'zi topsin),— нет столбца (Kimi найдёт сам)

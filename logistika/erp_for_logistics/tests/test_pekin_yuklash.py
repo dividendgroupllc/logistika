@@ -184,6 +184,21 @@ class TestPekinYuklash(FrappeTestCase):
 			pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, ""), ("B", 2, "", "")))
 		self.assertFalse(frappe.db.exists(ID, {"order_detail": od.name}))
 
+	def test_mix_creates_missing_factories(self):
+		# 2026-12-02: zavod nomi fayldan (Kimi) — yo'q bo'lsa Customer ochiladi (Xitoy postavshik
+		# guruhida) va Order'ga qo'shiladi; bor bo'lsa (katta-kichik harf farqi bilan ham) o'sha.
+		od = self._mix()
+		group = frappe.db.get_single_value("Logistika Settings", "postavshik_customer_group")
+		match = pekin_yuklash.match_zavodlar(json.dumps(["_t py zavod 1", "_T PY Yangi Zavod", "_T PY Mijoz"]))
+		self.assertEqual(match["_t py zavod 1"], {"zavod": self.z1, "yangi": 0, "xato": None})
+		self.assertEqual(match["_T PY Yangi Zavod"]["yangi"], 1)
+		self.assertTrue(match["_T PY Mijoz"]["xato"])  # mijoz guruhidagi karta — zavod emas
+		pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, "_t py zavod 1", ""), ("B", 2, "_T PY Yangi Zavod", "")))
+		self.assertEqual(frappe.db.get_value("Customer", "_T PY Yangi Zavod", "customer_group"), group)
+		self.assertEqual(zavodlar.order_zavodlar(self.order2.name)[-1], "_T PY Yangi Zavod")
+		lists = frappe.get_all(ID, filters={"order_detail": od.name}, pluck="xitoy_postavshik", order_by="creation asc")
+		self.assertEqual(lists, [self.z1, "_T PY Yangi Zavod"])
+
 	def test_mix_new_factory_added_to_order(self):
 		od = self._mix()
 		yangi = self._zavod("_T PY Yangi")

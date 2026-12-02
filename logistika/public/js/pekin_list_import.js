@@ -78,7 +78,9 @@ logistika.pekin_import.handle_file = function (frm, table_fieldname, file, $stat
 
 // Faylni o'qish (CSV andoza, mos kelmasa / Excel / PDF — Kimi): natija `on_rows(rows)` ga keladi.
 // Order Detail'dagi "Pekin list yuklash" oynasi ham shuni ishlatadi (2026-12-02).
-logistika.pekin_import.read_file = function (file, $status, on_rows_cb, on_error_cb) {
+// opts.supplier_column — mix zakaz: foydalanuvchi tanlagan zavod ustuni ({index, title, samples}).
+logistika.pekin_import.read_file = function (file, $status, on_rows_cb, on_error_cb, opts) {
+	const supplier_column = opts && opts.supplier_column ? JSON.stringify(opts.supplier_column) : null;
 	if (!file) return;
 	const on_rows = (rows) => {
 		$status.text("");
@@ -100,7 +102,7 @@ logistika.pekin_import.read_file = function (file, $status, on_rows_cb, on_error
 		frappe
 			.call({
 				method: "logistika.erp_for_logistics.pekin_list_import.start_pekin_parse",
-				args: { kind, content, file_extension, token },
+				args: { kind, content, file_extension, token, supplier_column },
 			})
 			.catch(() => {
 				stop();

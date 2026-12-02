@@ -122,17 +122,20 @@ def save_mix(order_detail, fura, rows, replace=0):
 		frappe.throw(_('"{0}" Order\'i mix zakaz emas').format(order))
 	_check_fura(order_detail, fura)
 	allowed = set(zavodlar.order_zavodlar(order))
-	groups = {}
+	groups, yangi = {}, {}
 	for i, raw in enumerate(frappe.parse_json(rows) if isinstance(rows, str) else rows or [], 1):
 		clean = _clean([raw])
 		if not clean:
 			continue
-		zavod = str(raw.get("zavod") or "").strip()
+		zavod = " ".join(str(raw.get("zavod") or "").split())[:140]
 		if not zavod:
 			frappe.throw(_("{0}-qator ({1}): zavodni tanlang").format(i, clean[0]["part_name"]))
 		if zavod not in allowed:
-			_check_zavod(zavod)
-			allowed.add(zavod)
+			# 2026-12-02: zavod nomi fayldan — bor karta (katta-kichik harfsiz) yoki yangi (saqlanganda ochiladi).
+			customer, xato = _find_zavod(zavod)
+			if xato:
+				frappe.throw(_("{0}-qator: {1}").format(i, xato))
+			zavod = customer or yangi.setdefault(zavod.lower(), zavod)
 		groups.setdefault((zavod, str(raw.get("raqam") or "").strip()), []).extend(clean)
 	if not groups:
 		frappe.throw(_("Pekin list bo'sh — faylda mahsulot qatori topilmadi"))
@@ -140,12 +143,55 @@ def save_mix(order_detail, fura, rows, replace=0):
 	if current and not cint(replace):
 		return {"exists": [{"zavod": z, "raqam": r, "qatorlar": _row_count(name)} for (z, r), name in current.items()]}
 	_check_not_received(list(current.values()))
+	created = {name: _create_zavod(name) for name in yangi.values()}
+	if created:
+		groups = {(created.get(z, z), r): rows for (z, r), rows in groups.items()}
 	for zavod, _raqam in groups:
 		zavodlar.add_to_order(order, zavod)
 	for key, name in current.items():
 		if key not in groups:
 			frappe.delete_doc(ID, name)
 	return {"saved": [_store(order_detail, fura, z, r, clean, current.get((z, r))) for (z, r), clean in groups.items()]}
+
+
+def _find_zavod(name):
+	"""Shu nomli mijoz kartasi (nomi yoki customer_name, katta-kichik harfsiz): (karta, xato) —
+	karta Xitoy zavodlari guruhida bo'lmasa xato."""
+	found = frappe.db.get_value("Customer", {"name": name}, ["name", "customer_group"], as_dict=True) or frappe.db.get_value(
+		"Customer", {"customer_name": name}, ["name", "customer_group"], as_dict=True
+	)
+	if not found:
+		return None, None
+	group = frappe.db.get_single_value("Logistika Settings", "postavshik_customer_group")
+	if group and found.customer_group != group:
+		return found.name, _('"{0}" nomli mijoz bor, lekin u "{1}" guruhida emas — boshqa nom yozing').format(found.name, group)
+	return found.name, None
+
+
+def _create_zavod(name):
+	"""Fayldagi yangi zavod — Customer ("Xitoy postavshik" guruhi)."""
+	frappe.has_permission(ID, "create", throw=True)
+	group = frappe.db.get_single_value("Logistika Settings", "postavshik_customer_group")
+	if not group:
+		frappe.throw(_('Logistika Settings\'da "Xitoy postavshik" mijoz guruhi tanlanmagan'))
+	doc = frappe.get_doc({"doctype": "Customer", "customer_name": name, "customer_type": "Company", "customer_group": group})
+	doc.insert(ignore_permissions=True)
+	return doc.name
+
+
+@frappe.whitelist()
+def match_zavodlar(names):
+	"""Mix oynasi: fayldagi supplier nomlari → {nom: {"zavod": karta yoki shu nom, "yangi": 1 — karta
+	saqlanganda ochiladi, "xato": guruhi boshqa bo'lsa}}."""
+	frappe.has_permission(ID, "create", throw=True)
+	out = {}
+	for name in frappe.parse_json(names) if isinstance(names, str) else names or []:
+		clean = " ".join(str(name or "").split())[:140]
+		if not clean:
+			continue
+		customer, xato = _find_zavod(clean)
+		out[name] = {"zavod": customer or clean, "yangi": 0 if customer else 1, "xato": xato}
+	return out
 
 
 def _fura_lists(order_detail, fura):

@@ -101,23 +101,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 				onchange: () => load_saved(),
 			},
 			{ fieldname: "fayl", fieldtype: "HTML" },
-			{
-				// Ro'yxatda yo'q zavod — tanlansa qatorlardagi ro'yxatga qo'shiladi (saqlanganda Order'ga ham).
-				fieldname: "yangi_zavod",
-				fieldtype: "Link",
-				options: "Customer",
-				label: __("Yangi zavod qo'shish"),
-				description: __("Kerakli zavod qatorlardagi ro'yxatda bo'lmasa — shu yerda tanlang, keyin qatorlarda tanlaysiz"),
-				get_query: () => ({ query: `${PEKIN_METHOD}.zavod_search`, filters: { order: frm.doc.order } }),
-				onchange: () => {
-					const z = dialog.get_value("yangi_zavod");
-					if (!z) return;
-					if (!zavodlar.includes(z)) zavodlar.push(z);
-					dialog.set_value("yangi_zavod", "");
-					if (parsed) render_table();
-					frappe.show_alert({ message: __("{0} ro'yxatga qo'shildi — qatorlarda tanlang", [z]), indicator: "green" });
-				},
-			},
+			{ fieldname: "ustun", fieldtype: "HTML" },
 			{ fieldname: "saqlangan", fieldtype: "HTML" },
 			{ fieldname: "guruhlar", fieldtype: "HTML" },
 			{ fieldname: "jadval", fieldtype: "HTML" },
@@ -161,29 +145,50 @@ function open_mix_dialog(frm, rows, zavodlar) {
 			g.m += flt(r.volume_cbm);
 		});
 		const list = Object.values(groups)
-			.map((g) => `<li>🏭 ${esc(g.zavod)}${g.raqam ? " — " + esc(g.raqam) : ""}: ${__("{0} qator · {1} t · {2} m³", [g.n, flt(g.t, 3), flt(g.m, 3)])}</li>`)
+			.map(
+				(g) =>
+					`<li>🏭 ${esc(g.zavod)}${badge(g.zavod)}${g.raqam ? " — " + esc(g.raqam) : ""}: ${__("{0} qator · {1} t · {2} m³", [g.n, flt(g.t, 3), flt(g.m, 3)])}</li>`
+			)
 			.join("");
+		const fresh = [...new Set((parsed || []).filter((r) => r.zavod && info[r.zavod] && info[r.zavod].yangi).map((r) => r.zavod))];
 		dialog.fields_dict.guruhlar.$wrapper.html(
 			parsed
 				? `<div style="margin-bottom:8px"><b>${__("{0} ta pekin list bo'ladi", [Object.keys(groups).length])}</b>` +
+						(fresh.length ? ` · <span class="text-info">${__("{0} ta yangi zavod saqlanganda ochiladi va Order'ga qo'shiladi", [fresh.length])}</span>` : "") +
 						(empty ? ` · <span class="text-danger">${__("{0} qatorga zavod tanlanmagan", [empty])}</span>` : "") +
 						`<ul style="margin:4px 0 0 18px;padding:0">${list}</ul></div>`
 				: ""
 		);
 	};
+	// Zavod nomi → {zavod: karta, yangi: 1/0, xato} (server: match_zavodlar). 2026-12-02: zavod fayldagi
+	// supplier nomidan o'zi qo'yiladi; yo'q zavod saqlanganda Customer bo'lib ochiladi.
+	const info = {};
+	zavodlar.forEach((z) => (info[z] = { zavod: z, yangi: 0 }));
+	const badge = (z) => {
+		const m = info[z];
+		if (!m) return "";
+		if (m.xato) return ` <span class="text-danger" title="${esc(m.xato)}">⚠</span>`;
+		return m.yangi ? ` <span class="text-info" title="${esc(__("Yangi zavod — saqlanganda ochiladi"))}">🆕</span>` : "";
+	};
+	const match = (names) => {
+		const todo = [...new Set(names.filter((n) => n && !info[n]))];
+		if (!todo.length) return Promise.resolve();
+		return frappe.call({ method: `${PEKIN_METHOD}.match_zavodlar`, args: { names: JSON.stringify(todo) } }).then((r) => Object.assign(info, r.message || {}));
+	};
 	const render_table = () => {
-		const options = (selected) =>
-			[`<option value=""></option>`].concat(zavodlar.map((z) => `<option value="${esc(z)}" ${z === selected ? "selected" : ""}>${esc(z)}</option>`)).join("");
+		const list_id = `mix-zavodlar-${dialog.$wrapper.attr("data-dialog-id") || "x"}`;
+		const known = [...new Set(zavodlar.concat(Object.values(info).map((m) => m.zavod)))];
+		const datalist = `<datalist id="${list_id}">${known.map((z) => `<option value="${esc(z)}">`).join("")}</datalist>`;
 		const body = parsed
 			.map(
-				(r, i) => `<tr class="${r.zavod ? "" : "bg-warning-subtle"}">
+				(r, i) => `<tr class="${r.zavod && !(info[r.zavod] || {}).xato ? "" : "bg-warning-subtle"}">
 					<td>${i + 1}</td>
 					<td>${esc(r.part_name)}</td>
 					<td class="text-right">${flt(r.quantity)}</td>
 					<td class="text-right">${flt(kg(r), 3)}</td>
 					<td class="text-right">${flt(r.volume_cbm, 3)}</td>
 					<td>${esc(r.supplier || "")}</td>
-					<td><select class="form-control input-xs" data-i="${i}" data-f="zavod">${options(r.zavod)}</select></td>
+					<td style="min-width:180px"><div style="display:flex;align-items:center;gap:4px"><input class="form-control input-xs" list="${list_id}" data-i="${i}" data-f="zavod" value="${esc(r.zavod || "")}">${badge(r.zavod)}</div></td>
 					<td><input class="form-control input-xs" data-i="${i}" data-f="raqam" value="${esc(r.raqam || "")}" style="min-width:90px"></td>
 				</tr>`
 			)
@@ -191,7 +196,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		$table.html(`<div style="max-height:55vh;overflow:auto"><table class="table table-bordered table-sm small">
 			<thead><tr><th>#</th><th>${__("Mahsulot")}</th><th>${__("Soni")}</th><th>${__("Brutto, kg")}</th><th>m³</th>
 			<th>${__("Xitoy supplier (fayldan)")}</th><th>${__("Zavod")}</th><th>${__("Pekin list raqami")}</th></tr></thead>
-			<tbody>${body}</tbody></table></div>`);
+			<tbody>${body}</tbody></table></div>${datalist}`);
 		render_groups();
 	};
 	$table.on("change", "[data-f]", (e) => {
@@ -199,20 +204,114 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		const field = e.target.dataset.f;
 		const value = (e.target.value || "").trim();
 		const row = parsed[i];
+		const old = row[field] || "";
+		// Bir xil supplier'li qatorlarda ham (bo'sh yoki shu eski qiymatdagilari) o'zgaradi.
+		if (row.supplier) parsed.forEach((r) => r.supplier === row.supplier && (r[field] || "") === old && (r[field] = value));
 		row[field] = value;
-		// Bir xil supplier'li, hali to'ldirilmagan qatorlarga ham qo'yiladi.
-		if (row.supplier && value) parsed.forEach((r) => r.supplier === row.supplier && !r[field] && (r[field] = value));
-		render_table();
+		(field === "zavod" ? match([value]) : Promise.resolve()).then(render_table);
 	});
+	// Zavod ustuni (2026-12-02): fayl tashlangach foydalanuvchi zavod qaysi ustunda ekanini tanlaydi
+	// (Excel — sarlavha va namunalar ro'yxatidan, PDF/rasm — sarlavhani yozadi); Kimi faqat shu
+	// ustundan oladi. Oxirgi tanlov eslab qolinadi.
+	const COL_KEY = "logistika_mix_zavod_ustuni";
+	const remembered = () => {
+		try {
+			return localStorage.getItem(COL_KEY) || "";
+		} catch (e) {
+			return "";
+		}
+	};
+	const remember = (title) => {
+		try {
+			if (title) localStorage.setItem(COL_KEY, title);
+		} catch (e) {
+			/* brauzer xotirasi yopiq */
+		}
+	};
+	const $ustun = dialog.fields_dict.ustun.$wrapper;
+	const ask_column = (file) =>
+		new Promise((resolve) => {
+			const ext = (file.name.split(".").pop() || "").toLowerCase();
+			const show = (inner, pick) => {
+				$ustun.html(
+					`<div class="alert alert-secondary" style="margin-bottom:8px"><div style="font-weight:600;margin-bottom:6px">${__(
+						"Zavod (Xitoy supplier) qaysi ustunda?"
+					)}</div><div style="display:flex;gap:8px;align-items:center">${inner}<button class="btn btn-primary btn-sm mix-oqish">📖 ${__(
+						"O'qish"
+					)}</button></div></div>`
+				);
+				$ustun.find(".mix-oqish").on("click", () => {
+					const col = pick();
+					if (col) remember(col.title || `#${col.index}`); // sarlavhasiz ustun — tartib raqami bilan
+					$ustun.html(
+						col
+							? `<div class="text-muted small" style="margin-bottom:6px">${__("Zavod ustuni")}: <b>${esc(
+									col.title || __("{0}-ustun (sarlavhasiz)", [col.index + 1])
+							  )}</b></div>`
+							: ""
+					);
+					resolve(col);
+				});
+			};
+			if (!["xlsx", "xls"].includes(ext)) {
+				show(
+					`<input class="form-control input-sm mix-ustun" style="max-width:360px" placeholder="${esc(
+						__("Ustun sarlavhasi, masalan: Chinese supplier contact")
+					)}" value="${esc(remembered().startsWith("#") ? "" : remembered())}">`,
+					() => {
+						const title = ($ustun.find(".mix-ustun").val() || "").trim();
+						return title ? { title } : null;
+					}
+				);
+				return;
+			}
+			const reader = new FileReader();
+			reader.onload = (ev) =>
+				frappe
+					.call({
+						method: "logistika.erp_for_logistics.pekin_list_import.excel_columns",
+						args: { content: ev.target.result.split(",", 2)[1] || "", file_extension: ext },
+						freeze: true,
+					})
+					.then((r) => {
+						const cols = (r.message && r.message.columns) || [];
+						const saved = remembered();
+						const by_title = cols.find((c) => (c.title ? c.title === saved : `#${c.index}` === saved));
+						const chosen = by_title ? by_title.index : r.message && r.message.guess;
+						const options = [`<option value="">${esc(__("— ustun yo'q (Kimi o'zi topsin)"))}</option>`]
+							.concat(
+								cols.map(
+									(c) =>
+										`<option value="${c.index}" ${c.index === chosen ? "selected" : ""}>${esc(
+											(c.title || __("{0}-ustun (sarlavhasiz)", [c.index + 1])) + (c.samples.length ? " — " + c.samples.join(", ") : "")
+										)}</option>`
+								)
+							)
+							.join("");
+						show(`<select class="form-control input-sm mix-ustun" style="max-width:560px">${options}</select>`, () => {
+							const v = $ustun.find(".mix-ustun").val();
+							const c = cols.find((x) => String(x.index) === v);
+							return c ? { index: c.index, title: c.title, samples: c.samples } : null;
+						});
+					});
+			reader.readAsDataURL(file);
+		});
 	const $status = logistika.pekin_import.dropzone(dialog.fields_dict.fayl.$wrapper, (file) => {
 		parsed = null;
 		$table.html("");
 		render_groups();
-		logistika.pekin_import.read_file(file, $status, (data) => {
+		ask_column(file).then((supplier_column) => logistika.pekin_import.read_file(file, $status, (data) => {
 			parsed = data.map((r) => Object.assign({}, r, { zavod: "", raqam: "" }));
 			note("");
-			render_table();
-		});
+			// Zavod — fayldagi supplier nomidan (bor karta bo'lsa o'sha nomi bilan).
+			match(parsed.map((r) => r.supplier)).then(() => {
+				parsed.forEach((r) => {
+					const m = r.supplier && info[r.supplier];
+					r.zavod = m ? m.zavod : "";
+				});
+				return match(parsed.map((r) => r.zavod));
+			}).then(render_table);
+		}, null, { supplier_column }));
 	});
 	const submit = (replace) => {
 		const values = dialog.get_values();
@@ -220,6 +319,8 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		if (!parsed || !parsed.length) return frappe.msgprint(__("Avval pekin list faylini yuklang (Kimi o'qib bo'lsin)."));
 		const missing = parsed.findIndex((r) => !r.zavod);
 		if (missing >= 0) return frappe.msgprint(__("{0}-qator ({1}): zavodni tanlang", [missing + 1, parsed[missing].part_name]));
+		const bad = parsed.findIndex((r) => (info[r.zavod] || {}).xato);
+		if (bad >= 0) return frappe.msgprint(__("{0}-qator: {1}", [bad + 1, info[parsed[bad].zavod].xato]));
 		frappe
 			.call({ method: `${PEKIN_METHOD}.save_mix`, args: { order_detail: frm.doc.name, fura: values.fura, rows: JSON.stringify(parsed), replace }, freeze: true })
 			.then((r) => {

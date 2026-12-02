@@ -281,3 +281,18 @@ class TestPekinSupplier(FrappeTestCase):
 		self.assertEqual(pli._clean_row({"part_name": "Handle", "quantity": 0, "total_boxes": 4})["quantity"], 4)
 		self.assertEqual(pli._clean_row({"part_name": "knob", "total_boxes": 9})["quantity"], 9)
 		self.assertEqual(pli._clean_row({"part_name": "RD", "quantity": 7920, "total_boxes": 33})["quantity"], 7920)
+
+	def test_supplier_name_without_phone(self):
+		# Loading List "Chinese supplier contact" ustuni — zavod nomi telefonsiz (2026-12-02).
+		cases = {
+			"Allen 15205633388": "Allen",
+			"18924992100\n宋大庆": "宋大庆",
+			"Ray Zhou Mobile: +86-15336189867": "Ray Zhou",
+			"139 2324 3252/巴布尔": "巴布尔",
+			"Lenny Deng +8613902253320": "Lenny Deng",
+			"陈佳欣/18689356318": "陈佳欣",
+			"Aimee  +86-18067257167": "Aimee",
+			"Forwarder export": "Forwarder export",
+		}
+		for raw, name in cases.items():
+			self.assertEqual(pli._clean_row({"part_name": "X", "quantity": 1, "supplier": raw}).get("supplier"), name, raw)
