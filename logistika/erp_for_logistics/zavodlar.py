@@ -113,11 +113,26 @@ def sync_declaration(doc):
 		frappe.throw(_('"{0}" zavodi "{1}" Order\'ida yo\'q: {2}').format(doc.xitoy_postavshik, doc.order or "", ", ".join(allowed)))
 
 
+def used_on_truck(order_detail, fura, exclude=None):
+	"""Shu Order Detail + furada pekin listi yuklangan zavodlar (`exclude` — ochiq hujjat)."""
+	if not (order_detail and fura):
+		return set()
+	return set(
+		frappe.get_all(
+			"Ichki Deklaratsiya",
+			filters={"order_detail": order_detail, "xitoy_mashina_nomeri": fura, "name": ["!=", exclude or ""], "xitoy_postavshik": ["is", "set"]},
+			pluck="xitoy_postavshik",
+		)
+	)
+
+
 @frappe.whitelist()
 def zavod_query(doctype, txt, searchfield, start, page_len, filters):
-	"""Link tanlovi: Order zavodlari (Order Detail berilsa — uning Order'i)."""
+	"""Link tanlovi: Order zavodlari (Order Detail berilsa — uning Order'i). `fura` berilsa — shu
+	furada pekin listi yuklangan zavodlar chiqmaydi (`current` — ochiq hujjatniki qoladi)."""
 	filters = frappe.parse_json(filters) if isinstance(filters, str) else filters or {}
 	order = filters.get("order") or frappe.db.get_value("Order Detail", filters.get("order_detail"), "order")
-	names = order_zavodlar(order)
+	used = used_on_truck(filters.get("order_detail"), filters.get("fura"), exclude=filters.get("current"))
+	names = [n for n in order_zavodlar(order) if n not in used]
 	txt = (txt or "").lower()
 	return [(n,) for n in names if txt in n.lower()][int(start) : int(start) + int(page_len)]

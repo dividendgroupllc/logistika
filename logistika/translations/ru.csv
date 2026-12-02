@@ -1714,3 +1714,4 @@ Tugadi,Завершено
 Xato,Ошибка
 "Pekin list zavodini o'zgartirib bo'lmaydi (""{0}""). Boshqa zavod pekin listini Order Detail'dagi ""📦 Pekin list yuklash"" orqali alohida yuklang.",Нельзя изменить завод пекин-листа («{0}»). Пекин-лист другого завода загрузите отдельно через «📦 Загрузить пекин-лист» в Order Detail.
 "Saqlangandan keyin o'zgarmaydi. Boshqa zavod uchun — Order Detail → ""📦 Pekin list yuklash"".",После сохранения не меняется. Для другого завода — Order Detail → «📦 Загрузить пекин-лист».
+Yuklangan,Загружено

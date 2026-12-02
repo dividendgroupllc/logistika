@@ -1563,3 +1563,4 @@ Tugadi,结束时间
 Xato,错误
 "Pekin list zavodini o'zgartirib bo'lmaydi (""{0}""). Boshqa zavod pekin listini Order Detail'dagi ""📦 Pekin list yuklash"" orqali alohida yuklang.","装箱单的工厂不能修改（""{0}""）。其他工厂的装箱单请在 Order Detail 中通过""📦 上传装箱单""单独上传。"
 "Saqlangandan keyin o'zgarmaydi. Boshqa zavod uchun — Order Detail → ""📦 Pekin list yuklash"".","保存后不可修改。其他工厂请使用 Order Detail →""📦 上传装箱单""。"
+Yuklangan,已上传

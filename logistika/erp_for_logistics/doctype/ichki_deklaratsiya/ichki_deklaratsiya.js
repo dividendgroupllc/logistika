@@ -8,7 +8,8 @@ frappe.ui.form.on("Ichki Deklaratsiya", {
 		// Zavod — Order Detail (bo'lmasa Order) zavodlaridan (2026-12-01).
 		frm.set_query("xitoy_postavshik", () => ({
 			query: "logistika.erp_for_logistics.zavodlar.zavod_query",
-			filters: { order_detail: frm.doc.order_detail },
+			// Shu furada pekin listi bor zavodlar chiqmaydi (o'z hujjatiniki qoladi).
+			filters: { order_detail: frm.doc.order_detail, fura: frm.doc.xitoy_mashina_nomeri, current: frm.is_new() ? null : frm.doc.name },
 		}));
 	},
 	refresh(frm) {

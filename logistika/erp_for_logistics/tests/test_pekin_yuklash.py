@@ -98,3 +98,17 @@ class TestPekinYuklash(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			doc.save(ignore_permissions=True)
 		self.assertEqual(frappe.db.get_value(ID, first["name"], "xitoy_postavshik"), self.z1)
+
+	def test_uploaded_factory_hidden_from_next_choice(self):
+		"""Zavod tanlab yuklandi → keyingi tanlovda shu fura uchun u chiqmaydi, qolganlari chiqadi."""
+		od = self._od()
+		zavodlar.add_to_order(self.order2.name, self.z2)
+		search = lambda: [r[0] for r in pekin_yuklash.zavod_search("Customer", "_T PY Zavod", "name", 0, 20, {"order": od.order, "order_detail": od.name, "fura": PLATE})]  # noqa: E731
+		self.assertEqual(search()[:2], [self.z1, self.z2])
+		first = self._save(od, self.z1, 4)
+		self.assertNotIn(self.z1, search())
+		self.assertIn(self.z2, search())
+		# Ichki Deklaratsiya formasidagi tanlov ham — o'z hujjatining zavodi qoladi.
+		query = lambda current=None: [r[0] for r in zavodlar.zavod_query("Customer", "", "name", 0, 20, {"order_detail": od.name, "fura": PLATE, "current": current})]  # noqa: E731
+		self.assertEqual(query(), [self.z2])
+		self.assertEqual(query(first["name"]), [self.z1, self.z2])

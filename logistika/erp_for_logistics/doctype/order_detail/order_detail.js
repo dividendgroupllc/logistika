@@ -78,14 +78,27 @@ function open_pekin_dialog(frm, rows) {
 	const dialog = new frappe.ui.Dialog({
 		title: __("Pekin list yuklash"),
 		fields: [
-			{ fieldname: "fura", fieldtype: "Select", label: __("Fura"), reqd: 1, options: plates, default: plates[0] },
+			{
+				fieldname: "fura",
+				fieldtype: "Select",
+				label: __("Fura"),
+				reqd: 1,
+				options: plates,
+				default: plates[0],
+				onchange: () => show_uploaded(),
+			},
+			{ fieldname: "yuklangan", fieldtype: "HTML" },
 			{
 				fieldname: "zavod",
 				fieldtype: "Link",
 				options: "Customer",
 				label: __("Zavod"),
 				reqd: 1,
-				get_query: () => ({ query: `${PEKIN_METHOD}.zavod_search`, filters: { order: frm.doc.order } }),
+				// Shu furaga pekin listi yuklangan zavodlar chiqmaydi — keyingisi tanlanadi.
+				get_query: () => ({
+					query: `${PEKIN_METHOD}.zavod_search`,
+					filters: { order: frm.doc.order, order_detail: frm.doc.name, fura: dialog.get_value("fura") },
+				}),
 			},
 			{ fieldname: "fayl", fieldtype: "HTML" },
 			{ fieldname: "natija", fieldtype: "HTML" },
@@ -96,6 +109,19 @@ function open_pekin_dialog(frm, rows) {
 		secondary_action: () => submit(false),
 	});
 	const show_result = (html) => dialog.fields_dict.natija.$wrapper.html(html || "");
+	// Tanlangan furaga yuklangan zavodlar (ular tanlovda chiqmaydi).
+	const show_uploaded = () =>
+		frappe.call({ method: `${PEKIN_METHOD}.uploaded`, args: { order_detail: frm.doc.name } }).then((r) => {
+			const fura = dialog.get_value("fura");
+			const done = (r.message || []).filter((d) => d.fura === fura);
+			dialog.fields_dict.yuklangan.$wrapper.html(
+				done.length
+					? `<div class="text-muted small" style="margin-bottom:8px">${__("Yuklangan")}: ${done
+							.map((d) => `✅ ${frappe.utils.escape_html(d.zavod || "")} (${d.qatorlar})`)
+							.join(", ")}</div>`
+					: ""
+			);
+		});
 	const $status = logistika.pekin_import.dropzone(dialog.fields_dict.fayl.$wrapper, (file) => {
 		parsed = null;
 		show_result("");
@@ -149,11 +175,15 @@ function open_pekin_dialog(frm, rows) {
 					});
 					frm.reload_doc();
 					if (close) dialog.hide();
-					else reset();
+					else {
+						reset();
+						show_uploaded();
+					}
 				});
 		save(0);
 	};
 	dialog.show();
+	show_uploaded();
 }
 
 // Furalar ostida: yuklangan pekin listlar (fura, zavod, qatorlar, tonna, kub) — bosilsa ochiladi.

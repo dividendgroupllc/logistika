@@ -92,7 +92,8 @@ def uploaded(order_detail):
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def zavod_search(doctype, txt, searchfield, start, page_len, filters):
-	"""Zavod tanlovi: Xitoy zavodlari guruhidagi istalgan mijoz kartasi, Order'dagilari birinchi."""
+	"""Zavod tanlovi: Xitoy zavodlari guruhidagi istalgan mijoz kartasi, Order'dagilari birinchi;
+	`order_detail` + `fura` berilsa — shu furaga pekin listi yuklanganlari chiqmaydi."""
 	filters = frappe.parse_json(filters) if isinstance(filters, str) else filters or {}
 	txt = (txt or "").strip()
 	group = frappe.db.get_single_value("Logistika Settings", "postavshik_customer_group")
@@ -102,6 +103,9 @@ def zavod_search(doctype, txt, searchfield, start, page_len, filters):
 	or_filters = {"name": ["like", f"%{txt}%"], "customer_name": ["like", f"%{txt}%"]} if txt else None
 	found = frappe.get_all("Customer", filters=conditions, or_filters=or_filters, fields=["name", "customer_name"], order_by="name asc", limit=500)
 	first = zavodlar.order_zavodlar(filters.get("order"))
+	# Shu furada pekin listi yuklangan zavodlar keyingi tanlovda chiqmaydi (2026-12-02).
+	used = zavodlar.used_on_truck(filters.get("order_detail"), filters.get("fura"))
+	found = [c for c in found if c.name not in used]
 	found.sort(key=lambda c: (first.index(c.name) if c.name in first else len(first), c.name))
 	start, page_len = int(start or 0), int(page_len or 20)
 	return [(c.name, c.customer_name) for c in found[start : start + page_len]]
