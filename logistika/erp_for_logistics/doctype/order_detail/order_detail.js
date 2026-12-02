@@ -91,8 +91,34 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		title: __("Pekin list yuklash — mix zakaz"),
 		size: "extra-large",
 		fields: [
-			{ fieldname: "fura", fieldtype: "Select", label: __("Fura"), reqd: 1, options: plates, default: plates[0] },
+			{
+				fieldname: "fura",
+				fieldtype: "Select",
+				label: __("Fura"),
+				reqd: 1,
+				options: plates,
+				default: plates[0],
+				onchange: () => load_saved(),
+			},
 			{ fieldname: "fayl", fieldtype: "HTML" },
+			{
+				// Ro'yxatda yo'q zavod — tanlansa qatorlardagi ro'yxatga qo'shiladi (saqlanganda Order'ga ham).
+				fieldname: "yangi_zavod",
+				fieldtype: "Link",
+				options: "Customer",
+				label: __("Yangi zavod qo'shish"),
+				description: __("Kerakli zavod qatorlardagi ro'yxatda bo'lmasa — shu yerda tanlang, keyin qatorlarda tanlaysiz"),
+				get_query: () => ({ query: `${PEKIN_METHOD}.zavod_search`, filters: { order: frm.doc.order } }),
+				onchange: () => {
+					const z = dialog.get_value("yangi_zavod");
+					if (!z) return;
+					if (!zavodlar.includes(z)) zavodlar.push(z);
+					dialog.set_value("yangi_zavod", "");
+					if (parsed) render_table();
+					frappe.show_alert({ message: __("{0} ro'yxatga qo'shildi — qatorlarda tanlang", [z]), indicator: "green" });
+				},
+			},
+			{ fieldname: "saqlangan", fieldtype: "HTML" },
 			{ fieldname: "guruhlar", fieldtype: "HTML" },
 			{ fieldname: "jadval", fieldtype: "HTML" },
 		],
@@ -101,6 +127,28 @@ function open_mix_dialog(frm, rows, zavodlar) {
 	});
 	const $table = dialog.fields_dict.jadval.$wrapper;
 	const kg = (r) => flt(r.gross_weight) || flt(r.net_weight);
+	const note = (html) => dialog.fields_dict.saqlangan.$wrapper.html(html || "");
+	// Saqlangandan keyin zavodni o'zgartirish (2026-12-02): furaning saqlangan qatorlari zavodi bilan
+	// chiqadi — o'zgartirib "Saqlash"; yangi fayl tashlansa jadval fayl bo'yicha almashadi.
+	const load_saved = () =>
+		frappe.call({ method: `${PEKIN_METHOD}.mix_rows`, args: { order_detail: frm.doc.name, fura: dialog.get_value("fura") } }).then((r) => {
+			const saved = r.message || [];
+			saved.forEach((row) => row.zavod && !zavodlar.includes(row.zavod) && zavodlar.push(row.zavod));
+			parsed = saved.length ? saved : null;
+			note(
+				saved.length
+					? `<div class="alert alert-info" style="margin-bottom:8px">${__(
+							"Bu furaga saqlangan {0} qator. Zavodni yoki raqamni o'zgartirib \"Saqlash\" bosing — pekin listlar qayta bo'linadi. Yangi fayl tashlasangiz, jadval fayl bo'yicha almashadi.",
+							[saved.length]
+					  )}</div>`
+					: ""
+			);
+			if (parsed) render_table();
+			else {
+				$table.html("");
+				render_groups();
+			}
+		});
 	const render_groups = () => {
 		const groups = {};
 		let empty = 0;
@@ -162,6 +210,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		render_groups();
 		logistika.pekin_import.read_file(file, $status, (data) => {
 			parsed = data.map((r) => Object.assign({}, r, { zavod: "", raqam: "" }));
+			note("");
 			render_table();
 		});
 	});
@@ -177,7 +226,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 				const res = r.message || {};
 				if (res.exists) {
 					const list = res.exists.map((e) => `${esc(e.zavod)}${e.raqam ? " — " + esc(e.raqam) : ""} (${__("{0} qator", [e.qatorlar])})`).join("<br>");
-					frappe.confirm(__("Bu furada shu pekin listlar bor:<br>{0}<br>Yangi fayl bilan almashtirilsinmi?", [list]), () => submit(1));
+					frappe.confirm(__("Bu furadagi pekin listlar shu jadval bo'yicha qayta yoziladi:<br>{0}<br>Davom etilsinmi?", [list]), () => submit(1));
 					return;
 				}
 				frappe.show_alert({ message: __("{0} ta pekin list saqlandi", [(res.saved || []).length]), indicator: "green" });
@@ -186,6 +235,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 			});
 	};
 	dialog.show();
+	load_saved();
 }
 
 function open_single_dialog(frm, rows) {

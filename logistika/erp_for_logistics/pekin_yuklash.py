@@ -27,6 +27,8 @@ def _clean(rows):
 		for field in NUMERIC_FIELDS:
 			if raw.get(field) not in (None, ""):
 				row[field] = flt(raw[field])
+		if raw.get("birlik"):
+			row["birlik"] = raw["birlik"]
 		result.append(row)
 	return result
 
@@ -107,16 +109,19 @@ def mix_info(order_detail):
 
 @frappe.whitelist()
 def save_mix(order_detail, fura, rows, replace=0):
-	"""Mix zakaz (2026-12-02): bitta Loading List — har qatorda zavod (Order zavodlaridan) va pekin list
-	raqami (ixtiyoriy). Qatorlar (zavod, raqam) bo'yicha alohida pekin listlarga saqlanadi. Shu
-	raqamli pekin list bor va `replace` berilmagan bo'lsa — hech narsa o'zgarmaydi, {"exists": [...]}
-	qaytadi (brauzer so'raydi). Bitta qatorda xato bo'lsa — hech biri saqlanmaydi."""
+	"""Mix zakaz (2026-12-02): jadval — shu furaning BUTUN Loading List'i; har qatorda zavod va pekin
+	list raqami (ixtiyoriy). Qatorlar (zavod, raqam) bo'yicha pekin listlarga saqlanadi: bor (zavod,
+	raqam) pekin listi qatorlari almashtiriladi (nomi saqlanadi), yangisi yaratiladi, jadvalda qatori
+	qolmagan pekin list o'chadi — saqlangandan keyin zavodni o'zgartirish shu. Furada pekin list bor
+	va `replace` berilmagan bo'lsa — hech narsa o'zgarmaydi, {"exists": [...]} qaytadi (brauzer
+	so'raydi). Zavod Order'da bo'lmasa (Xitoy zavodlari guruhidan bo'lsa) — Order'ga qo'shiladi.
+	Bitta qatorda xato bo'lsa — hech biri saqlanmaydi."""
 	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
 	order = _order_of(order_detail)
 	if not cint(frappe.db.get_value("Order", order, "mix_zakaz")):
 		frappe.throw(_('"{0}" Order\'i mix zakaz emas').format(order))
 	_check_fura(order_detail, fura)
-	allowed = zavodlar.order_zavodlar(order)
+	allowed = set(zavodlar.order_zavodlar(order))
 	groups = {}
 	for i, raw in enumerate(frappe.parse_json(rows) if isinstance(rows, str) else rows or [], 1):
 		clean = _clean([raw])
@@ -126,14 +131,56 @@ def save_mix(order_detail, fura, rows, replace=0):
 		if not zavod:
 			frappe.throw(_("{0}-qator ({1}): zavodni tanlang").format(i, clean[0]["part_name"]))
 		if zavod not in allowed:
-			frappe.throw(_('{0}-qator: "{1}" zavodi Order\'ning "Zavodlar" jadvalida yo\'q').format(i, zavod))
+			_check_zavod(zavod)
+			allowed.add(zavod)
 		groups.setdefault((zavod, str(raw.get("raqam") or "").strip()), []).extend(clean)
 	if not groups:
 		frappe.throw(_("Pekin list bo'sh — faylda mahsulot qatori topilmadi"))
-	existing = {key: _existing(order_detail, fura, *key) for key in groups}
-	if not cint(replace) and any(existing.values()):
-		return {"exists": [{"zavod": z, "raqam": r, "qatorlar": _row_count(name)} for (z, r), name in existing.items() if name]}
-	return {"saved": [_store(order_detail, fura, z, r, clean, existing[(z, r)]) for (z, r), clean in groups.items()]}
+	current = {(d.xitoy_postavshik, d.pekin_raqami or ""): d.name for d in _fura_lists(order_detail, fura)}
+	if current and not cint(replace):
+		return {"exists": [{"zavod": z, "raqam": r, "qatorlar": _row_count(name)} for (z, r), name in current.items()]}
+	_check_not_received(list(current.values()))
+	for zavod, _raqam in groups:
+		zavodlar.add_to_order(order, zavod)
+	for key, name in current.items():
+		if key not in groups:
+			frappe.delete_doc(ID, name)
+	return {"saved": [_store(order_detail, fura, z, r, clean, current.get((z, r))) for (z, r), clean in groups.items()]}
+
+
+def _fura_lists(order_detail, fura):
+	return frappe.get_all(
+		ID, filters={"order_detail": order_detail, "xitoy_mashina_nomeri": fura}, fields=["name", "xitoy_postavshik", "pekin_raqami"], order_by="creation asc"
+	)
+
+
+def _check_not_received(names):
+	"""Yuk omborga qabul qilingan bo'lsa — qatorlar pekin listlar orasida ko'chirilmaydi (ombor
+	harakati pekin list bo'yicha yozilgan)."""
+	if not names:
+		return
+	wi = frappe.db.sql(
+		"""select distinct i.parent from `tabWarehouse Intake Item` i inner join `tabWarehouse Intake` w on w.name = i.parent
+		where i.ichki_deklaratsiya in %(names)s and w.docstatus < 2""",
+		{"names": tuple(names)},
+	)
+	if wi:
+		frappe.throw(
+			_("Bu furadagi yuk omborga qabul qilingan ({0}) — pekin listlarni qayta bo'lish uchun avval qabulni bekor qiling").format(
+				", ".join(r[0] for r in wi)
+			)
+		)
+
+
+@frappe.whitelist()
+def mix_rows(order_detail, fura):
+	"""Shu furaga saqlangan pekin list qatorlari — zavodi va raqami bilan (mix oynasida tahrirlash uchun)."""
+	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
+	out = []
+	for d in _fura_lists(order_detail, fura):
+		for row in frappe.get_all(ITEM, filters={"parent": d.name, "parenttype": ID}, fields=[*FIELDS, "birlik"], order_by="idx asc"):
+			out.append({**row, "zavod": d.xitoy_postavshik, "raqam": d.pekin_raqami or ""})
+	return out
 
 
 @frappe.whitelist()

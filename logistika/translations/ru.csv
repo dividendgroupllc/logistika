@@ -1755,3 +1755,9 @@ Butun konteyner uchun; umumiy furada har mijozga pekin list ulushi bo'yicha tann
 Shu fura konteynerda kelyapti — umumiy furada boshqa mijozlar qatoriga ham o'tadi,Эта фура идёт в контейнере — на общей фуре переносится и в строки других клиентов
 """{0}"" — mix zakaz: pekin list Order Detail'dagi ""📦 Pekin list yuklash"" tugmasi orqali yuklanadi (har qatorga zavod tanlanadi)",«{0}» — микс-заказ: пекин-лист загружается кнопкой «📦 Pekin list yuklash» в Order Detail (для каждой строки выбирается завод)
 "Mix zakaz: pekin list Order Detail'dagi ""📦 Pekin list yuklash"" tugmasi orqali yuklanadi — har qatorga zavod tanlanadi va tizim zavodlar bo'yicha alohida pekin listlarga bo'ladi.","Микс-заказ: пекин-лист загружается кнопкой «📦 Pekin list yuklash» в Order Detail — для каждой строки выбирается завод, система делит на отдельные пекин-листы по заводам."
+Bu furadagi pekin listlar shu jadval bo'yicha qayta yoziladi:<br>{0}<br>Davom etilsinmi?,Пекин-листы этой фуры будут перезаписаны по этой таблице:<br>{0}<br>Продолжить?
+Bu furadagi yuk omborga qabul qilingan ({0}) — pekin listlarni qayta bo'lish uchun avval qabulni bekor qiling,"Груз этой фуры уже принят на склад ({0}) — чтобы заново разделить пекин-листы, сначала отмените приёмку"
+"Bu furaga saqlangan {0} qator. Zavodni yoki raqamni o'zgartirib ""Saqlash"" bosing — pekin listlar qayta bo'linadi. Yangi fayl tashlasangiz, jadval fayl bo'yicha almashadi.","Для этой фуры сохранено строк: {0}. Измените завод или номер и нажмите «Сохранить» — пекин-листы будут разделены заново. Если загрузите новый файл, таблица заменится по файлу."
+"Kerakli zavod qatorlardagi ro'yxatda bo'lmasa — shu yerda tanlang, keyin qatorlarda tanlaysiz","Если нужного завода нет в списке строк — выберите его здесь, затем выберите в строках"
+Yangi zavod qo'shish,Добавить завод
+{0} ro'yxatga qo'shildi — qatorlarda tanlang,{0} добавлен в список — выберите в строках
