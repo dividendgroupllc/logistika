@@ -88,6 +88,7 @@ function pull_loads(frm) {
 				const row = frm.add_child("yuklar");
 				row.china_truck = item.china_truck;
 				row.order = item.order;
+				row.ichki_deklaratsiya = item.ichki_deklaratsiya;
 				row.part_name = item.part_name;
 				row.quantity = item.quantity;
 				row.mavjud = item.mavjud;

@@ -112,6 +112,7 @@ function pull_loads(frm) {
 					Object.assign(row, {
 						china_truck: item.china_truck,
 						order: item.order,
+						ichki_deklaratsiya: item.ichki_deklaratsiya,
 						part_name: item.part_name,
 						quantity: item.quantity,
 						ombor_fakt: item.ombor_fakt,

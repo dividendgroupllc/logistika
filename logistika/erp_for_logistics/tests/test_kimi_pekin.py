@@ -259,3 +259,19 @@ class TestKimiBoshJavob(FrappeTestCase):
 		self.assertEqual(len(seen), 2)
 		self.assertTrue(all(t >= 16000 for t in seen))
 
+
+
+class TestPekinSupplier(FrappeTestCase):
+	"""Mix zakaz (2026-12-02): Kimi Xitoy supplier ustunini ham qaytaradi — oynada zavod tanlashga ko'rsatma."""
+
+	def test_supplier_kept_and_merged_cell_copied(self):
+		rows = pli._spread_shared(
+			[
+				{"part_name": "Welding Rod", "quantity": 1, "supplier": "佳晟"},
+				{"part_name": "Termiz filter", "quantity": 1, "supplier": "〃"},
+				{"part_name": "TV Terminal", "quantity": 52, "supplier": " 红星 "},
+				{"part_name": "Handle", "quantity": 4},
+			]
+		)
+		cleaned = [pli._clean_row(r) for r in rows]
+		self.assertEqual([r.get("supplier") for r in cleaned], ["佳晟", "佳晟", "红星", None])

@@ -15,6 +15,7 @@
   "cb1",
   "xitoy_postavshik",
   "xitoy_zavod_raqami",
+  "mix_zakaz",
   "zavodlar",
   "izoh",
   "sec_yuk",
@@ -266,6 +267,14 @@
   },
   {
    "allow_on_submit": 1,
+   "default": "0",
+   "fieldname": "mix_zakaz",
+   "fieldtype": "Check",
+   "label": "Mix zakaz",
+   "description": "Bitta Loading List'da bir nechta zavod yuki: pekin list yuklanganda har qatorga zavod (shu jadvaldagilardan) tanlanadi, tizim zavod + raqam bo'yicha alohida pekin listlarga bo'ladi"
+  },
+  {
+   "allow_on_submit": 1,
    "description": "Bitta Order (truck)da bir nechta zavod yuki bo'lishi mumkin. Order Detail'da qaysi zavodlar yuki kelayotgani tanlanadi; pekin list har zavod uchun alohida.",
    "fieldname": "zavodlar",
    "fieldtype": "Table",
@@ -302,7 +311,7 @@
    "link_fieldname": "order"
   }
  ],
- "modified": "2026-12-01 22:00:00.000000",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order",

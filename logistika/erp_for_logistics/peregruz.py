@@ -116,6 +116,7 @@ def pull_for_peregruz(china_truck, order=None, peregruz=None):
 				{
 					"china_truck": china_truck,
 					"order": order_detail,
+					"ichki_deklaratsiya": row.ichki_deklaratsiya,
 					"part_name": row.part_name,
 					"quantity": row.quantity,
 					"mavjud": share,

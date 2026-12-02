@@ -15,20 +15,25 @@ XEH = "Xitoy Eksport Hujjati"
 PEKIN_FIELDS = ["part_name", "quantity", "total_boxes", "net_weight", "gross_weight", "volume_cbm"]
 
 
-def _loaded_pairs(order, kz_truck):
-	"""(Order Detail, Xitoy fura) — shu Order yukidan shu KZ furaga ortilganlari (ortish, Peregruz)."""
-	pairs = set()
-	for parent, item in (("KZ Truck Loading", "KZ Load Item"), ("Peregruz", "Peregruz Item")):
-		pairs.update(
-			frappe.db.sql(
-				f"""select distinct i.`order`, i.china_truck from `tab{item}` i
-				inner join `tab{parent}` p on p.name = i.parent and i.parenttype = %(dt)s
-				inner join `tabOrder Detail` od on od.name = i.`order`
-				where p.docstatus = 1 and p.kz_truck = %(kz)s and od.`order` = %(order)s""",
-				{"dt": parent, "kz": kz_truck, "order": order},
-			)
-		)
-	return pairs
+def _loaded(order, kz_truck):
+	"""Shu Order yukidan shu KZ furaga ortilgani (ortish, Peregruz): (pekin listlar, (Order Detail,
+	Xitoy fura) juftlari). 2026-12-02: qatorda pekin list izi bo'lsa — aynan o'sha pekin list (qolib
+	ketgan zavod LD'ga kirmaydi); izsiz eski qator — juftlik bo'yicha."""
+	decls, pairs = set(), set()
+	for parent, item, qty in (("KZ Truck Loading", "KZ Load Item", "fakt_ortilgan"), ("Peregruz", "Peregruz Item", "fakt_transload")):
+		china = "ifnull(i.china_truck, p.manba_china_truck)" if parent == "Peregruz" else "i.china_truck"
+		for od, plate, decl in frappe.db.sql(
+			f"""select distinct i.`order`, {china}, ifnull(i.ichki_deklaratsiya, '') from `tab{item}` i
+			inner join `tab{parent}` p on p.name = i.parent and i.parenttype = %(dt)s
+			inner join `tabOrder Detail` od on od.name = i.`order`
+			where p.docstatus = 1 and p.kz_truck = %(kz)s and od.`order` = %(order)s and i.{qty} > 0""",
+			{"dt": parent, "kz": kz_truck, "order": order},
+		):
+			if decl:
+				decls.add(decl)
+			else:
+				pairs.add((od, plate))
+	return decls, pairs
 
 
 def truck_declarations(order, kz_truck):
@@ -45,9 +50,9 @@ def truck_declarations(order, kz_truck):
 		fields=["name", "order_detail", "xitoy_mashina_nomeri", "xitoy_postavshik", "pekin_raqami", "jami_tonna", "jami_kub"],
 		order_by="creation asc",
 	)
-	pairs = _loaded_pairs(order, kz_truck) if kz_truck else set()
-	if pairs:
-		docs = [d for d in docs if (d.order_detail, d.xitoy_mashina_nomeri) in pairs]
+	decls, pairs = _loaded(order, kz_truck) if kz_truck else (set(), set())
+	if decls or pairs:
+		docs = [d for d in docs if d.name in decls or (d.order_detail, d.xitoy_mashina_nomeri) in pairs]
 	return docs
 
 

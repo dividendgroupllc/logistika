@@ -29,10 +29,11 @@ def dispatch_name(order, kz_truck):
 	return frappe.db.get_value("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}, "name", order_by="creation asc")
 
 
-def _item(od, plate, part_name, manba, qty, tonna, kub):
+def _item(od, plate, part_name, manba, qty, tonna, kub, decl=None):
 	return {
 		"order": od,
 		"china_truck": plate,
+		"ichki_deklaratsiya": decl or None,
 		"part_name": part_name,
 		"manba": manba,
 		"mavjud": flt(qty, 6),
@@ -78,9 +79,9 @@ def _order_rows(order, kz_truck):
 	out = []
 	for od, plate in pairs:
 		if stock.get((od, plate)):
-			out += [_item(od, plate, r.part_name, POMBOR, r.qoldiq, r.tonna, r.kub) for r in stock[(od, plate)]]
+			out += [_item(od, plate, r.part_name, POMBOR, r.qoldiq, r.tonna, r.kub, r.ichki_deklaratsiya) for r in stock[(od, plate)]]
 		elif (od, plate) not in arrived:  # kelgan, lekin qoldig'i yo'q — allaqachon ortilgan
-			out += [_item(od, plate, p.part_name, PPEKIN, p.quantity, vazn_kg(p) / 1000, p.volume_cbm) for p in get_pekin_rows(od, plate)]
+			out += [_item(od, plate, p.part_name, PPEKIN, p.quantity, vazn_kg(p) / 1000, p.volume_cbm, p.ichki_deklaratsiya) for p in get_pekin_rows(od, plate)]
 	return out
 
 
@@ -105,14 +106,23 @@ def apply_plan(order, kz_truck, rows):
 
 	plan = active_plan(order, kz_truck)
 	if plan:
-		reja = defaultdict(float)
-		for r in frappe.get_all(f"{DOCTYPE} Item", filters={"parent": plan, "parenttype": DOCTYPE}, fields=["order", "china_truck", "part_name", "reja_miqdor"]):
-			reja[(r.order, r.china_truck or "", r.part_name)] += flt(r.reja_miqdor)
+		# Kalit — pekin list bilan (2026-12-02: mix zakazda bir xil nomli detal ikki zavodda); pekin
+		# listsiz eski reja qatori — (Order Detail, Xitoy fura, mahsulot) bo'yicha.
+		reja, legacy = defaultdict(float), defaultdict(float)
+		for r in frappe.get_all(f"{DOCTYPE} Item", filters={"parent": plan, "parenttype": DOCTYPE}, fields=["order", "china_truck", "part_name", "reja_miqdor", "ichki_deklaratsiya"]):
+			key = (r.order, r.china_truck or "", r.part_name)
+			if r.ichki_deklaratsiya:
+				reja[(*key, r.ichki_deklaratsiya)] += flt(r.reja_miqdor)
+			else:
+				legacy[key] += flt(r.reja_miqdor)
 		out = []
 		for row in rows:
 			key = (row["order"], row.get("china_truck") or "", row["part_name"])
-			if key in reja:
-				out.append({**row, "reja": flt(reja[key], 6)})
+			decl_key = (*key, row.get("ichki_deklaratsiya") or "")
+			if decl_key in reja:
+				out.append({**row, "reja": flt(reja[decl_key], 6)})
+			elif key in legacy:
+				out.append({**row, "reja": flt(legacy.pop(key), 6)})
 		return out
 	plates = assignments(order).get(kz_truck) if kz_truck else None
 	if plates:

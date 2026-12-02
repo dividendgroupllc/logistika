@@ -309,16 +309,19 @@ def loaded_kz_trucks(order):
 
 
 def declaration_kz_trucks(name):
-	"""Pekin list yuki (Order Detail + Xitoy fura) ortilgan KZ furalar (KZ ortish / Peregruz)."""
+	"""Pekin list yuki ortilgan KZ furalar (KZ ortish / Peregruz): qatorda shu pekin list izi bo'lsa —
+	u bo'yicha, izsiz eski qator — Order Detail + Xitoy fura bo'yicha."""
 	od, plate = frappe.db.get_value("Ichki Deklaratsiya", name, ["order_detail", "xitoy_mashina_nomeri"]) or (None, None)
 	if not od:
 		return []
 	return frappe.db.sql_list(
 		"""select distinct l.kz_truck from `tabKZ Load Item` i inner join `tabKZ Truck Loading` l on l.name = i.parent
-		where l.docstatus = 1 and i.`order` = %(od)s and i.china_truck = %(plate)s and i.fakt_ortilgan > 0
+		where l.docstatus = 1 and i.fakt_ortilgan > 0 and (i.ichki_deklaratsiya = %(decl)s
+			or (ifnull(i.ichki_deklaratsiya, '') = '' and i.`order` = %(od)s and i.china_truck = %(plate)s))
 		union select distinct p.kz_truck from `tabPeregruz Item` i inner join `tabPeregruz` p on p.name = i.parent
-		where p.docstatus = 1 and i.`order` = %(od)s and ifnull(i.china_truck, p.manba_china_truck) = %(plate)s and i.fakt_transload > 0""",
-		{"od": od, "plate": plate},
+		where p.docstatus = 1 and i.fakt_transload > 0 and (i.ichki_deklaratsiya = %(decl)s
+			or (ifnull(i.ichki_deklaratsiya, '') = '' and i.`order` = %(od)s and ifnull(i.china_truck, p.manba_china_truck) = %(plate)s))""",
+		{"od": od, "plate": plate, "decl": name},
 	)
 
 
@@ -328,13 +331,22 @@ def ensure_for_loading(doc):
 	bundan mustasno."""
 	from logistika.erp_for_logistics import hujjat_belgisi
 
-	pairs = {(r.order, r.china_truck or doc.get("manba_china_truck")) for r in doc.yuklar if r.order and flt(r.get("fakt_ortilgan") or r.get("fakt_transload")) > 0}
-	created = []
+	# 2026-12-02: qatorda pekin list izi bo'lsa — faqat shu (haqiqatan ortilgan) pekin listlar; izsiz
+	# eski qator — Order Detail + Xitoy furaning hamma pekin listlari.
+	loaded = [r for r in doc.yuklar if r.order and flt(r.get("fakt_ortilgan") or r.get("fakt_transload")) > 0]
+	traced = {r.ichki_deklaratsiya for r in loaded if r.get("ichki_deklaratsiya")}
+	pairs = {(r.order, r.china_truck or doc.get("manba_china_truck")) for r in loaded if not r.get("ichki_deklaratsiya")}
+	by_od = {}
 	for od, plate in sorted(p for p in pairs if p[1]):
+		by_od.setdefault(od, []).extend(frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": od, "xitoy_mashina_nomeri": plate}, pluck="name", order_by="creation asc"))
+	for d in frappe.get_all("Ichki Deklaratsiya", filters={"name": ["in", list(traced) or [""]]}, fields=["name", "order_detail"], order_by="creation asc"):
+		by_od.setdefault(d.order_detail, []).append(d.name)
+	created = []
+	for od in sorted(by_od):
 		order = frappe.db.get_value("Order Detail", od, "order")
 		if not hujjat_belgisi.bizda(order, hujjat_belgisi.XITOY_EKSPORT):
 			continue
-		for decl in frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": od, "xitoy_mashina_nomeri": plate}, pluck="name", order_by="creation asc"):
+		for decl in dict.fromkeys(by_od[od]):
 			name = frappe.db.get_value(DOCTYPE, {"ichki_deklaratsiya": decl})
 			if name:
 				xeh = frappe.get_doc(DOCTYPE, name)

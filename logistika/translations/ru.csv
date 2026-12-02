@@ -1736,3 +1736,18 @@ Raqam,Номер
 raqamsiz,без номера
 {0} furasida {1} zavodining {2} raqamli pekin listi bor ({3} qator). Yangi fayl bilan almashtirilsinmi?,На фуре {0} уже есть пекин-лист завода {1} с номером {2} ({3} строк). Заменить новым файлом?
 {0} ta pekin list,{0} пекин-листов
+"""{0}"" Order'i mix zakaz emas",Заказ «{0}» не является микс-заказом
+"Bitta Loading List'da bir nechta zavod yuki: pekin list yuklanganda har qatorga zavod (shu jadvaldagilardan) tanlanadi, tizim zavod + raqam bo'yicha alohida pekin listlarga bo'ladi","В одном Loading List груз нескольких заводов: при загрузке пекин-листа для каждой строки выбирается завод (из этой таблицы), система делит строки на отдельные пекин-листы по заводу и номеру"
+"Brutto, kg","Брутто, кг"
+Bu furada shu pekin listlar bor:<br>{0}<br>Yangi fayl bilan almashtirilsinmi?,На этой фуре уже есть пекин-листы:<br>{0}<br>Заменить новым файлом?
+Mix zakaz,Микс-заказ
+Pekin list raqami,Номер пекин-листа
+Pekin list yuklash — mix zakaz,Загрузка пекин-листа — микс-заказ
+Qator qaysi pekin listdan (zavod + raqam) — ombordan LD va Xitoy eksport hujjatigacha shu bilan kuzatiladi,Из какого пекин-листа строка (завод + номер) — по нему отслеживается от склада до LD и экспортного документа Китая
+Xitoy supplier (fayldan),Китайский поставщик (из файла)
+{0} qator,{0} строк
+{0} qatorga zavod tanlanmagan,Для {0} строк не выбран завод
+{0} ta pekin list bo'ladi,Будет {0} пекин-листов
+{0} ta pekin list saqlandi,Сохранено пекин-листов: {0}
+{0}-qator ({1}): zavodni tanlang,Строка {0} ({1}): выберите завод
+"{0}-qator: ""{1}"" zavodi Order'ning ""Zavodlar"" jadvalida yo'q",Строка {0}: завода «{1}» нет в таблице «Заводы» заказа

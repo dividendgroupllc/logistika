@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "order",
+  "ichki_deklaratsiya",
   "part_name",
   "quantity",
   "total_boxes",
@@ -25,6 +26,14 @@
    "options": "Order Detail",
    "read_only": 1,
    "reqd": 1
+  },
+  {
+   "fieldname": "ichki_deklaratsiya",
+   "fieldtype": "Link",
+   "options": "Ichki Deklaratsiya",
+   "label": "Pekin list",
+   "read_only": 1,
+   "description": "Qator qaysi pekin listdan (zavod + raqam) — ombordan LD va Xitoy eksport hujjatigacha shu bilan kuzatiladi"
   },
   {
    "columns": 3,
@@ -83,7 +92,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-11-25 20:00:00.000000",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Warehouse Intake Item",

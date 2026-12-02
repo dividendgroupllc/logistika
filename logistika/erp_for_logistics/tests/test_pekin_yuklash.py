@@ -120,3 +120,49 @@ class TestPekinYuklash(FrappeTestCase):
 		dup = frappe.get_doc({"doctype": ID, "order_detail": od.name, "xitoy_mashina_nomeri": PLATE, "xitoy_postavshik": self.z1, "pekin_raqami": "PL-1", "pekin_list": rows(1)})
 		with self.assertRaises(frappe.DuplicateEntryError):
 			dup.insert(ignore_permissions=True)
+
+	# ---------- Mix zakaz (2026-12-02): bitta Loading List — har qatorga zavod ----------
+	def _mix(self):
+		od = self._od()
+		order = frappe.get_doc("Order", self.order2.name)
+		order.append("zavodlar", {"zavod": self.z2})
+		order.mix_zakaz = 1
+		order.save(ignore_permissions=True)
+		return od
+
+	def _mix_rows(self, *spec):
+		return json.dumps([{**rows(t, name)[0], "zavod": z, "raqam": r, "supplier": "莱尼"} for name, t, z, r in spec])
+
+	def test_mix_info_lists_order_factories(self):
+		od = self._mix()
+		info = pekin_yuklash.mix_info(od.name)
+		self.assertEqual((info["mix"], info["zavodlar"]), (1, [self.z1, self.z2]))
+
+	def test_mix_splits_by_factory_and_number(self):
+		od = self._mix()
+		res = pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, ""), ("B", 2, self.z2, "1687-3"), ("C", 3, self.z2, "1652-2"), ("D", 4, self.z1, "")))
+		self.assertEqual(len(res["saved"]), 3)
+		docs = frappe.get_all(ID, filters={"order_detail": od.name}, fields=["name", "xitoy_postavshik", "pekin_raqami", "jami_tonna"], order_by="creation asc")
+		self.assertEqual([(d.xitoy_postavshik, d.pekin_raqami or "", d.jami_tonna) for d in docs], [(self.z1, "", 5), (self.z2, "1687-3", 2), (self.z2, "1652-2", 3)])
+		# Qayta yuklash — bor pekin listlar so'raladi, keyin almashtiriladi
+		again = self._mix_rows(("A2", 6, self.z1, ""))
+		self.assertEqual(pekin_yuklash.save_mix(od.name, PLATE, again)["exists"], [{"zavod": self.z1, "raqam": "", "qatorlar": 2}])
+		pekin_yuklash.save_mix(od.name, PLATE, again, replace=1)
+		self.assertEqual(frappe.db.get_value(ID, docs[0].name, "jami_tonna"), 6)
+
+	def test_mix_requires_factory_per_row(self):
+		od = self._mix()
+		with self.assertRaises(frappe.ValidationError):
+			pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, ""), ("B", 2, "", "")))
+		self.assertFalse(frappe.db.exists(ID, {"order_detail": od.name}))
+
+	def test_mix_factory_must_be_in_order(self):
+		od = self._mix()
+		begona = self._zavod("_T PY Begona")
+		with self.assertRaises(frappe.ValidationError):
+			pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, begona, "")))
+
+	def test_mix_only_for_mix_orders(self):
+		od = self._od()
+		with self.assertRaises(frappe.ValidationError):
+			pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, "")))

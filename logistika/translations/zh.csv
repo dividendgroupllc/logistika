@@ -1585,3 +1585,18 @@ Raqam,编号
 raqamsiz,无编号
 {0} furasida {1} zavodining {2} raqamli pekin listi bor ({3} qator). Yangi fayl bilan almashtirilsinmi?,车辆{0}已有工厂{1}编号为{2}的装箱单（{3}行）。是否用新文件替换？
 {0} ta pekin list,{0} 个装箱单
+"""{0}"" Order'i mix zakaz emas",订单“{0}”不是混装订单
+"Bitta Loading List'da bir nechta zavod yuki: pekin list yuklanganda har qatorga zavod (shu jadvaldagilardan) tanlanadi, tizim zavod + raqam bo'yicha alohida pekin listlarga bo'ladi",一个装箱清单包含多个工厂的货物：上传装箱单时为每行选择工厂（从此表中），系统按工厂+编号拆分为独立的装箱单
+"Brutto, kg",毛重，公斤
+Bu furada shu pekin listlar bor:<br>{0}<br>Yangi fayl bilan almashtirilsinmi?,该车已有以下装箱单：<br>{0}<br>是否用新文件替换？
+Mix zakaz,混装订单
+Pekin list raqami,装箱单编号
+Pekin list yuklash — mix zakaz,上传装箱单 — 混装订单
+Qator qaysi pekin listdan (zavod + raqam) — ombordan LD va Xitoy eksport hujjatigacha shu bilan kuzatiladi,该行属于哪个装箱单（工厂+编号）— 从仓库到物流单证和中国出口文件均据此追踪
+Xitoy supplier (fayldan),中国供应商（来自文件）
+{0} qator,{0} 行
+{0} qatorga zavod tanlanmagan,{0} 行未选择工厂
+{0} ta pekin list bo'ladi,将生成 {0} 个装箱单
+{0} ta pekin list saqlandi,已保存 {0} 个装箱单
+{0}-qator ({1}): zavodni tanlang,第 {0} 行（{1}）：请选择工厂
+"{0}-qator: ""{1}"" zavodi Order'ning ""Zavodlar"" jadvalida yo'q",第 {0} 行：工厂“{1}”不在订单的“工厂”表中

@@ -73,6 +73,122 @@ const PEKIN_METHOD = "logistika.erp_for_logistics.pekin_yuklash";
 // o'qigach "N qator · X t · Y m³" ko'rinadi; "Saqlash" — shu fura + zavod pekin listi o'zi
 // yaratiladi. "Saqlash va keyingi zavod" — oyna yopilmaydi, keyingi zavod va fayl.
 function open_pekin_dialog(frm, rows) {
+	frappe.call({ method: `${PEKIN_METHOD}.mix_info`, args: { order_detail: frm.doc.name } }).then((r) => {
+		const info = r.message || {};
+		if (info.mix) open_mix_dialog(frm, rows, info.zavodlar || []);
+		else open_single_dialog(frm, rows);
+	});
+}
+
+// Mix zakaz (2026-12-02): bitta Loading List — Kimi o'qigach har qator yonida zavod (Order
+// zavodlaridan) va pekin list raqami; bir xil Xitoy supplier'li qatorlarga zavod birdan qo'yiladi.
+// Saqlanganda tizim (zavod, raqam) bo'yicha alohida pekin listlarga bo'ladi.
+function open_mix_dialog(frm, rows, zavodlar) {
+	const plates = rows.map((r) => r.xitoy_mashina_nomeri);
+	const esc = frappe.utils.escape_html;
+	let parsed = null;
+	const dialog = new frappe.ui.Dialog({
+		title: __("Pekin list yuklash — mix zakaz"),
+		size: "extra-large",
+		fields: [
+			{ fieldname: "fura", fieldtype: "Select", label: __("Fura"), reqd: 1, options: plates, default: plates[0] },
+			{ fieldname: "fayl", fieldtype: "HTML" },
+			{ fieldname: "guruhlar", fieldtype: "HTML" },
+			{ fieldname: "jadval", fieldtype: "HTML" },
+		],
+		primary_action_label: __("Saqlash"),
+		primary_action: () => submit(0),
+	});
+	const $table = dialog.fields_dict.jadval.$wrapper;
+	const kg = (r) => flt(r.gross_weight) || flt(r.net_weight);
+	const render_groups = () => {
+		const groups = {};
+		let empty = 0;
+		(parsed || []).forEach((r) => {
+			if (!r.zavod) return empty++;
+			const key = `${r.zavod}\u0000${r.raqam || ""}`;
+			const g = (groups[key] = groups[key] || { zavod: r.zavod, raqam: r.raqam || "", n: 0, t: 0, m: 0 });
+			g.n++;
+			g.t += kg(r) / 1000;
+			g.m += flt(r.volume_cbm);
+		});
+		const list = Object.values(groups)
+			.map((g) => `<li>🏭 ${esc(g.zavod)}${g.raqam ? " — " + esc(g.raqam) : ""}: ${__("{0} qator · {1} t · {2} m³", [g.n, flt(g.t, 3), flt(g.m, 3)])}</li>`)
+			.join("");
+		dialog.fields_dict.guruhlar.$wrapper.html(
+			parsed
+				? `<div style="margin-bottom:8px"><b>${__("{0} ta pekin list bo'ladi", [Object.keys(groups).length])}</b>` +
+						(empty ? ` · <span class="text-danger">${__("{0} qatorga zavod tanlanmagan", [empty])}</span>` : "") +
+						`<ul style="margin:4px 0 0 18px;padding:0">${list}</ul></div>`
+				: ""
+		);
+	};
+	const render_table = () => {
+		const options = (selected) =>
+			[`<option value=""></option>`].concat(zavodlar.map((z) => `<option value="${esc(z)}" ${z === selected ? "selected" : ""}>${esc(z)}</option>`)).join("");
+		const body = parsed
+			.map(
+				(r, i) => `<tr class="${r.zavod ? "" : "bg-warning-subtle"}">
+					<td>${i + 1}</td>
+					<td>${esc(r.part_name)}</td>
+					<td class="text-right">${flt(r.quantity)}</td>
+					<td class="text-right">${flt(kg(r), 3)}</td>
+					<td class="text-right">${flt(r.volume_cbm, 3)}</td>
+					<td>${esc(r.supplier || "")}</td>
+					<td><select class="form-control input-xs" data-i="${i}" data-f="zavod">${options(r.zavod)}</select></td>
+					<td><input class="form-control input-xs" data-i="${i}" data-f="raqam" value="${esc(r.raqam || "")}" style="min-width:90px"></td>
+				</tr>`
+			)
+			.join("");
+		$table.html(`<div style="max-height:55vh;overflow:auto"><table class="table table-bordered table-sm small">
+			<thead><tr><th>#</th><th>${__("Mahsulot")}</th><th>${__("Soni")}</th><th>${__("Brutto, kg")}</th><th>m³</th>
+			<th>${__("Xitoy supplier (fayldan)")}</th><th>${__("Zavod")}</th><th>${__("Pekin list raqami")}</th></tr></thead>
+			<tbody>${body}</tbody></table></div>`);
+		render_groups();
+	};
+	$table.on("change", "[data-f]", (e) => {
+		const i = cint(e.target.dataset.i);
+		const field = e.target.dataset.f;
+		const value = (e.target.value || "").trim();
+		const row = parsed[i];
+		row[field] = value;
+		// Bir xil supplier'li, hali to'ldirilmagan qatorlarga ham qo'yiladi.
+		if (row.supplier && value) parsed.forEach((r) => r.supplier === row.supplier && !r[field] && (r[field] = value));
+		render_table();
+	});
+	const $status = logistika.pekin_import.dropzone(dialog.fields_dict.fayl.$wrapper, (file) => {
+		parsed = null;
+		$table.html("");
+		render_groups();
+		logistika.pekin_import.read_file(file, $status, (data) => {
+			parsed = data.map((r) => Object.assign({}, r, { zavod: "", raqam: "" }));
+			render_table();
+		});
+	});
+	const submit = (replace) => {
+		const values = dialog.get_values();
+		if (!values) return;
+		if (!parsed || !parsed.length) return frappe.msgprint(__("Avval pekin list faylini yuklang (Kimi o'qib bo'lsin)."));
+		const missing = parsed.findIndex((r) => !r.zavod);
+		if (missing >= 0) return frappe.msgprint(__("{0}-qator ({1}): zavodni tanlang", [missing + 1, parsed[missing].part_name]));
+		frappe
+			.call({ method: `${PEKIN_METHOD}.save_mix`, args: { order_detail: frm.doc.name, fura: values.fura, rows: JSON.stringify(parsed), replace }, freeze: true })
+			.then((r) => {
+				const res = r.message || {};
+				if (res.exists) {
+					const list = res.exists.map((e) => `${esc(e.zavod)}${e.raqam ? " — " + esc(e.raqam) : ""} (${__("{0} qator", [e.qatorlar])})`).join("<br>");
+					frappe.confirm(__("Bu furada shu pekin listlar bor:<br>{0}<br>Yangi fayl bilan almashtirilsinmi?", [list]), () => submit(1));
+					return;
+				}
+				frappe.show_alert({ message: __("{0} ta pekin list saqlandi", [(res.saved || []).length]), indicator: "green" });
+				frm.reload_doc();
+				dialog.hide();
+			});
+	};
+	dialog.show();
+}
+
+function open_single_dialog(frm, rows) {
 	const plates = rows.map((r) => r.xitoy_mashina_nomeri);
 	let parsed = null;
 	const dialog = new frappe.ui.Dialog({

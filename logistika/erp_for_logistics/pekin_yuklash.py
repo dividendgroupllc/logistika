@@ -57,24 +57,82 @@ def save(order_detail, fura, zavod, rows, replace=0, raqam=None):
 	if not clean:
 		frappe.throw(_("Pekin list bo'sh — faylda mahsulot qatori topilmadi"))
 	_check_zavod(zavod)
+	_check_fura(order_detail, fura)
+	existing = _existing(order_detail, fura, zavod, raqam)
+	if existing and not cint(replace):
+		return {"exists": existing, "qatorlar": _row_count(existing)}
+	zavodlar.add_to_order(frappe.db.get_value("Order Detail", order_detail, "order"), zavod)
+	return _store(order_detail, fura, zavod, raqam, clean, existing)
+
+
+def _check_fura(order_detail, fura):
 	if not fura or fura not in furalar.plates_of(order_detail):
 		frappe.throw(_('"{0}" Order Detail\'ning Furalar jadvalida "{1}" furasi yo\'q').format(order_detail, fura or "-"))
 
-	existing = frappe.db.get_value(ID, {"order_detail": order_detail, "xitoy_mashina_nomeri": fura, "xitoy_postavshik": zavod, "pekin_raqami": raqam})
-	if existing and not cint(replace):
-		return {"exists": existing, "qatorlar": _row_count(existing)}
+
+def _existing(order_detail, fura, zavod, raqam):
+	return frappe.db.get_value(
+		ID,
+		{"order_detail": order_detail, "xitoy_mashina_nomeri": fura, "xitoy_postavshik": zavod, "pekin_raqami": raqam or ["is", "not set"]},
+	)
+
+
+def _store(order_detail, fura, zavod, raqam, clean, existing=None):
+	"""Pekin listni yaratish yoki (bor bo'lsa) qatorlarini almashtirish."""
 	if existing:
 		doc = frappe.get_doc(ID, existing)
 		doc.check_permission("write")
 		doc.set("pekin_list", [])
 	else:
 		frappe.has_permission(ID, "create", throw=True)
-		doc = frappe.get_doc({"doctype": ID, "order_detail": order_detail, "xitoy_mashina_nomeri": fura, "xitoy_postavshik": zavod, "pekin_raqami": raqam})
-	zavodlar.add_to_order(frappe.db.get_value("Order Detail", order_detail, "order"), zavod)
+		doc = frappe.get_doc({"doctype": ID, "order_detail": order_detail, "xitoy_mashina_nomeri": fura, "xitoy_postavshik": zavod, "pekin_raqami": raqam or None})
 	for row in clean:
 		doc.append("pekin_list", row)
 	doc.save()
-	return {"name": doc.name, "qatorlar": len(doc.pekin_list), "jami_tonna": flt(doc.jami_tonna, 3), "jami_kub": flt(doc.jami_kub, 3)}
+	return {"name": doc.name, "zavod": zavod, "raqam": raqam or "", "qatorlar": len(doc.pekin_list), "jami_tonna": flt(doc.jami_tonna, 3), "jami_kub": flt(doc.jami_kub, 3)}
+
+
+def _order_of(order_detail):
+	return frappe.db.get_value("Order Detail", order_detail, "order")
+
+
+@frappe.whitelist()
+def mix_info(order_detail):
+	"""Oyna uchun: Order mix zakazmi va uning zavodlari (har qator tanlovi shulardan)."""
+	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
+	order = _order_of(order_detail)
+	return {"mix": cint(frappe.db.get_value("Order", order, "mix_zakaz")), "zavodlar": zavodlar.order_zavodlar(order)}
+
+
+@frappe.whitelist()
+def save_mix(order_detail, fura, rows, replace=0):
+	"""Mix zakaz (2026-12-02): bitta Loading List — har qatorda zavod (Order zavodlaridan) va pekin list
+	raqami (ixtiyoriy). Qatorlar (zavod, raqam) bo'yicha alohida pekin listlarga saqlanadi. Shu
+	raqamli pekin list bor va `replace` berilmagan bo'lsa — hech narsa o'zgarmaydi, {"exists": [...]}
+	qaytadi (brauzer so'raydi). Bitta qatorda xato bo'lsa — hech biri saqlanmaydi."""
+	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
+	order = _order_of(order_detail)
+	if not cint(frappe.db.get_value("Order", order, "mix_zakaz")):
+		frappe.throw(_('"{0}" Order\'i mix zakaz emas').format(order))
+	_check_fura(order_detail, fura)
+	allowed = zavodlar.order_zavodlar(order)
+	groups = {}
+	for i, raw in enumerate(frappe.parse_json(rows) if isinstance(rows, str) else rows or [], 1):
+		clean = _clean([raw])
+		if not clean:
+			continue
+		zavod = str(raw.get("zavod") or "").strip()
+		if not zavod:
+			frappe.throw(_("{0}-qator ({1}): zavodni tanlang").format(i, clean[0]["part_name"]))
+		if zavod not in allowed:
+			frappe.throw(_('{0}-qator: "{1}" zavodi Order\'ning "Zavodlar" jadvalida yo\'q').format(i, zavod))
+		groups.setdefault((zavod, str(raw.get("raqam") or "").strip()), []).extend(clean)
+	if not groups:
+		frappe.throw(_("Pekin list bo'sh — faylda mahsulot qatori topilmadi"))
+	existing = {key: _existing(order_detail, fura, *key) for key in groups}
+	if not cint(replace) and any(existing.values()):
+		return {"exists": [{"zavod": z, "raqam": r, "qatorlar": _row_count(name)} for (z, r), name in existing.items() if name]}
+	return {"saved": [_store(order_detail, fura, z, r, clean, existing[(z, r)]) for (z, r), clean in groups.items()]}
 
 
 @frappe.whitelist()

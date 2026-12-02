@@ -8,7 +8,7 @@
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi Item",
  "owner": "Administrator",
- "modified": "2026-11-30 10:00:00",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "permissions": [],
  "sort_field": "modified",
@@ -16,6 +16,7 @@
  "states": [],
  "field_order": [
   "order",
+  "ichki_deklaratsiya",
   "china_truck",
   "part_name",
   "manba",
@@ -34,6 +35,14 @@
    "in_list_view": 1,
    "read_only": 1,
    "label": "Order Detail"
+  },
+  {
+   "fieldname": "ichki_deklaratsiya",
+   "fieldtype": "Link",
+   "options": "Ichki Deklaratsiya",
+   "label": "Pekin list",
+   "read_only": 1,
+   "description": "Qator qaysi pekin listdan (zavod + raqam) — ombordan LD va Xitoy eksport hujjatigacha shu bilan kuzatiladi"
   },
   {
    "fieldname": "china_truck",

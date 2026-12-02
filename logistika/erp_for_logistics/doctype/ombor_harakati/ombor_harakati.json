@@ -20,6 +20,7 @@
   "reference_row",
   "fura",
   "order",
+  "ichki_deklaratsiya",
   "izoh"
  ],
  "fields": [
@@ -133,6 +134,15 @@
    "search_index": 1
   },
   {
+   "fieldname": "ichki_deklaratsiya",
+   "fieldtype": "Link",
+   "options": "Ichki Deklaratsiya",
+   "label": "Pekin list",
+   "read_only": 1,
+   "description": "Qator qaysi pekin listdan (zavod + raqam) — ombordan LD va Xitoy eksport hujjatigacha shu bilan kuzatiladi",
+   "search_index": 1
+  },
+  {
    "fieldname": "izoh",
    "fieldtype": "Small Text",
    "label": "Izoh",
@@ -142,7 +152,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Ombor Harakati",

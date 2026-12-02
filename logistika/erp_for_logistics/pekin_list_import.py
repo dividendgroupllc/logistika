@@ -63,6 +63,10 @@ tildagisini ol (inglizcha bo'lsa — o'sha, bo'lmasa asl nomi)
 - gross_weight: brutto vazn (kg, 毛重 / Gross Weight / Брутто), JAMI (bitta emas)
 - volume_cbm: hajm / CBM (m³), JAMI
 - uzunlik, kenglik, balandlik: bitta quti/karobkaning o'lchamlari (sm)
+- supplier: Xitoy yetkazib beruvchi (zavod) — jadvalda alohida ustun bo'lsa (masalan "Chinese \
+supplier", "供应商", "厂家" yoki xitoycha kompaniya nomlari yozilgan ustun), katakdagi matnni \
+o'zgartirmay ol. Mijoz tomoni ustunlari (Factory, Consignee, Contact person, telefonlar) supplier \
+EMAS. Bunday ustun bo'lmasa — maydonni tashlab ket
 
 Fayl bir nechta bo'limdan iborat bo'lishi mumkin: yuqorida mahsulot nomi/soni bilan asosiy \
 jadval, pastroqda esa xuddi shu mahsulotlarning o'lchami/vazni ALOHIDA, boshqa ustun tartibida \
@@ -98,7 +102,7 @@ ket. Javobni FAQAT quyidagi JSON formatida qaytar, boshqa hech qanday matn (izoh
 markdown) qo'shma:
 
 {"rows": [{"part_name": "...", "quantity": 0, "total_boxes": 0, "net_weight": 0, \
-"gross_weight": 0, "volume_cbm": 0, "uzunlik": 0, "kenglik": 0, "balandlik": 0}]}
+"gross_weight": 0, "volume_cbm": 0, "uzunlik": 0, "kenglik": 0, "balandlik": 0, "supplier": "..."}]}
 """
 
 
@@ -130,6 +134,10 @@ def _clean_row(raw):
 			row[field] = float(str(value).replace(",", "."))
 		except (TypeError, ValueError):
 			continue
+	# Mix zakaz (2026-12-02): Xitoy supplier — oynada qatorga zavod tanlashda ko'rsatma (saqlanmaydi).
+	supplier = " ".join(str(raw.get("supplier") or "").split())[:PART_NAME_MAX]
+	if supplier and not _is_shared(supplier):
+		row["supplier"] = supplier
 	# part_name Internal Logistics Item'da majburiy (reqd) — nomsiz qatorni saqlab
 	# qo'ysak, xodim Save bosganda qaysi (ko'pincha o'nlab) qatordan xato chiqqanini
 	# bilolmay qoladi, shuning uchun bu yerda oldindan tashlab yuboramiz.
@@ -270,6 +278,9 @@ def _spread_shared(rows):
 	taqsimlanadi — yig'indisi katakdagi qiymatga teng; karobka o'lchamlari nusxalanadi. Boshsiz
 	"〃" tashlanadi."""
 	rows = [dict(r) for r in rows]
+	for prev, row in zip(rows, rows[1:]):  # supplier (matn) — birlashgan katak davomi: oldingisi
+		if _is_shared(row.get("supplier")) and not _is_shared(prev.get("supplier")):
+			row["supplier"] = prev.get("supplier")
 	for field in SPLIT_FIELDS + COPY_FIELDS:
 		i = 0
 		while i < len(rows):

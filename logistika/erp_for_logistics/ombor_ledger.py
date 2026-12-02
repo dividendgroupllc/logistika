@@ -52,6 +52,7 @@ def sync_warehouse_intake_ledger(doc):
 			reference_row=row.name,
 			fura=doc.fura,
 			order=row.order,
+			ichki_deklaratsiya=row.get("ichki_deklaratsiya"),
 			izoh=f"Avtomatik: Warehouse Intake {doc.name} saqlanganda yaratildi",
 		)
 
@@ -80,6 +81,7 @@ def sync_kz_truck_loading_ledger(doc):
 			reference_row=row.name,
 			fura=row.china_truck,
 			order=row.order,
+			ichki_deklaratsiya=row.get("ichki_deklaratsiya"),
 			izoh=f"Avtomatik: KZ Truck Loading {doc.name} saqlanganda yaratildi",
 		)
 
@@ -143,7 +145,8 @@ def get_balance(ombor, part_name, exclude_reference_doctype=None, exclude_refere
 
 
 def _query_balances(ombor, part_names, order_details=None, exclude=None, for_update=False):
-	"""(Order Detail, mahsulot) bo'yicha qoldiqlar: {(order, part_name): kirim - chiqim}.
+	"""(Order Detail, mahsulot, pekin list) bo'yicha qoldiqlar: {(order, part_name, ichki_deklaratsiya):
+	kirim - chiqim} (pekin listsiz eski yozuvlar — ""; 2026-12-02: bir xil nomli detal ikki zavodda).
 	Qoldiq Order Detail bo'yicha ajratiladi — bir omborda turli mijozlarning bir xil
 	nomli mahsuloti bo'lishi mumkin. FOR UPDATE — over-issue tekshiruvida poyga
 	holatining oldini olish uchun (ikki dispetcher bir vaqtda saqlasa)."""
@@ -162,17 +165,18 @@ def _query_balances(ombor, part_names, order_details=None, exclude=None, for_upd
 		select
 			`order`,
 			part_name,
+			ifnull(ichki_deklaratsiya, '') as ichki_deklaratsiya,
 			sum(case when harakat_turi = 'Kirim' then miqdor else 0 end) as kirim,
 			sum(case when harakat_turi = 'Chiqim' then miqdor else 0 end) as chiqim
 		from `tabOmbor Harakati`
 		where {" and ".join(conditions)}
-		group by `order`, part_name
+		group by `order`, part_name, ifnull(ichki_deklaratsiya, '')
 		{"for update" if for_update else ""}
 		""",
 		values,
 		as_dict=True,
 	)
-	return {(row.order, row.part_name): flt(row.kirim) - flt(row.chiqim) for row in rows}
+	return {(row.order, row.part_name, row.ichki_deklaratsiya): flt(row.kirim) - flt(row.chiqim) for row in rows}
 
 
 @frappe.whitelist()
@@ -181,7 +185,7 @@ def get_balances_for_parts(ombor, part_names, exclude_reference_doctype=None, ex
 	if isinstance(part_names, str):
 		part_names = frappe.parse_json(part_names)
 	balances = {part_name: 0.0 for part_name in part_names or []}
-	for (_order, part_name), qty in _query_balances(
+	for (_order, part_name, _decl), qty in _query_balances(
 		ombor, part_names, exclude=(exclude_reference_doctype, exclude_reference_name)
 	).items():
 		balances[part_name] += qty
@@ -206,6 +210,7 @@ def pull_for_warehouse_intake(fura):
 			result.append(
 				{
 					"order": name,
+					"ichki_deklaratsiya": row.ichki_deklaratsiya,
 					"part_name": row.part_name,
 					"quantity": row.quantity,
 					"fakt_qty": row.quantity,
@@ -270,6 +275,7 @@ def pull_for_kz_loading(order=None, kz_truck=None, kz_truck_loading=None, china_
 				"ombor": row.ombor,
 				"china_truck": row.fura,
 				"order": row.order,
+				"ichki_deklaratsiya": row.ichki_deklaratsiya or None,
 				"part_name": row.part_name,
 				"quantity": flt(row.qoldiq, 6),
 				"ombor_fakt": flt(row.qoldiq, 6),
@@ -290,14 +296,14 @@ def stock_rows(order_details, kz_truck_loading=None, china_truck=None):
 	if not order_details:
 		return []
 	return frappe.db.sql(
-		"""select ombor, `order`, part_name, fura,
+		"""select ombor, `order`, part_name, fura, ifnull(ichki_deklaratsiya, '') as ichki_deklaratsiya,
 			sum(if(harakat_turi = 'Kirim', miqdor, -miqdor)) as qoldiq,
 			sum(if(harakat_turi = 'Kirim', kub, -kub)) as kub,
 			sum(if(harakat_turi = 'Kirim', tonna, -tonna)) as tonna
 		from `tabOmbor Harakati`
 		where `order` in %(ods)s and not (reference_doctype = 'KZ Truck Loading' and reference_name = %(self)s)
 			and (%(fura)s = '' or fura = %(fura)s)
-		group by ombor, `order`, part_name, fura
+		group by ombor, `order`, part_name, fura, ifnull(ichki_deklaratsiya, '')
 		having qoldiq > 0.000001
 		order by fura, `order`, part_name""",
 		{"ods": tuple(order_details), "self": kz_truck_loading or "", "fura": china_truck or ""},
@@ -332,7 +338,7 @@ def validate_no_overissue(doc):
 		qty = flt(row.fakt_ortilgan)
 		if qty <= 0:
 			continue
-		key = (row.order, row.part_name)
+		key = (row.order, row.part_name, row.get("ichki_deklaratsiya") or "")
 		requested[key] = requested.get(key, 0.0) + qty
 
 	if not requested:
@@ -340,15 +346,15 @@ def validate_no_overissue(doc):
 
 	balances = _query_balances(
 		doc.ombor,
-		list({part for _order, part in requested}),
-		order_details=list({order for order, _part in requested if order}),
+		list({part for _order, part, _decl in requested}),
+		order_details=list({order for order, _part, _decl in requested if order}),
 		exclude=("KZ Truck Loading", doc.name),
 		for_update=True,
 	)
 
 	epsilon = 1e-6
-	for (order, part_name), qty in requested.items():
-		available = balances.get((order, part_name), 0.0)
+	for (order, part_name, decl), qty in requested.items():
+		available = balances.get((order, part_name, decl), 0.0)
 		if qty > available + epsilon:
 			frappe.throw(
 				f'"{part_name}" ({order}) uchun omborda faqat {available:.2f} dona qoldi, '
@@ -435,6 +441,7 @@ def _create_ledger_entry(
 	izoh,
 	kub=0.0,
 	tonna=0.0,
+	ichki_deklaratsiya=None,
 ):
 	frappe.get_doc(
 		{
@@ -451,6 +458,7 @@ def _create_ledger_entry(
 			"reference_row": reference_row,
 			"fura": fura,
 			"order": order,
+			"ichki_deklaratsiya": ichki_deklaratsiya,
 			"izoh": izoh,
 		}
 	).insert(ignore_permissions=True)
