@@ -1715,3 +1715,24 @@ Xato,Ошибка
 "Pekin list zavodini o'zgartirib bo'lmaydi (""{0}""). Boshqa zavod pekin listini Order Detail'dagi ""📦 Pekin list yuklash"" orqali alohida yuklang.",Нельзя изменить завод пекин-листа («{0}»). Пекин-лист другого завода загрузите отдельно через «📦 Загрузить пекин-лист» в Order Detail.
 "Saqlangandan keyin o'zgarmaydi. Boshqa zavod uchun — Order Detail → ""📦 Pekin list yuklash"".",После сохранения не меняется. Для другого завода — Order Detail → «📦 Загрузить пекин-лист».
 Yuklangan,Загружено
+Jami tonna (tushirilgan),Итого тонн (выгружено)
+Jami kub (tushirilgan),Итого кубов (выгружено)
+"Jadval bo'yicha: har qator pekin list vaznidan, fakt soniga mutanosib.","По таблице: вес каждой строки из пекин-листа, пропорционально фактическому количеству."
+"Jadval bo'yicha: har qator pekin list hajmidan, fakt soniga mutanosib.","По таблице: объём каждой строки из пекин-листа, пропорционально фактическому количеству."
+Avval CO'ni yuklang: {0},Сначала загрузите CO: {0}
+CO (eski — bitta fayl),CO (старое — один файл)
+CO zavodlari ro'yxati qo'lda o'zgartirilmaydi — u shu KZ furadagi pekin listlardan olinadi,Список заводов для CO не меняется вручную — он берётся из пекин-листов на этой КЗ фуре
+CO — har zavodga alohida,CO — отдельно для каждого завода
+LD CO Zavod,CO завода (LD)
+Zavod ko'rsatilmagan,Завод не указан
+"Zavodlar shu KZ furaga ortilgan pekin listlardan o'zi qo'shiladi. ""CO tayyor"" — hammasiga CO yuklangach.","Заводы добавляются автоматически из пекин-листов, погруженных на эту КЗ фуру. «CO готов» — после загрузки CO для всех."
+hali yo'q,пока нет
+to'laydi,платит
+{0} ta zavod,{0} заводов
+Bitta zavodning bir nechta pekin listi bo'lsa — har birining o'z raqami (fura + zavod + raqam bo'yicha alohida).,Если у завода несколько пекин-листов — у каждого свой номер (отдельно по фуре + заводу + номеру).
+Pekin list / invoice raqami,Номер пекин-листа / инвойса
+Pekin list / invoice raqamini kiriting,Введите номер пекин-листа / инвойса
+Raqam,Номер
+raqamsiz,без номера
+{0} furasida {1} zavodining {2} raqamli pekin listi bor ({3} qator). Yangi fayl bilan almashtirilsinmi?,На фуре {0} уже есть пекин-лист завода {1} с номером {2} ({3} строк). Заменить новым файлом?
+{0} ta pekin list,{0} пекин-листов

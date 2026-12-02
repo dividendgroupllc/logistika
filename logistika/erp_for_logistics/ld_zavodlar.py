@@ -1,0 +1,122 @@
+# Copyright (c) 2026, sardorbek qamchibekov and contributors
+# For license information, please see license.txt
+
+# Logistic Documentation — bitta mijoz, bitta KZ fura, bir nechta zavod (2026-12-02): LD'da pekin
+# list zavod bo'yicha (faqat shu KZ furaga ortilgan Xitoy furalarniki), har zavodning Xitoy eksport
+# hujjati holati va har zavodga alohida CO ("LD CO Zavod" qatorlari — zavodlarni tizim yozadi).
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+ID = "Ichki Deklaratsiya"
+ITEM = "Internal Logistics Item"
+XEH = "Xitoy Eksport Hujjati"
+PEKIN_FIELDS = ["part_name", "quantity", "total_boxes", "net_weight", "gross_weight", "volume_cbm"]
+
+
+def _loaded_pairs(order, kz_truck):
+	"""(Order Detail, Xitoy fura) — shu Order yukidan shu KZ furaga ortilganlari (ortish, Peregruz)."""
+	pairs = set()
+	for parent, item in (("KZ Truck Loading", "KZ Load Item"), ("Peregruz", "Peregruz Item")):
+		pairs.update(
+			frappe.db.sql(
+				f"""select distinct i.`order`, i.china_truck from `tab{item}` i
+				inner join `tab{parent}` p on p.name = i.parent and i.parenttype = %(dt)s
+				inner join `tabOrder Detail` od on od.name = i.`order`
+				where p.docstatus = 1 and p.kz_truck = %(kz)s and od.`order` = %(order)s""",
+				{"dt": parent, "kz": kz_truck, "order": order},
+			)
+		)
+	return pairs
+
+
+def truck_declarations(order, kz_truck):
+	"""Shu KZ furaga ortilgan yukning pekin listlari (yuklanish tartibida). Hali ortilmagan bo'lsa —
+	Order'ning hamma pekin listlari (eski xatti-harakat)."""
+	if not order:
+		return []
+	details = frappe.get_all("Order Detail", filters={"order": order}, pluck="name")
+	if not details:
+		return []
+	docs = frappe.get_all(
+		ID,
+		filters={"order_detail": ["in", details]},
+		fields=["name", "order_detail", "xitoy_mashina_nomeri", "xitoy_postavshik", "pekin_raqami", "jami_tonna", "jami_kub"],
+		order_by="creation asc",
+	)
+	pairs = _loaded_pairs(order, kz_truck) if kz_truck else set()
+	if pairs:
+		docs = [d for d in docs if (d.order_detail, d.xitoy_mashina_nomeri) in pairs]
+	return docs
+
+
+def truck_zavodlar(order, kz_truck):
+	return list(dict.fromkeys(d.xitoy_postavshik for d in truck_declarations(order, kz_truck) if d.xitoy_postavshik))
+
+
+def sync_co_rows(doc):
+	"""CO qatorlari — shu KZ furadagi zavodlar (tartib bilan). Yuklangan CO fayli yo'qolmaydi:
+	zavod ro'yxatdan chiqsa ham fayli bor qator qoladi."""
+	wanted = truck_zavodlar(doc.order, doc.kz_truck)
+	existing = {r.zavod: r.co for r in doc.get("co_zavodlar") or []}
+	rows = [{"zavod": z, "co": existing.get(z)} for z in wanted]
+	rows += [{"zavod": z, "co": co} for z, co in existing.items() if z not in wanted and co]
+	if [(r["zavod"], r["co"] or None) for r in rows] != [(r.zavod, r.co or None) for r in doc.get("co_zavodlar") or []]:
+		doc.set("co_zavodlar", rows)
+
+
+def validate_co_changes(doc, before, editable_statuses, require_step):
+	"""Qo'lda: zavodlar ro'yxati o'zgarmaydi; CO fayli faqat CO qadamida va CO holatlarida."""
+	before_rows = {r.zavod: r.co or None for r in before.get("co_zavodlar") or []}
+	rows = {r.zavod: r.co or None for r in doc.get("co_zavodlar") or []}
+	if list(rows) != list(before_rows):
+		frappe.throw(_("CO zavodlari ro'yxati qo'lda o'zgartirilmaydi — u shu KZ furadagi pekin listlardan olinadi"))
+	if rows == before_rows:
+		return
+	if doc.status not in editable_statuses:
+		frappe.throw(_('"{0}" faqat {1} holatida o\'zgartiriladi').format(_("CO"), ", ".join(_(s) for s in editable_statuses)))
+	require_step(doc, "co")
+
+
+def missing_co(doc):
+	"""CO yuklanmagan zavodlar. Eski LD'da bitta "CO" fayli yuklangan bo'lsa — u yetadi (yangi
+	LD'larda bu maydon yashirin, CO har zavodga)."""
+	if doc.get("co"):
+		return []
+	rows = doc.get("co_zavodlar") or []
+	return [r.zavod for r in rows if not r.co] if rows else [_("CO")]
+
+
+def groups(order, kz_truck, co_rows=None):
+	"""LD formasi uchun: zavod bo'yicha pekin list, jami, Xitoy eksport hujjatlari va CO."""
+	declarations = truck_declarations(order, kz_truck)
+	names = [d.name for d in declarations]
+	xeh = {}
+	for x in frappe.get_all(XEH, filters={"ichki_deklaratsiya": ["in", names or [""]]}, fields=["name", "ichki_deklaratsiya", "status", "kim_tolaydi"], order_by="creation asc"):
+		xeh.setdefault(x.ichki_deklaratsiya, []).append({"name": x.name, "status": x.status, "kim_tolaydi": x.kim_tolaydi})
+	co = {r.zavod: r.co for r in co_rows or []}
+	result = {}
+	for d in declarations:
+		key = d.xitoy_postavshik or ""
+		group = result.setdefault(key, {"zavod": d.xitoy_postavshik, "pekin_listlar": [], "rows": [], "jami_tonna": 0, "jami_kub": 0, "xeh": [], "co": co.get(key)})
+		rows = frappe.get_all(ITEM, filters={"parent": d.name, "parenttype": ID}, fields=PEKIN_FIELDS, order_by="idx asc")
+		# 2026-12-02: bitta zavodning bir nechta pekin listi — har biri o'z raqami, qatorlari va
+		# eksport hujjati bilan; CO esa zavodga bitta.
+		group["pekin_listlar"].append(
+			{
+				"name": d.name,
+				"order_detail": d.order_detail,
+				"plate": d.xitoy_mashina_nomeri,
+				"pekin_raqami": d.pekin_raqami,
+				"rows": rows,
+				"jami_tonna": flt(d.jami_tonna, 3),
+				"jami_kub": flt(d.jami_kub, 3),
+				"xeh": xeh.get(d.name, []),
+			}
+		)
+		group["rows"] += rows
+		group["jami_tonna"] = flt(group["jami_tonna"] + flt(d.jami_tonna), 3)
+		group["jami_kub"] = flt(group["jami_kub"] + flt(d.jami_kub), 3)
+		group["xeh"] += xeh.get(d.name, [])
+	return list(result.values())

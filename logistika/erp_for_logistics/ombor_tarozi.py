@@ -42,6 +42,12 @@ def intake_tonnage(doc):
 	return sum(_prorate_kub_tonna(r.fakt_qty, r.quantity, r.volume_cbm, r.net_weight)[1] for r in doc.get("items") or [])
 
 
+def intake_kub(doc):
+	from logistika.erp_for_logistics.ombor_ledger import _prorate_kub_tonna
+
+	return sum(_prorate_kub_tonna(r.fakt_qty, r.quantity, r.volume_cbm, r.net_weight)[0] for r in doc.get("items") or [])
+
+
 def _difference(doc, weighed, expected):
 	"""tarozi_farq = (tarozi − hisob) / hisob × 100; 10% dan oshsa — ogohlantirish."""
 	doc.tarozi_farq = flt((weighed - expected) / expected * 100, 2) if weighed and expected > 0 else 0
@@ -60,6 +66,8 @@ def validate_intake(doc):
 	if flt(doc.kirish_vazni) and flt(doc.chiqish_vazni) and flt(doc.chiqish_vazni) >= flt(doc.kirish_vazni):
 		frappe.throw(_("Chiqish vazni kirish vaznidan kichik bo'lishi kerak"))
 	doc.tarozi_yuk_vazni = flt(doc.kirish_vazni) - flt(doc.chiqish_vazni) if flt(doc.kirish_vazni) and flt(doc.chiqish_vazni) else 0
+	# Tushirilgan yuk jadval bo'yicha (2026-12-02) — fakt soniga mutanosib tonna/kub.
+	doc.jami_tonna, doc.jami_kub = flt(intake_tonnage(doc), 3), flt(intake_kub(doc), 3)
 	_difference(doc, doc.tarozi_yuk_vazni, intake_tonnage(doc))
 	if doc.docstatus == 1 and _required():
 		missing = _missing(

@@ -28,3 +28,4 @@ logistika.patches.v1_1.kurs_xatosi_tuzatish #2026-11-28 kurs tuzatilgandan keyin
 logistika.patches.v1_1.sarf_materiallari_olib_tashlash
 logistika.patches.v1_1.umumiy_fura_reys
 logistika.patches.v1_1.zavodlar_va_kz_fura
+logistika.patches.v1_1.wi_jami_tonna_kub

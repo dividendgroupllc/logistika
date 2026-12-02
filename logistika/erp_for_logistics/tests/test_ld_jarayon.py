@@ -417,7 +417,7 @@ class TestLdJarayon(FrappeTestCase):
 	def test_form_info_for_broker(self):
 		self.to_broker()
 		info = self.call(self.broker, "form_info")
-		self.assertEqual(set(info), {"pekin", "driver"})
+		self.assertEqual(set(info), {"pekin", "zavodlar", "driver"})  # 2026-12-02: zavod bo'yicha
 
 
 class TestKzTransitJonash(FrappeTestCase):

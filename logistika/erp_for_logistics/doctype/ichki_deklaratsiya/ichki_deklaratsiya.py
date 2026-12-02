@@ -61,20 +61,24 @@ class IchkiDeklaratsiya(Document):
 			)
 
 	def validate_unique(self):
-		"""Bitta fura + zavod uchun bitta pekin list."""
+		"""Bitta fura + zavod + pekin list raqami uchun bitta pekin list (2026-12-02: bitta zavodning
+		bir nechta pekin listi — raqami bilan ajratiladi)."""
+		self.pekin_raqami = (self.pekin_raqami or "").strip() or None
 		duplicate = frappe.db.get_value(
 			"Ichki Deklaratsiya",
 			{
 				"order_detail": self.order_detail,
 				"xitoy_mashina_nomeri": self.xitoy_mashina_nomeri,
 				"xitoy_postavshik": self.xitoy_postavshik or ["is", "not set"],
+				"pekin_raqami": self.pekin_raqami or ["is", "not set"],
 				"name": ["!=", self.name],
 			},
 		)
 		if duplicate:
+			label = ", ".join(v for v in (self.xitoy_postavshik, self.pekin_raqami) if v)
 			frappe.throw(
 				_('"{0}" furasi{1} uchun Ichki Deklaratsiya allaqachon bor: {2}').format(
-					self.xitoy_mashina_nomeri, f" ({self.xitoy_postavshik})" if self.xitoy_postavshik else "", duplicate
+					self.xitoy_mashina_nomeri, f" ({label})" if label else "", duplicate
 				),
 				frappe.DuplicateEntryError,
 			)

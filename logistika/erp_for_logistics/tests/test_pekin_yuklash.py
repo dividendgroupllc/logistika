@@ -1,5 +1,6 @@
 """Pekin list bitta oynada (2026-12-02): Order Detail'dan fura + zavod tanlanadi, fayl Kimi orqali
-o'qiladi va saqlanadi — Ichki Deklaratsiya (fura + zavod) o'zi yaratiladi. Zavod Order'da bo'lmasa
+o'qiladi va saqlanadi — Ichki Deklaratsiya (fura + zavod + pekin list raqami) o'zi yaratiladi;
+bitta zavodning bir nechta pekin listi bo'lishi mumkin (2026-12-02). Zavod Order'da bo'lmasa
 Order'ga qo'shiladi; Order Detail'dagi "Zavodlar" — yuklangan pekin listlardan."""
 
 import json
@@ -32,8 +33,8 @@ class TestPekinYuklash(FrappeTestCase):
 		self.order2 = make_order(kliyent="_T PY Mijoz", zavodlar=[{"zavod": self.z1}])
 		return make_order_detail(self.order2.name, xitoy_mashina_nomeri=PLATE, xitoy_haydovchi=self.driver)
 
-	def _save(self, od, zavod, tonnes, replace=0, name="P"):
-		return pekin_yuklash.save(od.name, PLATE, zavod, json.dumps(rows(tonnes, name)), replace)
+	def _save(self, od, zavod, tonnes, replace=0, name="P", raqam="PL-1"):
+		return pekin_yuklash.save(od.name, PLATE, zavod, json.dumps(rows(tonnes, name)), replace, raqam)
 
 	def test_upload_per_factory_creates_lists_and_fills_factories(self):
 		od = self._od()
@@ -66,9 +67,11 @@ class TestPekinYuklash(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self._save(od, self.order2.kliyent, 1)  # mijoz — zavod emas
 		with self.assertRaises(frappe.ValidationError):
-			pekin_yuklash.save(od.name, PLATE, self.z1, "[]")  # bo'sh fayl
+			pekin_yuklash.save(od.name, PLATE, self.z1, "[]", 0, "PL-1")  # bo'sh fayl
 		with self.assertRaises(frappe.ValidationError):
-			pekin_yuklash.save(od.name, "_T BOSHQA", self.z1, json.dumps(rows(1)))  # furalarda yo'q
+			pekin_yuklash.save(od.name, "_T BOSHQA", self.z1, json.dumps(rows(1)), 0, "PL-1")  # furalarda yo'q
+		with self.assertRaises(frappe.ValidationError):
+			self._save(od, self.z1, 1, raqam="  ")  # pekin list raqami yo'q
 		self.assertFalse(frappe.db.exists(ID, {"order_detail": od.name}))
 		self.assertEqual([r.zavod for r in frappe.get_doc("Order", self.order2.name).zavodlar], [self.z1])
 
@@ -99,16 +102,21 @@ class TestPekinYuklash(FrappeTestCase):
 			doc.save(ignore_permissions=True)
 		self.assertEqual(frappe.db.get_value(ID, first["name"], "xitoy_postavshik"), self.z1)
 
-	def test_uploaded_factory_hidden_from_next_choice(self):
-		"""Zavod tanlab yuklandi → keyingi tanlovda shu fura uchun u chiqmaydi, qolganlari chiqadi."""
+	def test_same_factory_several_lists_by_number(self):
+		"""Bitta zavod, bitta fura — ikki pekin list (raqami har xil); zavod tanlovda qoladi."""
 		od = self._od()
-		zavodlar.add_to_order(self.order2.name, self.z2)
-		search = lambda: [r[0] for r in pekin_yuklash.zavod_search("Customer", "_T PY Zavod", "name", 0, 20, {"order": od.order, "order_detail": od.name, "fura": PLATE})]  # noqa: E731
-		self.assertEqual(search()[:2], [self.z1, self.z2])
-		first = self._save(od, self.z1, 4)
-		self.assertNotIn(self.z1, search())
-		self.assertIn(self.z2, search())
-		# Ichki Deklaratsiya formasidagi tanlov ham — o'z hujjatining zavodi qoladi.
-		query = lambda current=None: [r[0] for r in zavodlar.zavod_query("Customer", "", "name", 0, 20, {"order_detail": od.name, "fura": PLATE, "current": current})]  # noqa: E731
-		self.assertEqual(query(), [self.z2])
-		self.assertEqual(query(first["name"]), [self.z1, self.z2])
+		first = self._save(od, self.z1, 4, raqam="PL-1")
+		second = self._save(od, self.z1, 6, raqam="PL-2")
+		self.assertNotEqual(first["name"], second["name"])
+		self.assertEqual(self._save(od, self.z1, 9, raqam="PL-2"), {"exists": second["name"], "qatorlar": 1})
+		lists = pekin_yuklash.uploaded(od.name)
+		self.assertEqual([(r["zavod"], r["pekin_raqami"], r["jami_tonna"]) for r in lists], [(self.z1, "PL-1", 4), (self.z1, "PL-2", 6)])
+		self.assertAlmostEqual(od.reload().furalar[0].fakt_tonna, 10)
+		self.assertEqual([r.zavod for r in od.zavodlar], [self.z1])
+		search = [r[0] for r in pekin_yuklash.zavod_search("Customer", "_T PY Zavod", "name", 0, 20, {"order": od.order, "order_detail": od.name, "fura": PLATE})]
+		self.assertEqual(search[0], self.z1)  # yana pekin list qo'shsa bo'ladi
+		query = [r[0] for r in zavodlar.zavod_query("Customer", "", "name", 0, 20, {"order_detail": od.name, "fura": PLATE})]
+		self.assertIn(self.z1, query)
+		dup = frappe.get_doc({"doctype": ID, "order_detail": od.name, "xitoy_mashina_nomeri": PLATE, "xitoy_postavshik": self.z1, "pekin_raqami": "PL-1", "pekin_list": rows(1)})
+		with self.assertRaises(frappe.DuplicateEntryError):
+			dup.insert(ignore_permissions=True)

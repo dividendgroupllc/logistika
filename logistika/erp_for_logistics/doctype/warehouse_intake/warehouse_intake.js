@@ -44,10 +44,27 @@ function pull_from_order_details(frm) {
 			frm.clear_table("items");
 			rows.forEach((data) => Object.assign(frm.add_child("items"), data));
 			frm.refresh_field("items");
+			update_totals(frm);
 			frm.dirty();
 			frappe.show_alert({ message: __("{0} qator qo'shildi", [rows.length]), indicator: "green" });
 		},
 	});
+}
+
+// Tushirilgan yuk jami (2026-12-02): har qator pekin list vazni/hajmi × fakt/reja (1 dan oshmaydi)
+// — server (ombor_tarozi.validate_intake) bilan bir xil; saqlamasdan oldin ham ko'rinsin.
+function update_totals(frm) {
+	if (frm.doc.docstatus !== 0) return;
+	let tonna = 0;
+	let kub = 0;
+	(frm.doc.items || []).forEach((r) => {
+		if (!flt(r.quantity)) return;
+		const frac = Math.min(flt(r.fakt_qty) / flt(r.quantity), 1);
+		tonna += (flt(r.net_weight) / 1000) * frac;
+		kub += flt(r.volume_cbm) * frac;
+	});
+	frm.set_value("jami_tonna", flt(tonna, 3));
+	frm.set_value("jami_kub", flt(kub, 3));
 }
 
 // Fakt soni pekin list'dan (reja) tortiladi; xodim faqat farqli qatorni o'zgartiradi.
@@ -55,10 +72,15 @@ frappe.ui.form.on("Warehouse Intake Item", {
 	fakt_qty(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		frappe.model.set_value(cdt, cdn, "farq", flt(row.fakt_qty) - flt(row.quantity));
+		update_totals(frm);
 	},
 	quantity(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		frappe.model.set_value(cdt, cdn, "farq", flt(row.fakt_qty) - flt(row.quantity));
+		update_totals(frm);
+	},
+	items_remove(frm) {
+		update_totals(frm);
 	},
 });
 

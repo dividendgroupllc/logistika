@@ -1,0 +1,40 @@
+{
+ "actions": [],
+ "creation": "2026-12-02 15:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "zavod",
+  "co"
+ ],
+ "fields": [
+  {
+   "fieldname": "zavod",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "label": "Zavod",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 5
+  },
+  {
+   "fieldname": "co",
+   "fieldtype": "Attach",
+   "label": "CO (kelib chiqish sertifikati)",
+   "in_list_view": 1,
+   "columns": 5
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-02 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "LD CO Zavod",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -94,11 +94,14 @@ function open_pekin_dialog(frm, rows) {
 				options: "Customer",
 				label: __("Zavod"),
 				reqd: 1,
-				// Shu furaga pekin listi yuklangan zavodlar chiqmaydi — keyingisi tanlanadi.
-				get_query: () => ({
-					query: `${PEKIN_METHOD}.zavod_search`,
-					filters: { order: frm.doc.order, order_detail: frm.doc.name, fura: dialog.get_value("fura") },
-				}),
+				get_query: () => ({ query: `${PEKIN_METHOD}.zavod_search`, filters: { order: frm.doc.order } }),
+			},
+			{
+				// Bitta zavodning bir nechta pekin listi bo'lishi mumkin — har biri o'z raqami bilan.
+				fieldname: "raqam",
+				fieldtype: "Data",
+				label: __("Pekin list / invoice raqami"),
+				reqd: 1,
 			},
 			{ fieldname: "fayl", fieldtype: "HTML" },
 			{ fieldname: "natija", fieldtype: "HTML" },
@@ -117,7 +120,7 @@ function open_pekin_dialog(frm, rows) {
 			dialog.fields_dict.yuklangan.$wrapper.html(
 				done.length
 					? `<div class="text-muted small" style="margin-bottom:8px">${__("Yuklangan")}: ${done
-							.map((d) => `✅ ${frappe.utils.escape_html(d.zavod || "")} (${d.qatorlar})`)
+							.map((d) => `✅ ${frappe.utils.escape_html(d.zavod || "")}${d.pekin_raqami ? " — " + frappe.utils.escape_html(d.pekin_raqami) : ""} (${d.qatorlar})`)
 							.join(", ")}</div>`
 					: ""
 			);
@@ -139,6 +142,7 @@ function open_pekin_dialog(frm, rows) {
 	const reset = () => {
 		parsed = null;
 		dialog.set_value("zavod", "");
+		dialog.set_value("raqam", "");
 		show_result("");
 		$status.text("");
 	};
@@ -153,16 +157,17 @@ function open_pekin_dialog(frm, rows) {
 			frappe
 				.call({
 					method: `${PEKIN_METHOD}.save`,
-					args: { order_detail: frm.doc.name, fura: values.fura, zavod: values.zavod, rows: JSON.stringify(parsed), replace },
+					args: { order_detail: frm.doc.name, fura: values.fura, zavod: values.zavod, raqam: values.raqam, rows: JSON.stringify(parsed), replace },
 					freeze: true,
 				})
 				.then((r) => {
 					const res = r.message || {};
 					if (res.exists) {
 						frappe.confirm(
-							__("{0} furasida {1} zavodining pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?", [
+							__("{0} furasida {1} zavodining {2} raqamli pekin listi bor ({3} qator). Yangi fayl bilan almashtirilsinmi?", [
 								values.fura,
 								values.zavod,
+								values.raqam,
 								res.qatorlar,
 							]),
 							() => save(1)
@@ -206,6 +211,7 @@ function render_pekin_lists(frm) {
 				(d) => `<tr>
 					<td><a href="/app/ichki-deklaratsiya/${encodeURIComponent(d.name)}">${esc(d.fura || "")}</a></td>
 					<td>${esc(d.zavod || "")}</td>
+					<td>${esc(d.pekin_raqami || "—")}</td>
 					<td class="text-right">${d.qatorlar}</td>
 					<td class="text-right">${flt(d.jami_tonna, 3)}</td>
 					<td class="text-right">${flt(d.jami_kub, 3)}</td>
@@ -214,10 +220,10 @@ function render_pekin_lists(frm) {
 			.join("");
 		const sum = (f) => flt(docs.reduce((s, d) => s + flt(d[f]), 0), 3);
 		field.$wrapper.html(`<table class="table table-bordered table-sm small" style="margin:0">
-			<thead><tr><th>${__("Fura")}</th><th>${__("Zavod")}</th><th class="text-right">${__("Qatorlar")}</th>
+			<thead><tr><th>${__("Fura")}</th><th>${__("Zavod")}</th><th>${__("Raqam")}</th><th class="text-right">${__("Qatorlar")}</th>
 				<th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th></tr></thead>
 			<tbody>${body}</tbody>
-			<tfoot><tr><th colspan="3">${__("Jami")}</th><th class="text-right">${sum("jami_tonna")}</th><th class="text-right">${sum("jami_kub")}</th></tr></tfoot>
+			<tfoot><tr><th colspan="4">${__("Jami")}</th><th class="text-right">${sum("jami_tonna")}</th><th class="text-right">${sum("jami_kub")}</th></tr></tfoot>
 		</table>`);
 	});
 }

@@ -199,12 +199,17 @@ def order_detail_plates(order_detail, current=None):
 	from logistika.erp_for_logistics.zavodlar import order_zavodlar
 
 	# 2026-12-01: pekin list fura + zavod bo'yicha — hamma zavodlariniki kiritilmaguncha fura qoladi.
+	# Furadagi pekin listli zavodlar soni (bitta zavodning bir nechta pekin listi bitta hisoblanadi).
 	declared = Counter(
-		frappe.get_all(
-			"Ichki Deklaratsiya",
-			filters={"order_detail": order_detail, "name": ["!=", current or ""]},
-			pluck="xitoy_mashina_nomeri",
-		)
+		plate
+		for plate, _zavod in {
+			(d.xitoy_mashina_nomeri, d.xitoy_postavshik)
+			for d in frappe.get_all(
+				"Ichki Deklaratsiya",
+				filters={"order_detail": order_detail, "name": ["!=", current or ""]},
+				fields=["xitoy_mashina_nomeri", "xitoy_postavshik"],
+			)
+		}
 	)
 	# 2026-12-02: Order Detail zavodlari pekin listlardan to'ladi — Order'dagi zavodlar soni bo'yicha.
 	need = max(1, len(order_zavodlar(frappe.db.get_value("Order Detail", order_detail, "order"))))

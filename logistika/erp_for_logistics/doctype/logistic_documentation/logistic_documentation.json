@@ -26,6 +26,7 @@
   "cb_hujjat",
   "co",
   "co_tayyor",
+  "co_zavodlar",
   "sec_info",
   "tr_docs_preview_html",
   "cb_info",
@@ -162,7 +163,7 @@
   {
    "fieldname": "co",
    "fieldtype": "Attach",
-   "label": "CO (kelib chiqish sertifikati)",
+   "label": "CO (eski — bitta fayl)",
    "no_copy": 1,
    "permlevel": 2
   },
@@ -174,6 +175,13 @@
    "no_copy": 1,
    "read_only": 1,
    "permlevel": 2
+  },
+  {
+   "fieldname": "co_zavodlar",
+   "fieldtype": "Table",
+   "options": "LD CO Zavod",
+   "label": "CO — har zavodga alohida",
+   "description": "Zavodlar shu KZ furaga ortilgan pekin listlardan o'zi qo'shiladi. \"CO tayyor\" — hammasiga CO yuklangach."
   },
   {
    "collapsible": 1,
@@ -310,7 +318,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-28 23:50:00.000000",
+ "modified": "2026-12-02 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistic Documentation",

@@ -131,6 +131,17 @@ function lock_fields(frm) {
 	frm.set_df_property("peregruz_hujjat", "read_only", !(s === S.qoralama && is_step(frm, "peregruz")));
 	["ed", "cmr"].forEach((f) => frm.set_df_property(f, "read_only", !(docs_step && is_step(frm, "ed_cmr"))));
 	frm.set_df_property("co", "read_only", !(co_open(s) && is_step(frm, "co")));
+	// CO — har zavodga (2026-12-02): zavodlarni tizim qo'shadi, xodim faqat faylni yuklaydi.
+	const co_rows = frm.doc.co_zavodlar || [];
+	const grid = frm.fields_dict.co_zavodlar && frm.fields_dict.co_zavodlar.grid;
+	if (grid) {
+		frm.set_df_property("co_zavodlar", "cannot_add_rows", 1);
+		frm.set_df_property("co_zavodlar", "cannot_delete_rows", 1);
+		grid.update_docfield_property("co", "read_only", co_open(s) && is_step(frm, "co") ? 0 : 1);
+	}
+	// Eski bitta "CO" maydoni — faqat eski hujjatlarda (zavod qatorlari yo'q yoki fayli bor).
+	frm.toggle_display("co", !co_rows.length || !!frm.doc.co);
+	frm.toggle_display("co_zavodlar", co_rows.length > 0);
 }
 
 function show_intro(frm) {
@@ -180,10 +191,10 @@ function render_info(frm) {
 	}
 	frappe.call(`${LD}.form_info`, { name: frm.doc.name }).then((r) => {
 		const info = r.message || {};
-		const lists = info.pekin || [];
+		const groups = info.zavodlar || [];
 		$pekin.html(
-			lists.length
-				? lists.map((p) => pekin_table(p)).join("")
+			groups.length
+				? zavod_summary(groups) + groups.map((g) => zavod_block(g)).join("")
 				: `<div class="text-muted">${__("Pekin list — Order Detail'larda pekin list kiritilmagan")}</div>`
 		);
 		const d = info.driver;
@@ -201,6 +212,48 @@ function render_info(frm) {
 
 function esc(v) {
 	return frappe.utils.escape_html(v == null ? "" : String(v));
+}
+
+// Zavod bo'yicha (2026-12-02): shu KZ furadagi hamma zavod — jami, keyin har zavod bloki.
+function zavod_summary(groups) {
+	const sum = (f) => groups.reduce((a, g) => a + (g[f] || 0), 0);
+	const co_done = groups.filter((g) => g.co).length;
+	return `<div class="mb-3"><b>${__("{0} ta zavod", [groups.length])}</b> · ${format_number(sum("jami_tonna"), null, 3)} t · ${format_number(
+		sum("jami_kub"),
+		null,
+		3
+	)} m³ · ${__("CO")}: ${co_done}/${groups.length}</div>`;
+}
+
+function zavod_block(g) {
+	const link = (doctype, name) =>
+		only_broker() ? esc(name) : `<a href="/app/${frappe.router.slug(doctype)}/${encodeURIComponent(name)}" target="_blank">${esc(name)}</a>`;
+	const xeh_line = (list) =>
+		(list || []).length
+			? list
+					.map((x) => `${link("Xitoy Eksport Hujjati", x.name)} — ${esc(__(x.status || ""))}${x.kim_tolaydi ? ` (${esc(__(x.kim_tolaydi))} ${__("to'laydi")})` : ""}`)
+					.join("; ")
+			: `<span class="text-muted">${__("hali yo'q")}</span>`;
+	const co = g.co ? `<a href="${esc(g.co)}" target="_blank">✓ ${__("CO")}</a>` : `<span class="text-muted">${__("CO")}: —</span>`;
+	const lists = g.pekin_listlar || [];
+	// Zavod ostida — har pekin list (raqami, o'z eksport hujjati va jadvali); CO zavodga bitta.
+	const blocks = lists
+		.map(
+			(p) => `<div class="ml-3 mb-2">
+				<div class="small">📄 <b>${esc(p.pekin_raqami || __("raqamsiz"))}</b> · ${esc(p.plate || "")} · ${format_number(p.jami_tonna || 0, null, 3)} t · ${format_number(
+					p.jami_kub || 0,
+					null,
+					3
+				)} m³ · ${__("Xitoy eksport hujjati")}: ${xeh_line(p.xeh)}</div>
+				${pekin_table({ order_detail: p.order_detail, plate: p.plate, rows: p.rows || [] })}
+			</div>`
+		)
+		.join("");
+	return `<div class="mb-1">🏭 <b>${esc(g.zavod || __("Zavod ko'rsatilmagan"))}</b> · ${__("{0} ta pekin list", [lists.length])} · ${format_number(
+		g.jami_tonna || 0,
+		null,
+		3
+	)} t · ${format_number(g.jami_kub || 0, null, 3)} m³ · ${co}</div>${blocks}`;
 }
 
 // Pekin list — har Xitoy fura bo'yicha jadval (broker ham ko'radi, Order Detail havolasisiz).

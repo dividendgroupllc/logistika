@@ -1564,3 +1564,24 @@ Xato,错误
 "Pekin list zavodini o'zgartirib bo'lmaydi (""{0}""). Boshqa zavod pekin listini Order Detail'dagi ""📦 Pekin list yuklash"" orqali alohida yuklang.","装箱单的工厂不能修改（""{0}""）。其他工厂的装箱单请在 Order Detail 中通过""📦 上传装箱单""单独上传。"
 "Saqlangandan keyin o'zgarmaydi. Boshqa zavod uchun — Order Detail → ""📦 Pekin list yuklash"".","保存后不可修改。其他工厂请使用 Order Detail →""📦 上传装箱单""。"
 Yuklangan,已上传
+Jami tonna (tushirilgan),合计吨数（已卸货）
+Jami kub (tushirilgan),合计立方米（已卸货）
+"Jadval bo'yicha: har qator pekin list vaznidan, fakt soniga mutanosib.",按表格：每行按装箱单重量，与实际数量成比例。
+"Jadval bo'yicha: har qator pekin list hajmidan, fakt soniga mutanosib.",按表格：每行按装箱单体积，与实际数量成比例。
+Avval CO'ni yuklang: {0},请先上传原产地证：{0}
+CO (eski — bitta fayl),原产地证（旧——单个文件）
+CO zavodlari ro'yxati qo'lda o'zgartirilmaydi — u shu KZ furadagi pekin listlardan olinadi,原产地证的工厂列表不能手动修改——它取自该KZ车辆上的装箱单
+CO — har zavodga alohida,原产地证——每个工厂单独
+LD CO Zavod,LD 工厂原产地证
+Zavod ko'rsatilmagan,未指定工厂
+"Zavodlar shu KZ furaga ortilgan pekin listlardan o'zi qo'shiladi. ""CO tayyor"" — hammasiga CO yuklangach.","工厂根据装上该KZ车辆的装箱单自动添加。全部上传原产地证后才能标记""原产地证已就绪""。"
+hali yo'q,暂无
+to'laydi,支付
+{0} ta zavod,{0} 个工厂
+Bitta zavodning bir nechta pekin listi bo'lsa — har birining o'z raqami (fura + zavod + raqam bo'yicha alohida).,同一工厂有多个装箱单时——每个都有自己的编号（按车辆+工厂+编号区分）。
+Pekin list / invoice raqami,装箱单/发票编号
+Pekin list / invoice raqamini kiriting,请输入装箱单/发票编号
+Raqam,编号
+raqamsiz,无编号
+{0} furasida {1} zavodining {2} raqamli pekin listi bor ({3} qator). Yangi fayl bilan almashtirilsinmi?,车辆{0}已有工厂{1}编号为{2}的装箱单（{3}行）。是否用新文件替换？
+{0} ta pekin list,{0} 个装箱单

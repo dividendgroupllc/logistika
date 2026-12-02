@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cstr, flt, now_datetime
 
-from logistika.erp_for_logistics import sana_tartibi, tannarx, topshiriq
+from logistika.erp_for_logistics import ld_zavodlar, sana_tartibi, tannarx, topshiriq
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.api import assert_no_duplicate_document
 
@@ -59,6 +59,7 @@ class LogisticDocumentation(Document):
 			frappe.throw(_("Dokument xarajatlari uchun kontragentni tanlang (kimdan qarz bo'lamiz)"))
 		if not self.flags.status_transition:
 			self.validate_manual_changes()
+		ld_zavodlar.sync_co_rows(self)  # CO — har zavodga (2026-12-02)
 
 	def validate_manual_changes(self):
 		before = self.get_doc_before_save()
@@ -70,6 +71,7 @@ class LogisticDocumentation(Document):
 					frappe.throw(_("\"{0}\" maydoni qo'lda o'zgartirilmaydi").format(_(self.meta.get_label(field))))
 			if self.get("qaytarishlar"):
 				frappe.throw(_("Qaytarishlar tarixi qo'lda o'zgartirilmaydi"))
+			self.set("co_zavodlar", [])  # tizim to'ldiradi (sync_co_rows)
 			self.status = QORALAMA
 			return
 		for field in SYSTEM_FIELDS:
@@ -77,6 +79,7 @@ class LogisticDocumentation(Document):
 				frappe.throw(_("\"{0}\" maydoni qo'lda o'zgartirilmaydi").format(_(self.meta.get_label(field))))
 		if len(self.get("qaytarishlar") or []) != len(before.get("qaytarishlar") or []):
 			frappe.throw(_("Qaytarishlar tarixi qo'lda o'zgartirilmaydi"))
+		ld_zavodlar.validate_co_changes(self, before, EDITABLE["co"][1], require_step)
 		if before.status != QORALAMA and any(cstr(self.get(f)) != cstr(before.get(f)) for f in ("order", "kz_truck")):
 			frappe.throw(_("Order va KZ fura jo'natilgandan keyin o'zgartirilmaydi"))
 		for field, (step, statuses) in EDITABLE.items():
@@ -215,8 +218,10 @@ def mark_ed_cmr_ready(name):
 @frappe.whitelist()
 def mark_co_ready(name):
 	doc = _load(name, EDITABLE["co"][1], "co")
-	if not doc.co:
-		frappe.throw(_("Avval CO'ni yuklang"))
+	ld_zavodlar.sync_co_rows(doc)
+	missing = ld_zavodlar.missing_co(doc)
+	if missing:
+		frappe.throw(_("Avval CO'ni yuklang: {0}").format(", ".join(missing)))
 	return _move(doc, co_tayyor=1)
 
 
@@ -350,18 +355,14 @@ def form_info(name):
 	doc = frappe.get_doc(DOCTYPE, name)
 	doc.check_permission("read")
 	with topshiriq.as_system():
-		details = api._order_details_with_pekin_list(doc.order) if doc.order else []
+		# 2026-12-02: faqat shu KZ furaga ortilgan Xitoy furalarning pekin listlari; zavod bo'yicha ham.
 		pekin = []
-		for decl in frappe.get_all(
-			"Ichki Deklaratsiya",
-			filters={"order_detail": ["in", details or [""]]},
-			fields=["name", "order_detail", "xitoy_mashina_nomeri"],
-			order_by="order_detail asc, creation asc",
-		):
+		for decl in ld_zavodlar.truck_declarations(doc.order, doc.kz_truck):
 			rows = frappe.get_all("Internal Logistics Item", filters={"parent": decl.name, "parenttype": "Ichki Deklaratsiya"}, fields=PEKIN_FIELDS, order_by="idx asc")
 			if rows:
-				pekin.append({"order_detail": decl.order_detail, "plate": decl.xitoy_mashina_nomeri, "rows": rows})
+				pekin.append({"order_detail": decl.order_detail, "plate": decl.xitoy_mashina_nomeri, "zavod": decl.xitoy_postavshik, "rows": rows})
+		zavodlar = ld_zavodlar.groups(doc.order, doc.kz_truck, doc.get("co_zavodlar"))
 		driver = api.truck_dispatch_driver_info(doc.order, doc.kz_truck)
 		if driver and driver.get("haydovchi_ismi"):
 			driver["haydovchi_nomi"] = frappe.db.get_value("Supplier", driver["haydovchi_ismi"], "supplier_name")
-	return {"pekin": pekin, "driver": driver}
+	return {"pekin": pekin, "zavodlar": zavodlar, "driver": driver}
