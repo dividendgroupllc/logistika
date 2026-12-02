@@ -19,6 +19,7 @@ from openpyxl import load_workbook
 from PIL import Image
 from pypdf import PdfReader
 
+from logistika.erp_for_logistics import pekin_jurnal
 from logistika.erp_for_logistics.kimi_client import KimiEmptyAnswerError, KimiTimeoutError, vision_model
 from logistika.erp_for_logistics.kimi_client import chat as kimi_chat
 
@@ -239,6 +240,7 @@ def _parse_chunk(text, images=None):
 			parsed = _extract_json(content)
 			break
 		except (KimiTimeoutError, KimiEmptyAnswerError, PekinJsonError) as e:
+			pekin_jurnal.note(f"{'qayta urinish' if attempt < CHUNK_TIMEOUT_RETRIES else 'urinishlar tugadi'}: {e}")
 			if attempt == CHUNK_TIMEOUT_RETRIES:
 				if content is not None:
 					frappe.log_error(title="Kimi javobi JSON emas", message=f"{e}\n\n{content[:3000]}")
@@ -602,6 +604,7 @@ def start_pekin_parse(kind, content, file_extension=None, token=None):
 	# Token brauzerdan (tinglovchi so'rovdan oldin ulanadi); yo'q yoki noto'g'ri bo'lsa — yangisi.
 	if not (token and re.fullmatch(r"[A-Za-z0-9]{8,40}", token)):
 		token = frappe.generate_hash(length=12)
+	pekin_jurnal.queued(token, frappe.session.user, kind, file_extension)  # jurnal (2026-12-02)
 	frappe.enqueue(
 		"logistika.erp_for_logistics.pekin_list_import.run_pekin_parse",
 		queue="long",
@@ -622,16 +625,24 @@ def run_pekin_parse(token, user, kind, content, file_extension=None):
 
 	state = {"chars": None, "chunk": 0, "chunks": 0}
 
+	jurnal = pekin_jurnal.Jurnal(token)
+	frappe.local.pekin_jurnal = jurnal
+	jurnal.start()
+
 	def progress(i, n):
 		state.update(chunk=i, chunks=n)
+		jurnal.chunk(i, n)
 		publish(PROGRESS_EVENT, {"chunk": i, "chunks": n})
 
 	try:
 		text = _to_text(kind, content, file_extension)
 		state["chars"] = f"{len(text)} sahifa rasmi" if isinstance(text, list) else len(text or "")
+		jurnal.size(state["chars"] if isinstance(text, list) else f"{state['chars']} belgi")
 		rows = parse_document(text, progress=progress)
 	except frappe.ValidationError as e:
 		frappe.clear_messages()
+		jurnal.fail(e)
+		frappe.local.pekin_jurnal = None
 		# Foydalanuvchi ko'rgan xato Error Log'da ham bo'lsin — sababini keyin aniqlash uchun.
 		frappe.log_error(
 			title="Pekin list o'qilmadi",
@@ -645,6 +656,10 @@ def run_pekin_parse(token, user, kind, content, file_extension=None):
 		return
 	except Exception:
 		frappe.log_error(title="Pekin list fon o'qish xatosi")
+		jurnal.fail(frappe.get_traceback().strip().splitlines()[-1])
+		frappe.local.pekin_jurnal = None
 		publish(DONE_EVENT, {"error": "Pekin list'ni o'qishda kutilmagan xato — Error Log'ga yozildi"})
 		return
+	jurnal.done(len(rows))
+	frappe.local.pekin_jurnal = None
 	publish(DONE_EVENT, {"rows": rows})

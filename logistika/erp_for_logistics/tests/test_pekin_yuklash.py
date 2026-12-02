@@ -7,7 +7,7 @@ import json
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from logistika.erp_for_logistics import pekin_yuklash
+from logistika.erp_for_logistics import pekin_yuklash, zavodlar
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
 from logistika.erp_for_logistics.tests import test_tannarx as base
 from logistika.erp_for_logistics.tests.utils import ensure_customer, make_order
@@ -86,3 +86,15 @@ class TestPekinYuklash(FrappeTestCase):
 		found = [r[0] for r in pekin_yuklash.zavod_search("Customer", "_T PY Zavod", "name", 0, 20, {"order": od.order})]
 		self.assertEqual(found[:2], [self.z1, self.z2])
 		self.assertNotIn(self.order2.kliyent, [r[0] for r in pekin_yuklash.zavod_search("Customer", "_T PY", "name", 0, 50, {"order": od.order})])
+
+	def test_factory_of_saved_list_cannot_change(self):
+		"""Saqlangan pekin listda zavodni almashtirib, boshqa zavod faylini qo'shib bo'lmaydi
+		(prod 2026-12-02: 3 zavod qatorlari bitta pekin listga tushib, hammasi oxirgi zavodda qoldi)."""
+		od = self._od()
+		first = self._save(od, self.z1, 4)
+		zavodlar.add_to_order(self.order2.name, self.z2)
+		doc = frappe.get_doc(ID, first["name"])
+		doc.xitoy_postavshik = self.z2
+		with self.assertRaises(frappe.ValidationError):
+			doc.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value(ID, first["name"], "xitoy_postavshik"), self.z1)

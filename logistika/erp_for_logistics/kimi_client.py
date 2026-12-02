@@ -63,7 +63,9 @@ def chat(messages, timeout=60, max_tokens=None, model=None, reasoning_effort=Non
 		response = _post(base_url, api_key, model, messages, timeout, max_tokens, **extra)
 		if not _is_rate_limited(response) or attempt == RATE_LIMIT_RETRIES:
 			break
-		time.sleep(max(_retry_after(response), RATE_LIMIT_WAITS[min(attempt, len(RATE_LIMIT_WAITS) - 1)]))
+		wait = max(_retry_after(response), RATE_LIMIT_WAITS[min(attempt, len(RATE_LIMIT_WAITS) - 1)])
+		_note(f"Kimi band (tarif chegarasi, 429) — {wait} s kutilmoqda")
+		time.sleep(wait)
 
 	if not response.ok:
 		frappe.log_error(title="Kimi API xatosi", message=response.text[:2000])
@@ -79,6 +81,13 @@ def chat(messages, timeout=60, max_tokens=None, model=None, reasoning_effort=Non
 			KimiEmptyAnswerError,
 		)
 	return content
+
+
+def _note(text):
+	"""Faol pekin list o'qish jurnali bo'lsa — unga yoziladi (pekin_jurnal)."""
+	jurnal = getattr(frappe.local, "pekin_jurnal", None)
+	if jurnal:
+		jurnal.note(text)
 
 
 def _is_rate_limited(response):

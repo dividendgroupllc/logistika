@@ -1,0 +1,179 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "PJ-.YYYY.-.#####",
+ "creation": "2026-12-02 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sec_asosiy",
+  "holat",
+  "foydalanuvchi",
+  "fayl_turi",
+  "hajm",
+  "token",
+  "cb_asosiy",
+  "navbatga_qoyildi",
+  "boshlandi",
+  "tugadi",
+  "navbat_kutish",
+  "davomiylik",
+  "sec_bolak",
+  "bolaklar",
+  "joriy_bolak",
+  "qatorlar",
+  "cb_bolak",
+  "xato",
+  "sec_tafsilot",
+  "tafsilot"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_asosiy",
+   "fieldtype": "Section Break",
+   "label": "O'qish"
+  },
+  {
+   "fieldname": "holat",
+   "fieldtype": "Select",
+   "label": "Holat",
+   "options": "Navbatda\nO'qilmoqda\nTayyor\nXato",
+   "default": "Navbatda",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "foydalanuvchi",
+   "fieldtype": "Link",
+   "label": "Foydalanuvchi",
+   "options": "User",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "fayl_turi",
+   "fieldtype": "Data",
+   "label": "Fayl turi",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "hajm",
+   "fieldtype": "Data",
+   "label": "Hajmi",
+   "read_only": 1
+  },
+  {
+   "fieldname": "token",
+   "fieldtype": "Data",
+   "label": "Token",
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_asosiy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "navbatga_qoyildi",
+   "fieldtype": "Datetime",
+   "label": "Navbatga qo'yildi",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "boshlandi",
+   "fieldtype": "Datetime",
+   "label": "Boshlandi",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tugadi",
+   "fieldtype": "Datetime",
+   "label": "Tugadi",
+   "read_only": 1
+  },
+  {
+   "fieldname": "navbat_kutish",
+   "fieldtype": "Float",
+   "label": "Navbatda kutdi (s)",
+   "precision": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "davomiylik",
+   "fieldtype": "Float",
+   "label": "O'qish davom etdi (s)",
+   "precision": "1",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_bolak",
+   "fieldtype": "Section Break",
+   "label": "Bo'laklar"
+  },
+  {
+   "fieldname": "bolaklar",
+   "fieldtype": "Int",
+   "label": "Bo'laklar soni",
+   "read_only": 1
+  },
+  {
+   "fieldname": "joriy_bolak",
+   "fieldtype": "Int",
+   "label": "Joriy bo'lak",
+   "read_only": 1
+  },
+  {
+   "fieldname": "qatorlar",
+   "fieldtype": "Int",
+   "label": "O'qilgan qatorlar",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_bolak",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "xato",
+   "fieldtype": "Small Text",
+   "label": "Xato",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_tafsilot",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "tafsilot",
+   "fieldtype": "Long Text",
+   "label": "Tafsilot (har bo'lak vaqti, qayta urinishlar)",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Pekin Oqish Jurnali",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "delete": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "fayl_turi"
+}

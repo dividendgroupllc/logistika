@@ -1696,3 +1696,21 @@ Zavodni tanlang,Выберите завод
 {0} furasida {1} zavodining pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?,На фуре {0} уже есть пекин-лист завода {1} ({2} строк). Заменить новым файлом?
 {0} qator · {1} t · {2} m³,{0} строк · {1} т · {2} м³
 📦 Pekin list yuklash,📦 Загрузить пекин-лист
+Bo'laklar,Части
+Bo'laklar soni,Количество частей
+Boshlandi,Начато
+Fayl turi,Тип файла
+Hajmi,Объём
+Joriy bo'lak,Текущая часть
+Navbatda kutdi (s),Ожидание в очереди (с)
+Navbatga qo'yildi,Поставлено в очередь
+O'qilgan qatorlar,Прочитано строк
+O'qilmoqda,Читается
+O'qish,Чтение
+O'qish davom etdi (s),Длительность чтения (с)
+Pekin Oqish Jurnali,Журнал чтения пекин-листов
+"Tafsilot (har bo'lak vaqti, qayta urinishlar)","Подробности (время каждой части, повторные попытки)"
+Tugadi,Завершено
+Xato,Ошибка
+"Pekin list zavodini o'zgartirib bo'lmaydi (""{0}""). Boshqa zavod pekin listini Order Detail'dagi ""📦 Pekin list yuklash"" orqali alohida yuklang.",Нельзя изменить завод пекин-листа («{0}»). Пекин-лист другого завода загрузите отдельно через «📦 Загрузить пекин-лист» в Order Detail.
+"Saqlangandan keyin o'zgarmaydi. Boshqa zavod uchun — Order Detail → ""📦 Pekin list yuklash"".",После сохранения не меняется. Для другого завода — Order Detail → «📦 Загрузить пекин-лист».

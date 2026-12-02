@@ -58,13 +58,14 @@
    "read_only": 1
   },
   {
-   "description": "Pekin list shu zavodniki. Order Detail'da bitta zavod bo'lsa — o'zi.",
+   "description": "Saqlangandan keyin o'zgarmaydi. Boshqa zavod uchun — Order Detail → \"📦 Pekin list yuklash\".",
    "fieldname": "xitoy_postavshik",
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Zavod",
-   "options": "Customer"
+   "options": "Customer",
+   "set_only_once": 1
   },
   {
    "fieldname": "xitoy_mashina_nomeri",
@@ -114,7 +115,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-01 22:00:00.000000",
+ "modified": "2026-12-02 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Ichki Deklaratsiya",

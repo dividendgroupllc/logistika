@@ -26,6 +26,7 @@ class IchkiDeklaratsiya(Document):
 		from logistika.erp_for_logistics import zavodlar
 
 		self.validate_fura()
+		self.validate_zavod_fixed()
 		zavodlar.sync_declaration(self)
 		self.validate_unique()
 		compute_pekin_totals(self)
@@ -46,6 +47,17 @@ class IchkiDeklaratsiya(Document):
 				_('"{0}" Order Detail\'ning Furalar jadvalida "{1}" furasi yo\'q').format(
 					self.order_detail, self.xitoy_mashina_nomeri or "-"
 				)
+			)
+
+	def validate_zavod_fixed(self):
+		"""Saqlangan pekin listning zavodi o'zgarmaydi (2026-12-02): zavodni almashtirib boshqa zavod
+		faylini qo'shilsa, hamma qatorlar oxirgi zavod nomida qolib ketadi."""
+		before = self.get_doc_before_save()
+		if before and before.xitoy_postavshik and before.xitoy_postavshik != self.xitoy_postavshik:
+			frappe.throw(
+				_(
+					'Pekin list zavodini o\'zgartirib bo\'lmaydi ("{0}"). Boshqa zavod pekin listini Order Detail\'dagi "📦 Pekin list yuklash" orqali alohida yuklang.'
+				).format(before.xitoy_postavshik)
 			)
 
 	def validate_unique(self):

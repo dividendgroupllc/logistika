@@ -1545,3 +1545,21 @@ Zavodni tanlang,请选择工厂
 {0} furasida {1} zavodining pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?,车辆{0}已有工厂{1}的装箱单（{2}行）。是否用新文件替换？
 {0} qator · {1} t · {2} m³,{0} 行 · {1} 吨 · {2} 立方米
 📦 Pekin list yuklash,📦 上传装箱单
+Bo'laklar,分块
+Bo'laklar soni,分块数
+Boshlandi,开始时间
+Fayl turi,文件类型
+Hajmi,大小
+Joriy bo'lak,当前分块
+Navbatda kutdi (s),排队等待（秒）
+Navbatga qo'yildi,加入队列时间
+O'qilgan qatorlar,已读取行数
+O'qilmoqda,读取中
+O'qish,读取
+O'qish davom etdi (s),读取耗时（秒）
+Pekin Oqish Jurnali,装箱单读取日志
+"Tafsilot (har bo'lak vaqti, qayta urinishlar)",详情（每个分块耗时、重试）
+Tugadi,结束时间
+Xato,错误
+"Pekin list zavodini o'zgartirib bo'lmaydi (""{0}""). Boshqa zavod pekin listini Order Detail'dagi ""📦 Pekin list yuklash"" orqali alohida yuklang.","装箱单的工厂不能修改（""{0}""）。其他工厂的装箱单请在 Order Detail 中通过""📦 上传装箱单""单独上传。"
+"Saqlangandan keyin o'zgarmaydi. Boshqa zavod uchun — Order Detail → ""📦 Pekin list yuklash"".","保存后不可修改。其他工厂请使用 Order Detail →""📦 上传装箱单""。"
