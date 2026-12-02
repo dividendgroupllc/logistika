@@ -15,8 +15,10 @@ from frappe.utils import flt
 
 from logistika.erp_for_logistics import furalar
 
-FIELDS = ("xitoy_fura_summasi", "sugurta")
-_ROW_FIELDS = ["name", "parent", "reys", "xitoy_mashina_nomeri", "fura_pi", "xitoy_fura_summasi", "sugurta", "fakt_tonna", "taxminiy_tonna", "fakt_kub", "taxminiy_kub"]
+FIELDS = ("xitoy_fura_summasi", "sugurta", "konteyner_summasi")
+# Konteyner ma'lumoti (2026-12-02) — butun fura uchun: reysga qo'shilgan qator (o'zida bo'lmasa) oladi.
+CONTAINER_INFO = ("container", "container_raqami", "container_zavodi")
+_ROW_FIELDS = ["name", "parent", "reys", "xitoy_mashina_nomeri", "fura_pi", "xitoy_fura_summasi", "sugurta", "konteyner_summasi", *CONTAINER_INFO, "fakt_tonna", "taxminiy_tonna", "fakt_kub", "taxminiy_kub"]
 
 
 def trip_rows(reys, exclude_parent=None):
@@ -61,6 +63,9 @@ def assign(doc):
 		if not others:
 			continue
 		joined = prev is None or prev.reys != row.reys
+		if joined and not row.get("container") and others[0].get("container"):
+			for field in CONTAINER_INFO:
+				row.set(field, others[0].get(field))
 		changed = {}
 		for field in FIELDS:
 			host_value = flt(others[0].get(field))

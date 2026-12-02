@@ -1600,3 +1600,7 @@ Xitoy supplier (fayldan),中国供应商（来自文件）
 {0} ta pekin list saqlandi,已保存 {0} 个装箱单
 {0}-qator ({1}): zavodni tanlang,第 {0} 行（{1}）：请选择工厂
 "{0}-qator: ""{1}"" zavodi Order'ning ""Zavodlar"" jadvalida yo'q",第 {0} 行：工厂“{1}”不在订单的“工厂”表中
+Butun konteyner uchun; umumiy furada har mijozga pekin list ulushi bo'yicha tannarxga tushadi,整个集装箱的费用；拼车时按各客户装箱单比例计入成本
+Shu fura konteynerda kelyapti — umumiy furada boshqa mijozlar qatoriga ham o'tadi,该车以集装箱运输 — 拼车时也同步到其他客户的行
+"""{0}"" — mix zakaz: pekin list Order Detail'dagi ""📦 Pekin list yuklash"" tugmasi orqali yuklanadi (har qatorga zavod tanlanadi)",“{0}” — 混装订单：装箱单需在 Order Detail 中通过“📦 Pekin list yuklash”按钮上传（每行选择工厂）
+"Mix zakaz: pekin list Order Detail'dagi ""📦 Pekin list yuklash"" tugmasi orqali yuklanadi — har qatorga zavod tanlanadi va tizim zavodlar bo'yicha alohida pekin listlarga bo'ladi.",混装订单：装箱单需在 Order Detail 中通过“📦 Pekin list yuklash”按钮上传 — 每行选择工厂，系统按工厂拆分为独立装箱单。

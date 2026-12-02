@@ -150,10 +150,13 @@ class TestTannarx(FrappeTestCase):
 		od.save()
 		self.assertAlmostEqual(self._wip_balance(od.name), 100 * CNY_RATE)
 
-	def test_container_cost_on_order_detail(self):
-		od = self._od(container=1, konteyner_summasi=500)
+	def test_container_cost_on_fura_row(self):
+		# 2026-12-02: konteyner — Order Detail'ning har fura qatorida (sarlavhada emas).
+		od = self._od(container=1, container_raqami="TGHU1234567", konteyner_summasi=500)
 		self.assertAlmostEqual(self._sum(od.name, "Ichki logistika"), 500 * CNY_RATE)
-		self.assertTrue(od.reload().tannarx_je)
+		self.assertEqual(fura(od.reload()).container_raqami, "TGHU1234567")
+		self.assertTrue(fura(od).tannarx_je)
+		self.assertFalse(frappe.get_meta("Order Detail").has_field("konteyner_summasi"))
 
 	def test_status_change_does_not_repost(self):
 		od = self._od(sugurta=700)
@@ -259,8 +262,8 @@ class TestTannarx(FrappeTestCase):
 		kzt.fakt_yetib_borgan = today()
 		kzt.save()
 		od.reload()
-		od.container = 1
-		od.konteyner_summasi = 70
+		fura(od).container = 1
+		fura(od).konteyner_summasi = 70
 		od.save()
 		late = self._rows(od.name, xarajat_hisob=self.acc.fura_xarajat_hisobi)
 		self.assertEqual([r.turi for r in late], ["Xarajat"])

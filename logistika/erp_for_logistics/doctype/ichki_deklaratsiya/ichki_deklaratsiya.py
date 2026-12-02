@@ -26,6 +26,7 @@ class IchkiDeklaratsiya(Document):
 		from logistika.erp_for_logistics import zavodlar
 
 		self.validate_fura()
+		self.validate_mix_upload()
 		self.validate_zavod_fixed()
 		zavodlar.sync_declaration(self)
 		self.validate_unique()
@@ -47,6 +48,18 @@ class IchkiDeklaratsiya(Document):
 				_('"{0}" Order Detail\'ning Furalar jadvalida "{1}" furasi yo\'q').format(
 					self.order_detail, self.xitoy_mashina_nomeri or "-"
 				)
+			)
+
+	def validate_mix_upload(self):
+		"""Mix zakaz (2026-12-02): Loading List'da ko'p zavod — yangi pekin list faqat Order Detail'dagi
+		"📦 Pekin list yuklash" oynasidan (qatorlar zavodlarga bo'linadi). Formadan butun fayl bitta
+		zavodga yozilib qolardi."""
+		if not self.is_new() or self.flags.from_upload:
+			return
+		order = frappe.db.get_value("Order Detail", self.order_detail, "order")
+		if order and frappe.db.get_value("Order", order, "mix_zakaz"):
+			frappe.throw(
+				_('"{0}" — mix zakaz: pekin list Order Detail\'dagi "📦 Pekin list yuklash" tugmasi orqali yuklanadi (har qatorga zavod tanlanadi)').format(order)
 			)
 
 	def validate_zavod_fixed(self):

@@ -23,16 +23,11 @@
   "sec_fura",
   "furalar",
   "pekin_listlar_html",
-  "sec_container",
-  "container",
-  "container_raqami",
-  "container_zavodi",
   "sec_kuzatuv",
   "kunlik_kuzatuv",
   "sec_xarajat",
   "valyuta",
-  "tannarx_je",
-  "konteyner_summasi"
+  "tannarx_je"
  ],
  "fields": [
   {
@@ -153,28 +148,6 @@
    "label": "Pekin listlar"
   },
   {
-   "fieldname": "sec_container",
-   "fieldtype": "Section Break",
-   "label": "Container"
-  },
-  {
-   "fieldname": "container",
-   "fieldtype": "Check",
-   "label": "Container"
-  },
-  {
-   "depends_on": "container",
-   "fieldname": "container_raqami",
-   "fieldtype": "Data",
-   "label": "Container raqami"
-  },
-  {
-   "depends_on": "container",
-   "fieldname": "container_zavodi",
-   "fieldtype": "Data",
-   "label": "Konteyner zavodi"
-  },
-  {
    "collapsible": 1,
    "fieldname": "sec_kuzatuv",
    "fieldtype": "Section Break",
@@ -206,14 +179,6 @@
    "no_copy": 1,
    "options": "Journal Entry",
    "read_only": 1
-  },
-  {
-   "depends_on": "container",
-   "fieldname": "konteyner_summasi",
-   "fieldtype": "Currency",
-   "label": "Konteyner summasi",
-   "non_negative": 1,
-   "options": "valyuta"
   },
   {
    "default": "1",
@@ -283,7 +248,7 @@
    "link_fieldname": "order_detail"
   }
  ],
- "modified": "2026-12-02 10:00:00.000000",
+ "modified": "2026-12-02 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail",

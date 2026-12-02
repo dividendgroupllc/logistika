@@ -30,6 +30,12 @@
   "reys",
   "fura_pi",
   "tannarx_je",
+  "sec_container",
+  "container",
+  "container_raqami",
+  "container_zavodi",
+  "cb_container",
+  "konteyner_summasi",
   "sec_fakt",
   "ichki_deklaratsiya",
   "cb_fakt",
@@ -202,6 +208,44 @@
    "read_only": 1
   },
   {
+   "fieldname": "sec_container",
+   "fieldtype": "Section Break",
+   "label": "Konteyner",
+   "collapsible": 1,
+   "collapsible_depends_on": "container"
+  },
+  {
+   "fieldname": "container",
+   "fieldtype": "Check",
+   "label": "Container",
+   "description": "Shu fura konteynerda kelyapti — umumiy furada boshqa mijozlar qatoriga ham o'tadi"
+  },
+  {
+   "depends_on": "container",
+   "fieldname": "container_raqami",
+   "fieldtype": "Data",
+   "label": "Container raqami"
+  },
+  {
+   "depends_on": "container",
+   "fieldname": "container_zavodi",
+   "fieldtype": "Data",
+   "label": "Konteyner zavodi"
+  },
+  {
+   "fieldname": "cb_container",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "container",
+   "fieldname": "konteyner_summasi",
+   "fieldtype": "Currency",
+   "label": "Konteyner summasi",
+   "non_negative": 1,
+   "options": "valyuta",
+   "description": "Butun konteyner uchun; umumiy furada har mijozga pekin list ulushi bo'yicha tannarxga tushadi"
+  },
+  {
    "fieldname": "sec_fakt",
    "fieldtype": "Section Break",
    "label": "Pekin list (fakt)"
@@ -256,7 +300,7 @@
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-01 12:00:00.000000",
+ "modified": "2026-12-02 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail Fura",

@@ -166,3 +166,14 @@ class TestPekinYuklash(FrappeTestCase):
 		od = self._od()
 		with self.assertRaises(frappe.ValidationError):
 			pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, "")))
+
+	def test_mix_order_list_not_created_from_form(self):
+		# 2026-12-02 (prod ID-...-74): mix zakazda butun Loading List ID formasidan bitta zavodga
+		# yozilib qolgan — mix Order'da yangi pekin list faqat Order Detail oynasidan.
+		od = self._mix()
+		with self.assertRaises(frappe.ValidationError):
+			frappe.get_doc(
+				{"doctype": ID, "order_detail": od.name, "xitoy_mashina_nomeri": PLATE, "xitoy_postavshik": self.z1, "pekin_list": rows(1)}
+			).insert(ignore_permissions=True)
+		pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, "")))
+		self.assertEqual(frappe.db.count(ID, {"order_detail": od.name}), 1)

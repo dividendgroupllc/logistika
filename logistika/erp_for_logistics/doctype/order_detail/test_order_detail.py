@@ -32,6 +32,10 @@ FURA_FIELDS = (
 	"fakt_kelish_sanasi",
 	"xitoy_fura_summasi",
 	"sugurta",
+	"container",
+	"container_raqami",
+	"container_zavodi",
+	"konteyner_summasi",
 )
 
 

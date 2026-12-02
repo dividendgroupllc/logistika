@@ -275,3 +275,9 @@ class TestPekinSupplier(FrappeTestCase):
 		)
 		cleaned = [pli._clean_row(r) for r in rows]
 		self.assertEqual([r.get("supplier") for r in cleaned], ["佳晟", "佳晟", "红星", None])
+
+	def test_quantity_falls_back_to_boxes(self):
+		# Loading List'da dona ustuni yo'q (faqat Box/Bag) — soni karobka soni bo'ladi; bor soni o'zgarmaydi.
+		self.assertEqual(pli._clean_row({"part_name": "Handle", "quantity": 0, "total_boxes": 4})["quantity"], 4)
+		self.assertEqual(pli._clean_row({"part_name": "knob", "total_boxes": 9})["quantity"], 9)
+		self.assertEqual(pli._clean_row({"part_name": "RD", "quantity": 7920, "total_boxes": 33})["quantity"], 7920)

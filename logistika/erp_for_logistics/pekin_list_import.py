@@ -134,6 +134,10 @@ def _clean_row(raw):
 			row[field] = float(str(value).replace(",", "."))
 		except (TypeError, ValueError):
 			continue
+	# Loading List'da dona ustuni yo'q, faqat Box/Bag (2026-12-02, mix zakaz) — soni karobka soni
+	# (0 bo'lsa ombor qabulida qoldiq hosil bo'lmaydi).
+	if not row.get("quantity") and row.get("total_boxes"):
+		row["quantity"] = row["total_boxes"]
 	# Mix zakaz (2026-12-02): Xitoy supplier — oynada qatorga zavod tanlashda ko'rsatma (saqlanmaydi).
 	supplier = " ".join(str(raw.get("supplier") or "").split())[:PART_NAME_MAX]
 	if supplier and not _is_shared(supplier):

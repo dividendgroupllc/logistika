@@ -32,6 +32,15 @@ class TestUmumiyFura(FrappeTestCase):
 		self.assertEqual(fura(od2).reys, fura(od1).reys)
 		self.assertEqual((fura(od2).xitoy_fura_summasi, fura(od2).sugurta), (1500, 600))
 
+	def test_container_shared_like_insurance(self):
+		od1 = self._od(20, container=1, container_raqami="TGHU1234567", konteyner_summasi=300, mahsulot_nomi="Radiator")
+		od2 = self._od(10, order=make_order(kliyent="_T Umumiy Mijoz 2"), mahsulot_nomi="Kabel").reload()
+		row = fura(od2)
+		self.assertEqual((row.container, row.container_raqami, row.konteyner_summasi), (1, "TGHU1234567", 300))
+		container = lambda od: flt(sum(r.summa for r in self._rows(od.name, kategoriya=ICHKI, xarajat_hisob=self.acc.fura_xarajat_hisobi)), 2)
+		self.assertAlmostEqual(container(od1), 200 * CNY_RATE)
+		self.assertAlmostEqual(container(od2), 100 * CNY_RATE)
+
 	def test_separate_trucks_have_separate_trips(self):
 		od1 = self._od(20, sugurta=600)
 		od2 = self._od(10, order=make_order(kliyent="_T Umumiy Mijoz 2"), xitoy_mashina_nomeri="粤B99999")

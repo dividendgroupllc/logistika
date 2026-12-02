@@ -1751,3 +1751,7 @@ Xitoy supplier (fayldan),Китайский поставщик (из файла)
 {0} ta pekin list saqlandi,Сохранено пекин-листов: {0}
 {0}-qator ({1}): zavodni tanlang,Строка {0} ({1}): выберите завод
 "{0}-qator: ""{1}"" zavodi Order'ning ""Zavodlar"" jadvalida yo'q",Строка {0}: завода «{1}» нет в таблице «Заводы» заказа
+Butun konteyner uchun; umumiy furada har mijozga pekin list ulushi bo'yicha tannarxga tushadi,За весь контейнер; на общей фуре в себестоимость каждого клиента идёт доля по пекин-листу
+Shu fura konteynerda kelyapti — umumiy furada boshqa mijozlar qatoriga ham o'tadi,Эта фура идёт в контейнере — на общей фуре переносится и в строки других клиентов
+"""{0}"" — mix zakaz: pekin list Order Detail'dagi ""📦 Pekin list yuklash"" tugmasi orqali yuklanadi (har qatorga zavod tanlanadi)",«{0}» — микс-заказ: пекин-лист загружается кнопкой «📦 Pekin list yuklash» в Order Detail (для каждой строки выбирается завод)
+"Mix zakaz: pekin list Order Detail'dagi ""📦 Pekin list yuklash"" tugmasi orqali yuklanadi — har qatorga zavod tanlanadi va tizim zavodlar bo'yicha alohida pekin listlarga bo'ladi.","Микс-заказ: пекин-лист загружается кнопкой «📦 Pekin list yuklash» в Order Detail — для каждой строки выбирается завод, система делит на отдельные пекин-листы по заводам."

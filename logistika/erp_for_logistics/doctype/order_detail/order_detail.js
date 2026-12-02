@@ -450,6 +450,10 @@ function add_open_truck(frm) {
 					ichki_logistika_kompaniyasi: truck.ichki_logistika_kompaniyasi || "",
 					xitoy_fura_summasi: truck.xitoy_fura_summasi || 0,
 					sugurta: truck.sugurta || 0,
+					container: truck.container || 0,
+					container_raqami: truck.container_raqami || "",
+					container_zavodi: truck.container_zavodi || "",
+					konteyner_summasi: truck.konteyner_summasi || 0,
 					reys: truck.reys || "",
 				});
 				if (truck.valyuta && frm.doc.valyuta && truck.valyuta !== frm.doc.valyuta) {

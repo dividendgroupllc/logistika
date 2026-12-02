@@ -377,7 +377,9 @@ def order_detail_lines(od):
 			"kategoriya": xg.kategoriya("ichki"),
 			"wip_account": xg.wip_for("ichki", settings.fura_xarajat_hisobi, required=False),
 			"expense_account": settings.fura_xarajat_hisobi,
-			"amount": od.konteyner_summasi if od.container else 0,
+			# 2026-12-02: konteyner endi fura qatorida (fura_row_lines); sarlavhada eski yozuv bo'lsa —
+			# summasi 0, ya'ni teskari yoziladi.
+			"amount": 0,
 		},
 	]
 
@@ -392,6 +394,14 @@ def fura_row_lines(od, row):
 			"expense_account": settings.sugurta_xarajat_hisobi,
 			# Umumiy furada — butun fura sug'urtasining shu mijozga tushgan ulushi.
 			"amount": umumiy_fura.row_amount(row, "sugurta"),
+		},
+		{
+			"order_detail": od.name,
+			"kategoriya": xg.kategoriya("ichki"),
+			"wip_account": xg.wip_for("ichki", settings.fura_xarajat_hisobi, required=False),
+			"expense_account": settings.fura_xarajat_hisobi,
+			# Konteyner (2026-12-02) — fura qatorida; umumiy furada sug'urta kabi ulush bo'yicha.
+			"amount": umumiy_fura.row_amount(row, "konteyner_summasi") if row.get("container") else 0,
 		},
 	]
 

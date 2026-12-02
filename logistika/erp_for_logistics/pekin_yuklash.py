@@ -88,6 +88,7 @@ def _store(order_detail, fura, zavod, raqam, clean, existing=None):
 		doc = frappe.get_doc({"doctype": ID, "order_detail": order_detail, "xitoy_mashina_nomeri": fura, "xitoy_postavshik": zavod, "pekin_raqami": raqam or None})
 	for row in clean:
 		doc.append("pekin_list", row)
+	doc.flags.from_upload = True  # mix zakazda ham ruxsat (formadan emas — oynadan)
 	doc.save()
 	return {"name": doc.name, "zavod": zavod, "raqam": raqam or "", "qatorlar": len(doc.pekin_list), "jami_tonna": flt(doc.jami_tonna, 3), "jami_kub": flt(doc.jami_kub, 3)}
 

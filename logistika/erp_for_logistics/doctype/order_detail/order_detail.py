@@ -305,6 +305,10 @@ def get_open_trucks(exclude=None):
 				"reys": host.reys,
 				"xitoy_fura_summasi": flt(host.xitoy_fura_summasi),
 				"sugurta": flt(host.sugurta),
+				"container": host.container or 0,
+				"container_raqami": host.container_raqami,
+				"container_zavodi": host.container_zavodi,
+				"konteyner_summasi": flt(host.konteyner_summasi),
 				"ichki_logistika_kompaniyasi": host.ichki_logistika_kompaniyasi,
 				"valyuta": frappe.db.get_value("Order Detail", host.order_detail, "valyuta"),
 				"mahsulotlar": [

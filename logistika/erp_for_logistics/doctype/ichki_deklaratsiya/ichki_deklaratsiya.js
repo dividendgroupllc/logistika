@@ -13,7 +13,7 @@ frappe.ui.form.on("Ichki Deklaratsiya", {
 		}));
 	},
 	refresh(frm) {
-		logistika.pekin_import.render(frm, "pekin_import_html", "pekin_list");
+		render_import(frm);
 		load_plates(frm);
 		if (!frm.is_new()) {
 			frm.add_custom_button(__("Xitoy eksport hujjati"), () =>
@@ -27,8 +27,29 @@ frappe.ui.form.on("Ichki Deklaratsiya", {
 	},
 	order_detail(frm) {
 		load_plates(frm, true);
+		render_import(frm);
 	},
 });
+
+// Mix zakaz (2026-12-02): Loading List'da ko'p zavod — fayl bu formadan yuklanmaydi (hammasi bitta
+// zavodga yozilib qolardi), Order Detail'dagi "📦 Pekin list yuklash" oynasidan.
+function render_import(frm) {
+	const plain = () => logistika.pekin_import.render(frm, "pekin_import_html", "pekin_list");
+	if (!frm.doc.order_detail) return plain();
+	frappe.db
+		.get_value("Order Detail", frm.doc.order_detail, "order")
+		.then((r) => (r.message && r.message.order ? frappe.db.get_value("Order", r.message.order, "mix_zakaz") : {}))
+		.then((r) => {
+			if (!(r.message && r.message.mix_zakaz)) return plain();
+			const $w = frm.fields_dict.pekin_import_html.$wrapper;
+			$w.html(
+				`<div class="alert alert-warning" style="margin-bottom:8px">${__(
+					"Mix zakaz: pekin list Order Detail'dagi \"📦 Pekin list yuklash\" tugmasi orqali yuklanadi — har qatorga zavod tanlanadi va tizim zavodlar bo'yicha alohida pekin listlarga bo'ladi."
+				)} <a class="mix-od-link">${__("Order Detail'ni ochish")}</a></div>`
+			);
+			$w.find(".mix-od-link").on("click", () => frm.doc.order_detail && frappe.set_route("Form", "Order Detail", frm.doc.order_detail));
+		});
+}
 
 // Fura — Order Detail'ning Furalar jadvalidagi raqamlardan biri.
 function load_plates(frm, reset) {
