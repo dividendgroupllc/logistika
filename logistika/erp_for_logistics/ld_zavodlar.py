@@ -63,6 +63,11 @@ def truck_zavodlar(order, kz_truck):
 def sync_co_rows(doc):
 	"""CO qatorlari — shu KZ furadagi zavodlar (tartib bilan). Yuklangan CO fayli yo'qolmaydi:
 	zavod ro'yxatdan chiqsa ham fayli bor qator qoladi."""
+	if doc.get("qatorli"):  # 2026-12-03: har pekin list — qator (ld_qatorlar)
+		from logistika.erp_for_logistics import ld_qatorlar
+
+		ld_qatorlar.sync_rows(doc)
+		return
 	wanted = truck_zavodlar(doc.order, doc.kz_truck)
 	existing = {r.zavod: r.co for r in doc.get("co_zavodlar") or []}
 	rows = [{"zavod": z, "co": existing.get(z)} for z in wanted]
@@ -89,6 +94,10 @@ def missing_co(doc):
 	LD'larda bu maydon yashirin, CO har zavodga)."""
 	if doc.get("co"):
 		return []
+	if doc.get("qatorli"):  # 2026-12-03: faqat shu furaga ortilgan qatorlar
+		from logistika.erp_for_logistics import ld_qatorlar
+
+		return ld_qatorlar.missing(doc, "co")
 	rows = doc.get("co_zavodlar") or []
 	return [r.zavod for r in rows if not r.co] if rows else [_("CO")]
 

@@ -60,6 +60,11 @@ class XitoyEksportHujjati(Document):
 		if other:
 			frappe.throw(_("Bu pekin list uchun eksport hujjati allaqachon bor: {0}").format(other), frappe.DuplicateEntryError)
 
+	def on_update(self):
+		from logistika.erp_for_logistics import xeh_paket
+
+		xeh_paket.sync_status(self)  # paket qatoridagi holat (2026-12-03)
+
 	def on_trash(self):
 		if self.status != QORALAMA:
 			frappe.throw(_("Faqat qoralamadagi eksport hujjatini o'chirish mumkin"))
@@ -341,6 +346,8 @@ def ensure_for_loading(doc):
 		by_od.setdefault(od, []).extend(frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": od, "xitoy_mashina_nomeri": plate}, pluck="name", order_by="creation asc"))
 	for d in frappe.get_all("Ichki Deklaratsiya", filters={"name": ["in", list(traced) or [""]]}, fields=["name", "order_detail"], order_by="creation asc"):
 		by_od.setdefault(d.order_detail, []).append(d.name)
+	from logistika.erp_for_logistics import xeh_paket
+
 	created = []
 	for od in sorted(by_od):
 		order = frappe.db.get_value("Order Detail", od, "order")
@@ -354,11 +361,13 @@ def ensure_for_loading(doc):
 					xeh.append("furalar", {"fura": doc.kz_truck})
 					xeh.flags.ignore_permissions = True
 					xeh.save()
-				continue
-			xeh = frappe.get_doc({"doctype": DOCTYPE, "sana": today(), "ichki_deklaratsiya": decl, "furalar": [{"fura": doc.kz_truck}]})
-			xeh.flags.ignore_permissions = True
-			xeh.insert()
-			created.append(xeh.name)
+			else:
+				xeh = frappe.get_doc({"doctype": DOCTYPE, "sana": today(), "ichki_deklaratsiya": decl, "furalar": [{"fura": doc.kz_truck}]})
+				xeh.flags.ignore_permissions = True
+				xeh.insert()
+				created.append(xeh.name)
+			# 2026-12-03: Order + KZ fura paketi — har zavod eksport hujjati qator bo'lib.
+			xeh_paket.ensure(xeh.order, doc.kz_truck, xeh.name)
 	if created:
 		frappe.msgprint(_("Xitoy eksport hujjati (pekin list bo'yicha) yaratildi: {0}").format(", ".join(created)), alert=True, indicator="green")
 	return created

@@ -58,6 +58,52 @@ def send_ld_document(ld_name, fieldname):
 	return {"queued": 1}
 
 
+def send_ld_row(doc, row):
+	"""Qatorli LD (2026-12-03): shu zavod qatorining peregruzi mijozga (fonda)."""
+	if not get_order_chat_ids(doc.order):
+		frappe.msgprint("Bu buyurtma mijozining ro'yxatdan o'tgan Telegram akkaunti topilmadi")
+		return {"queued": 0}
+	from logistika.erp_for_logistics import telegram_jobs
+
+	telegram_jobs.enqueue(
+		"logistika.erp_for_logistics.ld_telegram.deliver_ld_row",
+		frappe._("Перегруз данный") + f" — {row.zavod or ''}",
+		"Logistic Documentation",
+		doc.name,
+		ld_name=doc.name,
+		row=row.name,
+	)
+	return {"queued": 1}
+
+
+def deliver_ld_row(ld_name, row):
+	# Ota hujjat qulflanadi — xodimning qator saqlashi (_move) bu belgini eski qiymat bilan bosmasin.
+	doc = frappe.get_doc("Logistic Documentation", ld_name, for_update=True)
+	r = next((x for x in doc.get("co_zavodlar") or [] if x.name == row), None)
+	chat_ids = get_order_chat_ids(doc.order)
+	if not r or not r.peregruz or not chat_ids:
+		return 0
+	from logistika.erp_for_logistics.ld_qatorlar import row_label
+
+	caption = f"Перегруз данный — {row_label(r.zavod, r.pekin_raqami, r.ichki_deklaratsiya)}"
+	sent = sum(1 for chat_id in chat_ids if send_document(chat_id, r.peregruz, caption=caption, reply_markup=open_button(chat_language(chat_id), "#/hujjatlar")))
+	if not sent:
+		return 0
+	frappe.db.set_value("LD CO Zavod", r.name, "peregruz_sent", 1, update_modified=False)
+	if doc.status == "Qoralama":
+		doc.db_set("status", "Invoice kutilmoqda", update_modified=False)
+	_advance_status(doc, "Перегруз данный")
+	if not doc.peregruz_sent:  # yo'riqnoma — LD uchun bir marta (sarlavha belgisi)
+		doc.db_set("peregruz_sent", 1, update_modified=False)
+		for chat_id in chat_ids:
+			send_message(
+				chat_id,
+				render(PEKIN_LIST_GUIDANCE, chat_language(chat_id), order=doc.order),
+				reply_markup=open_button(chat_language(chat_id), "#/hujjatlar"),
+			)
+	return sent
+
+
 def deliver_ld_document(ld_name, fieldname):
 	"""Fon vazifasi (send_ld_document tekshirgandan keyin)."""
 	doc = frappe.get_doc("Logistic Documentation", ld_name)

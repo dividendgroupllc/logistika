@@ -21,8 +21,12 @@ VISIBLE = (
 	("KZ Transit", "kliyent_oldi_hujjat", "kliyent_oldi", {}),
 	# Fura nakladnoyi — "Zavoddan chiqdi" xabari bilan yuborilgandan keyin.
 	("Order Detail Fura", "nakladnoy", "nakladnoy", {"jonatish_xabari_yuborildi": 1}),
+	# Qatorli LD (2026-12-03): har zavod qatorining peregruzi (jo'natilgandan keyin) va invoice'i.
+	("LD CO Zavod", "peregruz", "peregruz", {"peregruz_sent": 1}),
+	("LD CO Zavod", "invoice", "pekin_invoice", {}),
 )
 FURA = "Order Detail Fura"
+LD_ROW = "LD CO Zavod"
 
 
 def _order_field(doctype):
@@ -43,6 +47,9 @@ def visible_documents(ctx, order=None):
 	for doctype, field, label_key, condition in VISIBLE:
 		if doctype == FURA:
 			items.extend(_fura_documents(orders, field, label_key, condition))
+			continue
+		if doctype == LD_ROW:
+			items.extend(_ld_row_documents(orders, field, label_key, condition))
 			continue
 		order_field = _order_field(doctype)
 		fields = ["name", f"{order_field} as order_name", field, "modified"]
@@ -95,6 +102,31 @@ def _fura_documents(orders, field, label_key, condition):
 	]
 
 
+def _ld_row_documents(orders, field, label_key, condition):
+	where = "".join(f" and r.`{k}` = %({k})s" for k in condition)
+	rows = frappe.db.sql(
+		f"""select r.name, r.`{field}` as file_url, r.zavod, r.pekin_raqami, r.modified, ld.`order` as order_name, ld.kz_truck
+		from `tab{LD_ROW}` r inner join `tabLogistic Documentation` ld on ld.name = r.parent
+		where r.parenttype = 'Logistic Documentation' and ld.`order` in %(orders)s and ifnull(r.`{field}`, '') != ''{where}""",
+		{"orders": tuple(orders), **condition},
+		as_dict=True,
+	)
+	return [
+		{
+			"doctype": LD_ROW,
+			"name": r.name,
+			"field": field,
+			"label_key": label_key,
+			"order": r.order_name,
+			"kz_truck": r.kz_truck,
+			"zavod": " ".join(x for x in (r.zavod, r.pekin_raqami) if x),
+			"file_name": _file_name(r.file_url),
+			"date": str(r.modified)[:10],
+		}
+		for r in rows
+	]
+
+
 def _chat_photo_url(ctx, name):
 	msg = frappe.db.get_value("Order Chat Message", name, ["order", "sender", "holat", "rasm"], as_dict=True)
 	if not msg or not msg.rasm or msg.order not in own_orders(ctx):
@@ -112,11 +144,12 @@ def visible_file_url(ctx, doctype, name, field):
 	if not spec:
 		return None
 	condition = spec[3]
-	if doctype == FURA:
-		row = frappe.db.get_value(FURA, name, ["parent", "parenttype", field, *condition.keys()], as_dict=True)
-		if not row or row.parenttype != "Order Detail":
+	if doctype in (FURA, LD_ROW):
+		parent_type = "Order Detail" if doctype == FURA else "Logistic Documentation"
+		row = frappe.db.get_value(doctype, name, ["parent", "parenttype", field, *condition.keys()], as_dict=True)
+		if not row or row.parenttype != parent_type:
 			return None
-		row.order = frappe.db.get_value("Order Detail", row.parent, "order")
+		row.order = frappe.db.get_value(parent_type, row.parent, "order")
 		order_field = "order"
 	else:
 		order_field = _order_field(doctype)

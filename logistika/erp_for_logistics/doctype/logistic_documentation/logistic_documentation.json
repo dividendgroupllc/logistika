@@ -13,12 +13,15 @@
   "cb_top",
   "kz_truck",
   "status",
+  "qatorli",
   "sec_per",
   "peregruz_hujjat",
   "peregruz_sent",
   "peregruz_malumot",
   "cb_per",
   "pekin_invoice",
+  "sec_qatorlar",
+  "qatorlar_html",
   "sec_hujjat",
   "ed",
   "cmr",
@@ -91,9 +94,18 @@
    "read_only": 1
   },
   {
+   "fieldname": "qatorli",
+   "fieldtype": "Check",
+   "label": "Qatorli (zavod bo'yicha)",
+   "read_only": 1,
+   "default": "0",
+   "description": "Har pekin list (zavod invoice'i) — alohida qator: peregruz, invoice, CMR, CO"
+  },
+  {
    "fieldname": "sec_per",
    "fieldtype": "Section Break",
-   "label": "Перегруз данный va Pekin invoice"
+   "label": "Перегруз данный va Pekin invoice",
+   "depends_on": "eval:!doc.qatorli"
   },
   {
    "fieldname": "peregruz_hujjat",
@@ -128,6 +140,17 @@
    "fieldtype": "Attach",
    "label": "Pekin invoice (kliyentdan)",
    "no_copy": 1
+  },
+  {
+   "fieldname": "sec_qatorlar",
+   "fieldtype": "Section Break",
+   "label": "Zavodlar (invoice bo'yicha)",
+   "depends_on": "eval:doc.qatorli"
+  },
+  {
+   "fieldname": "qatorlar_html",
+   "fieldtype": "HTML",
+   "label": "Zavodlar"
   },
   {
    "depends_on": "eval:!['Qoralama','Invoice kutilmoqda'].includes(doc.status)",
@@ -180,7 +203,7 @@
    "fieldname": "co_zavodlar",
    "fieldtype": "Table",
    "options": "LD CO Zavod",
-   "label": "CO — har zavodga alohida",
+   "label": "Zavodlar (invoice bo'yicha)",
    "description": "Zavodlar shu KZ furaga ortilgan pekin listlardan o'zi qo'shiladi. \"CO tayyor\" — hammasiga CO yuklangach."
   },
   {
@@ -318,7 +341,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-02 15:00:00.000000",
+ "modified": "2026-12-03 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistic Documentation",

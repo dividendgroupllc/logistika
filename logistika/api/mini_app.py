@@ -99,7 +99,8 @@ def orders(filter="active", txt=None):
 		)
 
 	attention = [
-		{"type": "pekin_invoice", "order": ld.order, "ld": ld.name} for ld in awaiting_pekin_invoice(names)
+		{"type": "pekin_invoice", "order": ld.order, "ld": ld.name, **({"row": ld.row, "zavod": ld.label} if ld.get("row") else {})}
+		for ld in awaiting_pekin_invoice(names)
 	] + [{"type": "reply", "order": name} for name in names if unread.get(name)]
 	return {"attention": attention, "orders": result}
 
@@ -232,13 +233,13 @@ def _uploaded_file(field="file"):
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @mini_app_endpoint
-def upload_pekin_invoice(ld):
+def upload_pekin_invoice(ld, row=None):
 	from logistika.erp_for_logistics.pekin_invoice import save_pekin_invoice
 
 	filename, content = _uploaded_file()
 	if not content:
 		frappe.throw("Fayl tanlanmagan", frappe.ValidationError)
-	save_pekin_invoice(ld, _ctx().customers, filename, content)
+	save_pekin_invoice(ld, _ctx().customers, filename, content, row=row or None)
 	return {"ok": True}
 
 

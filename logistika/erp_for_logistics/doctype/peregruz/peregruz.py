@@ -21,6 +21,9 @@ class Peregruz(Document):
 		from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati.xitoy_eksport_hujjati import ensure_for_loading
 
 		ensure_for_loading(self)  # har pekin list uchun eksport hujjati (2026-12-01)
+		from logistika.erp_for_logistics import kz_fura
+
+		kz_fura.resync_lds(self)  # qatorli LD'ga keyin ortilgan pekin list (2026-12-03)
 		bosqich_xabar.on_kz_loading(self, tannarx.peregruz_measures(self))
 
 	def on_trash(self):

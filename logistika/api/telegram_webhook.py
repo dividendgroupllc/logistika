@@ -228,24 +228,35 @@ def _offer_invoice_targets(chat_id, message) -> bool:
 		return True
 	token = frappe.generate_hash(length=8)
 	frappe.cache().set(_cache_key(f"tg_inv:{chat_id}:{token}"), json.dumps({"file_id": file_id, "file_name": file_name}), ex=INVOICE_TTL)
-	buttons = [[{"text": f"{ld.order} · {ld.kz_truck or '-'}"[:60], "callback_data": f"inv:{token}:{ld.name}"}] for ld in pending[:10]]
+	buttons = [[{"text": _invoice_label(ld)[:60], "callback_data": f"inv:{token}:{ld.name}" + (f":{ld.row}" if ld.get("row") else "")}] for ld in pending[:30]]
 	send_message(chat_id, render(INVOICE_CHOOSE, lang), reply_markup={"inline_keyboard": buttons})
 	return True
+
+
+def _invoice_label(ld):
+	"""Tugma matni: Order · KZ fura (qatorli LD — zavod va pekin raqami bilan)."""
+	text = f"{ld.order} · {ld.kz_truck or '-'}"
+	if ld.get("row"):
+		from logistika.erp_for_logistics.ld_qatorlar import row_label
+
+		text = f"{row_label(ld.zavod, ld.pekin_raqami, ld.ichki_deklaratsiya)} · {text}"
+	return text
 
 
 def _attach_invoice(chat_id, data) -> None:
 	from logistika.erp_for_logistics.pekin_invoice import save_pekin_invoice
 
 	lang = chat_language(chat_id)
-	parts = data.split(":", 2)
-	raw = frappe.cache().get(_cache_key(f"tg_inv:{chat_id}:{parts[1]}")) if len(parts) == 3 else None
+	parts = data.split(":")
+	raw = frappe.cache().get(_cache_key(f"tg_inv:{chat_id}:{parts[1]}")) if len(parts) in (3, 4) else None
 	if not raw:
 		send_message(chat_id, render(INVOICE_EXPIRED, lang))
 		return
 	info = json.loads(raw)
 	ld_name = parts[2]
+	row = parts[3] if len(parts) == 4 else None
 	customers = _chat_customers(chat_id)
-	ld = next((r for r in _awaiting(customers) if r.name == ld_name), None)
+	ld = next((r for r in _awaiting(customers) if r.name == ld_name and (r.get("row") or None) == row), None)
 	if not ld:  # boshqa mijozniki yoki invoice allaqachon yuklangan
 		send_message(chat_id, render(INVOICE_EXPIRED, lang))
 		return
@@ -255,7 +266,7 @@ def _attach_invoice(chat_id, data) -> None:
 		return
 	content, _path = downloaded
 	try:
-		save_pekin_invoice(ld_name, customers, info["file_name"], content)
+		save_pekin_invoice(ld_name, customers, info["file_name"], content, row=row)
 	except (frappe.ValidationError, frappe.PermissionError) as e:
 		frappe.clear_last_message()
 		send_message(chat_id, render(INVOICE_FAILED, lang, sabab=str(e) or "-"))

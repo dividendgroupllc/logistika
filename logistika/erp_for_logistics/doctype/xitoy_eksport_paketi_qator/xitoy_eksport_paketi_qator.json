@@ -1,0 +1,68 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "istable": 1,
+ "fields": [
+  {
+   "fieldname": "zavod",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "label": "Zavod",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "ichki_deklaratsiya",
+   "fieldtype": "Link",
+   "options": "Ichki Deklaratsiya",
+   "label": "Pekin list",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "pekin_raqami",
+   "fieldtype": "Data",
+   "label": "Pekin list / invoice raqami",
+   "read_only": 1
+  },
+  {
+   "fieldname": "xitoy_eksport_hujjati",
+   "fieldtype": "Link",
+   "options": "Xitoy Eksport Hujjati",
+   "label": "Xitoy eksport hujjati",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Data",
+   "label": "Holat",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Xitoy Eksport Paketi Qator",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "field_order": [
+  "zavod",
+  "ichki_deklaratsiya",
+  "pekin_raqami",
+  "xitoy_eksport_hujjati",
+  "status"
+ ]
+}

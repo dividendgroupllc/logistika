@@ -73,9 +73,24 @@ def awaiting_pekin_invoice(orders):
 	mijozga yuborilgan, invoice hali yuklanmagan."""
 	if not orders:
 		return []
-	return frappe.get_all(
+	legacy = frappe.get_all(
 		"Logistic Documentation",
-		filters={"order": ["in", orders], "peregruz_sent": 1, "pekin_invoice": ["is", "not set"]},
+		filters={"order": ["in", orders], "peregruz_sent": 1, "pekin_invoice": ["is", "not set"], "qatorli": 0},
 		fields=["name", "order", "kz_truck"],
 		order_by="creation desc",
 	)
+	# Qatorli LD (2026-12-03): har zavod qatori — peregruzi jo'natilgan, invoice'i yo'q.
+	rows = frappe.db.sql(
+		"""select ld.name, r.name as `row`, ld.`order`, ld.kz_truck, r.zavod, r.pekin_raqami, r.ichki_deklaratsiya
+		from `tabLD CO Zavod` r inner join `tabLogistic Documentation` ld on ld.name = r.parent and r.parenttype = 'Logistic Documentation'
+		where ld.qatorli = 1 and ld.`order` in %(orders)s and r.peregruz_sent = 1 and ifnull(r.invoice, '') = ''
+			and ld.status not in ('Brokerda', 'Yakunlandi')
+		order by ld.creation desc, r.idx asc""",
+		{"orders": tuple(orders)},
+		as_dict=True,
+	)
+	from logistika.erp_for_logistics.ld_qatorlar import row_label
+
+	for r in rows:
+		r["label"] = row_label(r.zavod, r.pekin_raqami, r.ichki_deklaratsiya)
+	return [frappe._dict(r, row=None) for r in legacy] + rows

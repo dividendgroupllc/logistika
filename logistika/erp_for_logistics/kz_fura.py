@@ -100,17 +100,41 @@ def loaded_trucks(order, doctypes=(KZL, PEREGRUZ)):
 	return list(dict.fromkeys(plates))
 
 
+def resync_lds(doc):
+	"""Keyin ortilgan pekin list (2026-12-03): shu KZ furadagi mavjud qatorli LD'larga qator qo'shiladi
+	(KZ ortish va Peregruz submit'ida)."""
+	for name in frappe.get_all(
+		"Logistic Documentation",
+		filters={"order": ["in", orders_of_rows(doc) or [""]], "kz_truck": doc.kz_truck, "qatorli": 1, "status": ["not in", ["Yakunlandi"]]},
+		pluck="name",
+	):
+		ld = frappe.get_doc("Logistic Documentation", name, for_update=True)
+		before = len(ld.get("co_zavodlar") or [])
+		ld_zavodlar_sync(ld)
+		if len(ld.get("co_zavodlar") or []) != before:
+			ld.flags.status_transition = True  # tizim o'zgarishi
+			ld.flags.ignore_permissions = True
+			ld.save()
+
+
+def ld_zavodlar_sync(ld):
+	from logistika.erp_for_logistics import ld_qatorlar
+
+	ld_qatorlar.sync_rows(ld)
+
+
 def ensure_lds(doc):
 	"""Ortish tugadi — har mijoz Order'i uchun LD (ED/CMR) bo'lmasa yaratiladi."""
 	from logistika.erp_for_logistics import hujjat_belgisi
 
 	created = []
+	resync_lds(doc)
 	for order in orders_of_rows(doc):
 		if frappe.db.exists("Logistic Documentation", {"order": order, "kz_truck": doc.kz_truck}):
 			continue
 		if not hujjat_belgisi.bizda(order, hujjat_belgisi.ED_CMR) and not hujjat_belgisi.bizda(order, hujjat_belgisi.XITOY_EKSPORT):
 			continue  # hujjatlarni mijoz o'zi qiladi
-		ld = frappe.get_doc({"doctype": "Logistic Documentation", "sana": doc.sana, "order": order, "kz_truck": doc.kz_truck})
+		ld = frappe.get_doc({"doctype": "Logistic Documentation", "sana": doc.sana, "order": order, "kz_truck": doc.kz_truck, "qatorli": 1})
 		ld.flags.ignore_permissions = True
 		ld.insert()
 		created.append(ld.name)

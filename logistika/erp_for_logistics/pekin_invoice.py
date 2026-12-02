@@ -37,13 +37,14 @@ def check_upload(filename, content, allowed):
 	return ext
 
 
-def save_pekin_invoice(ld_name, customers, filename, content):
-	"""Tekshiradi va saqlaydi; file_url qaytaradi."""
+def save_pekin_invoice(ld_name, customers, filename, content, row=None):
+	"""Tekshiradi va saqlaydi; file_url qaytaradi. Qatorli LD (2026-12-03) — `row` (zavod qatori)
+	majburiy: invoice shu qatorga."""
 	ext = check_upload(filename, content, ALLOWED_EXTENSIONS)
 	ld = frappe.db.get_value(
 		"Logistic Documentation",
 		ld_name,
-		["name", "order", "kz_truck", "peregruz_sent", "pekin_invoice"],
+		["name", "order", "kz_truck", "peregruz_sent", "pekin_invoice", "qatorli"],
 		as_dict=True,
 	)
 	if not ld:
@@ -51,6 +52,8 @@ def save_pekin_invoice(ld_name, customers, filename, content):
 	order = frappe.db.get_value("Order", ld.order, ["kliyent", "docstatus"], as_dict=True) if ld.order else None
 	if not order or order.docstatus != 1 or order.kliyent not in (customers or []):
 		raise frappe.PermissionError("Hujjat topilmadi")
+	if ld.qatorli:
+		return _save_row_invoice(ld, row, ext, content)
 	if not ld.peregruz_sent:
 		frappe.throw("Pekin invoice hali so'ralmagan", frappe.ValidationError)
 	if ld.pekin_invoice:
@@ -77,4 +80,39 @@ def save_pekin_invoice(ld_name, customers, filename, content):
 	except Exception:
 		frappe.db.rollback()
 		frappe.log_error(title=f"Pekin invoice status xatosi: {ld_name}", message=frappe.get_traceback())
+	return file_doc.file_url
+
+
+def _save_row_invoice(ld, row, ext, content):
+	from logistika.erp_for_logistics import ld_qatorlar
+
+	if not row:
+		frappe.throw("Qaysi zavod invoice'i ekanini tanlang", frappe.ValidationError)
+	# Ota hujjat qulflanadi — xodimning qator saqlashi (_move) invoice'ni eski qiymat bilan bosmasin.
+	doc = frappe.get_doc("Logistic Documentation", ld.name, for_update=True)
+	r = next((x for x in doc.get("co_zavodlar") or [] if x.name == row), None)
+	if not r:
+		raise frappe.PermissionError("Hujjat topilmadi")
+	if not r.peregruz_sent:
+		frappe.throw("Pekin invoice hali so'ralmagan", frappe.ValidationError)
+	if r.invoice:
+		frappe.throw("Pekin invoice allaqachon yuklangan", frappe.ValidationError)
+	if r.ichki_deklaratsiya not in ld_qatorlar.active_names(doc):
+		frappe.throw("Bu zavod yuki shu furaga ortilmagan", frappe.ValidationError)
+	file_name = f"pekin-invoice-{frappe.scrub(ld.name)}-{frappe.generate_hash(length=8)}.{ext}"
+	try:
+		file_doc = save_file(file_name, content, "Logistic Documentation", ld.name, is_private=1)
+	except frappe.ValidationError:
+		raise
+	except Exception:
+		frappe.log_error(title=f"Pekin invoice fayli o'qilmadi: {ld.name}", message=frappe.get_traceback())
+		frappe.throw("Fayl buzilgan yoki o'qib bo'lmadi", frappe.ValidationError)
+	frappe.db.set_value("LD CO Zavod", row, "invoice", file_doc.file_url)
+	frappe.db.commit()
+	try:
+		ld_qatorlar.invoice_arrived(doc)
+		frappe.db.commit()
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=f"Pekin invoice status xatosi: {ld.name}", message=frappe.get_traceback())
 	return file_doc.file_url

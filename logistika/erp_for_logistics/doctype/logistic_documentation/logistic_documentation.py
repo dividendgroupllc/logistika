@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cstr, flt, now_datetime
 
-from logistika.erp_for_logistics import ld_zavodlar, sana_tartibi, tannarx, topshiriq
+from logistika.erp_for_logistics import ld_qatorlar, ld_zavodlar, sana_tartibi, tannarx, topshiriq
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.api import assert_no_duplicate_document
 
@@ -79,7 +79,9 @@ class LogisticDocumentation(Document):
 				frappe.throw(_("\"{0}\" maydoni qo'lda o'zgartirilmaydi").format(_(self.meta.get_label(field))))
 		if len(self.get("qaytarishlar") or []) != len(before.get("qaytarishlar") or []):
 			frappe.throw(_("Qaytarishlar tarixi qo'lda o'zgartirilmaydi"))
-		ld_zavodlar.validate_co_changes(self, before, EDITABLE["co"][1], require_step)
+		ld_qatorlar.validate_manual(self, before)
+		if not self.qatorli:
+			ld_zavodlar.validate_co_changes(self, before, EDITABLE["co"][1], require_step)
 		if before.status != QORALAMA and any(cstr(self.get(f)) != cstr(before.get(f)) for f in ("order", "kz_truck")):
 			frappe.throw(_("Order va KZ fura jo'natilgandan keyin o'zgartirilmaydi"))
 		for field, (step, statuses) in EDITABLE.items():
@@ -127,6 +129,11 @@ def require_step(doc, key):
 	if _is_admin() or frappe.session.user == user:
 		return
 	frappe.throw(_("Bu qadamni {0} bajaradi").format(user or _(STEPS[key][1])), frappe.PermissionError)
+
+
+def _legacy_only(doc):
+	if doc.get("qatorli"):
+		frappe.throw(_("Bu hujjat qatorli — zavod qatorlaridagi tugmalardan foydalaning"))
 
 
 def _load(name, statuses, step):
@@ -190,6 +197,7 @@ def on_client_invoice(ld_name):
 def send_to_client(name):
 	"""Peregruz danniy mijozga (Telegram, fonda); holat yetkazilganda o'zgaradi (ld_telegram)."""
 	doc = _load(name, (QORALAMA,), "peregruz")
+	_legacy_only(doc)
 	if not doc.peregruz_hujjat:
 		frappe.throw(_("Avval Peregruz danniy hujjatini yuklang"))
 	from logistika.erp_for_logistics.ld_telegram import send_ld_document
@@ -201,6 +209,7 @@ def send_to_client(name):
 def upload_invoice(name, fayl):
 	"""Mijozda Telegram bo'lmasa — Peregruz xodimi Pekin invoice'ni o'zi yuklaydi."""
 	doc = _load(name, (QORALAMA, INVOICE), "peregruz")
+	_legacy_only(doc)
 	_require_attached(fayl, DOCTYPE, doc.name)
 	result = _move(doc, TAYYORLASH, pekin_invoice=fayl)
 	invoice_received(doc)
@@ -210,7 +219,11 @@ def upload_invoice(name, fayl):
 @frappe.whitelist()
 def mark_ed_cmr_ready(name):
 	doc = _load(name, (TAYYORLASH, YETISHMAYDI), "ed_cmr")
-	if not (doc.ed and doc.cmr):
+	if doc.get("qatorli"):  # 2026-12-03: CMR — har zavod qatorida, ED — bitta
+		if not doc.ed:
+			frappe.throw(_("Avval ED'ni yuklang"))
+		ld_qatorlar.require_rows_ready(doc)
+	elif not (doc.ed and doc.cmr):
 		frappe.throw(_("Avval ED va CMR'ni yuklang"))
 	return _move(doc, ed_cmr_tayyor=1)
 
@@ -229,8 +242,12 @@ def _require_ready(doc):
 	# CO ixtiyoriy (2026-11-28): brokerga ED va CMR yetadi. ED/CMR'ni mijoz qilsa — talab yo'q (2026-11-30).
 	from logistika.erp_for_logistics import hujjat_belgisi
 
-	if not doc.ed_cmr_tayyor and hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED_CMR):
+	if not hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED_CMR):
+		return
+	if not doc.ed_cmr_tayyor:
 		frappe.throw(_("ED va CMR tayyor deb belgilanishi kerak"))
+	if doc.get("qatorli"):  # keyin ortilgan pekin list qatori ham to'lishi kerak
+		ld_qatorlar.require_rows_ready(doc)
 
 
 @frappe.whitelist()
@@ -302,6 +319,7 @@ def peregruz_rows(name):
 
 	doc = frappe.get_doc(DOCTYPE, name)
 	require_step(doc, "peregruz")
+	_legacy_only(doc)
 	saved = frappe.parse_json(doc.peregruz_malumot) if doc.get("peregruz_malumot") else None
 	if saved:
 		return {"rows": saved.get("rows") or [], "izoh": saved.get("izoh"), "saved": True}
@@ -317,6 +335,7 @@ def make_peregruz_pdf(name, rows, izoh=None):
 	from logistika.erp_for_logistics import peregruz_pdf
 
 	doc = _load(name, (QORALAMA,), "peregruz")
+	_legacy_only(doc)
 	rows = peregruz_pdf.clean_rows(rows)
 	content = peregruz_pdf.to_pdf(peregruz_pdf.render_html(doc, rows, izoh))
 	old = doc.peregruz_hujjat

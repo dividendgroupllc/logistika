@@ -6,6 +6,13 @@
  "engine": "InnoDB",
  "field_order": [
   "zavod",
+  "ichki_deklaratsiya",
+  "pekin_raqami",
+  "peregruz",
+  "peregruz_malumot",
+  "peregruz_sent",
+  "invoice",
+  "cmr",
   "co"
  ],
  "fields": [
@@ -16,19 +23,72 @@
    "label": "Zavod",
    "in_list_view": 1,
    "read_only": 1,
-   "columns": 5
+   "columns": 2
+  },
+  {
+   "fieldname": "ichki_deklaratsiya",
+   "fieldtype": "Link",
+   "options": "Ichki Deklaratsiya",
+   "label": "Pekin list",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "pekin_raqami",
+   "fieldtype": "Data",
+   "label": "Pekin list / invoice raqami",
+   "read_only": 1
+  },
+  {
+   "fieldname": "peregruz",
+   "fieldtype": "Attach",
+   "label": "Перегруз данный",
+   "permlevel": 2,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "peregruz_malumot",
+   "fieldtype": "Long Text",
+   "label": "Peregruz PDF ma'lumotlari",
+   "read_only": 1,
+   "hidden": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "peregruz_sent",
+   "fieldtype": "Check",
+   "label": "Kliyentga yuborilgan ✓",
+   "read_only": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "invoice",
+   "fieldtype": "Attach",
+   "label": "Mijoz invoice",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "cmr",
+   "fieldtype": "Attach",
+   "label": "CMR",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "co",
    "fieldtype": "Attach",
-   "label": "CO (kelib chiqish sertifikati)",
+   "label": "CO",
    "in_list_view": 1,
-   "columns": 5
+   "columns": 1,
+   "permlevel": 2
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-02 15:00:00.000000",
+ "modified": "2026-12-03 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "LD CO Zavod",

@@ -45,6 +45,10 @@ frappe.ui.form.on("Xitoy Eksport Hujjati", {
 		lock_fields(frm);
 		show_intro(frm);
 		if (frm.is_new()) return;
+		// 2026-12-03: Order + KZ fura paketi (hamma zavodlar bitta jadvalda).
+		frappe.call("logistika.erp_for_logistics.xeh_paket.paket_of", { xeh: frm.doc.name }).then((r) =>
+			(r.message || []).forEach((p) => frm.add_custom_button(__("📦 Paket: {0}", [p]), () => frappe.set_route("Form", "Xitoy Eksport Paketi", p)))
+		);
 		const s = frm.doc.status;
 		if (s === "Qoralama" && has(ROLES.log)) {
 			frm.add_custom_button(__("Brokerga yuborish"), () => run(frm, "send_to_broker")).addClass("btn-primary");

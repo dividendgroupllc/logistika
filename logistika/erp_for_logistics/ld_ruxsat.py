@@ -42,7 +42,12 @@ def file_permission(doc, ptype=None, user=None, debug=False):
 	if doc.attached_to_doctype != DOCTYPE or not doc.attached_to_name or not _only_broker(user):
 		return None
 	values = frappe.db.get_value(DOCTYPE, doc.attached_to_name, BROKER_FILES, as_dict=True) or {}
-	return None if doc.file_url and doc.file_url in values.values() else False
+	allowed = set(values.values())
+	# Qatorli LD (2026-12-03): zavod qatorlarining invoice va CMR'i ham (peregruz, CO — yopiq).
+	for r in frappe.get_all("LD CO Zavod", filters={"parent": doc.attached_to_name, "parenttype": DOCTYPE}, fields=["invoice", "cmr"]):
+		allowed |= {r.invoice, r.cmr}
+	allowed.discard(None)
+	return None if doc.file_url and doc.file_url in allowed else False
 
 
 from frappe.core.doctype.file.file import File  # noqa: E402
@@ -61,6 +66,8 @@ class LdFile(File):
 # Tashqi broker (faqat shu rol) ilovaning faqat LD metodlarini chaqira oladi — boshqa
 # logistika metodlari (ko'pi ichki xodimlar uchun, huquq tekshiruvisiz) unga yopiq.
 ALLOWED_PREFIXES = ("logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation.",)
+# Qatorli LD (2026-12-03): zavod qatorlari jadvali (broker uchun peregruz/CO yashirin).
+ALLOWED_METHODS = ("logistika.erp_for_logistics.ld_qatorlar.form_rows",)
 METHOD_PREFIXES = ("/api/method/", "/api/v1/method/", "/api/v2/method/")
 
 
@@ -71,5 +78,5 @@ def guard_request():
 	path = request.path or ""
 	method = next((path[len(p) :] for p in METHOD_PREFIXES if path.startswith(p)), None)
 	method = method or frappe.form_dict.get("cmd")
-	if method and method.startswith("logistika.") and not method.startswith(ALLOWED_PREFIXES):
+	if method and method.startswith("logistika.") and not method.startswith(ALLOWED_PREFIXES) and method not in ALLOWED_METHODS:
 		raise frappe.PermissionError

@@ -6,6 +6,7 @@
 // Logistika Settings'da shu qadamga tanlangan foydalanuvchiga (yoki System Manager'ga).
 
 const LD = "logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation";
+const LDQ = "logistika.erp_for_logistics.ld_qatorlar";
 const LD_DUPLICATE_LABEL = "Bu order+fura uchun Logistic Documentation";
 const S = {
 	qoralama: "Qoralama",
@@ -49,6 +50,10 @@ frappe.ui.form.on("Logistic Documentation", {
 			filters: { guruh: "dokument" },
 		}));
 	},
+	onload(frm) {
+		// 2026-12-03: yangi LD — qatorli (har pekin list / zavod invoice'i alohida qator).
+		if (frm.is_new() && !frm.doc.qatorli) frm.doc.qatorli = 1;
+	},
 	refresh(frm) {
 		const s = frm.doc.status || S.qoralama;
 		if (s === S.qoralama) logistika.truck_options.apply(frm, { kz: "kz_truck" });
@@ -56,6 +61,7 @@ frappe.ui.form.on("Logistic Documentation", {
 		lock_fields(frm);
 		show_intro(frm);
 		render_info(frm);
+		render_rows(frm);
 		check_duplicate_ld(frm);
 		if (!frm.is_new()) add_buttons(frm);
 	},
@@ -73,7 +79,8 @@ function add_buttons(frm) {
 	const primary = (label, fn) => frm.add_custom_button(label, fn).addClass("btn-primary");
 	const docs_step = s === S.tayyorlash || s === S.yetishmaydi;
 
-	if (s === S.qoralama && is_step(frm, "peregruz")) {
+	const legacy = !frm.doc.qatorli;
+	if (legacy && s === S.qoralama && is_step(frm, "peregruz")) {
 		primary(__("Kliyentga jo'natish"), () => {
 			if (!frm.doc.peregruz_hujjat) {
 				frappe.msgprint(__("Avval Peregruz danniy hujjatini yuklang"));
@@ -82,10 +89,10 @@ function add_buttons(frm) {
 			run(frm, "send_to_client").then((r) => logistika.telegram_jobs.queued(r));
 		});
 	}
-	if (s === S.qoralama && is_step(frm, "peregruz")) {
+	if (legacy && s === S.qoralama && is_step(frm, "peregruz")) {
 		frm.add_custom_button(frm.doc.peregruz_hujjat ? __("Peregruz PDF'ni tahrirlash") : __("Peregruz PDF yasash"), () => peregruz_pdf_dialog(frm));
 	}
-	if ((s === S.qoralama || s === S.invoice) && is_step(frm, "peregruz")) {
+	if (legacy && (s === S.qoralama || s === S.invoice) && is_step(frm, "peregruz")) {
 		frm.add_custom_button(__("Pekin invoice yuklash (mijoz o'rniga)"), () => upload_invoice(frm));
 	}
 	if (docs_step && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor) {
@@ -140,8 +147,10 @@ function lock_fields(frm) {
 		grid.update_docfield_property("co", "read_only", co_open(s) && is_step(frm, "co") ? 0 : 1);
 	}
 	// Eski bitta "CO" maydoni — faqat eski hujjatlarda (zavod qatorlari yo'q yoki fayli bor).
-	frm.toggle_display("co", !co_rows.length || !!frm.doc.co);
-	frm.toggle_display("co_zavodlar", co_rows.length > 0);
+	frm.toggle_display("co", (!co_rows.length && !frm.doc.qatorli) || !!frm.doc.co);
+	// Qatorli LD: zavod qatorlari yuqoridagi jadvalda (CMR ham qatorda).
+	frm.toggle_display("co_zavodlar", co_rows.length > 0 && !frm.doc.qatorli);
+	frm.toggle_display("cmr", !frm.doc.qatorli || !!frm.doc.cmr);
 }
 
 function show_intro(frm) {
@@ -283,11 +292,15 @@ function pekin_table(p) {
 
 // "Перегруз данный" PDF: qatorlar ortishdan (yoki oldingi tahrirdan) olinadi, xodim tahrirlaydi,
 // server PDF yasab LD'ga biriktiradi (qayta yasalsa eskisi almashadi).
-function peregruz_pdf_dialog(frm) {
-	frappe.call(`${LD}.peregruz_rows`, { name: frm.doc.name }).then((r) => {
+function peregruz_pdf_dialog(frm, row) {
+	// row — qatorli LD'ning zavod qatori (shu pekin list yuki); bo'lmasa — butun LD (eski).
+	const get = row ? `${LDQ}.row_peregruz_rows` : `${LD}.peregruz_rows`;
+	const make = row ? `${LDQ}.make_row_peregruz_pdf` : `${LD}.make_peregruz_pdf`;
+	const extra = row ? { row: row.name } : {};
+	frappe.call(get, { name: frm.doc.name, ...extra }).then((r) => {
 		const info = r.message || {};
 		const d = new frappe.ui.Dialog({
-			title: __("Peregruz danniy PDF"),
+			title: row ? __("Peregruz danniy PDF — {0}", [row.zavod || ""]) : __("Peregruz danniy PDF"),
 			size: "extra-large",
 			fields: [
 				{
@@ -325,7 +338,7 @@ function peregruz_pdf_dialog(frm) {
 				}));
 				const call = () =>
 					frappe
-						.call({ method: `${LD}.make_peregruz_pdf`, args: { name: frm.doc.name, rows: JSON.stringify(rows), izoh: v.izoh || null }, freeze: true })
+						.call({ method: make, args: { name: frm.doc.name, ...extra, rows: JSON.stringify(rows), izoh: v.izoh || null }, freeze: true })
 						.then((res) => {
 							d.hide();
 							frm.reload_doc();
@@ -403,4 +416,112 @@ function check_duplicate_ld(frm) {
 	if (!frm.is_new()) return;
 	if (!frm.doc.order || !frm.doc.kz_truck) return;
 	logistika.duplicate_warning.check(frm, { order: frm.doc.order, kz_truck: frm.doc.kz_truck }, LD_DUPLICATE_LABEL);
+}
+
+
+// ---------------------------------------------------------------- qatorli LD (2026-12-03) ----
+// Har pekin list (zavod invoice'i) — bitta qator: peregruz (PDF/fayl) → mijozga jo'natish →
+// mijoz invoice'i → CMR → CO (ixtiyoriy). Peregruz jo'natilgan, invoice va CMR bor — yashil.
+
+const OPEN = [S.qoralama, S.invoice, S.tayyorlash, S.yetishmaydi];
+
+function render_rows(frm) {
+	const field = frm.fields_dict.qatorlar_html;
+	if (!field || !frm.doc.qatorli) return;
+	const $w = field.$wrapper;
+	if (frm.is_new()) {
+		$w.html(`<div class="text-muted">${__("Saqlangandan keyin ko'rinadi")}</div>`);
+		return;
+	}
+	frappe.call(`${LDQ}.form_rows`, { name: frm.doc.name }).then((r) => {
+		const rows = r.message || [];
+		frm._ld_rows = rows;
+		$w.html(rows_html(frm, rows));
+		$w.off("click.ldq").on("click.ldq", "[data-act]", (e) => {
+			e.preventDefault();
+			const $b = $(e.currentTarget);
+			const row = rows.find((x) => x.name === $b.attr("data-row"));
+			row_action(frm, $b.attr("data-act"), row, $b.attr("data-field"));
+		});
+	});
+}
+
+function rows_html(frm, rows) {
+	if (!rows.length) return `<div class="text-muted">${__("Shu KZ furaga ortilgan pekin list topilmadi")}</div>`;
+	const s = frm.doc.status;
+	const open = OPEN.includes(s);
+	const btn = (act, label, row, field, cls = "btn-default") =>
+		`<button class="btn btn-xs ${cls} mr-1 mb-1" data-act="${act}" data-row="${esc(row.name)}" data-field="${field || ""}">${label}</button>`;
+	const file = (url, label) => (url ? `<a href="${esc(url)}" target="_blank">📄 ${label}</a>` : "");
+	const active = rows.filter((x) => !x.chiqgan);
+	const done = active.filter((x) => x.yashil).length;
+	const to_send = active.filter((x) => x.peregruz && !x.peregruz_sent).length;
+	let head = `<div class="mb-2"><b>${__("{0} ta zavod qatori", [active.length])}</b> · ${__("tayyor")}: ${done}/${active.length}`;
+	if (to_send && open && is_step(frm, "peregruz")) {
+		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="send_all" data-row="">${__("Hammasini jo'natish ({0})", [to_send])}</button>`;
+	}
+	head += "</div>";
+	const body = rows
+		.map((x) => {
+			const cells = [];
+			// Peregruz
+			let p = file(x.peregruz, __("Peregruz"));
+			if (x.peregruz_sent) p += ` <span class="text-success">✓ ${__("jo'natildi")}</span>`;
+			else if (open && !x.chiqgan && is_step(frm, "peregruz")) {
+				p += `<div>${btn("pdf", __("PDF yasash"), x)}${btn("upload", "📎", x, "peregruz")}${
+					x.peregruz ? btn("send", __("Jo'natish"), x, "", "btn-primary") : ""
+				}</div>`;
+			}
+			cells.push(p || "—");
+			// Mijoz invoice'i
+			let inv = file(x.invoice, __("Invoice"));
+			// Mijozda Telegram bo'lmasa ham xodim yuklaydi — peregruz bo'lsa (2026-12-03).
+			if (open && !x.chiqgan && x.peregruz && is_step(frm, "peregruz") && (!x.invoice || !frm.doc.ed_cmr_tayyor)) {
+				inv += ` ${btn("upload", x.invoice ? __("Almashtirish") : "📎", x, "invoice")}`;
+			} else if (!x.invoice && x.peregruz_sent) inv = `<span class="text-muted">${__("mijozdan kutilmoqda")}</span>`;
+			cells.push(inv || "—");
+			// CMR
+			let cmr = file(x.cmr, "CMR");
+			if (open && !x.chiqgan && x.invoice && is_step(frm, "ed_cmr")) cmr += ` ${btn("upload", x.cmr ? __("Almashtirish") : "📎", x, "cmr")}`;
+			cells.push(cmr || "—");
+			// CO (ixtiyoriy)
+			let co = file(x.co, "CO");
+			if (co_open(s) && is_step(frm, "co")) co += ` ${btn("upload", x.co ? __("Almashtirish") : "📎", x, "co")}`;
+			cells.push(co || `<span class="text-muted">—</span>`);
+			const cls = x.chiqgan ? "text-muted" : x.yashil ? "table-success" : "";
+			const decl = x.ichki_deklaratsiya
+				? only_broker()
+					? esc(x.pekin_raqami || x.ichki_deklaratsiya)
+					: `<a href="/app/ichki-deklaratsiya/${encodeURIComponent(x.ichki_deklaratsiya)}" target="_blank">${esc(x.pekin_raqami || x.ichki_deklaratsiya)}</a>`
+				: "—";
+			return `<tr class="${cls}"><td>${x.idx}</td><td><b>${esc(x.zavod || "—")}</b>${x.chiqgan ? `<div class="small">${__("ortilmagan")}</div>` : ""}</td>
+				<td>${decl}</td>${cells.map((c) => `<td>${c}</td>`).join("")}<td>${x.chiqgan ? "" : x.yashil ? "✅" : "⏳"}</td></tr>`;
+		})
+		.join("");
+	return `${head}<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size: var(--text-sm)">
+		<thead><tr><th>№</th><th>${__("Zavod")}</th><th>${__("Pekin list")}</th><th>${__("Peregruz")}</th><th>${__("Mijoz invoice")}</th>
+		<th>CMR</th><th>CO</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function row_action(frm, act, row, field) {
+	const call = (method, args = {}) =>
+		frappe.call({ method: `${LDQ}.${method}`, args: { name: frm.doc.name, ...args }, freeze: true }).then((r) => {
+			frm.reload_doc();
+			return r;
+		});
+	const go = () => {
+		if (act === "send_all") return call("send_all").then((r) => logistika.telegram_jobs.queued(r));
+		if (act === "send") return call("send_row", { row: row.name }).then((r) => logistika.telegram_jobs.queued(r));
+		if (act === "pdf") return peregruz_pdf_dialog(frm, row);
+		if (act === "upload") {
+			new frappe.ui.FileUploader({
+				doctype: frm.doctype,
+				docname: frm.doc.name,
+				allow_toggle_private: false,
+				make_attachments_public: false,
+				on_success: (file) => call("attach_row_file", { row: row.name, field, fayl: file.file_url }),
+			});
+		}
+	};
+	frm.is_dirty() ? frm.save().then(go) : go();
 }

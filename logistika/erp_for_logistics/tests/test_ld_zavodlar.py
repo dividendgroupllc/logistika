@@ -43,6 +43,16 @@ class TestLdZavodlar(FrappeTestCase):
 		loading.submit()
 		return frappe.get_doc(LD, {"order": self.order2.name, "kz_truck": base.KZ_A})
 
+	@staticmethod
+	def _legacy(ld):
+		"""2026-12-03: avtomatik LD qatorli — bu testlar eski (CO zavodga bitta) rejim uchun."""
+		frappe.db.set_value(LD, ld.name, "qatorli", 0)
+		frappe.db.sql("delete from `tabLD CO Zavod` where parent = %s", ld.name)
+		doc = frappe.get_doc(LD, ld.name)
+		doc.flags.status_transition = True
+		doc.save(ignore_permissions=True)
+		return frappe.get_doc(LD, ld.name)
+
 	def test_pekin_grouped_by_factory_for_this_truck(self):
 		ld = self._load()
 		groups = ld_module.form_info(ld.name)["zavodlar"]
@@ -74,7 +84,9 @@ class TestLdZavodlar(FrappeTestCase):
 		loading.insert(ignore_permissions=True)
 		loading.submit()
 		ld = frappe.get_doc(LD, {"order": self.order2.name, "kz_truck": base.KZ_A})
-		self.assertEqual([r.zavod for r in ld.co_zavodlar], [self.z1])  # CO — zavodga bitta
+		self.assertEqual([r.zavod for r in ld.co_zavodlar], [self.z1, self.z1])  # qatorli: har pekin list
+		ld = self._legacy(ld)
+		self.assertEqual([r.zavod for r in ld.co_zavodlar], [self.z1])  # eski LD: CO — zavodga bitta
 		group = ld_module.form_info(ld.name)["zavodlar"][0]
 		self.assertEqual([(p["name"], p["pekin_raqami"]) for p in group["pekin_listlar"]], [(d1.name, None), (d1b.name, "INV-2")])
 		self.assertAlmostEqual(group["jami_tonna"], 7)
@@ -82,7 +94,7 @@ class TestLdZavodlar(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value(XEH, group["pekin_listlar"][1]["xeh"][0]["name"], "pekin_raqami"), "INV-2")
 
 	def test_co_per_factory_before_ready(self):
-		ld = self._load()
+		ld = self._legacy(self._load())
 		self.assertEqual([r.zavod for r in ld.co_zavodlar], [self.z1, self.z2])
 		frappe.db.set_value(LD, ld.name, "status", ld_module.TAYYORLASH)
 		with self.assertRaises(frappe.ValidationError):
@@ -99,7 +111,7 @@ class TestLdZavodlar(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value(LD, ld.name, "co_tayyor"), 1)
 
 	def test_co_rows_locked_outside_co_step(self):
-		ld = self._load()  # Qoralama — CO hali yuklanmaydi
+		ld = self._legacy(self._load())  # Qoralama — CO hali yuklanmaydi
 		ld.co_zavodlar[0].co = "/private/files/co-1.pdf"
 		with self.assertRaises(frappe.ValidationError):
 			ld.save(ignore_permissions=True)

@@ -1620,3 +1620,58 @@ Zavod (Xitoy supplier) qaysi ustunda?,工厂（中国供应商）在哪一列？
 Zavod ustuni,工厂列
 {0}-ustun (sarlavhasiz),第 {0} 列（无标题）
 — ustun yo'q (Kimi o'zi topsin),— 无此列（由 Kimi 自行识别）
+Almashtirish,替换
+Avval ED'ni yuklang,请先上传ED
+Bu hujjat qatorli emas,该文件不是按行模式
+Bu hujjat qatorli — zavod qatorlaridagi tugmalardan foydalaning,该文件为按行模式——请使用工厂行中的按钮
+Hammasini jo'natish ({0}),全部发送（{0}）
+"Har pekin list (zavod invoice'i) — alohida qator: peregruz, invoice, CMR, CO",每个装箱单（工厂发票）单独一行：转运、发票、CMR、CO
+Invoice yoki CMR yetishmaydi: {0},缺少发票或CMR：{0}
+Jo'natiladigan peregruz yo'q,没有可发送的转运文件
+Jo'natish,发送
+Mijoz invoice,客户发票
+Noto'g'ri maydon,字段无效
+Peregruz danniy PDF — {0},转运数据PDF — {0}
+Qator topilmadi,未找到该行
+Qatorli (zavod bo'yicha),按行（按工厂）
+Shu KZ furaga ortilgan pekin list topilmadi,未找到装上该KZ货车的装箱单
+Zavod qatorlari va ularning fayllari faqat qatordagi tugmalar orqali o'zgaradi,工厂行及其文件只能通过行内按钮修改
+Zavodlar (invoice bo'yicha),工厂（按发票）
+"hamma zavod invoice'lari keldi — ED, CMR va CO tayyorlang",所有工厂发票已到——请准备ED、CMR和CO
+jo'natildi,已发送
+mijozdan kutilmoqda,等待客户提供
+ortilmagan,未装车
+tayyor,完成
+{0} ta zavod qatori,{0} 个工厂行
+{0} — bu pekin list shu KZ furaga ortilmagan,{0}——该装箱单未装上此KZ货车
+{0}: ED va CMR tayyor — invoice almashtirilmaydi,{0}：ED和CMR已完成——不能替换发票
+{0}: avval mijoz invoice'i kerak,{0}：需要先有客户发票
+{0}: avval peregruzni mijozga jo'nating,{0}：请先把转运文件发给客户
+{0}: avval peregruzni yuklang yoki PDF yasang,{0}：请先上传转运文件或生成PDF
+{0}: peregruz mijozga jo'natilgan — almashtirilmaydi,{0}：转运文件已发给客户——不能替换
+Перегруз данный,转运数据
+Avval qatorlarni belgilang,请先勾选行
+Bajarildi: {0},已完成：{0}
+"Bajarildi: {0}, xato: {1}",已完成：{0}，错误：{1}
+Belgilanganlarga,对勾选的行
+Brokerga,发给报关行
+Bu Order va KZ fura uchun eksport paketi allaqachon bor: {0},该订单和KZ货车的出口包已存在：{0}
+Eksport hujjati,出口文件
+Eksport hujjatini yuklash,上传出口文件
+Fayl shu eksport hujjatiga yoki uning paketiga yuklangan bo'lishi kerak,文件必须上传到该出口文件或其出口包
+Hali eksport hujjati yo'q,暂无出口文件
+Litsenziya,许可证
+Noma'lum amal,未知操作
+Order + KZ fura bo'yicha Xitoy eksport hujjatlari (har zavod — qator),按订单和KZ货车的中国出口文件（每个工厂一行）
+Paket qatorlarini tizim yozadi,出口包的行由系统填写
+Qatorlar shu paketdan tanlanishi kerak,必须从本出口包中选择行
+Qayta yuborish,重新发送
+Qo'shimcha hujjat,补充文件
+Xitoy Eksport Paketi,中国出口包
+Xitoy Eksport Paketi Qator,中国出口包行
+Zavodlar bo'yicha eksport hujjatlari,按工厂的出口文件
+brokerda,报关行处理中
+qo'shimcha hujjat,补充文件
+to'lov,付款
+yakunlandi,已完成
+📦 Paket: {0},📦 出口包：{0}

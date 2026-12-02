@@ -30,3 +30,5 @@ logistika.patches.v1_1.umumiy_fura_reys
 logistika.patches.v1_1.zavodlar_va_kz_fura
 logistika.patches.v1_1.wi_jami_tonna_kub
 logistika.patches.v1_1.pekin_izi
+logistika.patches.v1_1.ld_qatorli
+logistika.patches.v1_1.xeh_paket

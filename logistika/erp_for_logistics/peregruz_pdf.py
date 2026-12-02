@@ -15,21 +15,26 @@ FIELDS = ("order_detail", "china_truck", "part_name", "soni", "vazn_kg", "kub")
 SOURCES = (("KZ Truck Loading", "KZ Load Item", "fakt_ortilgan"), ("Peregruz", "Peregruz Item", "fakt_transload"))
 
 
-def loaded_rows(order, kz_truck):
-	"""Shu Order + KZ furaga haqiqatda ortilgan qatorlar (submit qilingan hujjatlardan)."""
+def loaded_rows(order, kz_truck, decl=None):
+	"""Shu Order + KZ furaga haqiqatda ortilgan qatorlar (submit qilingan hujjatlardan). `decl`
+	(2026-12-03, qatorli LD) — faqat shu pekin list qatorlari: izli qator — iz bo'yicha, izsiz eski
+	qator — (Order Detail, Xitoy fura)ning birinchi pekin listiga."""
 	rows = []
+	first_decl = {}
 	if not order or not kz_truck:
 		return rows
 	for parent, child, qty_field in SOURCES:
 		for r in frappe.db.sql(
 			f"""select i.`order` as order_detail, i.china_truck, i.part_name, i.quantity, i.net_weight, i.volume_cbm,
-				i.{qty_field} as qty
+				i.{qty_field} as qty, i.ichki_deklaratsiya
 			from `tab{parent}` p inner join `tab{child}` i on i.parent = p.name
 			where p.`order` = %s and p.kz_truck = %s and p.docstatus = 1 and i.{qty_field} > 0
 			order by p.sana, p.name, i.idx""",
 			(order, kz_truck),
 			as_dict=True,
 		):
+			if decl and (r.ichki_deklaratsiya or _first_decl(first_decl, r.order_detail, r.china_truck)) != decl:
+				continue
 			kub, tonna = _prorate_kub_tonna(r.qty, r.quantity, r.volume_cbm, r.net_weight)
 			rows.append(
 				{
@@ -42,6 +47,14 @@ def loaded_rows(order, kz_truck):
 				}
 			)
 	return rows
+
+
+def _first_decl(cache, order_detail, plate):
+	key = (order_detail, plate)
+	if key not in cache:
+		found = frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": order_detail, "xitoy_mashina_nomeri": plate}, pluck="name", order_by="creation asc", limit=1)
+		cache[key] = found[0] if found else None
+	return cache[key]
 
 
 def clean_rows(rows):
@@ -61,7 +74,7 @@ def clean_rows(rows):
 	return result
 
 
-def render_html(doc, rows, izoh=None):
+def render_html(doc, rows, izoh=None, zavod=None):
 	client = frappe.db.get_value("Order", doc.order, "kliyent") if doc.order else ""
 	esc = lambda v: escape_html(str(v if v is not None else ""))  # noqa: E731
 	num = lambda v, p=2: f"{flt(v, p):,.{p}f}".replace(",", " ")  # noqa: E731
@@ -88,7 +101,7 @@ def render_html(doc, rows, izoh=None):
 		<table class="meta">
 			<tr><td>Заказ / Order:</td><td><b>{esc(doc.order)}</b></td><td>Клиент / Client:</td><td><b>{esc(client)}</b></td></tr>
 			<tr><td>Фура KZ / KZ truck:</td><td><b>{esc(doc.kz_truck)}</b></td><td>Дата / Date:</td><td><b>{formatdate(today(), "dd.MM.yyyy")}</b></td></tr>
-			<tr><td>Документ / Document:</td><td>{esc(doc.name)}</td><td></td><td></td></tr>
+			<tr><td>Документ / Document:</td><td>{esc(doc.name)}</td><td>{"Поставщик / Supplier:" if zavod else ""}</td><td><b>{esc(zavod or "")}</b></td></tr>
 		</table>
 		<table class="t">
 			<tr><th>№</th><th>Груз / Cargo</th><th>Фура CN / CN truck</th><th>Товар / Product</th><th class="n">Кол-во / Qty</th><th class="n">Вес, кг / Weight, kg</th><th class="n">Объём, м³ / CBM</th></tr>

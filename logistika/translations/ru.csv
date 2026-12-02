@@ -1771,3 +1771,58 @@ Zavod (Xitoy supplier) qaysi ustunda?,В каком столбце завод (�
 Zavod ustuni,Столбец завода
 {0}-ustun (sarlavhasiz),Столбец {0} (без заголовка)
 — ustun yo'q (Kimi o'zi topsin),— нет столбца (Kimi найдёт сам)
+Almashtirish,Заменить
+Avval ED'ni yuklang,Сначала загрузите ED
+Bu hujjat qatorli emas,Этот документ не построчный
+Bu hujjat qatorli — zavod qatorlaridagi tugmalardan foydalaning,Документ построчный — используйте кнопки в строках заводов
+Hammasini jo'natish ({0}),Отправить все ({0})
+"Har pekin list (zavod invoice'i) — alohida qator: peregruz, invoice, CMR, CO","Каждый пекин-лист (инвойс завода) — отдельная строка: перегруз, инвойс, CMR, CO"
+Invoice yoki CMR yetishmaydi: {0},Не хватает инвойса или CMR: {0}
+Jo'natiladigan peregruz yo'q,Нет перегруза для отправки
+Jo'natish,Отправить
+Mijoz invoice,Инвойс клиента
+Noto'g'ri maydon,Неверное поле
+Peregruz danniy PDF — {0},PDF перегруза — {0}
+Qator topilmadi,Строка не найдена
+Qatorli (zavod bo'yicha),Построчно (по заводам)
+Shu KZ furaga ortilgan pekin list topilmadi,"Пекин-листы, загруженные на эту KZ фуру, не найдены"
+Zavod qatorlari va ularning fayllari faqat qatordagi tugmalar orqali o'zgaradi,Строки заводов и их файлы меняются только кнопками в строках
+Zavodlar (invoice bo'yicha),Заводы (по инвойсам)
+"hamma zavod invoice'lari keldi — ED, CMR va CO tayyorlang","все инвойсы заводов получены — подготовьте ED, CMR и CO"
+jo'natildi,отправлено
+mijozdan kutilmoqda,ожидается от клиента
+ortilmagan,не загружено
+tayyor,готово
+{0} ta zavod qatori,{0} строк заводов
+{0} — bu pekin list shu KZ furaga ortilmagan,{0} — этот пекин-лист не загружен на эту KZ фуру
+{0}: ED va CMR tayyor — invoice almashtirilmaydi,{0}: ED и CMR готовы — инвойс нельзя заменить
+{0}: avval mijoz invoice'i kerak,{0}: сначала нужен инвойс клиента
+{0}: avval peregruzni mijozga jo'nating,{0}: сначала отправьте перегруз клиенту
+{0}: avval peregruzni yuklang yoki PDF yasang,{0}: сначала загрузите перегруз или создайте PDF
+{0}: peregruz mijozga jo'natilgan — almashtirilmaydi,{0}: перегруз отправлен клиенту — замена невозможна
+Перегруз данный,Перегруз данный
+Avval qatorlarni belgilang,Сначала отметьте строки
+Bajarildi: {0},Выполнено: {0}
+"Bajarildi: {0}, xato: {1}","Выполнено: {0}, ошибок: {1}"
+Belgilanganlarga,Для отмеченных
+Brokerga,Брокеру
+Bu Order va KZ fura uchun eksport paketi allaqachon bor: {0},Для этого заказа и KZ фуры экспортный пакет уже есть: {0}
+Eksport hujjati,Экспортный документ
+Eksport hujjatini yuklash,Загрузить экспортный документ
+Fayl shu eksport hujjatiga yoki uning paketiga yuklangan bo'lishi kerak,Файл должен быть загружен в этот экспортный документ или его пакет
+Hali eksport hujjati yo'q,Экспортных документов пока нет
+Litsenziya,Лицензия
+Noma'lum amal,Неизвестное действие
+Order + KZ fura bo'yicha Xitoy eksport hujjatlari (har zavod — qator),Экспортные документы Китая по заказу и KZ фуре (каждый завод — строка)
+Paket qatorlarini tizim yozadi,Строки пакета заполняет система
+Qatorlar shu paketdan tanlanishi kerak,Строки должны быть из этого пакета
+Qayta yuborish,Отправить повторно
+Qo'shimcha hujjat,Доп. документ
+Xitoy Eksport Paketi,Экспортный пакет Китая
+Xitoy Eksport Paketi Qator,Строка экспортного пакета Китая
+Zavodlar bo'yicha eksport hujjatlari,Экспортные документы по заводам
+brokerda,у брокера
+qo'shimcha hujjat,доп. документ
+to'lov,оплата
+yakunlandi,завершено
+📦 Paket: {0},📦 Пакет: {0}

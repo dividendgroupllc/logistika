@@ -2,8 +2,8 @@
 	<div class="scr">
 		<div v-if="data && data.attention.length" class="alert">
 			<div class="h">{{ t("attention") }}</div>
-			<div v-for="a in data.attention" :key="a.type + a.order + (a.ld || '')" class="item row click" @click="openAttention(a)">
-				<span>{{ a.type === "pekin_invoice" ? "📎" : "💬" }} {{ a.order }} — {{ a.type === "pekin_invoice" ? t("need_invoice") : t("new_reply") }}</span>
+			<div v-for="a in data.attention" :key="a.type + a.order + (a.ld || '') + (a.row || '')" class="item row click" @click="openAttention(a)">
+				<span>{{ a.type === "pekin_invoice" ? "📎" : "💬" }} {{ a.order }}<template v-if="a.zavod"> · 🏭 {{ a.zavod }}</template> — {{ a.type === "pekin_invoice" ? t("need_invoice") : t("new_reply") }}</span>
 				<span>›</span>
 			</div>
 		</div>

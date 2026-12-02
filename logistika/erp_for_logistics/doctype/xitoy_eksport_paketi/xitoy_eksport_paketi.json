@@ -1,0 +1,136 @@
+{
+ "actions": [],
+ "autoname": "XEP-.YYYY.-.#####",
+ "naming_rule": "Expression (old style)",
+ "creation": "2026-12-03 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "title_field": "order",
+ "show_title_field_in_link": 0,
+ "track_changes": 1,
+ "search_fields": "order,kz_truck",
+ "fields": [
+  {
+   "fieldname": "sec_asosiy",
+   "fieldtype": "Section Break",
+   "label": "Asosiy"
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "options": "Order",
+   "label": "Order",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "kliyent",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "label": "Kliyent",
+   "fetch_from": "order.kliyent",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_asosiy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "kz_truck",
+   "fieldtype": "Data",
+   "label": "KZ fura raqami",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "sana",
+   "fieldtype": "Date",
+   "label": "Sana",
+   "default": "Today"
+  },
+  {
+   "fieldname": "sec_board",
+   "fieldtype": "Section Break",
+   "label": "Zavodlar bo'yicha eksport hujjatlari"
+  },
+  {
+   "fieldname": "board_html",
+   "fieldtype": "HTML",
+   "label": "Zavodlar"
+  },
+  {
+   "fieldname": "sec_qatorlar",
+   "fieldtype": "Section Break",
+   "label": "Qatorlar",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "qatorlar",
+   "fieldtype": "Table",
+   "options": "Xitoy Eksport Paketi Qator",
+   "label": "Qatorlar",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-03 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Xitoy Eksport Paketi",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1,
+   "share": 1,
+   "email": 1
+  },
+  {
+   "role": "Ichki logistika bo'limi",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Broker",
+   "read": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Buxgalter yordamchisi",
+   "read": 1,
+   "print": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Order + KZ fura bo'yicha Xitoy eksport hujjatlari (har zavod — qator)",
+ "field_order": [
+  "sec_asosiy",
+  "order",
+  "kliyent",
+  "cb_asosiy",
+  "kz_truck",
+  "sana",
+  "sec_board",
+  "board_html",
+  "sec_qatorlar",
+  "qatorlar"
+ ]
+}
