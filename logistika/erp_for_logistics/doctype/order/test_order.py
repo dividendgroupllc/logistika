@@ -57,9 +57,8 @@ class TestOrder(FrappeTestCase):
 		self.assertEqual(customer.customer_group, self.settings.postavshik_customer_group)
 		self.assertEqual(frappe.db.get_value("Contact", customer.customer_primary_contact, "mobile_no"), "+8613724681357")
 
-	def test_create_haydovchi_requires_plate(self):
-		with self.assertRaises(frappe.ValidationError):
-			quick_create.create_cn_supplier("_T Haydovchi", "+8613800138000", "haydovchi")
+	def test_create_haydovchi_plate_optional(self):  # 2026-12-03: raqam fura qatorida
+		self.assertTrue(quick_create.create_cn_supplier("_T Haydovchi 0", "+8613800138009", "haydovchi"))
 		name = quick_create.create_cn_supplier("_T Haydovchi", "+8613800138000", "haydovchi", "粤B 12345")
 		supplier = frappe.get_doc("Supplier", name)
 		self.assertEqual(supplier.supplier_group, self.settings.haydovchi_supplier_group)

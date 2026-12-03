@@ -561,11 +561,6 @@ function truck_label(t) {
 // haydovchi, telefon, raqam, Truck Type, ichki logistika kompaniyasi, fura summasi va sug'urta
 // (butun fura uchun — tannarxga pekin list ulushi bo'yicha bo'linadi) shu furadan.
 function add_open_truck(frm) {
-	if (!frm.doc.mahsulot_nomi) {
-		frappe.msgprint(__("Avval \"Mahsulot nomi\"ni kiriting, keyin furani tanlang."));
-		frm.scroll_to_field("mahsulot_nomi");
-		return;
-	}
 	frappe.call(`${OD_METHOD}.get_open_trucks`, { exclude: frm.is_new() ? null : frm.doc.name }).then((r) => {
 		const used = new Set((frm.doc.furalar || []).map((row) => row.xitoy_mashina_nomeri));
 		const trucks = (r.message || []).filter((t) => !used.has(t.fura));
@@ -576,6 +571,14 @@ function add_open_truck(frm) {
 		const dialog = new frappe.ui.Dialog({
 			title: __("Yo'ldagi furaga qo'shish"),
 			fields: [
+				// 2026-12-03: mahsulot nomi — fura qatorida (birinchi ustun).
+				{
+					fieldname: "mahsulot_nomi",
+					fieldtype: "Data",
+					label: __("Mahsulot nomi"),
+					reqd: 1,
+					default: ((frm.doc.furalar || []).slice(-1)[0] || {}).mahsulot_nomi || "",
+				},
 				{
 					fieldname: "fura",
 					fieldtype: "Select",
@@ -593,6 +596,7 @@ function add_open_truck(frm) {
 				dialog.hide();
 				if (!truck) return;
 				const row = frm.add_child("furalar", {
+					mahsulot_nomi: values.mahsulot_nomi,
 					xitoy_haydovchi: truck.haydovchi || "",
 					xitoy_fura_telefon: truck.telefon || "",
 					xitoy_mashina_nomeri: truck.fura,

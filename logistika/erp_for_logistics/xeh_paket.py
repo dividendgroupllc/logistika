@@ -48,6 +48,16 @@ def sync_status(xeh):
 	)
 
 
+def remove_xeh(xeh_name):
+	"""Qoralama XEH o'chirilganda (on_trash, havola tekshiruvidan oldin): paket qatori o'chadi,
+	bo'sh qolgan paket ham."""
+	parents = frappe.get_all(QATOR, filters={"xitoy_eksport_hujjati": xeh_name, "parenttype": PAKET}, pluck="parent", distinct=True)
+	frappe.db.delete(QATOR, {"xitoy_eksport_hujjati": xeh_name, "parenttype": PAKET})
+	for parent in parents:
+		if not frappe.db.count(QATOR, {"parent": parent, "parenttype": PAKET}):
+			frappe.delete_doc(PAKET, parent, ignore_permissions=True, force=True)
+
+
 def _paket(name, ptype="read"):
 	doc = frappe.get_doc(PAKET, name)
 	doc.check_permission(ptype)

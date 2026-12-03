@@ -37,14 +37,15 @@
   },
   {
    "bold": 1,
-   "description": "Avval mahsulot nomi, keyin fura tanlanadi. Bo'sh qoldirilsa — Order'dan olinadi.",
+   "description": "Furalar qatorlaridagi mahsulot nomlaridan o'zi yig'iladi.",
    "fetch_from": "order.mahsulot_nomi",
    "fetch_if_empty": 1,
    "fieldname": "mahsulot_nomi",
    "fieldtype": "Data",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "label": "Mahsulot nomi"
+   "label": "Mahsulot nomi",
+   "read_only": 1
   },
   {
    "default": "Today",
@@ -248,7 +249,7 @@
    "link_fieldname": "order_detail"
   }
  ],
- "modified": "2026-12-02 19:00:00.000000",
+ "modified": "2026-12-03 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail",

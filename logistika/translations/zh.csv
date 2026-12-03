@@ -1675,3 +1675,130 @@ qo'shimcha hujjat,补充文件
 to'lov,付款
 yakunlandi,已完成
 📦 Paket: {0},📦 出口包：{0}
+"""{0}"" KZ furasi ""{1}"" Order'iga Truck Dispatch'da qo'yilmagan","""{0}"" KZ货车未在Truck Dispatch中分配给""{1}""订单"
+"""{0}"" KZ furasi Truck Dispatch'da yo'q","""{0}"" KZ货车不在Truck Dispatch中"
+"""{0}"" furasi jadvalda ikki marta","""{0}""货车在表中出现两次"
+"""{0}"" furasi uchun eksport hujjati allaqachon bor: {1}","""{0}""货车的出口文件已存在：{1}"
+"""{0}"" furasi{1} uchun Ichki Deklaratsiya allaqachon bor: {2}","""{0}""货车{1}的装箱单已存在：{2}"
+"""{0}"" zavodi ""{1}"" Order'ida yo'q","工厂""{0}""不在订单""{1}""中"
+"""{0}"" — ""{1}"" Order'ining Xitoy furasi emas","""{0}""不是订单""{1}""的中国货车"
+"""{0}"" — ""{1}"" pekin list yuki ortilgan KZ fura emas","""{0}""不是装载""{1}""装箱单货物的KZ货车"
+Allaqachon belgilangan: {0},已标记：{0}
+"Avval ""Yuklarni tortish"" bilan yuklarni tortib oling.","请先用""拉取货物""拉取货物。"
+Avval KZ fura turini tanlang (tonnaji kerak),请先选择KZ货车类型（需要载重）
+Avval KZ furani tanlang,请先选择KZ货车
+Avval KZ furani tanlang.,请先选择KZ货车。
+Avval ortishni tasdiqlang,请先确认装车
+Avval qo'shimcha hujjatni yuklang,请先上传补充文件
+Barcha yuklar to'liq ortildi deb belgilandi,所有货物已标记为全部装车
+Belgilandi,已标记
+Biriktirish,分配
+"Broker xizmati — {0} ({1}), {2} {3}. Tanladi: {4}",报关服务 — {0}（{1}），{2} {3}。选择人：{4}
+Brokerga qayta yuborish,重新发送给报关行
+Brokerga yuborish,发送给报关行
+Bu KZ fura uchun ortiladigan yuk topilmadi,未找到该KZ货车要装的货物
+Bu KZ furaga qo'yilgan mijozlarning omborda yuki yo'q.,分配到该KZ货车的客户在仓库没有货物。
+Bu Order + KZ fura uchun ortish rejasi,该订单+KZ货车的装车计划
+Bu Order + KZ fura uchun yuklash hujjati,该订单+KZ货车的装车单
+Bu Order uchun Xitoy eksport deklaratsiyasini mijoz o'zi qiladi (Order'da belgi olib tashlangan),该订单的中国出口报关由客户自己办理（订单中已取消勾选）
+Bu Order'da Xitoy fura yo'q,该订单没有中国货车
+Bu Order'da hali yuk (Order Detail) yo'q,该订单还没有货物（Order Detail）
+Bu amal uchun ruxsatingiz yo'q,您没有执行此操作的权限
+Bu pekin list uchun eksport hujjati allaqachon bor: {0},该装箱单的出口文件已存在：{0}
+ED/CMR mijozda,ED/CMR由客户办理
+Eksport litsenziyalarini yuklang,请上传出口许可证
+Furalar va litsenziyalarni faqat qoralamada o'zgartirish mumkin,货车和许可证只能在草稿状态修改
+Hodisa,事件
+"Hujjat ""{0}"" holatida — bu amal mumkin emas","文件处于""{0}""状态——无法执行此操作"
+Hujjatda {0} ko'rsatilmagan,文件中未指定{0}
+Ichki eksport hujjati quyida — yuklab olish mumkin.,国内出口文件在下方——可以下载。
+"Ichki eksport hujjati tayyor. ""Kim to'laydi?"" — Zavod yoki Mijoz: broker xizmati o'shanga sotiladi va hujjat darhol ochiladi.","国内出口文件已就绪。""谁付款？""——工厂或客户：报关服务费将开给对方，文件立即开放。"
+Ichki eksport hujjatini yuklash,上传国内出口文件
+Joriy qoldiq — mijoz va tovar,当前库存——客户和货物
+KZ fura bojxonada dosmotrga tushdimi?,KZ货车在海关被查验了吗？
+"KZ fura sig'imidan oshdi: tonna {0}%, kub {1}%",超出KZ货车容量：吨位{0}%，体积{1}%
+KZ fura tanlanmagan,未选择KZ货车
+KZ fura to'lishi (biriktirilgan Xitoy furalar),KZ货车装载率（已分配的中国货车）
+KZ furalar — ortish rejasi kerak,KZ货车——需要装车计划
+Kamida bitta furani tanlang,请至少选择一辆货车
+Kim to'lashini tanlang: Zavod yoki Mijoz,请选择付款方：工厂或客户
+Kim to'laydi?,谁付款？
+Logistic Documentation yaratildi: {0},已创建物流文件：{0}
+Logistika Settings narxi,Logistika Settings价格
+"Logistika Settings'da ""Broker qaytarish sabablari"" ro'yxati bo'sh.","Logistika Settings中的""报关退回原因""列表为空。"
+Mashina raqamini kiriting,请输入车牌号
+Mijozda,由客户办理
+"Ofis rejasi bo'yicha: {0} — ""Reja"" ustunida ortilishi kerak bo'lgan miqdor","按办公室计划：{0}——""计划""列为应装数量"
+Omborda yuk yo'q,仓库没有货物
+"Order tarixi: har bir hujjat va bosqich, sana-vaqt",订单历史：每个文件和阶段，日期时间
+Ortdi: {0},装车人：{0}
+Ortilgan jami,已装合计
+Ortilgan — dosmotr kutilmoqda,已装车——等待查验
+Ortishga ruxsat berildi,已允许装车
+Ortishga ruxsat olib qo'yildi,已取消装车许可
+Ortishga ruxsatni faqat Logistika Settings'da tanlangan foydalanuvchi belgilaydi,只有Logistika Settings中指定的用户可以设置装车许可
+"Pekin list qaysi zavodniki — ""Zavod""ni tanlang ({0})","装箱单属于哪个工厂——请选择""工厂""（{0}）"
+Pekin list topilmadi: {0},未找到装箱单：{0}
+Qaytarish,退回
+Qo'shimcha hujjat so'rash,要求补充文件
+Qo'shimcha hujjatni faqat broker so'raganda yuklash mumkin,只有报关行要求时才能上传补充文件
+Reja bo'yicha ortilgan ({0}) — avval KZ Truck Loading'ni bekor qiling,已按计划装车（{0}）——请先取消KZ Truck Loading
+"Reja tasdiqlangan — omborchi KZ Truck Loading'da shu KZ furani tanlasa, faqat shu yuklar chiqadi",计划已确认——仓管员在KZ Truck Loading中选择该KZ货车时，只显示这些货物
+Ruxsat,许可
+Ruxsat yo'q,无许可
+Sababni ro'yxatdan tanlang,请从列表中选择原因
+Sana va vaqt,日期和时间
+Sig'im,容量
+Status faqat tugmalar orqali o'zgaradi,状态只能通过按钮更改
+Tasdiqlash,确认
+Telefon raqamini to'liq kiriting,请输入完整的电话号码
+To'lishi,装载率
+To'lovchi tanlanmagan (XEH),未选择付款方（XEH）
+Tovar nomi,货物名称
+Traccar ID (haydovchi telefonidagi),Traccar ID（司机手机上的）
+Tushirdi: {0},卸货人：{0}
+Xarajatlar saqlandi va tannarxga yozildi,费用已保存并计入成本
+Xarajatlar — {0},费用——{0}
+Xarajatlarni kiritish huquqingiz yo'q,您无权录入费用
+Xitoy eksport hujjati (pekin list bo'yicha) yaratildi: {0},已创建中国出口文件（按装箱单）：{0}
+Xitoy furalar — {0},中国货车——{0}
+Yangi KZ haydovchi,新KZ司机
+"Yuklar bir nechta omborda: {0}. Avval ""Xitoy fura"" ni tanlang.","货物在多个仓库：{0}。请先选择""中国货车""。"
+Yuklarni tortish,拉取货物
+"Zavod ""{0}"" ""{1}"" guruhidan bo'lishi kerak","工厂""{0}""必须属于""{1}""组"
+"Zavodlar: ""{0}"" ikki marta","工厂：""{0}""出现两次"
+band: {0},已占用：{0}
+boshqa mijozlar,其他客户
+"bosing: ""Dosmotrga tushdi""","请点击：""已被查验"""
+broker qo'shimcha hujjat so'radi: {0},报关行要求补充文件：{0}
+ichki eksport hujjati tayyor — kim to'lashini tanlang,国内出口文件已就绪——请选择付款方
+kub,立方米
+label,标签
+mijozda,由客户办理
+ortilgan,已装车
+ortish rejasi,装车计划
+qo'shimcha hujjatlar yuklandi — qayta ko'rib chiqing,补充文件已上传——请重新审核
+tanlangan,已选择
+to'lovchi tanlandi ({0}) — ichki eksport hujjati ochildi,已选择付款方（{0}）——国内出口文件已开放
+to'lovchi tanlanmagan,未选择付款方
+yangi eksport hujjati brokerga yuborildi,新的出口文件已发送给报关行
+yaratildi,已创建
+{0} KZ furasi dosmotrga tushdi,{0} KZ货车已被查验
+{0} KZ furasiga ortiladigan yuk yo'q,{0} KZ货车没有要装的货物
+"{0} allaqachon bor: {1} (""{2}"" Order, ""{3}"" KZ fura)","{0}已存在：{1}（""{2}""订单，""{3}"" KZ货车）"
+{0} furasi omborga keldi,{0}货车已到仓库
+{0} furasi zavoddan chiqdi,{0}货车已出厂
+{0} ta yuk qatori tortildi,已拉取{0}行货物
+{0} — dosmotrga tushdimi?,{0}——被查验了吗？
+{0} — tarix,{0}——历史
+"{0}-qator ({1}): rejada {2}, mavjud {3}",第{0}行（{1}）：计划{2}，现有{3}
+{0}-qator: ortiladigan miqdorni kiriting,第{0}行：请输入装车数量
+⚡ Sig'adiganlarini tanlash,⚡ 选择能装下的
+✅ Hammasini ortish,✅ 全部装车
+💵 Xarajatlarni kiritish,💵 录入费用
+📥 Yuklarni tortish,📥 拉取货物
+🚚 Xitoy furalarni biriktirish,🚚 分配中国货车
+🛃 Dosmotrga tushdi,🛃 已被查验
+Furalar qatorlaridagi mahsulot nomlaridan o'zi yig'iladi.,根据货车行中的商品名称自动汇总。
+Shu furadagi mahsulot. Bo'sh qoldirilsa — Order'dan olinadi.,该货车上的商品。留空则取自订单。
+📦 Konteyner: shu fura to'liq o'tkazildi,📦 集装箱：该货车已全部转运

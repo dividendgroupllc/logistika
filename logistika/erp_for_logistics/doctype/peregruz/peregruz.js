@@ -30,14 +30,14 @@ frappe.ui.form.on("Peregruz", {
 		await load_select_options(frm);
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(
-				"📥 Yuklarni tortish",
+				__("📥 Yuklarni tortish"),
 				() => pull_loads(frm),
-				"Yuklar"
+				__("Yuklar")
 			);
 			frm.add_custom_button(
-				"📦 Konteyner: shu fura to'liq o'tkazildi",
+				__("📦 Konteyner: shu fura to'liq o'tkazildi"),
 				() => fill_container(frm),
-				"Konteyner"
+				__("Konteyner")
 			);
 		}
 		if (!frm.is_new() && frm.doc.order && frm.doc.kz_truck) {

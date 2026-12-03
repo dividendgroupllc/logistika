@@ -27,6 +27,7 @@ DIMENSION_MISMATCH_TOLERANCE = 0.15
 class OrderDetail(Document):
 	def validate(self):
 		self.validate_order_submitted()
+		self.set_mahsulot_nomi()
 		zavodlar.sync_detail(self)
 		self.validate_ombor()
 		self.validate_furalar()
@@ -35,6 +36,18 @@ class OrderDetail(Document):
 		sana_tartibi.order_detail(self)
 		validate_capacity(self)
 		order_status_log.capture_status_changes(self)
+
+	def set_mahsulot_nomi(self):
+		"""Mahsulot nomi — har fura qatorida (2026-12-03); bo'sh qator — Order'dan. Sarlavha —
+		qatorlardagi nomlar (takrorsiz), hisobot va mini app shuni o'qiydi."""
+		order_name = frappe.db.get_value("Order", self.order, "mahsulot_nomi") if self.order else None
+		rows = self.get("furalar") or []
+		# Qatorlarda hali nom yo'q (eski usul — sarlavhaga yozilgan) bo'lsa sarlavhadagi nom, aks holda Order'niki.
+		default = order_name if any((r.mahsulot_nomi or "").strip() for r in rows) else (self.mahsulot_nomi or order_name)
+		for row in rows:
+			row.mahsulot_nomi = (row.mahsulot_nomi or "").strip() or default
+		names = list(dict.fromkeys(r.mahsulot_nomi for r in self.get("furalar") or [] if r.mahsulot_nomi))
+		self.mahsulot_nomi = ", ".join(names) or default
 
 	def on_update(self):
 		from logistika.erp_for_logistics import bosqich_xabar
@@ -289,7 +302,6 @@ def get_open_trucks(exclude=None):
 			continue
 		latest = rows[-1]
 		host = next((r for r in rows if r.reys), latest)
-		parents = list(dict.fromkeys(r.order_detail for r in rows))
 		result.append(
 			{
 				"fura": plate,
@@ -311,9 +323,8 @@ def get_open_trucks(exclude=None):
 				"konteyner_summasi": flt(host.konteyner_summasi),
 				"ichki_logistika_kompaniyasi": host.ichki_logistika_kompaniyasi,
 				"valyuta": frappe.db.get_value("Order Detail", host.order_detail, "valyuta"),
-				"mahsulotlar": [
-					m for m in dict.fromkeys(frappe.get_all("Order Detail", filters={"name": ["in", parents]}, pluck="mahsulot_nomi")) if m
-				],
+				# 2026-12-03: mahsulot nomi — shu fura qatorlaridan.
+				"mahsulotlar": [m for m in dict.fromkeys(r.get("mahsulot_nomi") for r in rows) if m],
 			}
 		)
 	return result

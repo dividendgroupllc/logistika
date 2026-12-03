@@ -95,3 +95,10 @@ class TestXehPaket(FrappeTestCase):
 		patch_module.execute()
 		paket = frappe.get_doc(PAKET, {"order": self.order2.name, "kz_truck": base.KZ_A})
 		self.assertEqual({r.xitoy_eksport_hujjati for r in paket.qatorlar}, {self.x1, self.x2})
+
+	def test_draft_xeh_can_be_deleted(self):
+		paket = self._load_all()
+		frappe.delete_doc(XEH, self.x2, ignore_permissions=True)
+		self.assertEqual([r.xitoy_eksport_hujjati for r in frappe.get_doc(PAKET, paket.name).qatorlar], [self.x1])
+		frappe.delete_doc(XEH, self.x1, ignore_permissions=True)
+		self.assertFalse(frappe.db.exists(PAKET, paket.name))  # bo'sh paket ham o'chadi

@@ -35,10 +35,13 @@ def _app_messages():
 class TestTranslations(FrappeTestCase):
 	def test_every_message_translated(self):
 		other_apps = [a for a in frappe.get_installed_apps() if a != "logistika"]
+		# Matnlar tarjimalardan OLDIN yig'iladi: get_translations_from_apps'dan keyin
+		# get_messages_for_app natijasi o'zgaradi va yetishmayotgan zh qatorlar ko'rinmay qolardi (2026-12-03).
+		messages = set(_app_messages())
 		for lang in LANGS:
 			ours = {row[0] for row in _read_csv(lang)}
 			theirs = get_translations_from_apps(lang, other_apps)
-			missing = sorted(m for m in _app_messages() if m not in ours and m not in theirs)
+			missing = sorted(m for m in messages if m not in ours and m not in theirs)
 			self.assertEqual(missing, [], f"{lang}.csv da tarjimasi yo'q: {missing[:20]}")
 
 	def test_rows_are_well_formed(self):

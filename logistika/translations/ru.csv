@@ -1826,3 +1826,6 @@ qo'shimcha hujjat,доп. документ
 to'lov,оплата
 yakunlandi,завершено
 📦 Paket: {0},📦 Пакет: {0}
+Furalar qatorlaridagi mahsulot nomlaridan o'zi yig'iladi.,Заполняется автоматически из названий товаров в строках фур.
+Shu furadagi mahsulot. Bo'sh qoldirilsa — Order'dan olinadi.,Товар в этой фуре. Если пусто — берётся из заказа.
+📦 Konteyner: shu fura to'liq o'tkazildi,📦 Контейнер: эта фура перегружена полностью

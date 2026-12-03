@@ -13,7 +13,7 @@ logistika.quick_create.attach = function (frm, fieldname, kind) {
 	};
 };
 
-logistika.quick_create.open = function (kind, typed, on_created) {
+logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 	const configs = {
 		customer: {
 			title: __("Yangi mijoz"),
@@ -45,13 +45,8 @@ logistika.quick_create.open = function (kind, typed, on_created) {
 			title: __("Yangi Xitoy haydovchi"),
 			method: "logistika.erp_for_logistics.quick_create.create_cn_supplier",
 			fields: [
+				// 2026-12-03: faqat ism va telefon — mashina raqami fura qatorida yoziladi.
 				{ fieldname: "supplier_name", label: __("Haydovchi ismi"), fieldtype: "Data", reqd: 1 },
-				{
-					fieldname: "plate",
-					label: __("Xitoy mashina nomeri"),
-					fieldtype: "Data",
-					reqd: 1,
-				},
 				{
 					fieldname: "phone",
 					label: __("Xitoy fura telefon"),
@@ -60,7 +55,7 @@ logistika.quick_create.open = function (kind, typed, on_created) {
 					description: "+86 138 0013 8000",
 				},
 			],
-			args: (v) => ({ supplier_name: v.supplier_name, phone: v.phone, plate: v.plate, kind: "haydovchi" }),
+			args: (v) => ({ supplier_name: v.supplier_name, phone: v.phone, plate: opts.plate || null, kind: "haydovchi" }),
 			name_field: "supplier_name",
 		},
 		kz_haydovchi: {
@@ -100,7 +95,7 @@ logistika.quick_create.open = function (kind, typed, on_created) {
 
 
 // Order Detail "Furalar" jadvalidagi "Xitoy haydovchi" maydonining "+ Yangi yaratish" tugmasi
-// Supplier'ning to'liq formasi o'rniga 3 maydonli oynani ochadi (ism, mashina raqami, telefon).
+// Supplier'ning to'liq formasi o'rniga 2 maydonli oynani ochadi (ism, telefon); mashina raqami — qatordan.
 // Saqlangach haydovchi shu qatorga tushadi — telefon va raqamni qator o'zi oladi.
 (function () {
 	const original = frappe.ui.form.make_quick_entry;
@@ -109,7 +104,8 @@ logistika.quick_create.open = function (kind, typed, on_created) {
 		if (doctype === "Supplier" && link && link.df && link.df.parent === "Order Detail Fura" && link.df.fieldname === "xitoy_haydovchi") {
 			const typed = (frappe.route_options && frappe.route_options.name_field) || "";
 			frappe.route_options = null;
-			logistika.quick_create.open("haydovchi", typed, (name) => after_insert && after_insert({ name }));
+			const plate = (link.doc && link.doc.xitoy_mashina_nomeri) || null;
+			logistika.quick_create.open("haydovchi", typed, (name) => after_insert && after_insert({ name }), { plate });
 			return Promise.resolve();
 		}
 		return original.apply(this, arguments);

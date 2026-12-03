@@ -68,6 +68,9 @@ class XitoyEksportHujjati(Document):
 	def on_trash(self):
 		if self.status != QORALAMA:
 			frappe.throw(_("Faqat qoralamadagi eksport hujjatini o'chirish mumkin"))
+		from logistika.erp_for_logistics import xeh_paket
+
+		xeh_paket.remove_xeh(self.name)  # paket qatori havolasi o'chirishni to'smasin (2026-12-03)
 		for holder in frappe.get_all(HOLDER, filters={"hujjat": self.name}, pluck="name"):
 			frappe.delete_doc(HOLDER, holder, ignore_permissions=True)
 
