@@ -85,6 +85,7 @@ app_include_js = [
 	_asset("js/bugungi_joylashuv.js"),
 	_asset("js/telegram_jobs.js"),
 	_asset("js/ombor_xizmat.js"),
+	_asset("js/rangli_royxat.js"),
 ]
 
 # include js, css files in header of web template
