@@ -94,6 +94,10 @@ def missing_co(doc):
 	LD'larda bu maydon yashirin, CO har zavodga)."""
 	if doc.get("co"):
 		return []
+	from logistika.erp_for_logistics import hujjat_belgisi
+
+	if not hujjat_belgisi.bizda(doc.order, hujjat_belgisi.CO):  # CO'ni mijoz qiladi (2026-12-03)
+		return []
 	if doc.get("qatorli"):  # 2026-12-03: faqat shu furaga ortilgan qatorlar
 		from logistika.erp_for_logistics import ld_qatorlar
 

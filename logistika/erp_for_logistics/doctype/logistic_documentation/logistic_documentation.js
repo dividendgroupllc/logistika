@@ -21,6 +21,11 @@ const TURLAR = [
 	{ value: "Тир карнет", label: "TIR karnet (Тир карнет)" },
 ];
 
+// Order'dagi "Hujjatlarni kim qiladi" (2026-12-03): ED, CO, tranzit — biz qilamizmi.
+function steps(frm) {
+	return (frm.doc.__onload && frm.doc.__onload.ld_steps) || { ed: true, co: true, tranzit: true };
+}
+
 function is_admin() {
 	return frappe.user.has_role("System Manager");
 }
@@ -95,16 +100,18 @@ function add_buttons(frm) {
 	if (legacy && (s === S.qoralama || s === S.invoice) && is_step(frm, "peregruz")) {
 		frm.add_custom_button(__("Pekin invoice yuklash (mijoz o'rniga)"), () => upload_invoice(frm));
 	}
+	const st = steps(frm);
 	if (docs_step && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor) {
-		frm.add_custom_button(__("ED va CMR tayyor"), () => run(frm, "mark_ed_cmr_ready"));
+		frm.add_custom_button(st.ed ? __("ED va CMR tayyor") : __("CMR tayyor"), () => run(frm, "mark_ed_cmr_ready"));
 	}
-	// CO ixtiyoriy — brokerga jo'natilgandan keyin ham yuklanadi.
-	if (co_open(s) && is_step(frm, "co") && !frm.doc.co_tayyor) {
+	// CO ixtiyoriy — brokerga jo'natilgandan keyin ham yuklanadi (CO'ni mijoz qilsa — yo'q).
+	if (st.co && co_open(s) && is_step(frm, "co") && !frm.doc.co_tayyor) {
 		frm.add_custom_button(__("CO tayyor"), () => run(frm, "mark_co_ready"));
 	}
 	const ready = frm.doc.ed_cmr_tayyor;
 	if (s === S.tayyorlash && is_step(frm, "ed_cmr") && ready) {
-		primary(__("Tashqi brokerga jo'natish"), () => run(frm, "send_to_broker"));
+		if (st.tranzit) primary(__("Tashqi brokerga jo'natish"), () => run(frm, "send_to_broker"));
+		else primary(__("Yakunlash (tranzit mijozda)"), () => run(frm, "finish_without_broker"));
 	}
 	if (s === S.yetishmaydi && is_step(frm, "ed_cmr") && ready) {
 		primary(__("Brokerga qayta jo'natish"), () => run(frm, "resend_to_broker"));
@@ -151,6 +158,9 @@ function lock_fields(frm) {
 	// Qatorli LD: zavod qatorlari yuqoridagi jadvalda (CMR ham qatorda).
 	frm.toggle_display("co_zavodlar", co_rows.length > 0 && !frm.doc.qatorli);
 	frm.toggle_display("cmr", !frm.doc.qatorli || !!frm.doc.cmr);
+	const st = steps(frm);
+	frm.toggle_display("ed", st.ed || !!frm.doc.ed);
+	if (!st.co) ["co", "co_zavodlar", "co_tayyor"].forEach((f) => frm.toggle_display(f, false));
 }
 
 function show_intro(frm) {
@@ -484,9 +494,9 @@ function rows_html(frm, rows) {
 			let cmr = file(x.cmr, "CMR");
 			if (open && !x.chiqgan && x.invoice && is_step(frm, "ed_cmr")) cmr += ` ${btn("upload", x.cmr ? __("Almashtirish") : "📎", x, "cmr")}`;
 			cells.push(cmr || "—");
-			// CO (ixtiyoriy)
+			// CO (ixtiyoriy; mijoz qilsa — ko'rsatilmaydi)
 			let co = file(x.co, "CO");
-			if (co_open(s) && is_step(frm, "co")) co += ` ${btn("upload", x.co ? __("Almashtirish") : "📎", x, "co")}`;
+			if (steps(frm).co && co_open(s) && is_step(frm, "co")) co += ` ${btn("upload", x.co ? __("Almashtirish") : "📎", x, "co")}`;
 			cells.push(co || `<span class="text-muted">—</span>`);
 			const cls = x.chiqgan ? "text-muted" : x.yashil ? "table-success" : "";
 			const decl = x.ichki_deklaratsiya

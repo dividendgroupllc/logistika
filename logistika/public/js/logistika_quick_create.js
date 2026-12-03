@@ -45,8 +45,8 @@ logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 			title: __("Yangi Xitoy haydovchi"),
 			method: "logistika.erp_for_logistics.quick_create.create_cn_supplier",
 			fields: [
-				// 2026-12-03: faqat ism va telefon — mashina raqami fura qatorida yoziladi.
-				{ fieldname: "supplier_name", label: __("Haydovchi ismi"), fieldtype: "Data", reqd: 1 },
+				// 2026-12-03: haydovchi nomi — mashina raqami; faqat raqam va telefon.
+				{ fieldname: "supplier_name", label: __("Mashina raqami"), fieldtype: "Data", reqd: 1 },
 				{
 					fieldname: "phone",
 					label: __("Xitoy fura telefon"),

@@ -46,7 +46,10 @@ EDITABLE = {
 
 class LogisticDocumentation(Document):
 	def onload(self):
+		from logistika.erp_for_logistics import hujjat_belgisi
+
 		self.set_onload("ld_users", {key: step_user(key, required=False) for key in ("peregruz", "ed_cmr", "co")})
+		self.set_onload("ld_steps", hujjat_belgisi.ld_steps(self.order))  # 2026-12-03
 
 	def validate(self):
 		assert_no_duplicate_document(self, ["order", "kz_truck"], "Bu order+fura uchun Logistic Documentation")
@@ -218,13 +221,16 @@ def upload_invoice(name, fayl):
 
 @frappe.whitelist()
 def mark_ed_cmr_ready(name):
+	from logistika.erp_for_logistics import hujjat_belgisi
+
 	doc = _load(name, (TAYYORLASH, YETISHMAYDI), "ed_cmr")
-	if doc.get("qatorli"):  # 2026-12-03: CMR — har zavod qatorida, ED — bitta
-		if not doc.ed:
-			frappe.throw(_("Avval ED'ni yuklang"))
+	# 2026-12-03: CMR — har doim biz; ED — Order belgisiga qarab (mijoz qilsa talab yo'q).
+	if hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED) and not doc.ed:
+		frappe.throw(_("Avval ED'ni yuklang"))
+	if doc.get("qatorli"):  # CMR — har zavod qatorida
 		ld_qatorlar.require_rows_ready(doc)
-	elif not (doc.ed and doc.cmr):
-		frappe.throw(_("Avval ED va CMR'ni yuklang"))
+	elif not doc.cmr:
+		frappe.throw(_("Avval CMR'ni yuklang"))
 	return _move(doc, ed_cmr_tayyor=1)
 
 
@@ -240,24 +246,42 @@ def mark_co_ready(name):
 
 def _require_ready(doc):
 	# CO ixtiyoriy (2026-11-28): brokerga ED va CMR yetadi. ED/CMR'ni mijoz qilsa — talab yo'q (2026-11-30).
-	from logistika.erp_for_logistics import hujjat_belgisi
-
-	if not hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED_CMR):
-		return
+	# 2026-12-03: CMR har doim biz qilamiz — "tayyor" belgisi doim kerak (ED mijozda bo'lsa ham).
 	if not doc.ed_cmr_tayyor:
 		frappe.throw(_("ED va CMR tayyor deb belgilanishi kerak"))
 	if doc.get("qatorli"):  # keyin ortilgan pekin list qatori ham to'lishi kerak
 		ld_qatorlar.require_rows_ready(doc)
 
 
+def _transit_ours(doc):
+	from logistika.erp_for_logistics import hujjat_belgisi
+
+	return hujjat_belgisi.bizda(doc.order, hujjat_belgisi.TRANZIT)
+
+
 @frappe.whitelist()
 def send_to_broker(name):
 	doc = _load(name, (TAYYORLASH,), "ed_cmr")
+	if not _transit_ours(doc):
+		frappe.throw(_("Tranzit rasmiylashtiruvini mijoz qiladi — \"Yakunlash\" tugmasini bosing"))
 	_require_ready(doc)
 	broker = step_user("broker")
 	result = _move(doc, BROKERDA, broker=broker)
 	_pipeline(doc, "Документация ED CO для клиента")
 	_notify(doc, [broker], _("tranzit rasmiylashtiruvi uchun hujjatlar yuborildi"))
+	return result
+
+
+@frappe.whitelist()
+def finish_without_broker(name):
+	"""Tranzitni mijoz qiladi (Order belgisi, 2026-12-03): CMR (va ED) tayyor — LD yakunlanadi."""
+	doc = _load(name, (TAYYORLASH,), "ed_cmr")
+	if _transit_ours(doc):
+		frappe.throw(_("Tranzit rasmiylashtiruvini biz qilamiz — hujjatlarni tashqi brokerga jo'nating"))
+	_require_ready(doc)
+	result = _move(doc, YAKUN)
+	_pipeline(doc, "Документация ED CO для клиента")
+	_notify(doc, _step_users("peregruz", "co"), _("hujjatlar tayyor — tranzitni mijoz rasmiylashtiradi"))
 	return result
 
 

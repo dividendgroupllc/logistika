@@ -178,8 +178,8 @@ def _tlb():
 		for d in frappe.get_all(
 			"Logistic Documentation", filters={"status": ["in", statuses], field: 0}, fields=["name", "order", "kz_truck", "status"]
 		):
-			if field == "ed_cmr_tayyor" and not hujjat_belgisi.bizda(d.order, hujjat_belgisi.ED_CMR):
-				continue  # ED/CMR'ni mijoz qiladi (2026-11-30)
+			if field == "co_tayyor" and not hujjat_belgisi.bizda(d.order, hujjat_belgisi.CO):
+				continue  # CO'ni mijoz qiladi (2026-12-03; CMR esa har doim biz)
 			mine.append(row([d.name, d.order, d.kz_truck, label, _(d.status)], ["Form", "Logistic Documentation", d.name], "red" if d.status == "Hujjat yetishmaydi" else ""))
 	status_counts = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in ("Invoice kutilmoqda", "Brokerda", "Hujjat yetishmaydi")}
 	transit = frappe.get_all("KZ Transit", filters={"holati": ["in", ["Jo'nashga tayyor", "Yo'lda"]]}, fields=["name", "order", "kz_truck", "holati", "gps_offline"])

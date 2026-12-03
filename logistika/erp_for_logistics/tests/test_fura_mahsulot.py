@@ -50,7 +50,23 @@ class TestFuraMahsulot(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("Order Detail Fura", od.furalar[0].name, "mahsulot_nomi"), "Eski nom")
 
 	def test_driver_needs_only_name_and_phone(self):
-		name = quick_create.create_cn_supplier("_T FM Haydovchi", "+8613800138000", "haydovchi")
-		self.assertFalse(frappe.db.get_value("Supplier", name, "xitoy_mashina_nomeri"))
+		# Haydovchi nomi — mashina raqami (2026-12-03): raqam berilmasa nomning o'zi.
+		name = quick_create.create_cn_supplier("粤B 40001", "+8613800138000", "haydovchi")
+		self.assertEqual(frappe.db.get_value("Supplier", name, "xitoy_mashina_nomeri"), "粤B 40001")
 		with_plate = quick_create.create_cn_supplier("_T FM Haydovchi 2", "+8613800138001", "haydovchi", "粤B 30001")
 		self.assertEqual(frappe.db.get_value("Supplier", with_plate, "xitoy_mashina_nomeri"), "粤B 30001")
+
+
+	def test_plate_filled_from_driver(self):
+		driver = quick_create.create_cn_supplier("粤B 50001", "+8613800138002", "haydovchi")
+		od = make_order_detail(self.order.name, furalar=[{"mahsulot_nomi": "Aux", "xitoy_haydovchi": driver, "xitoy_fura_telefon": "+8613800138002"}])
+		self.assertEqual(od.furalar[0].xitoy_mashina_nomeri, "粤B 50001")
+
+	def test_row_needs_driver_or_plate(self):
+		with self.assertRaises(frappe.ValidationError):
+			make_order_detail(self.order.name, furalar=[{"mahsulot_nomi": "Aux", "xitoy_fura_telefon": "+8613800138002"}])
+
+	def test_plate_field_is_automatic(self):
+		meta = frappe.get_meta("Order Detail Fura")
+		self.assertTrue(meta.get_field("xitoy_mashina_nomeri").read_only)
+		self.assertFalse(meta.get_field("xitoy_mashina_nomeri").reqd)

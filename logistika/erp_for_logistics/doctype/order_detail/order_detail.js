@@ -57,11 +57,13 @@ frappe.ui.form.on("Order Detail Fura", {
 	xitoy_haydovchi(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		if (!row.xitoy_haydovchi) return;
-		frappe.db.get_value("Supplier", row.xitoy_haydovchi, ["xitoy_telefon", "xitoy_mashina_nomeri"]).then(({ message }) => {
+		frappe.db.get_value("Supplier", row.xitoy_haydovchi, ["xitoy_telefon", "xitoy_mashina_nomeri", "supplier_name"]).then(({ message }) => {
 			if (!message) return;
 			if (message.xitoy_telefon) frappe.model.set_value(cdt, cdn, "xitoy_fura_telefon", message.xitoy_telefon);
-			if (message.xitoy_mashina_nomeri && !row.xitoy_mashina_nomeri) {
-				frappe.model.set_value(cdt, cdn, "xitoy_mashina_nomeri", message.xitoy_mashina_nomeri);
+			// 2026-12-03: raqam haydovchidan (nomi — raqam). Saqlanmagan qatorda haydovchi almashsa raqam ham.
+			const plate = message.xitoy_mashina_nomeri || message.supplier_name;
+			if (plate && (!row.xitoy_mashina_nomeri || row.__islocal)) {
+				frappe.model.set_value(cdt, cdn, "xitoy_mashina_nomeri", plate);
 			}
 		});
 	},

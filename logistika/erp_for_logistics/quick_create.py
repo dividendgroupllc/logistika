@@ -122,7 +122,8 @@ def create_cn_supplier(supplier_name, phone, kind, plate=None):
 
 	phone = validate_cn_phone(phone, "Xitoy telefon")
 	# 2026-12-03: mashina raqami Order Detail fura qatorida yoziladi — haydovchi uchun ixtiyoriy.
-	plate = (plate or "").strip() or None if kind == "haydovchi" else None
+	# Haydovchi nomi — mashina raqami (2026-12-03): raqam berilmasa nomning o'zi.
+	plate = ((plate or "").strip() or supplier_name) if kind == "haydovchi" else None
 
 	doc = frappe.get_doc(
 		{

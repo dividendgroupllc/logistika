@@ -15,8 +15,6 @@
   "cb1",
   "xitoy_postavshik",
   "xitoy_zavod_raqami",
-  "mix_zakaz",
-  "zavodlar",
   "izoh",
   "sec_yuk",
   "mahsulot_nomi",
@@ -30,6 +28,10 @@
   "valyuta",
   "sec_narx",
   "narxlar",
+  "amended_from",
+  "sec_chat",
+  "javob_kutilmoqda",
+  "chat_html",
   "sec_yetkazish",
   "yetkazish_sanasi",
   "yetkazish_manzili",
@@ -38,10 +40,10 @@
   "xitoy_eksport_bizda",
   "cb_hujjatlar",
   "ed_cmr_bizda",
-  "amended_from",
-  "sec_chat",
-  "javob_kutilmoqda",
-  "chat_html"
+  "co_bizda",
+  "tranzit_bizda",
+  "mix_zakaz",
+  "zavodlar"
  ],
  "fields": [
   {
@@ -260,10 +262,26 @@
   {
    "allow_on_submit": 1,
    "default": "1",
-   "description": "Belgi olib tashlansa — ED/CMR mijozda; Logistic Documentation'da ED/CMR talab qilinmaydi",
+   "description": "Belgi olib tashlansa — ED'ni mijoz qiladi. Peregruz, pekin invoice va CMR'ni har doim biz qilamiz.",
    "fieldname": "ed_cmr_bizda",
    "fieldtype": "Check",
-   "label": "ED va CMR'ni biz qilamiz"
+   "label": "ED (eksport deklaratsiya)ni biz qilamiz"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "1",
+   "fieldname": "co_bizda",
+   "fieldtype": "Check",
+   "label": "CO'ni biz qilamiz",
+   "description": "Belgi olib tashlansa — CO'ni mijoz qiladi, Logistic Documentation'da CO ko'rinmaydi"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "1",
+   "fieldname": "tranzit_bizda",
+   "fieldtype": "Check",
+   "label": "Tranzit rasmiylashtiruvini biz qilamiz",
+   "description": "Belgi olib tashlansa — tashqi brokerga yuborilmaydi: CMR (va ED) tayyor bo'lgach Logistic Documentation yakunlanadi"
   },
   {
    "allow_on_submit": 1,
@@ -311,7 +329,7 @@
    "link_fieldname": "order"
   }
  ],
- "modified": "2026-12-02 18:00:00.000000",
+ "modified": "2026-12-03 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order",

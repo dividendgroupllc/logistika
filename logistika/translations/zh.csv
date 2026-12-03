@@ -1802,3 +1802,19 @@ yaratildi,已创建
 Furalar qatorlaridagi mahsulot nomlaridan o'zi yig'iladi.,根据货车行中的商品名称自动汇总。
 Shu furadagi mahsulot. Bo'sh qoldirilsa — Order'dan olinadi.,该货车上的商品。留空则取自订单。
 📦 Konteyner: shu fura to'liq o'tkazildi,📦 集装箱：该货车已全部转运
+Furalar {0}-qator: Xitoy haydovchini (mashina raqamini) tanlang,货车第{0}行：请选择中国司机（车牌号）
+Haydovchidan o'zi olinadi (haydovchi nomi — mashina raqami).,自动取自司机（司机名称即车牌号）。
+Xitoy haydovchi (mashina raqami),中国司机（车牌号）
+Mashina raqamini yozib tanlang yoki yangi yarating (raqam + telefon).,输入车牌号选择，或新建（车牌号+电话）。
+Avval CMR'ni yuklang,请先上传CMR
+"Belgi olib tashlansa — CO'ni mijoz qiladi, Logistic Documentation'da CO ko'rinmaydi",取消勾选——CO由客户办理，物流文件中不显示CO
+"Belgi olib tashlansa — ED'ni mijoz qiladi. Peregruz, pekin invoice va CMR'ni har doim biz qilamiz.",取消勾选——ED由客户办理。转运、装箱发票和CMR始终由我们办理。
+Belgi olib tashlansa — tashqi brokerga yuborilmaydi: CMR (va ED) tayyor bo'lgach Logistic Documentation yakunlanadi,取消勾选——不发送给外部报关行：CMR（和ED）完成后物流文件即结束
+CMR tayyor,CMR已完成
+CO'ni biz qilamiz,CO由我们办理
+ED (eksport deklaratsiya)ni biz qilamiz,ED（出口报关单）由我们办理
+Tranzit rasmiylashtiruvini biz qilamiz,过境手续由我们办理
+Tranzit rasmiylashtiruvini biz qilamiz — hujjatlarni tashqi brokerga jo'nating,过境手续由我们办理——请把文件发给外部报关行
+"Tranzit rasmiylashtiruvini mijoz qiladi — ""Yakunlash"" tugmasini bosing","过境手续由客户办理——请点击""完成"""
+Yakunlash (tranzit mijozda),完成（过境由客户办理）
+hujjatlar tayyor — tranzitni mijoz rasmiylashtiradi,文件已就绪——过境由客户办理

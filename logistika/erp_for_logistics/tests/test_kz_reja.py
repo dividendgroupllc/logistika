@@ -232,13 +232,14 @@ class TestKzReja(base.TestTannarx):
 		self.dispatch(KZ_A, 25)
 		self.assertTrue(self.tracker(base.PLATE)[0]["kz"][0]["xeh_mijozda"])
 
-	def test_ed_cmr_by_client_not_required(self):
+	def test_ed_by_client_cmr_still_required(self):  # 2026-12-03: CMR har doim biz
 		from logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation import _require_ready
 
 		ld = make_ld(self.order.name, KZ_A)
+		frappe.db.set_value("Order", self.order.name, "ed_cmr_bizda", 0)
 		with self.assertRaises(frappe.ValidationError):
 			_require_ready(ld)
-		frappe.db.set_value("Order", self.order.name, "ed_cmr_bizda", 0)
+		ld.ed_cmr_tayyor = 1
 		_require_ready(ld)
 
 

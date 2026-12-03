@@ -1829,3 +1829,19 @@ yakunlandi,завершено
 Furalar qatorlaridagi mahsulot nomlaridan o'zi yig'iladi.,Заполняется автоматически из названий товаров в строках фур.
 Shu furadagi mahsulot. Bo'sh qoldirilsa — Order'dan olinadi.,Товар в этой фуре. Если пусто — берётся из заказа.
 📦 Konteyner: shu fura to'liq o'tkazildi,📦 Контейнер: эта фура перегружена полностью
+Furalar {0}-qator: Xitoy haydovchini (mashina raqamini) tanlang,"Фуры, строка {0}: выберите китайского водителя (номер машины)"
+Haydovchidan o'zi olinadi (haydovchi nomi — mashina raqami).,Берётся у водителя автоматически (имя водителя — номер машины).
+Xitoy haydovchi (mashina raqami),Китайский водитель (номер машины)
+Mashina raqamini yozib tanlang yoki yangi yarating (raqam + telefon).,Введите номер машины и выберите или создайте нового (номер + телефон).
+Avval CMR'ni yuklang,Сначала загрузите CMR
+"Belgi olib tashlansa — CO'ni mijoz qiladi, Logistic Documentation'da CO ko'rinmaydi","Если снять галочку — CO делает клиент, в Logistic Documentation CO не отображается"
+"Belgi olib tashlansa — ED'ni mijoz qiladi. Peregruz, pekin invoice va CMR'ni har doim biz qilamiz.","Если снять галочку — ED делает клиент. Перегруз, пекин-инвойс и CMR всегда делаем мы."
+Belgi olib tashlansa — tashqi brokerga yuborilmaydi: CMR (va ED) tayyor bo'lgach Logistic Documentation yakunlanadi,Если снять галочку — внешнему брокеру не отправляется: после готовности CMR (и ED) Logistic Documentation завершается
+CMR tayyor,CMR готов
+CO'ni biz qilamiz,CO делаем мы
+ED (eksport deklaratsiya)ni biz qilamiz,ED (экспортную декларацию) делаем мы
+Tranzit rasmiylashtiruvini biz qilamiz,Транзитное оформление делаем мы
+Tranzit rasmiylashtiruvini biz qilamiz — hujjatlarni tashqi brokerga jo'nating,Транзитное оформление делаем мы — отправьте документы внешнему брокеру
+"Tranzit rasmiylashtiruvini mijoz qiladi — ""Yakunlash"" tugmasini bosing","Транзитное оформление делает клиент — нажмите ""Завершить"""
+Yakunlash (tranzit mijozda),Завершить (транзит у клиента)
+hujjatlar tayyor — tranzitni mijoz rasmiylashtiradi,документы готовы — транзит оформляет клиент

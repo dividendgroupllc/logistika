@@ -124,16 +124,13 @@ def ld_zavodlar_sync(ld):
 
 
 def ensure_lds(doc):
-	"""Ortish tugadi — har mijoz Order'i uchun LD (ED/CMR) bo'lmasa yaratiladi."""
-	from logistika.erp_for_logistics import hujjat_belgisi
-
+	"""Ortish tugadi — har mijoz Order'i uchun LD bo'lmasa yaratiladi (2026-12-03: har doim —
+	peregruz, pekin invoice va CMR'ni biz qilamiz)."""
 	created = []
 	resync_lds(doc)
 	for order in orders_of_rows(doc):
 		if frappe.db.exists("Logistic Documentation", {"order": order, "kz_truck": doc.kz_truck}):
 			continue
-		if not hujjat_belgisi.bizda(order, hujjat_belgisi.ED_CMR) and not hujjat_belgisi.bizda(order, hujjat_belgisi.XITOY_EKSPORT):
-			continue  # hujjatlarni mijoz o'zi qiladi
 		ld = frappe.get_doc({"doctype": "Logistic Documentation", "sana": doc.sana, "order": order, "kz_truck": doc.kz_truck, "qatorli": 1})
 		ld.flags.ignore_permissions = True
 		ld.insert()

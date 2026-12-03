@@ -28,6 +28,7 @@ class OrderDetail(Document):
 	def validate(self):
 		self.validate_order_submitted()
 		self.set_mahsulot_nomi()
+		self.set_plates()
 		zavodlar.sync_detail(self)
 		self.validate_ombor()
 		self.validate_furalar()
@@ -48,6 +49,17 @@ class OrderDetail(Document):
 			row.mahsulot_nomi = (row.mahsulot_nomi or "").strip() or default
 		names = list(dict.fromkeys(r.mahsulot_nomi for r in self.get("furalar") or [] if r.mahsulot_nomi))
 		self.mahsulot_nomi = ", ".join(names) or default
+
+	def set_plates(self):
+		"""Mashina raqami — haydovchidan (2026-12-03: haydovchi nomi — raqam); bo'sh qatorda
+		haydovchining raqami, u ham bo'lmasa haydovchi nomi."""
+		for row in self.get("furalar") or []:
+			row.xitoy_mashina_nomeri = (row.xitoy_mashina_nomeri or "").strip()
+			if not row.xitoy_mashina_nomeri and row.xitoy_haydovchi:
+				plate, name = frappe.db.get_value("Supplier", row.xitoy_haydovchi, ["xitoy_mashina_nomeri", "supplier_name"]) or (None, None)
+				row.xitoy_mashina_nomeri = (plate or name or "").strip()
+			if not row.xitoy_mashina_nomeri:
+				frappe.throw(_("Furalar {0}-qator: Xitoy haydovchini (mashina raqamini) tanlang").format(row.idx))
 
 	def on_update(self):
 		from logistika.erp_for_logistics import bosqich_xabar
