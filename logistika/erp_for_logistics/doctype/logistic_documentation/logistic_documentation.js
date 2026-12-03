@@ -551,7 +551,7 @@ function row_action(frm, act, row, field) {
 				docname: frm.doc.name,
 				allow_toggle_private: false,
 				make_attachments_public: false,
-				restrictions: { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp"] },
+				restrictions: { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx", ".xls", ".xlsx"] },
 				on_success: (file) => call("attach_peregruz_all", { fayl: file.file_url }),
 			});
 		}
@@ -563,7 +563,7 @@ function row_action(frm, act, row, field) {
 				docname: frm.doc.name,
 				allow_toggle_private: false,
 				make_attachments_public: false,
-				restrictions: field === "peregruz" ? { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp"] } : {},
+				restrictions: field === "peregruz" ? { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx", ".xls", ".xlsx"] } : {},
 				on_success: (file) => call("attach_row_file", { row: row.name, field, fayl: file.file_url }),
 			});
 		}

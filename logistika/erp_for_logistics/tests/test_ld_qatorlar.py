@@ -423,6 +423,28 @@ class TestLdPeregruzFayl(JarayonBase):
 		self.q(self.per, "send_row", self.rows[0])
 		self.assertTrue(self.sent.call_args.args[1].endswith(".pdf"))
 
+	def _docx(self):
+		from frappe.utils.file_manager import save_file
+
+		return save_file("peregruz.docx", b"PK\x03\x04 word " + frappe.generate_hash(length=6).encode(), LD, self.ld, is_private=1).file_url
+
+	def test_word_peregruz_converted_with_office(self):
+		from logistika.erp_for_logistics import ld_qatorlar
+		from logistika.erp_for_logistics.tests.test_telegram import pdf_bytes
+
+		with patch.object(ld_qatorlar, "_office_to_pdf", return_value=pdf_bytes()) as conv:
+			self.q(self.per, "attach_row_file", self.rows[0], "peregruz", self._docx())
+		conv.assert_called_once()
+		self.assertTrue(self.row(0).peregruz.endswith(".pdf"))
+
+	def test_word_peregruz_kept_without_office(self):
+		from logistika.erp_for_logistics import ld_qatorlar
+
+		url = self._docx()
+		with patch.object(ld_qatorlar, "_office_to_pdf", return_value=None):
+			self.q(self.per, "attach_row_file", self.rows[0], "peregruz", url)
+		self.assertEqual(self.row(0).peregruz, url)  # LibreOffice yo'q — fayl o'zi yuboriladi
+
 	def test_pdf_peregruz_sent_as_is(self):
 		from frappe.utils.file_manager import save_file
 

@@ -143,24 +143,61 @@ def attach_row_file(name, row, field, fayl):
 
 
 IMAGE_TYPES = ("jpg", "jpeg", "png", "webp", "bmp")
+OFFICE_TYPES = ("doc", "docx", "xls", "xlsx", "odt", "ods", "rtf")
+
+
+def _office_to_pdf(content, ext):
+	"""Word/Excel → PDF (serverda LibreOffice bo'lsa); bo'lmasa yoki xato — None."""
+	import os
+	import shutil
+	import subprocess
+	import tempfile
+
+	binary = shutil.which("soffice") or shutil.which("libreoffice")
+	if not binary:
+		return None
+	with tempfile.TemporaryDirectory() as tmp:
+		source = os.path.join(tmp, f"peregruz.{ext}")
+		with open(source, "wb") as f:
+			f.write(content)
+		try:
+			subprocess.run(
+				[binary, "--headless", "--convert-to", "pdf", "--outdir", tmp, source],
+				check=True, timeout=120, capture_output=True, env={**os.environ, "HOME": tmp},
+			)
+		except Exception:
+			frappe.log_error(title="Peregruz PDF'ga aylantirilmadi", message=frappe.get_traceback())
+			return None
+		target = os.path.join(tmp, "peregruz.pdf")
+		if not os.path.exists(target):
+			return None
+		with open(target, "rb") as f:
+			return f.read()
 
 
 def _as_pdf(doc, row, url):
-	"""Rasm (JPG/PNG...) yuklangan bo'lsa — PDF'ga aylantiriladi va LD'ga yopiq fayl bo'lib
-	biriktiriladi; PDF yoki boshqa fayl o'z holicha."""
+	"""Mijozga PDF ketadi (2026-12-03): rasm — PDF'ga aylantiriladi; Word/Excel — serverda LibreOffice
+	bo'lsa PDF'ga, bo'lmasa fayl o'z holicha; PDF — o'zi."""
 	import io
 
 	from frappe.utils.file_manager import save_file
 	from PIL import Image
 
-	if (url or "").rsplit(".", 1)[-1].lower() not in IMAGE_TYPES:
+	ext = (url or "").rsplit(".", 1)[-1].lower()
+	if ext not in IMAGE_TYPES + OFFICE_TYPES:
 		return url
 	content = frappe.get_doc("File", {"file_url": url, "attached_to_doctype": LD, "attached_to_name": doc.name}).get_content()
-	image = Image.open(io.BytesIO(content))
-	if image.mode != "RGB":
-		image = image.convert("RGB")
-	out = io.BytesIO()
-	image.save(out, format="PDF", resolution=150)
+	if ext in OFFICE_TYPES:
+		pdf = _office_to_pdf(content, ext)
+		if not pdf:
+			return url
+		out = io.BytesIO(pdf)
+	else:
+		image = Image.open(io.BytesIO(content))
+		if image.mode != "RGB":
+			image = image.convert("RGB")
+		out = io.BytesIO()
+		image.save(out, format="PDF", resolution=150)
 	name = f"Peregruz-{doc.name}-{row.idx}-{frappe.generate_hash(length=6)}.pdf"
 	return save_file(name, out.getvalue(), LD, doc.name, is_private=1).file_url
 
