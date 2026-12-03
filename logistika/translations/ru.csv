@@ -1854,3 +1854,5 @@ Bitta peregruz — hammasiga,Один перегруз — для всех
 Bitta invoice — hammasiga,Один инвойс — для всех
 Bitta CMR — hammasiga,Один CMR — для всех
 Mos qator yo'q,Нет подходящих строк
+"""{0}"" raqami {1} da allaqachon bor — boshqa raqam tanlang","Номер ""{0}"" уже есть в {1} — выберите другой номер"
+Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi,Номер машины {0} → {1}: заменён в документах {2} Order Detail

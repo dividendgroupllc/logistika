@@ -1827,3 +1827,5 @@ Bitta peregruz — hammasiga,一份转运文件——全部适用
 Bitta invoice — hammasiga,一份发票——全部适用
 Bitta CMR — hammasiga,一份CMR——全部适用
 Mos qator yo'q,没有符合的行
+"""{0}"" raqami {1} da allaqachon bor — boshqa raqam tanlang","车牌号""{0}""已存在于{1}——请选择其他车牌号"
+Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi,车牌号{0} → {1}：已在{2}个Order Detail的单据中替换

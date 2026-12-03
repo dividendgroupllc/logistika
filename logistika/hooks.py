@@ -222,7 +222,12 @@ doc_events = {
 		"on_submit": "logistika.erp_for_logistics.tozalash.on_transaction_deletion_submit",
 	},
 	"Supplier": {
-		"validate": "logistika.erp_for_logistics.quick_create.validate_supplier",
+		"validate": [
+			"logistika.erp_for_logistics.quick_create.validate_supplier",
+			"logistika.erp_for_logistics.fura_raqam.sync_plate_with_name",
+		],
+		# Mashina raqami tuzatilsa — bog'langan hujjatlarda ham (2026-12-03).
+		"on_update": "logistika.erp_for_logistics.fura_raqam.on_supplier_update",
 	},
 	"Account": {
 		# Yangi hisob qo'shilganda yoki nomi o'zgartirilganda, Chart of Accounts'ning
