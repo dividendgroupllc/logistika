@@ -101,6 +101,29 @@ class TestKzReja(base.TestTannarx):
 		self.assertEqual(set(kz[P2]), {KZ_B})
 		self.assertAlmostEqual(kz[P1][KZ_A]["toldirish"], 40)
 
+	# ---------- 1b) Bo'lib ortish (2026-12-03): bitta Xitoy fura — ikki KZ furaga ----------
+	def test_china_truck_split_between_kz_trucks(self):
+		self.multi()
+		self.dispatch(KZ_A, 25, [P1, P3])
+		info = {t["plate"]: t for t in truck_dispatch.china_trucks(self.order.name)}
+		self.assertEqual(info[P3]["band"], [KZ_A])
+		self.assertTrue(info[P3]["bolinadi"])  # boshqa KZ furaga ham biriktirsa bo'ladi
+		self.assertFalse(info[P3]["ortilgan"])
+		td = self.dispatch(KZ_B, 30, [P3])
+		self.assertEqual(td.china_truck, P3)
+
+	def test_partly_loaded_truck_shows_remainder(self):
+		od = self._od(20)
+		self._intake([(od, 100)])
+		self._loading(od.reload(), 50, KZ_A)  # yarmi ortildi
+		row = next(t for t in truck_dispatch.china_trucks(self.order.name) if t["plate"] == base.PLATE)
+		self.assertFalse(row["ortilgan"])
+		self.assertTrue(row["qisman"])
+		self.assertAlmostEqual(row["tonna"], 10, places=2)  # qolgan yarmi
+		self._loading(od.reload(), 50, KZ_B)  # qolgani ham
+		row = next(t for t in truck_dispatch.china_trucks(self.order.name) if t["plate"] == base.PLATE)
+		self.assertTrue(row["ortilgan"])
+
 	# ---------- 2) KZ Ortish Rejasi ----------
 	def test_plan_rows_from_pekin_before_arrival(self):
 		self.multi()

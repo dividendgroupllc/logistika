@@ -203,20 +203,36 @@ def china_trucks(order, current=None):
 	if not order:
 		return []
 	frappe.has_permission("Order", "read", doc=order, throw=True)
+	from logistika.erp_for_logistics.ombor_ledger import stock_rows
+
 	own = frappe.db.get_value("Truck Dispatch", current, "mashina_raqami") if current else None
 	assigned = {kz: plates for kz, plates in assignments(order).items() if kz != own}
 	loaded = _loaded_plates(order)
-	return [
-		{
-			"plate": plate,
-			"order_details": info["order_details"],
-			"tonna": info["tonna"],
-			"kub": info["kub"],
-			"band": [kz for kz, plates in assigned.items() if plates and plate in plates],
-			"ortilgan": plate in loaded,
-		}
-		for plate, info in order_plates(order).items()
-	]
+	plates = order_plates(order)
+	# Bo'lib ortish (2026-12-03): qisman ortilgan fura — omborda qolgani bilan yana biriktiriladi;
+	# boshqa KZ furaga biriktirilgani ham (bir fura yuki ikki KZ furaga) — faqat ogohlantirish.
+	remain = {}
+	for r in stock_rows(list({od for info in plates.values() for od in info["order_details"]})):
+		t, k = remain.get(r.fura, (0, 0))
+		remain[r.fura] = (t + flt(r.tonna), k + flt(r.kub))
+	out = []
+	for plate, info in plates.items():
+		band = [kz for kz, p in assigned.items() if p and plate in p]
+		left = remain.get(plate)
+		partly = plate in loaded and bool(left) and left[0] > 1e-6
+		out.append(
+			{
+				"plate": plate,
+				"order_details": info["order_details"],
+				"tonna": flt(left[0], 3) if partly else info["tonna"],
+				"kub": flt(left[1], 3) if partly else info["kub"],
+				"band": band,
+				"bolinadi": bool(band),
+				"qisman": partly,
+				"ortilgan": plate in loaded and not partly,
+			}
+		)
+	return out
 
 
 def other_clients_load(kz_truck, order):

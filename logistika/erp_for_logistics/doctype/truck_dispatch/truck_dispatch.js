@@ -118,8 +118,14 @@ function pick_china_trucks(frm) {
 			const p = pct(tonna, frm.doc.tonna);
 			const rows = trucks
 				.map((x) => {
-					const blocked = x.band.length || x.ortilgan;
-					const note = x.ortilgan ? __("ortilgan") : x.band.length ? __("band: {0}", [x.band.join(", ")]) : "";
+					// 2026-12-03: boshqa KZ furaga biriktirilgan fura ham tanlanadi (bo'lib ortish); faqat to'liq
+					// ortilgani yopiq. Qisman ortilganda — omborda qolgan tonna/kub.
+					const blocked = x.ortilgan;
+					const notes = [];
+					if (x.ortilgan) notes.push(__("ortilgan"));
+					if (x.qisman) notes.push(__("qisman ortilgan — qolgani"));
+					if (x.band.length) notes.push(__("bo'lib ortiladi: {0}", [x.band.join(", ")]));
+					const note = notes.join("; ");
 					return `<tr class="${blocked ? "text-muted" : ""}">
 						<td><input type="checkbox" data-plate="${esc(x.plate)}" ${chosen.has(x.plate) ? "checked" : ""} ${blocked && !chosen.has(x.plate) ? "disabled" : ""}></td>
 						<td><b>${esc(x.plate)}</b><div class="small text-muted">${esc(x.order_details.join(", "))}</div></td>
