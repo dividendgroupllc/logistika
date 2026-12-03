@@ -23,10 +23,41 @@ def sync_plate_with_name(doc, method=None):
 
 def on_supplier_update(doc, method=None):
 	before = doc.get_doc_before_save()
-	old = ((before.get("xitoy_mashina_nomeri") if before else "") or "").strip()
-	new = (doc.get("xitoy_mashina_nomeri") or "").strip()
-	if old and new and old != new:
-		rename_plate(doc.name, old, new)
+	for field, rename in (("xitoy_mashina_nomeri", rename_plate), ("kz_mashina_raqami", rename_kz_plate)):
+		old = ((before.get(field) if before else "") or "").strip()
+		new = (doc.get(field) or "").strip()
+		if old and new and old != new:
+			rename(doc.name, old, new)
+
+
+def rename_kz_plate(driver, old, new):
+	"""KZ fura raqami tuzatildi (KZ haydovchi kartasi): shu haydovchili Truck Dispatch'lar Order'lari
+	bo'yicha hamma KZ fura nusxasi — Truck Dispatch, KZ ortish rejasi, KZ ortish, Peregruz, LD, KZ
+	Transit, Xitoy eksport (fura qatori, paket) va tannarx yozuvlari."""
+	orders = list(dict.fromkeys(frappe.get_all("Truck Dispatch", filters={"haydovchi_ismi": driver, "mashina_raqami": old}, pluck="order")))
+	orders = [o for o in orders if o]
+	if not orders:
+		return 0
+	ods = frappe.get_all("Order Detail", filters={"order": ["in", orders]}, pluck="name") or [""]
+	p = {"old": old, "new": new, "orders": tuple(orders), "ods": tuple(ods)}
+	sql = frappe.db.sql
+	sql("update `tabTruck Dispatch` set mashina_raqami = %(new)s where mashina_raqami = %(old)s and `order` in %(orders)s", p)
+	for parent, item in (("KZ Truck Loading", "KZ Load Item"), ("Peregruz", "Peregruz Item"), ("KZ Ortish Rejasi", "KZ Ortish Rejasi Item")):
+		sql(
+			f"""update `tab{parent}` p set p.kz_truck = %(new)s where p.kz_truck = %(old)s and (p.`order` in %(orders)s
+			or exists (select 1 from `tab{item}` i where i.parent = p.name and i.`order` in %(ods)s))""",
+			p,
+		)
+	for doctype in ("Logistic Documentation", "KZ Transit", "Xitoy Eksport Paketi"):
+		sql(f"update `tab{doctype}` set kz_truck = %(new)s where kz_truck = %(old)s and `order` in %(orders)s", p)
+	sql(
+		"""update `tabXitoy Eksport Fura` f inner join `tabXitoy Eksport Hujjati` x on x.name = f.parent
+		set f.fura = %(new)s where f.fura = %(old)s and x.`order` in %(orders)s""",
+		p,
+	)
+	sql("update `tabTannarx Harakati` set kz_fura = %(new)s where kz_fura = %(old)s and order_detail in %(ods)s", p)
+	frappe.msgprint(_("KZ fura raqami {0} → {1}: {2} ta Order hujjatlarida almashtirildi").format(old, new, len(orders)), alert=True, indicator="green")
+	return len(orders)
 
 
 def rename_plate(driver, old, new):

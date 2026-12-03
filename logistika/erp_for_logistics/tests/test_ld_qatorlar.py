@@ -522,3 +522,30 @@ class TestLdUmumiyPeregruz(JarayonBase):
 			url = pekin_invoice.save_pekin_invoice(self.ld, [kliyent], "i.pdf", pdf_bytes(), row=pending[0]["row"])
 		self.assertEqual([self.row(0).invoice, self.row(1).invoice], [url, url])
 		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+
+
+class TestLdYetishmagan(LdQatorBase):
+	"""2026-12-01 dan oldin ortilgan KZ furalar — LD ochilmagan; patch hali yo'lga chiqmaganlarga ochadi."""
+
+	def test_patch_creates_missing_ld_for_waiting_trucks(self):
+		from logistika.patches.v1_1 import ld_yetishmagan
+
+		ld = self._load()
+		frappe.delete_doc(LD, ld.name, ignore_permissions=True, force=True)
+		ld_yetishmagan.execute()
+		new = frappe.get_doc(LD, {"order": self.order2.name, "kz_truck": base.KZ_A})
+		self.assertEqual(new.qatorli, 1)
+		self.assertEqual(len(new.co_zavodlar), 2)
+
+	def test_patch_skips_departed_trucks(self):
+		from logistika.patches.v1_1 import ld_yetishmagan
+
+		ld = self._load()
+		frappe.delete_doc(LD, ld.name, ignore_permissions=True, force=True)
+		transit = frappe.db.get_value("KZ Transit", {"order": self.order2.name, "kz_truck": base.KZ_A})
+		if transit:
+			frappe.db.set_value("KZ Transit", transit, "holati", "Yo'lda")
+		else:
+			frappe.get_doc({"doctype": "KZ Transit", "order": self.order2.name, "kz_truck": base.KZ_A, "holati": "Yo'lda"}).db_insert()
+		ld_yetishmagan.execute()
+		self.assertFalse(frappe.db.exists(LD, {"order": self.order2.name, "kz_truck": base.KZ_A}))

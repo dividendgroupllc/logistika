@@ -53,3 +53,29 @@ class TestFuraRaqam(tq.LdQatorBase):
 		driver.save(ignore_permissions=True)
 		self.assertEqual(frappe.db.get_value("Supplier", self.driver, "xitoy_mashina_nomeri"), NEW)
 		self.assertTrue(self._counts(NEW)["od_fura"])
+
+
+class TestKzFuraRaqam(tq.LdQatorBase):
+	def test_kz_plate_fix_cascades(self):
+		from logistika.erp_for_logistics import quick_create
+		from logistika.erp_for_logistics.tests import test_tannarx as base
+
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier_group
+
+		ld = self._load()
+		frappe.db.set_single_value("Logistika Settings", "kz_haydovchi_supplier_group", ensure_supplier_group("_T KZ haydovchilar"))
+		kz_driver = quick_create.create_kz_driver("_T KZ Haydovchi", "Alisher", "+77010000001")
+		old = base.KZ_A
+		frappe.db.set_value("Supplier", kz_driver, "kz_mashina_raqami", old)
+		td = frappe.db.get_value("Truck Dispatch", {"order": self.order2.name, "mashina_raqami": old})
+		frappe.db.set_value("Truck Dispatch", td, "haydovchi_ismi", kz_driver)
+		driver = frappe.get_doc("Supplier", kz_driver)
+		driver.kz_mashina_raqami = "_T 01240XLA"
+		driver.save(ignore_permissions=True)
+		new = "_T 01240XLA"
+		self.assertEqual(frappe.db.get_value("Truck Dispatch", td, "mashina_raqami"), new)
+		self.assertEqual(frappe.db.get_value("Logistic Documentation", ld.name, "kz_truck"), new)
+		self.assertFalse(frappe.db.exists("KZ Truck Loading", {"kz_truck": old, "order": self.order2.name}))
+		self.assertTrue(frappe.get_all("KZ Truck Loading", filters={"kz_truck": new}))
+		self.assertFalse(frappe.get_all("Xitoy Eksport Fura", filters={"fura": old, "order_detail": ["like", f"{self.order2.name}%"]}))
+		self.assertEqual(frappe.db.get_value("Xitoy Eksport Paketi", {"order": self.order2.name}, "kz_truck"), new)
