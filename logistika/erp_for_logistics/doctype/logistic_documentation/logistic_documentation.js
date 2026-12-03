@@ -450,7 +450,7 @@ function render_rows(frm) {
 		$w.off("click.ldq").on("click.ldq", "[data-act]", (e) => {
 			e.preventDefault();
 			const $b = $(e.currentTarget);
-			const row = rows.find((x) => x.name === $b.attr("data-row"));
+			const row = rows.find((x) => x.name === $b.attr("data-row")) || {};
 			row_action(frm, $b.attr("data-act"), row, $b.attr("data-field"));
 		});
 	});
@@ -467,6 +467,11 @@ function rows_html(frm, rows) {
 	const done = active.filter((x) => x.yashil).length;
 	const to_send = active.filter((x) => x.peregruz && !x.peregruz_sent).length;
 	let head = `<div class="mb-2"><b>${__("{0} ta zavod qatori", [active.length])}</b> · ${__("tayyor")}: ${done}/${active.length}`;
+	const unsent = active.filter((x) => !x.peregruz_sent).length;
+	if (open && is_step(frm, "peregruz") && unsent > 1) {
+		// Bir nechta pekin list bitta furada — bitta umumiy peregruz (2026-12-03).
+		head += ` <button class="btn btn-xs btn-default ml-2" data-act="upload_all" data-row="">📎 ${__("Bitta peregruz — hammasiga")}</button>`;
+	}
 	if (to_send && open && is_step(frm, "peregruz")) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="send_all" data-row="">${__("Hammasini jo'natish ({0})", [to_send])}</button>`;
 	}
@@ -478,7 +483,8 @@ function rows_html(frm, rows) {
 			let p = file(x.peregruz, __("Peregruz"));
 			if (x.peregruz_sent) p += ` <span class="text-success">✓ ${__("jo'natildi")}</span>`;
 			else if (open && !x.chiqgan && is_step(frm, "peregruz")) {
-				p += `<div>${btn("pdf", __("PDF yasash"), x)}${btn("upload", "📎", x, "peregruz")}${
+				// 2026-12-03: peregruz — xodim yuklagan hujjat (rasm bo'lsa PDF'ga aylanadi), "Jo'natish" uni yuboradi.
+				p += `<div>${btn("upload", "📎 " + __("Yuklash"), x, "peregruz")}${
 					x.peregruz ? btn("send", __("Jo'natish"), x, "", "btn-primary") : ""
 				}</div>`;
 			}
@@ -521,6 +527,16 @@ function row_action(frm, act, row, field) {
 		});
 	const go = () => {
 		if (act === "send_all") return call("send_all").then((r) => logistika.telegram_jobs.queued(r));
+		if (act === "upload_all") {
+			return new frappe.ui.FileUploader({
+				doctype: frm.doctype,
+				docname: frm.doc.name,
+				allow_toggle_private: false,
+				make_attachments_public: false,
+				restrictions: { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp"] },
+				on_success: (file) => call("attach_peregruz_all", { fayl: file.file_url }),
+			});
+		}
 		if (act === "send") return call("send_row", { row: row.name }).then((r) => logistika.telegram_jobs.queued(r));
 		if (act === "pdf") return peregruz_pdf_dialog(frm, row);
 		if (act === "upload") {
@@ -529,6 +545,7 @@ function row_action(frm, act, row, field) {
 				docname: frm.doc.name,
 				allow_toggle_private: false,
 				make_attachments_public: false,
+				restrictions: field === "peregruz" ? { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp"] } : {},
 				on_success: (file) => call("attach_row_file", { row: row.name, field, fayl: file.file_url }),
 			});
 		}

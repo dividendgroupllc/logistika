@@ -111,20 +111,27 @@ def _ld_row_documents(orders, field, label_key, condition):
 		{"orders": tuple(orders), **condition},
 		as_dict=True,
 	)
-	return [
-		{
+	# Umumiy peregruz (bir fayl — bir nechta zavod qatori, 2026-12-03) — bitta yozuv, zavodlar birga.
+	items = {}
+	for r in rows:
+		zavod = " ".join(x for x in (r.zavod, r.pekin_raqami) if x)
+		item = items.get((r.order_name, r.file_url))
+		if item:
+			if zavod and zavod not in item["zavod"].split(", "):
+				item["zavod"] = ", ".join(x for x in (item["zavod"], zavod) if x)
+			continue
+		items[(r.order_name, r.file_url)] = {
 			"doctype": LD_ROW,
 			"name": r.name,
 			"field": field,
 			"label_key": label_key,
 			"order": r.order_name,
 			"kz_truck": r.kz_truck,
-			"zavod": " ".join(x for x in (r.zavod, r.pekin_raqami) if x),
+			"zavod": zavod,
 			"file_name": _file_name(r.file_url),
 			"date": str(r.modified)[:10],
 		}
-		for r in rows
-	]
+	return list(items.values())
 
 
 def _chat_photo_url(ctx, name):

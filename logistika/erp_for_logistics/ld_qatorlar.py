@@ -133,11 +133,36 @@ def attach_row_file(name, row, field, fayl):
 	if field == "cmr" and not r.invoice:
 		frappe.throw(_("{0}: avval mijoz invoice'i kerak").format(_label(r)))
 	m._require_attached(fayl, LD, doc.name)
+	if field == "peregruz":
+		fayl = _as_pdf(doc, r, fayl)  # mijozga PDF ketadi (2026-12-03)
 	r.set(field, fayl)
 	m._move(doc)
 	if field == "invoice":
 		invoice_arrived(doc)
 	return {"ok": True}
+
+
+IMAGE_TYPES = ("jpg", "jpeg", "png", "webp", "bmp")
+
+
+def _as_pdf(doc, row, url):
+	"""Rasm (JPG/PNG...) yuklangan bo'lsa — PDF'ga aylantiriladi va LD'ga yopiq fayl bo'lib
+	biriktiriladi; PDF yoki boshqa fayl o'z holicha."""
+	import io
+
+	from frappe.utils.file_manager import save_file
+	from PIL import Image
+
+	if (url or "").rsplit(".", 1)[-1].lower() not in IMAGE_TYPES:
+		return url
+	content = frappe.get_doc("File", {"file_url": url, "attached_to_doctype": LD, "attached_to_name": doc.name}).get_content()
+	image = Image.open(io.BytesIO(content))
+	if image.mode != "RGB":
+		image = image.convert("RGB")
+	out = io.BytesIO()
+	image.save(out, format="PDF", resolution=150)
+	name = f"Peregruz-{doc.name}-{row.idx}-{frappe.generate_hash(length=6)}.pdf"
+	return save_file(name, out.getvalue(), LD, doc.name, is_private=1).file_url
 
 
 def invoice_arrived(doc):
@@ -175,10 +200,35 @@ def send_all(name):
 	rows = [r for r in active_rows(doc) if r.peregruz and not r.peregruz_sent]
 	if not rows:
 		frappe.throw(_("Jo'natiladigan peregruz yo'q"))
-	queued = 0
+	queued, seen = 0, set()
 	for r in rows:
+		if r.peregruz in seen:  # umumiy peregruz — bir marta (deliver hamma qatorini belgilaydi)
+			continue
+		seen.add(r.peregruz)
 		queued += (send_row(name, r.name) or {}).get("queued", 0)
 	return {"queued": queued}
+
+
+@frappe.whitelist()
+def attach_peregruz_all(name, fayl):
+	"""Bir nechta pekin list bitta furada (2026-12-03): bitta umumiy peregruz — hali jo'natilmagan
+	hamma faol qatorga; jo'natilganda mijozga bir marta ketadi."""
+	m = _ld()
+	doc = frappe.get_doc(LD, name, for_update=True)
+	if not doc.get("qatorli"):
+		frappe.throw(_("Bu hujjat qatorli emas"))
+	if doc.status not in _open_statuses():
+		frappe.throw(_("Hujjat holati: {0}").format(_(doc.status)))
+	m.require_step(doc, "peregruz")
+	targets = [r for r in active_rows(doc) if not r.peregruz_sent]
+	if not targets:
+		frappe.throw(_("Jo'natiladigan peregruz yo'q"))
+	m._require_attached(fayl, LD, doc.name)
+	fayl = _as_pdf(doc, targets[0], fayl)
+	for r in targets:
+		r.peregruz = fayl
+	m._move(doc)
+	return {"ok": True, "rows": len(targets)}
 
 
 def missing(doc, field):

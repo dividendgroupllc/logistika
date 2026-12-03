@@ -401,3 +401,74 @@ class TestLdQatorKechOrtish(LdQatorBase):
 		kz_fura.ensure_lds(loading)  # mavjud qatorli LD qayta sinxronlanadi (Peregruz ham chaqiradi)
 		ld.reload()
 		self.assertEqual([r.ichki_deklaratsiya for r in ld.co_zavodlar], [self.d1.name, self.d2.name])
+
+
+class TestLdPeregruzFayl(JarayonBase):
+	"""Peregruz — xodim yuklagan hujjat; rasm bo'lsa PDF'ga aylantiriladi (mijozga PDF ketadi)."""
+
+	def test_image_peregruz_becomes_pdf(self):
+		import io
+
+		from frappe.utils.file_manager import save_file
+		from PIL import Image
+
+		buf = io.BytesIO()
+		Image.new("RGB", (40, 30), (200, 10, 10)).save(buf, format="PNG")
+		url = save_file("peregruz.png", buf.getvalue(), LD, self.ld, is_private=1).file_url
+		self.q(self.per, "attach_row_file", self.rows[0], "peregruz", url)
+		saved = self.row(0).peregruz
+		self.assertTrue(saved.endswith(".pdf"), saved)
+		content = frappe.get_doc("File", {"file_url": saved}).get_content()
+		self.assertTrue(content.startswith(b"%PDF"))
+		self.q(self.per, "send_row", self.rows[0])
+		self.assertTrue(self.sent.call_args.args[1].endswith(".pdf"))
+
+	def test_pdf_peregruz_sent_as_is(self):
+		from frappe.utils.file_manager import save_file
+
+		from logistika.erp_for_logistics.tests.test_telegram import pdf_bytes
+
+		url = save_file("peregruz.pdf", pdf_bytes(), LD, self.ld, is_private=1).file_url
+		self.q(self.per, "attach_row_file", self.rows[0], "peregruz", url)
+		self.assertEqual(self.row(0).peregruz, url)
+
+
+class TestLdUmumiyPeregruz(JarayonBase):
+	"""Bir nechta pekin list bitta furada — bitta umumiy peregruz (2026-12-03)."""
+
+	def test_one_peregruz_for_all_rows_sent_once(self):
+		url = self.file("umumiy.pdf")
+		self.q(self.per, "attach_peregruz_all", url)
+		self.assertEqual([self.row(0).peregruz, self.row(1).peregruz], [url, url])
+		self.q(self.per, "send_all")
+		self.assertEqual(self.sent.call_count, 1)  # bitta fayl — bir marta
+		caption = self.sent.call_args.kwargs.get("caption")
+		self.assertIn(self.z1, caption)
+		self.assertIn(self.z2, caption)
+		self.assertEqual([self.row(0).peregruz_sent, self.row(1).peregruz_sent], [1, 1])
+
+	def test_send_row_with_shared_file_marks_all(self):
+		url = self.file("umumiy.pdf")
+		self.q(self.per, "attach_peregruz_all", url)
+		self.q(self.per, "send_row", self.rows[0])
+		self.assertEqual(self.sent.call_count, 1)
+		self.assertEqual([self.row(0).peregruz_sent, self.row(1).peregruz_sent], [1, 1])
+
+	def test_all_skips_sent_rows(self):
+		self.send(0)
+		url = self.file("umumiy.pdf")
+		self.q(self.per, "attach_peregruz_all", url)
+		self.assertNotEqual(self.row(0).peregruz, url)  # jo'natilgani o'zgarmaydi
+		self.assertEqual(self.row(1).peregruz, url)
+
+	def test_client_sees_shared_peregruz_once(self):
+		from logistika.mini_app.documents import visible_documents
+
+		self.q(self.per, "attach_peregruz_all", self.file("umumiy.pdf"))
+		self.q(self.per, "send_all")
+		ctx = frappe._dict(customers=[frappe.db.get_value("Order", self.order2.name, "kliyent")])
+		with patch("logistika.mini_app.documents.own_orders", return_value=[self.order2.name]):
+			items = [d for d in visible_documents(ctx) if d["doctype"] == "LD CO Zavod" and d["field"] == "peregruz"]
+		self.assertEqual(len(items), 1)
+		self.assertIn(self.z1, items[0]["zavod"])
+		self.assertIn(self.z2, items[0]["zavod"])

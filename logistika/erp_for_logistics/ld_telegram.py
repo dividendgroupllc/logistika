@@ -85,11 +85,15 @@ def deliver_ld_row(ld_name, row):
 		return 0
 	from logistika.erp_for_logistics.ld_qatorlar import row_label
 
-	caption = f"Перегруз данный — {row_label(r.zavod, r.pekin_raqami, r.ichki_deklaratsiya)}"
+	# Umumiy peregruz (2026-12-03): shu fayl qo'yilgan hamma jo'natilmagan qator — bitta yuborish.
+	group = [x for x in doc.get("co_zavodlar") or [] if x.peregruz == r.peregruz and (x.name == r.name or not x.peregruz_sent)]
+	labels = ", ".join(dict.fromkeys(row_label(x.zavod, x.pekin_raqami, x.ichki_deklaratsiya) for x in group))
+	caption = f"Перегруз данный — {labels}"[:1000]
 	sent = sum(1 for chat_id in chat_ids if send_document(chat_id, r.peregruz, caption=caption, reply_markup=open_button(chat_language(chat_id), "#/hujjatlar")))
 	if not sent:
 		return 0
-	frappe.db.set_value("LD CO Zavod", r.name, "peregruz_sent", 1, update_modified=False)
+	for x in group:
+		frappe.db.set_value("LD CO Zavod", x.name, "peregruz_sent", 1, update_modified=False)
 	if doc.status == "Qoralama":
 		doc.db_set("status", "Invoice kutilmoqda", update_modified=False)
 	_advance_status(doc, "Перегруз данный")
