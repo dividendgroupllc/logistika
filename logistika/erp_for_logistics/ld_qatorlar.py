@@ -165,6 +165,34 @@ def _as_pdf(doc, row, url):
 	return save_file(name, out.getvalue(), LD, doc.name, is_private=1).file_url
 
 
+@frappe.whitelist()
+def attach_file_all(name, field, fayl):
+	"""Bitta invoice yoki CMR — hamma mos qatorga (bitta furada bir nechta pekin list, 2026-12-03).
+	invoice: peregruzi bor, invoice'i yo'q (yoki "ED va CMR tayyor"gacha almashtiriladi); CMR: invoice'i bor."""
+	m = _ld()
+	if field not in ("invoice", "cmr"):
+		frappe.throw(_("Noto'g'ri maydon"))
+	doc = frappe.get_doc(LD, name, for_update=True)
+	if not doc.get("qatorli"):
+		frappe.throw(_("Bu hujjat qatorli emas"))
+	if doc.status not in _open_statuses():
+		frappe.throw(_("Hujjat holati: {0}").format(_(doc.status)))
+	m.require_step(doc, STEP_OF[field])
+	if field == "invoice":
+		targets = [r for r in active_rows(doc) if r.peregruz and (not r.invoice or not doc.ed_cmr_tayyor)]
+	else:
+		targets = [r for r in active_rows(doc) if r.invoice]
+	if not targets:
+		frappe.throw(_("Mos qator yo'q"))
+	m._require_attached(fayl, LD, doc.name)
+	for r in targets:
+		r.set(field, fayl)
+	m._move(doc)
+	if field == "invoice":
+		invoice_arrived(doc)
+	return {"ok": True, "rows": len(targets)}
+
+
 def invoice_arrived(doc):
 	"""Birinchi invoice — Order Detail'lar "Ожидания документа Клиент"; hamma faol qatorda
 	invoice bo'lsa — LD "Hujjatlar tayyorlanmoqda" va ED/CMR, CO xodimlariga xabar."""

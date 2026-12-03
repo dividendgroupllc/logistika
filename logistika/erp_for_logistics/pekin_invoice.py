@@ -107,7 +107,11 @@ def _save_row_invoice(ld, row, ext, content):
 	except Exception:
 		frappe.log_error(title=f"Pekin invoice fayli o'qilmadi: {ld.name}", message=frappe.get_traceback())
 		frappe.throw("Fayl buzilgan yoki o'qib bo'lmadi", frappe.ValidationError)
-	frappe.db.set_value("LD CO Zavod", row, "invoice", file_doc.file_url)
+	# Umumiy peregruz (bir fayl — bir nechta zavod qatori, 2026-12-03): invoice ham hammasiga.
+	active = ld_qatorlar.active_names(doc)
+	for x in doc.get("co_zavodlar") or []:
+		if x.name == row or (r.peregruz and x.peregruz == r.peregruz and x.peregruz_sent and not x.invoice and x.ichki_deklaratsiya in active):
+			frappe.db.set_value("LD CO Zavod", x.name, "invoice", file_doc.file_url)
 	frappe.db.commit()
 	try:
 		ld_qatorlar.invoice_arrived(doc)

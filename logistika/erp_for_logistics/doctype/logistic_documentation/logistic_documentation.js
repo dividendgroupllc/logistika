@@ -472,6 +472,15 @@ function rows_html(frm, rows) {
 		// Bir nechta pekin list bitta furada — bitta umumiy peregruz (2026-12-03).
 		head += ` <button class="btn btn-xs btn-default ml-2" data-act="upload_all" data-row="">📎 ${__("Bitta peregruz — hammasiga")}</button>`;
 	}
+	// Bitta invoice / CMR — hammasiga (bir furada bir nechta pekin list).
+	const need_inv = active.filter((x) => x.peregruz && (!x.invoice || !frm.doc.ed_cmr_tayyor)).length;
+	if (open && is_step(frm, "peregruz") && need_inv > 1) {
+		head += ` <button class="btn btn-xs btn-default ml-2" data-act="file_all" data-field="invoice" data-row="">📎 ${__("Bitta invoice — hammasiga")}</button>`;
+	}
+	const need_cmr = active.filter((x) => x.invoice).length;
+	if (open && is_step(frm, "ed_cmr") && need_cmr > 1) {
+		head += ` <button class="btn btn-xs btn-default ml-2" data-act="file_all" data-field="cmr" data-row="">📎 ${__("Bitta CMR — hammasiga")}</button>`;
+	}
 	if (to_send && open && is_step(frm, "peregruz")) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="send_all" data-row="">${__("Hammasini jo'natish ({0})", [to_send])}</button>`;
 	}
@@ -527,6 +536,15 @@ function row_action(frm, act, row, field) {
 		});
 	const go = () => {
 		if (act === "send_all") return call("send_all").then((r) => logistika.telegram_jobs.queued(r));
+		if (act === "file_all") {
+			return new frappe.ui.FileUploader({
+				doctype: frm.doctype,
+				docname: frm.doc.name,
+				allow_toggle_private: false,
+				make_attachments_public: false,
+				on_success: (file) => call("attach_file_all", { field, fayl: file.file_url }),
+			});
+		}
 		if (act === "upload_all") {
 			return new frappe.ui.FileUploader({
 				doctype: frm.doctype,

@@ -239,7 +239,7 @@ def _invoice_label(ld):
 	if ld.get("row"):
 		from logistika.erp_for_logistics.ld_qatorlar import row_label
 
-		text = f"{row_label(ld.zavod, ld.pekin_raqami, ld.ichki_deklaratsiya)} · {text}"
+		text = f"{ld.get('label') or row_label(ld.zavod, ld.pekin_raqami, ld.ichki_deklaratsiya)} · {text}"
 	return text
 
 

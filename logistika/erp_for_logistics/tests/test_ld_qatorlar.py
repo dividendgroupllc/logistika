@@ -472,3 +472,31 @@ class TestLdUmumiyPeregruz(JarayonBase):
 		self.assertEqual(len(items), 1)
 		self.assertIn(self.z1, items[0]["zavod"])
 		self.assertIn(self.z2, items[0]["zavod"])
+
+	def test_one_invoice_and_cmr_for_all(self):
+		self.q(self.per, "attach_peregruz_all", self.file("umumiy.pdf"))
+		self.q(self.per, "send_all")
+		inv = self.file("inv.pdf")
+		self.q(self.per, "attach_file_all", "invoice", inv)
+		self.assertEqual([self.row(0).invoice, self.row(1).invoice], [inv, inv])
+		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		cmr = self.file("cmr.pdf")
+		with self.assertRaises(frappe.PermissionError):
+			self.q(self.per, "attach_file_all", "cmr", cmr)  # CMR — ED/CMR xodimi
+		self.q(self.edc, "attach_file_all", "cmr", cmr)
+		self.assertEqual([self.row(0).cmr, self.row(1).cmr], [cmr, cmr])
+
+	def test_client_invoice_fills_shared_peregruz_rows(self):
+		from logistika.erp_for_logistics import pekin_invoice
+		from logistika.erp_for_logistics.tests.test_telegram import pdf_bytes
+		from logistika.mini_app.stages import awaiting_pekin_invoice
+
+		self.q(self.per, "attach_peregruz_all", self.file("umumiy.pdf"))
+		self.q(self.per, "send_all")
+		pending = awaiting_pekin_invoice([self.order2.name])
+		self.assertEqual(len(pending), 1)  # umumiy peregruz — bitta so'rov
+		kliyent = frappe.db.get_value("Order", self.order2.name, "kliyent")
+		with patch("logistika.erp_for_logistics.pekin_invoice._advance_status"):
+			url = pekin_invoice.save_pekin_invoice(self.ld, [kliyent], "i.pdf", pdf_bytes(), row=pending[0]["row"])
+		self.assertEqual([self.row(0).invoice, self.row(1).invoice], [url, url])
+		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")

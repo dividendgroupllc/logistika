@@ -81,7 +81,7 @@ def awaiting_pekin_invoice(orders):
 	)
 	# Qatorli LD (2026-12-03): har zavod qatori — peregruzi jo'natilgan, invoice'i yo'q.
 	rows = frappe.db.sql(
-		"""select ld.name, r.name as `row`, ld.`order`, ld.kz_truck, r.zavod, r.pekin_raqami, r.ichki_deklaratsiya
+		"""select ld.name, r.name as `row`, ld.`order`, ld.kz_truck, r.zavod, r.pekin_raqami, r.ichki_deklaratsiya, r.peregruz
 		from `tabLD CO Zavod` r inner join `tabLogistic Documentation` ld on ld.name = r.parent and r.parenttype = 'Logistic Documentation'
 		where ld.qatorli = 1 and ld.`order` in %(orders)s and r.peregruz_sent = 1 and ifnull(r.invoice, '') = ''
 			and ld.status not in ('Brokerda', 'Yakunlandi')
@@ -91,6 +91,15 @@ def awaiting_pekin_invoice(orders):
 	)
 	from logistika.erp_for_logistics.ld_qatorlar import row_label
 
+	# Umumiy peregruz — bitta so'rov (invoice o'sha peregruzli hamma qatorga tushadi).
+	grouped = {}
 	for r in rows:
-		r["label"] = row_label(r.zavod, r.pekin_raqami, r.ichki_deklaratsiya)
-	return [frappe._dict(r, row=None) for r in legacy] + rows
+		label = row_label(r.zavod, r.pekin_raqami, r.ichki_deklaratsiya)
+		key = (r.name, r.peregruz or r.row)
+		if key in grouped:
+			grouped[key]["label"] += f", {label}"
+			continue
+		r["label"] = label
+		r.pop("peregruz", None)
+		grouped[key] = r
+	return [frappe._dict(r, row=None) for r in legacy] + list(grouped.values())
