@@ -80,3 +80,20 @@ class TestHujjatKim(tq.JarayonBase):
 		from logistika.erp_for_logistics import ld_zavodlar
 
 		self.assertEqual(ld_zavodlar.missing_co(frappe.get_doc(LD, self.ld)), [])
+
+	def test_export_flag_turned_on_creates_missing_xeh(self):
+		"""Ortish paytida eksportni mijoz qilardi (XEH ochilmagan); keyin belgi yoqilsa — ortilgan pekin
+		listlarga eksport hujjati va paket o'zi ochiladi."""
+		xehs = frappe.get_all("Xitoy Eksport Hujjati", filters={"order": self.order2.name}, pluck="name")
+		self.assertTrue(xehs)
+		for x in xehs:
+			frappe.delete_doc("Xitoy Eksport Hujjati", x, ignore_permissions=True, force=True)
+		order = frappe.get_doc("Order", self.order2.name)
+		order.xitoy_eksport_bizda = 0
+		order.save(ignore_permissions=True)
+		self.assertFalse(frappe.get_all("Xitoy Eksport Hujjati", filters={"order": self.order2.name}))
+		order.reload()
+		order.xitoy_eksport_bizda = 1
+		order.save(ignore_permissions=True)
+		self.assertEqual(len(frappe.get_all("Xitoy Eksport Hujjati", filters={"order": self.order2.name})), len(xehs))
+		self.assertTrue(frappe.db.exists("Xitoy Eksport Paketi", {"order": self.order2.name}))

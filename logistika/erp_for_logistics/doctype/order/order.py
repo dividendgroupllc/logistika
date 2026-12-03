@@ -31,6 +31,15 @@ class Order(Document):
 	def before_update_after_submit(self):
 		zavodlar.sync_order(self, submitted=True)
 
+	def on_update_after_submit(self):
+		# "Xitoy eksportini biz qilamiz" qayta yoqildi (2026-12-03): ortish paytida belgi o'chiq edi —
+		# allaqachon ortilgan pekin listlarga eksport hujjati (va paket) endi ochiladi.
+		before = self.get_doc_before_save()
+		if self.xitoy_eksport_bizda and before and not before.xitoy_eksport_bizda:
+			from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksport_hujjati
+
+			xitoy_eksport_hujjati.ensure_for_order(self.name)
+
 	def validate_narxlar(self):
 		"""Har bir qator — bitta birlik uchun taxminiy narx: "Truck" (bitta truck uchun),
 		"Kub" (1 m³ uchun) yoki "Tonna" (1 t uchun). Har bir birlik bir marta."""

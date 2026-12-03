@@ -376,6 +376,22 @@ def ensure_for_loading(doc):
 	return created
 
 
+def ensure_for_order(order):
+	"""Order yuki ortilgan hamma submit qilingan KZ ortish / Peregruz hujjatlari bo'yicha yetishmayotgan
+	eksport hujjatlari (belgi keyin yoqilganda)."""
+	ods = frappe.get_all("Order Detail", filters={"order": order}, pluck="name")
+	created = []
+	for parent, item in (("KZ Truck Loading", "KZ Load Item"), ("Peregruz", "Peregruz Item")):
+		names = frappe.db.sql_list(
+			f"""select distinct p.name from `tab{parent}` p inner join `tab{item}` i on i.parent = p.name
+			where p.docstatus = 1 and i.`order` in %(ods)s order by p.creation""",
+			{"ods": tuple(ods or [""])},
+		)
+		for name in names:
+			created += ensure_for_loading(frappe.get_doc(parent, name))
+	return created
+
+
 @frappe.whitelist()
 def order_trucks(order, current=None, ichki_deklaratsiya=None):
 	"""Order yuki ortilgan KZ furalar — boshqa eksport hujjatida bo'lmaganlari (pekin list
