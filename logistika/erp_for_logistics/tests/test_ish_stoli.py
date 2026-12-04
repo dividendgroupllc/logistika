@@ -102,3 +102,89 @@ class TestIshStoli(FrappeTestCase):
 		costs = next(lst for lst in s["lists"] if lst["title"] == "Ombor xarajatlari (30 kun)")
 		row = next(r for r in costs["rows"] if r["route"][-1] == wi.name)
 		self.assertIn("150", " ".join(str(c) for c in row["cells"]))
+
+
+# ---------------------------------------------------------------- 2026-12-04: qayta qurish ----
+
+
+class TestIshStoliOmbor(TestIshStoli):
+	"""Omborchi faqat o'ziga biriktirilgan omborni ko'radi (biriktirilmagan — hammasini)."""
+
+	def test_each_role_sees_only_own_section(self):  # ota sinf testlari bu yerda takrorlanmaydi
+		pass
+
+	test_section_shape = test_china_logistics_sees_late_truck = test_warehouse_sees_arriving_today = test_each_role_sees_only_own_section
+	test_outside_broker_sees_only_own_ld = test_system_manager_gets_admin_link = test_no_role_no_sections = test_each_role_sees_only_own_section
+	test_accountant_sees_warehouse_costs = test_each_role_sees_only_own_section
+
+	def plates(self):
+		return [r["cells"][0] for lst in self.sections("om")["om"]["lists"] for r in lst["rows"]]
+
+	def test_warehouse_user_sees_own_ombor_only(self):
+		from logistika.erp_for_logistics.tests.utils import ensure_ombor
+
+		mine, other = ensure_ombor("_T ISH Ombor A"), ensure_ombor("_T ISH Ombor B")
+		frappe.db.set_value("Order Detail", self.od.name, "ombor", other)
+		self.assertIn("_T IS2", self.plates())  # biriktirilmagan omborchi — hammasi
+		doc = frappe.get_doc("Ombor", mine)
+		doc.append("omborchilar", {"user": self.users["om"]})
+		doc.save(ignore_permissions=True)
+		self.assertNotIn("_T IS2", self.plates())  # boshqa ombor yuki ko'rinmaydi
+		frappe.db.set_value("Order Detail", self.od.name, "ombor", mine)
+		self.assertIn("_T IS2", self.plates())
+
+
+class TestIshStoliLd(__import__("logistika.erp_for_logistics.tests.test_ld_qatorlar", fromlist=["x"]).JarayonBase):
+	"""LD qadam egalari (peregruz, ED/CMR, CO) — zavod qatorlari bo'yicha navbat."""
+
+	def section(self, user, key="ld"):
+		frappe.set_user(user)
+		try:
+			return {s["key"]: s for s in ish_stoli.ish_stoli()["sections"]}.get(key)
+		finally:
+			frappe.set_user("Administrator")
+
+	def cells(self, s):
+		return [r["cells"] for lst in s["lists"] for r in lst["rows"]] if s else []
+
+	def test_peregruz_owner_sees_rows_to_send_and_invoice(self):
+		s = self.section(self.per)
+		self.assertEqual(len([c for c in self.cells(s) if c[0] == self.ld]), 2)  # 2 zavod — peregruz kerak
+		self.send(0)
+		s = self.section(self.per)
+		titles = {lst["title"]: [r["cells"] for r in lst["rows"] if r["cells"][0] == self.ld] for lst in s["lists"]}
+		self.assertEqual(len(titles[_t("Peregruz — yuklash va jo'natish")]), 1)
+		self.assertEqual(len(titles[_t("Mijoz invoice'i kutilmoqda")]), 1)
+
+	def test_ed_cmr_owner_sees_rows_without_cmr(self):
+		self.assertIsNone(self.section(self.edc))  # hali ishi yo'q — bo'lim chiqmaydi
+		for i in (0, 1):
+			self.send(i)
+			self.invoice(i)
+		rows = self.cells(self.section(self.edc))
+		self.assertEqual(len([c for c in rows if c[0] == self.ld]), 3)  # 2 qator CMR + ED
+
+	def test_blocked_transit_listed(self):
+		frappe.get_doc({"doctype": "KZ Transit", "order": self.order2.name, "kz_truck": frappe.db.get_value("Logistic Documentation", self.ld, "kz_truck"), "holati": "Jo'nashga tayyor"}).db_insert()
+		user = __import__("logistika.erp_for_logistics.tests.test_ld_jarayon", fromlist=["x"]).ensure_user("_t_ish_tl@example.com", "Tashqi logistika bo'limi")
+		s = self.section(user, "tlb")
+		blocked = next(lst for lst in s["lists"] if lst["title"] == _t("Jo'nay olmayapti — LD yakunlanmagan"))
+		self.assertTrue(any(self.ld in r["cells"] for r in blocked["rows"]))
+
+	def test_export_listed_by_package(self):
+		user = __import__("logistika.erp_for_logistics.tests.test_ld_jarayon", fromlist=["x"]).ensure_user("_t_ish_ilb@example.com", "Ichki logistika bo'limi")
+		s = self.section(user, "ilb")
+		lst = next(lst for lst in s["lists"] if lst["title"] == _t("Eksport paketlari — mening navbatim"))
+		paket = frappe.db.get_value("Xitoy Eksport Paketi", {"order": self.order2.name})
+		self.assertEqual([r["route"] for r in lst["rows"] if r["cells"][0] == paket], [["Form", "Xitoy Eksport Paketi", paket]])
+
+	def test_manager_overview(self):
+		s = self.section("Administrator", "admin")
+		keys = {k["key"] for k in s["kpis"]}
+		self.assertTrue({"late", "stock", "ld_open", "xeh_draft"} <= keys)
+		steps = next(lst for lst in s["lists"] if lst["title"] == _t("Kimda nechta ish turibdi"))
+		self.assertTrue(steps["rows"])
+
+
+def _t(text):
+	return frappe._(text)

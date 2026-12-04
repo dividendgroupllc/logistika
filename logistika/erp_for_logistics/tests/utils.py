@@ -125,7 +125,18 @@ def make_order(kliyent="_T Mijoz", submit=True, **overrides):
 	return doc
 
 
-TEST_COMPANY = "Litella"
+def _test_company():
+	"""Test kompaniyasi: "Litella" bo'lsa — u, aks holda saytning standart kompaniyasi (masalan prod
+	nusxasida "Horgos Litella", 2026-12-04)."""
+	try:
+		if frappe.db.exists("Company", "Litella"):
+			return "Litella"
+		return frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name") or "Litella"
+	except Exception:
+		return "Litella"
+
+
+TEST_COMPANY = _test_company()
 CNY_RATE = 0.14
 
 
@@ -164,11 +175,15 @@ def ensure_service_item(item_code):
 
 
 def ensure_cny_rate():
-	if not frappe.db.exists("Currency Exchange", {"from_currency": "CNY", "to_currency": "USD"}):
+	# Bugungi sana bilan — bazada haqiqiy (yangiroq) kurs bo'lsa ham testda shu kurs olinadi
+	# (prod nusxasida USD→CNY 6.993 bor, 2026-12-04); test tranzaksiyasi bilan qaytariladi.
+	from frappe.utils import today
+
+	if not frappe.db.exists("Currency Exchange", {"from_currency": "CNY", "to_currency": "USD", "date": today()}):
 		frappe.get_doc(
 			{
 				"doctype": "Currency Exchange",
-				"date": "2026-01-01",
+				"date": today(),
 				"from_currency": "CNY",
 				"to_currency": "USD",
 				"exchange_rate": CNY_RATE,

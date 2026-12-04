@@ -1832,3 +1832,35 @@ Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi,车�
 KZ fura raqami {0} → {1}: {2} ta Order hujjatlarida almashtirildi,KZ货车车牌号{0} → {1}：已在{2}个订单的单据中替换
 Bekor qilingan,已取消
 {0}: peregruz mijozga allaqachon jo'natilgan,{0}：转运文件已发送给客户
+"""Mening ishim""da omborchi faqat o'ziga biriktirilgan omborlarni ko'radi (biriktirilmagan omborchi — hammasini).",在“我的工作”中，仓管员只看到分配给他的仓库（未分配的——全部）。
+"""tayyor"" bosilmagan",未点击“完成”
+1 zavod,1个工厂
+Broker (eksport),报关行（出口）
+Bugungi holat va kimda ish turibdi,今日状态及各人待办
+CMR kerak,需要CMR
+CO kerak,需要CO
+CO — mening navbatim,CO——我的待办
+ED kerak,需要ED
+ED va CMR — mening navbatim,ED和CMR——我的待办
+Eksport paketlari — mening navbatim,出口包——我的待办
+Eksport qoralama / qaytgan,出口：草稿/退回
+Hammasi jo'nashga tayyor,全部可发车
+Jo'nay olmayapti,无法发车
+Jo'nay olmayapti — LD yakunlanmagan,无法发车——物流文件未完成
+Kechikayotgan Xitoy furalar,延误的中国货车
+Kimda nechta ish turibdi,各人待办数量
+LD yo'q,无物流文件
+Logistic Documentation — mening qadamim,物流文件——我的步骤
+Mening omborim,我的仓库
+Mijoz invoice'i kutilmoqda,等待客户发票
+Nima kerak,需要什么
+Ochiq LD,未完成的物流文件
+Ombor Omborchi,仓库仓管员
+Omborchilar,仓管员
+"Omborda yuk, t",仓库货物，吨
+Paket,出口包
+Peregruz — yuklash va jo'natish,转运文件——上传并发送
+invoice yo'q,无发票
+jo'natilmagan,未发送
+peregruz yuklanmagan,转运文件未上传
+{0} zavod,{0}个工厂

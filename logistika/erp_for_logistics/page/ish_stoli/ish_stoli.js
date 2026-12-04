@@ -37,9 +37,8 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 		frappe.call("logistika.erp_for_logistics.ish_stoli.ish_stoli").then((r) => {
 			this.sections = r.message.sections || [];
 			if (!this.sections.find((s) => s.key === this.current)) {
-				// Rahbar bo'limi faqat havola — bir nechta rol bo'lsa, birinchi ish bo'limi ochiladi.
-				const work = this.sections.find((s) => s.key !== "admin");
-				this.current = (work || this.sections[0] || {}).key;
+				// 2026-12-04: birinchi bo'lim — rahbarda "Rahbar" (kun holati), qadam egasida "mening qadamim".
+				this.current = (this.sections[0] || {}).key;
 			}
 			this.render();
 		});

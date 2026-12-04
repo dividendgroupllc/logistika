@@ -1,6 +1,8 @@
 # Copyright (c) 2026, sardorbek qamchibekov and Contributors
 # See license.txt
 
+import re
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, today
@@ -177,7 +179,7 @@ class TestOrderDetail(FrappeTestCase):
 		self.assertAlmostEqual(fura(doc).fakt_tonna, 1.5)
 		self.assertAlmostEqual(fura(doc).fakt_kub, 5)
 		deklaratsiya = frappe.get_doc("Ichki Deklaratsiya", fura(doc).ichki_deklaratsiya)
-		self.assertEqual(deklaratsiya.name, f"ID-{doc.name}-01")
+		self.assertRegex(deklaratsiya.name, rf"^ID-{re.escape(doc.name)}-\d+$")  # raqam — bazadagi hisoblagichdan
 		self.assertAlmostEqual(deklaratsiya.pekin_list[0].bir_dona_ogirlik, 500)
 		deklaratsiya.delete()
 		self.assertEqual(frappe.db.get_value("Order Detail Fura", fura(doc).name, "fakt_tonna"), 0)

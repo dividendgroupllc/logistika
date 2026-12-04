@@ -1859,3 +1859,35 @@ Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi,Но�
 KZ fura raqami {0} → {1}: {2} ta Order hujjatlarida almashtirildi,"Номер KZ фуры {0} → {1}: заменён в документах {2} заказов"
 Bekor qilingan,Отменён
 {0}: peregruz mijozga allaqachon jo'natilgan,"{0}: перегруз уже отправлен клиенту"
+"""Mening ishim""da omborchi faqat o'ziga biriktirilgan omborlarni ko'radi (biriktirilmagan omborchi — hammasini).",В «Моей работе» кладовщик видит только закреплённые за ним склады (не закреплённый — все).
+"""tayyor"" bosilmagan",не нажато «готово»
+1 zavod,1 завод
+Broker (eksport),Брокер (экспорт)
+Bugungi holat va kimda ish turibdi,Состояние на сегодня и у кого работа
+CMR kerak,нужен CMR
+CO kerak,нужен CO
+CO — mening navbatim,CO — моя очередь
+ED kerak,нужен ED
+ED va CMR — mening navbatim,ED и CMR — моя очередь
+Eksport paketlari — mening navbatim,Экспортные пакеты — моя очередь
+Eksport qoralama / qaytgan,Экспорт: черновик / возвращено
+Hammasi jo'nashga tayyor,Все готовы к отправке
+Jo'nay olmayapti,Не может выехать
+Jo'nay olmayapti — LD yakunlanmagan,Не может выехать — LD не завершён
+Kechikayotgan Xitoy furalar,Опаздывающие китайские фуры
+Kimda nechta ish turibdi,У кого сколько работы
+LD yo'q,LD нет
+Logistic Documentation — mening qadamim,Logistic Documentation — мой шаг
+Mening omborim,Мой склад
+Mijoz invoice'i kutilmoqda,Ожидается инвойс клиента
+Nima kerak,Что нужно
+Ochiq LD,Открытые LD
+Ombor Omborchi,Кладовщик склада
+Omborchilar,Кладовщики
+"Omborda yuk, t","Груз на складе, т"
+Paket,Пакет
+Peregruz — yuklash va jo'natish,Перегруз — загрузить и отправить
+invoice yo'q,нет инвойса
+jo'natilmagan,не отправлено
+peregruz yuklanmagan,перегруз не загружен
+{0} zavod,{0} завод(ов)

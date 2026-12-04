@@ -10,7 +10,9 @@
   "manzil",
   "cb_top",
   "faol",
-  "izoh"
+  "izoh",
+  "sec_omborchilar",
+  "omborchilar"
  ],
  "fields": [
   {
@@ -40,12 +42,24 @@
    "fieldname": "izoh",
    "fieldtype": "Small Text",
    "label": "Izoh"
+  },
+  {
+   "fieldname": "sec_omborchilar",
+   "fieldtype": "Section Break",
+   "label": "Omborchilar"
+  },
+  {
+   "fieldname": "omborchilar",
+   "fieldtype": "Table MultiSelect",
+   "options": "Ombor Omborchi",
+   "label": "Omborchilar",
+   "description": "\"Mening ishim\"da omborchi faqat o'ziga biriktirilgan omborlarni ko'radi (biriktirilmagan omborchi — hammasini)."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-04 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Ombor",
