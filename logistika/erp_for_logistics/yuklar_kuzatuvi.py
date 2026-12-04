@@ -44,7 +44,7 @@ def _last_by(rows, key):
 
 
 @frappe.whitelist()
-def rows(include_delivered=0):
+def rows(include_delivered=1):
 	_require_role()
 	orders = {
 		o.name: o
@@ -239,6 +239,8 @@ def rows(include_delivered=0):
 	# Bitta Order qatorlari yonma-yon (sahifada har Order o'z rangida), yangi Order'lar tepada;
 	# Order ichidagi tartib (Order Detail, fura) saqlanadi — sort barqaror.
 	out.sort(key=lambda r: (orders[r["order"]].creation, r["order"]), reverse=True)
+	# 2026-12-04: yetkazilganlar ham ko'rsatiladi — eng oxirida (barqaror sort: tartib saqlanadi).
+	out.sort(key=lambda r: r["bosqich"] == "yetkazildi")
 	return {"rows": out, "today": today()}
 
 

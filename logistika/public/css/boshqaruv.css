@@ -229,3 +229,5 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .omb-nav .btn { flex: 1; height: 52px; font-size: 16px; }
 /* Tarozi farqi > 10% — Yuklar kuzatuvida muammo (2026-11-29) */
 .ykz-scale { margin: 2px 0; color: var(--red-600); font-weight: 700; white-space: nowrap; }
+/* Yetkazilgan yuklar — ro'yxat oxirida, xira yashil (2026-12-04). */
+.ykz-table tr.ykz-done td { background: #eef8f1; color: var(--text-muted); }

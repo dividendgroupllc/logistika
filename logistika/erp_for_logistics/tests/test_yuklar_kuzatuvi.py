@@ -144,13 +144,17 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		self.assertEqual(str(k["chiqdi"]), add_days(today(), -1))
 		self.assertEqual((str(r["eta"]["sana"]), r["eta"]["fakt"]), (add_days(today(), 10), False))
 
-	def test_delivered_hidden_by_default(self):
+	def test_delivered_listed_last(self):
+		# 2026-12-04: yetkazilganlar ham ro'yxatda — eng oxirida.
 		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -9), fakt_kelish_sanasi=add_days(today(), -7))
 		self.load_kz()
 		raw_insert({"doctype": "KZ Transit", "order": self.order.name, "kz_truck": KZ, "holati": "Yakunlangan",
 			"yolga_chiqqan_vaqt": add_days(today(), -5), "fakt_yetib_borgan": add_days(today(), -1)}, docstatus=0)
-		self.assertIsNone(self.row())
-		r = self.row(include_delivered=1)
+		all_rows = yk.rows()["rows"]
+		stages = [r["bosqich"] == "yetkazildi" for r in all_rows]
+		self.assertIn(True, stages)
+		self.assertEqual(stages, sorted(stages))  # avval yo'ldagilar, keyin yetkazilganlar
+		r = self.row()
 		self.assertEqual(r["bosqich"], "yetkazildi")
 		self.assertEqual((str(r["eta"]["sana"]), r["eta"]["fakt"]), (add_days(today(), -1), True))
 

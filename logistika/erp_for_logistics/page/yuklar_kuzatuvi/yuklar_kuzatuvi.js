@@ -35,7 +35,7 @@ const YK_STAGES = {
 class YuklarKuzatuvi {
 	constructor(page) {
 		this.page = page;
-		this.state = { q: "", client: "", stage: "", delivered: false, view: "table" };
+		this.state = { q: "", client: "", stage: "", delivered: true, view: "table" };
 		this.rows = [];
 		page.set_primary_action(__("Yangilash"), () => this.load(), "refresh");
 		page.add_button(__("Excel'ga yuklab olish"), () => this.export());
@@ -44,7 +44,6 @@ class YuklarKuzatuvi {
 			<div class="bsh-row ykz-bar">
 				<input type="search" class="form-control ykz-q" placeholder="${__("Order, mijoz, fura yoki mahsulot bo'yicha qidirish")}" aria-label="${__("Qidirish")}">
 				<select class="form-control ykz-client" aria-label="${__("Mijoz")}"></select>
-				<label class="ykz-check"><input type="checkbox" class="ykz-delivered"> ${__("Yetkazilganlarni ham ko'rsatish")}</label>
 				<div class="bsh-chips ykz-views" role="group" aria-label="${__("Ko'rinish")}">
 					<button type="button" data-view="table" class="on">${__("Jadval")}</button>
 					<button type="button" data-view="map">${__("Xarita")}</button>
@@ -304,7 +303,7 @@ class YuklarKuzatuvi {
 									: `<span class="ykz-muted">—</span>`
 						  }</td>`
 						: "";
-				const cls = [color, r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : ""].join(" ");
+				const cls = [color, r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : "", r.bosqich === "yetkazildi" ? "ykz-done" : ""].join(" ");
 				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}${eta}</tr>`;
 			})
 			.join("");
