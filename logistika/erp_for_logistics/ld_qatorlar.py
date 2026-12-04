@@ -248,6 +248,8 @@ def invoice_arrived(doc):
 def send_row(name, row):
 	doc, r = _load(name, row, _open_statuses(), "peregruz")
 	_require_active(doc, r)
+	if r.peregruz_sent:  # ikki marta bosilsa — qayta yuborilmaydi (2026-12-04)
+		frappe.throw(_("{0}: peregruz mijozga allaqachon jo'natilgan").format(_label(r)))
 	if not r.peregruz:
 		frappe.throw(_("{0}: avval peregruzni yuklang yoki PDF yasang").format(_label(r)))
 	from logistika.erp_for_logistics import ld_telegram

@@ -91,6 +91,13 @@ def awaiting_pekin_invoice(orders):
 	)
 	from logistika.erp_for_logistics.ld_qatorlar import row_label
 
+	# Furaga ortilmagan (ro'yxatdan chiqqan) qator — so'ralmaydi (2026-12-04).
+	from logistika.erp_for_logistics import ld_qatorlar
+
+	active = {}
+	for ld_name in {r.name for r in rows}:
+		active[ld_name] = ld_qatorlar.active_names(frappe.get_doc("Logistic Documentation", ld_name))
+	rows = [r for r in rows if r.ichki_deklaratsiya in active[r.name]]
 	# Umumiy peregruz — bitta so'rov (invoice o'sha peregruzli hamma qatorga tushadi).
 	grouped = {}
 	for r in rows:

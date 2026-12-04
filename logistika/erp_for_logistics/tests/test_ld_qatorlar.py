@@ -549,3 +549,24 @@ class TestLdYetishmagan(LdQatorBase):
 			frappe.get_doc({"doctype": "KZ Transit", "order": self.order2.name, "kz_truck": base.KZ_A, "holati": "Yo'lda"}).db_insert()
 		ld_yetishmagan.execute()
 		self.assertFalse(frappe.db.exists(LD, {"order": self.order2.name, "kz_truck": base.KZ_A}))
+
+
+class TestLdQatorMayda(JarayonBase):
+	"""Yakuniy tekshiruvdan keyinga qoldirilgan kamchiliklar (2026-12-04)."""
+
+	def test_send_row_twice_rejected(self):
+		self.send(0)
+		with self.assertRaises(frappe.ValidationError):
+			self.q(self.per, "send_row", self.rows[0])
+		self.assertEqual(self.sent.call_count, 1)
+
+	def test_awaiting_skips_unloaded_rows(self):
+		from logistika.erp_for_logistics import ld_qatorlar
+		from logistika.mini_app.stages import awaiting_pekin_invoice
+
+		self.send(0)
+		self.send(1)
+		first = frappe.db.get_value("LD CO Zavod", self.rows[0], "ichki_deklaratsiya")
+		with patch.object(ld_qatorlar, "active_names", return_value={first}):
+			pending = awaiting_pekin_invoice([self.order2.name])
+		self.assertEqual([p["row"] for p in pending], [self.rows[0]])

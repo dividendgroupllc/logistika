@@ -1831,3 +1831,4 @@ Mos qator yo'q,没有符合的行
 Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi,车牌号{0} → {1}：已在{2}个Order Detail的单据中替换
 KZ fura raqami {0} → {1}: {2} ta Order hujjatlarida almashtirildi,KZ货车车牌号{0} → {1}：已在{2}个订单的单据中替换
 Bekor qilingan,已取消
+{0}: peregruz mijozga allaqachon jo'natilgan,{0}：转运文件已发送给客户

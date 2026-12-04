@@ -123,6 +123,8 @@ def _extract_json(content):
 
 PHONE = re.compile(r"\+?\d[\d\s\-()]{5,}\d")
 PHONE_LABEL = re.compile(r"(?i)\b(mobile|mob|tel|phone|wechat)\b\s*[:：]?|手机|电话|微信")
+# "号: 收货人: ..." (raqam, qabul qiluvchi, aloqa shaxsi) kabi yorliqlar — nom emas (2026-12-04).
+NAME_LABEL = re.compile(r"(?i)(号|收货人|联系人|发货人|供应商|厂家|工厂|\b(?:contact|supplier|consignee)\b)\s*[:：]")
 
 
 def supplier_name(text):
@@ -130,7 +132,7 @@ def supplier_name(text):
 	("Allen 15205633388" → "Allen", "139 2324 3252/巴布尔" → "巴布尔")."""
 	if _is_shared(text):
 		return str(text).strip()
-	name = PHONE_LABEL.sub(" ", PHONE.sub(" ", str(text or "")))
+	name = NAME_LABEL.sub(" ", PHONE_LABEL.sub(" ", PHONE.sub(" ", str(text or ""))))
 	name = " ".join(name.split()).strip(" /,;:：|-")
 	return name[:PART_NAME_MAX]
 

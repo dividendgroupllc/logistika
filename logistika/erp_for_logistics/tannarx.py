@@ -1051,8 +1051,34 @@ def deliver_kz_transit(doc):
 	doc.db_set({"yetkazish_je": je, "sales_invoice": si}, update_modified=False)
 
 
+SERVICE_UOMS = ("Tonna", "Kub")
+
+
+def ensure_service_uoms(item_code):
+	"""Xizmat miqdori kasr (19.935 t) — "Tonna"/"Kub" birliklari kasrga ruxsat bilan; xizmat
+	mahsulotining asosiy birligi butun son ("Nos") bo'lsa — "Tonna" (2026-12-04)."""
+	for uom in SERVICE_UOMS:
+		if not frappe.db.exists("UOM", uom):
+			frappe.get_doc({"doctype": "UOM", "uom_name": uom, "must_be_whole_number": 0}).insert(ignore_permissions=True)
+		elif frappe.db.get_value("UOM", uom, "must_be_whole_number"):
+			frappe.db.set_value("UOM", uom, "must_be_whole_number", 0)
+	stock_uom = frappe.db.get_value("Item", item_code, "stock_uom")
+	if stock_uom not in SERVICE_UOMS and frappe.db.get_value("UOM", stock_uom, "must_be_whole_number"):
+		frappe.db.set_value("Item", item_code, "stock_uom", "Tonna")
+		frappe.db.sql("delete from `tabUOM Conversion Detail` where parenttype = 'Item' and parent = %s and uom = %s", (item_code, stock_uom))
+	have = set(frappe.get_all("UOM Conversion Detail", filters={"parenttype": "Item", "parent": item_code}, pluck="uom"))
+	for uom in SERVICE_UOMS:
+		if uom not in have:
+			frappe.get_doc(
+				{"doctype": "UOM Conversion Detail", "parent": item_code, "parenttype": "Item", "parentfield": "uoms", "uom": uom, "conversion_factor": 1, "idx": len(have) + 1}
+			).db_insert()
+			have.add(uom)
+
+
 def _make_sales_invoice(doc, si_rows, posting_date):
 	order = frappe.get_doc("Order", doc.order)
+	item_code = get_required_setting("logistika_xizmat_item")
+	ensure_service_uoms(item_code)
 	si = frappe.new_doc("Sales Invoice")
 	si.customer = order.kliyent
 	si.company = get_company()
@@ -1065,8 +1091,10 @@ def _make_sales_invoice(doc, si_rows, posting_date):
 		si.append(
 			"items",
 			{
-				"item_code": get_required_setting("logistika_xizmat_item"),
+				"item_code": item_code,
 				"qty": flt(qty, 3),
+				"uom": "Kub" if order.xizmat_olchovi == "Kub" else "Tonna",
+				"conversion_factor": 1,
 				# Aniq narx yuk Toshkentga yetgach qo'lda yoziladi (Order'da faqat taxminiy
 				# min/max narx Truck Type bo'yicha).
 				"rate": 0,

@@ -200,6 +200,19 @@ class TestTannarx(FrappeTestCase):
 		self.assertAlmostEqual(split[od1.name], 100)
 		self.assertAlmostEqual(split[od2.name], 300)
 
+	def test_fractional_tonnage_invoice(self):
+		"""2026-12-04: 19.935 t — xizmat mahsuloti "Nos" (butun son) bo'lsa ham Sales Invoice yaratiladi."""
+		frappe.db.set_value("UOM", "Nos", "must_be_whole_number", 1)
+		od = self._od(20)
+		self._intake([(od, 100)])
+		self._loading(od, 99.675, KZ_A)  # 19.935 t
+		kzt = self._transit(KZ_A)
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		si = frappe.get_doc("Sales Invoice", kzt.reload().sales_invoice)
+		self.assertAlmostEqual(si.items[0].qty, 19.935)
+		self.assertEqual(si.items[0].uom, "Tonna")
+
 	def test_intake_requires_driver_when_fura_sum(self):
 		od = self._od(20, xitoy_fura_summasi=1400, xitoy_haydovchi=None)
 		with self.assertRaises(frappe.ValidationError):

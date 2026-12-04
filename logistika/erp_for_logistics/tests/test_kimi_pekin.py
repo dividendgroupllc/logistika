@@ -289,6 +289,9 @@ class TestPekinSupplier(FrappeTestCase):
 			"18924992100\n宋大庆": "宋大庆",
 			"Ray Zhou Mobile: +86-15336189867": "Ray Zhou",
 			"139 2324 3252/巴布尔": "巴布尔",
+			"号: 收货人: 巴布尔": "巴布尔",  # 2026-12-03: "raqam / qabul qiluvchi" yorliqlari
+			"联系人：张三 13800138000": "张三",
+			"Contact: Allen": "Allen",
 			"Lenny Deng +8613902253320": "Lenny Deng",
 			"陈佳欣/18689356318": "陈佳欣",
 			"Aimee  +86-18067257167": "Aimee",
