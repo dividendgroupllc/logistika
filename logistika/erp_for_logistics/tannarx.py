@@ -289,7 +289,7 @@ def _line_credit(line, credit_account, party=None):
 	2026-12-04); aks holda hujjat krediti (LD — hujjat kontragenti). (hisob, kontragent)."""
 	supplier = line.get("supplier")
 	if supplier:
-		return _supplier_payable(supplier, get_company()), supplier
+		return supplier_account(supplier), supplier
 	credit = line.get("credit_account") or credit_account
 	if party and party[0] == "Supplier" and _is_party_account(credit):
 		return credit, party[1]
@@ -303,15 +303,21 @@ def _is_party_account(account):
 def _post_deltas(doc, wanted, existing_keys, existing_rows, posting_date, ignore_links=False, party=None):
 	"""party: (party_type, party) — kredit hisobi kreditor/debitor bo'lsa JE qatoriga yoziladi
 	(LD tashqi hujjati — kontragentga qarz, 2026-11-28)."""
-	posted = {}
+	posted, posted_company = {}, {}
 	for r in existing_rows:
 		key = _line_key(r)
 		posted[key] = flt(posted.get(key, 0) + flt(r.summa_valyutada), 2)
+		posted_company[key] = flt(posted_company.get(key, 0) + flt(r.summa), 2)
+
+	deltas = {}
+	for key in set(wanted) | set(posted):
+		delta = flt(flt(wanted.get(key, {}).get("summa_valyutada", 0), 2) - posted.get(key, 0), 2)
+		if abs(delta) >= 0.005:
+			deltas[key] = delta
 
 	je_rows, ledger = [], []
-	for key in set(wanted) | set(posted):
-		target = flt(wanted.get(key, {}).get("summa_valyutada", 0), 2)
-		delta = flt(target - posted.get(key, 0), 2)
+	_swap_counterparties(deltas, posted, posted_company, je_rows, ledger, posting_date)
+	for key, delta in deltas.items():
 		if abs(delta) < 0.005:
 			continue
 		base = wanted.get(key) or dict(existing_keys[key])
@@ -357,6 +363,45 @@ def _post_deltas(doc, wanted, existing_keys, existing_rows, posting_date, ignore
 	for row in ledger:
 		_insert_ledger(row, doc.doctype, doc.name, "Journal Entry", je, posting_date, ignore_links=ignore_links)
 	return je
+
+
+def _swap_counterparties(deltas, posted, posted_company, je_rows, ledger, posting_date):
+	"""Xarajat o'zgarmadi, faqat kimga qarzligi (kredit hisobi / kontragent) almashdi — summa
+	aktiv/xarajatga tegmaydi: eski kontragentdan yangisiga o'tkaziladi (Dt eski, Kt yangi).
+	Aks holda allaqachon sotilgan (COGS'dagi) xarajat aktivga qaytib qolardi. Juftlangan
+	summa deltas'dan ayiriladi; qolgani odatdagidek yoziladi."""
+	for old in [k for k, d in deltas.items() if d < 0]:
+		for new in [k for k, d in deltas.items() if d > 0 and k[:6] == old[:6] and k[6:] != old[6:]]:
+			moved = flt(min(-deltas[old], deltas[new]), 2)
+			if moved < 0.005:
+				continue
+			# Eski kontragentdagi qarz aynan yozilgan kurs bilan yopiladi.
+			rate = posted_company[old] / posted[old] if posted.get(old) else 0
+			amount = flt(moved * rate, 2) if rate else to_company_amount(moved, old[4], posting_date)
+			for key, side, sign in ((old, "debit", -1), (new, "credit", 1)):
+				credit, kontragent = key[6], key[7]
+				row = _je_row(credit, amount, side, posting_date, None)
+				if kontragent and _is_party_account(credit):
+					row.update({"party_type": "Supplier", "party": kontragent})
+				je_rows.append(row)
+				order_detail, kategoriya, wip, expense, currency, kz_fura = key[:6]
+				ledger.append(
+					{
+						"order_detail": order_detail,
+						"kategoriya": kategoriya,
+						"wip_hisob": wip or None,
+						"xarajat_hisob": expense,
+						"valyuta": currency,
+						"kz_fura": kz_fura or None,
+						"kredit_hisob": credit,
+						"kontragent": kontragent or None,
+						"summa": sign * amount,
+						"summa_valyutada": sign * moved,
+						"turi": "Kirim",
+					}
+				)
+			deltas[old] = flt(deltas[old] + moved, 2)
+			deltas[new] = flt(deltas[new] - moved, 2)
 
 
 def _kz_truck_delivered(order_detail, kz_fura):
@@ -434,6 +479,14 @@ def fura_row_lines(od, row):
 	]
 
 
+def _first_posting_date(doctype, name, event_date):
+	"""Birinchi yozuv — voqea sanasi (kelgan / yetib borgan); keyingi tuzatishlar — bugun
+	(o'tgan, yopilgan davrga yozilmasin)."""
+	if event_date and not frappe.db.exists(LEDGER, {"manba_doctype": doctype, "manba_name": name}):
+		return event_date
+	return today()
+
+
 def _row_source(row):
 	return frappe._dict(doctype=furalar.CHILD, name=row.name)
 
@@ -463,7 +516,7 @@ def sync_order_detail(od):
 		if not any(flt(line["amount"]) for line in lines) and not _source_rows(furalar.CHILD, row.name):
 			continue
 		_require_wip_settings()
-		je = sync_source_costs(_row_source(row), lines, currency, posting_date=row.get("fakt_kelish_sanasi"))
+		je = sync_source_costs(_row_source(row), lines, currency, posting_date=_first_posting_date(furalar.CHILD, row.name, row.get("fakt_kelish_sanasi")))
 		if je != row.tannarx_je:
 			frappe.db.set_value(furalar.CHILD, row.name, "tannarx_je", je, update_modified=False)
 			row.tannarx_je = je
@@ -852,11 +905,10 @@ def kz_transit_order_details(doc):
 
 
 def kz_driver(doc):
-	"""KZ fura haydovchisi (Supplier) — shu Order + KZ fura Truck Dispatch'idan."""
-	filters = {"order": doc.order, "mashina_raqami": doc.kz_truck}
-	return frappe.db.get_value("Truck Dispatch", filters, "haydovchi_ismi", order_by="creation desc") or frappe.db.get_value(
-		"Truck Dispatch", {"mashina_raqami": doc.kz_truck, "haydovchi_ismi": ["is", "set"]}, "haydovchi_ismi", order_by="creation desc"
-	)
+	"""KZ fura haydovchisi (Supplier) — faqat shu Order + KZ fura Truck Dispatch'idan (boshqa
+	Order'dagi haydovchiga qarz yozilmasin)."""
+	filters = {"order": doc.order, "mashina_raqami": doc.kz_truck, "haydovchi_ismi": ["is", "set"]}
+	return frappe.db.get_value("Truck Dispatch", filters, "haydovchi_ismi", order_by="creation desc")
 
 
 def sync_kz_transit_costs(doc):
@@ -905,7 +957,7 @@ def sync_kz_transit_costs(doc):
 		for total, supplier, _label in parts
 		for od, amount in allocate_by_tonnage(total, weights).items()
 	]
-	je = sync_source_costs(doc, lines, doc.valyuta or company_currency(), doc.tolov_hisobi, posting_date=doc.fakt_yetib_borgan or None)
+	je = sync_source_costs(doc, lines, doc.valyuta or company_currency(), doc.tolov_hisobi, posting_date=_first_posting_date(doc.doctype, doc.name, doc.fakt_yetib_borgan))
 	if je != doc.tannarx_je:
 		doc.db_set("tannarx_je", je, update_modified=False)
 
@@ -996,11 +1048,8 @@ def sync_ld_costs(doc):
 	else:
 		lines = _loading_cost_lines(doc, measures, "dokument", kz_fura=doc.kz_truck, table="xarajatlar")
 	currency = doc.valyuta or company_currency()
-	# Kontragent almashdi — eski kontragentdagi qarz to'liq teskari, keyin yangisiga.
-	before = doc.get_doc_before_save()
-	if posted and before and before.get("kontragent") and before.kontragent != doc.get("kontragent"):
-		credit, party = ld_credit(before)
-		sync_source_costs(doc, [], currency, credit, party=party)
+	# Kontragent almashsa — qarz eski kontragentdan yangisiga o'tadi (_swap_counterparties),
+	# xarajat aktiv/COGS'da qanday bo'lsa shunday qoladi.
 	credit, party = ld_credit(doc)
 	je = sync_source_costs(doc, lines, currency, credit, party=party)
 	if je != doc.tannarx_je:
@@ -1010,18 +1059,22 @@ def sync_ld_costs(doc):
 def ld_credit(doc):
 	"""LD xarajatining kredit tomoni: kontragent (Supplier) — uning kreditor hisobi, qarz
 	sifatida; bo'lmasa (eski hujjatlar) — to'lov hisobi."""
+	if doc.get("kontragent"):
+		return supplier_account(doc.kontragent), ("Supplier", doc.kontragent)
+	return doc.tolov_hisobi, None
+
+
+def supplier_account(supplier):
+	"""Supplier'ning kreditor hisobi — ERPNext tartibida (valyutasi Supplier valyutasiga mos)."""
 	from erpnext.accounts.party import get_party_account
 
-	if doc.get("kontragent"):
-		company = get_company()
-		try:
-			account = get_party_account("Supplier", doc.kontragent, company)
-		except frappe.PermissionError:
-			# Xarajatni Account ruxsati yo'q foydalanuvchi kiritdi (masalan Xitoy ichki logistikasi
-			# ombor xizmatini, 2026-11-30) — qarz hisobi tizim tomonidan aniqlanadi.
-			account = _supplier_payable(doc.kontragent, company)
-		return account, ("Supplier", doc.kontragent)
-	return doc.tolov_hisobi, None
+	company = get_company()
+	try:
+		return get_party_account("Supplier", supplier, company)
+	except frappe.PermissionError:
+		# Xarajatni Account ruxsati yo'q foydalanuvchi kiritdi (masalan Xitoy ichki logistikasi
+		# ombor xizmatini, 2026-11-30) — qarz hisobi tizim tomonidan aniqlanadi.
+		return _supplier_payable(supplier, company)
 
 
 def _supplier_payable(supplier, company):
@@ -1073,7 +1126,9 @@ def _delivery_entries(doc, posting_date):
 	for od, (tonna, kub) in kz_transit_order_details(doc).items():
 		if tonna <= EPSILON:
 			continue
-		remaining = expected_tonnage(od) - delivered_tonnage(od, exclude_kz_transit=doc.name)
+		# Ulush — haqiqatda qabul qilingan (kelgan) yukdan: yo'ldagi fura xarajati hali yozilmagan,
+		# u kelganda o'z sotuviga tushadi.
+		remaining = received_tonnage(od) - delivered_tonnage(od, exclude_kz_transit=doc.name)
 		share = 1 if remaining <= tonna + EPSILON else tonna / remaining
 		parts = [(b, share, None) for b in _balances(od, None)] + [
 			(b, 1, doc.kz_truck) for b in _balances(od, doc.kz_truck)
@@ -1153,7 +1208,7 @@ def create_sale(doc, summa, posting_date=None):
 				posting_date,
 			)
 	si = _make_sales_invoice(doc, si_rows, posting_date, summa)
-	doc.db_set({"yetkazish_je": je, "sales_invoice": si}, update_modified=False)
+	doc.db_set({"yetkazish_je": je, "sales_invoice": si})  # modified yangilanadi — eski forma saqlanmaydi
 	return si
 
 
@@ -1191,6 +1246,14 @@ def _ensure_uom(item_code, uom):
 		).db_insert()
 
 
+def _sale_amounts(summa, si_rows, kub):
+	"""Sotuv summasi Order Detail'larga: "Kub" xizmatida kub ulushi, lekin biror qatorda hajm
+	yo'q bo'lsa — hammasi tonna bo'yicha (hajmsiz qator sotuvdan tushib qolmasin)."""
+	index = 2 if kub and all(flt(k) > 0 for _od, t, k in si_rows if flt(t) > 0) else 1
+	amounts = allocate_by_tonnage(summa, {row[0]: flt(row[index]) for row in si_rows})
+	return amounts or {si_rows[-1][0]: flt(summa, 2)}
+
+
 def _make_sales_invoice(doc, si_rows, posting_date, summa):
 	"""Har Order Detail — bitta qator (daromad shu Order Detail o'lchovi bilan), summa yuk
 	ulushi (tonna yoki kub) bo'yicha bo'linadi. Miqdor 1, tonna tavsifda: kiritilgan summa
@@ -1199,8 +1262,7 @@ def _make_sales_invoice(doc, si_rows, posting_date, summa):
 	item_code = get_required_setting("logistika_xizmat_item")
 	_ensure_uom(item_code, "Nos")
 	kub = order.xizmat_olchovi == "Kub"
-	weights = allocation_weights({od: (tonna, k) for od, tonna, k in si_rows})
-	amounts = allocate_by_tonnage(summa, weights) or {si_rows[-1][0]: flt(summa, 2)}
+	amounts = _sale_amounts(summa, si_rows, kub)
 	si = frappe.new_doc("Sales Invoice")
 	si.customer = order.kliyent
 	si.company = get_company()
@@ -1229,6 +1291,7 @@ def _make_sales_invoice(doc, si_rows, posting_date, summa):
 		)
 	si.set("taxes", [])
 	si.flags.ignore_permissions = True
+	si.flags.kz_sotuv = True
 	si.insert()
 	si.submit()
 	return si.name
@@ -1247,7 +1310,18 @@ def undo_delivery(doc):
 	_cancel_voucher("Journal Entry", doc.yetkazish_je)
 	for name in frappe.get_all(LEDGER, filters={"manba_doctype": doc.doctype, "manba_name": doc.name, "turi": "Chiqim"}, pluck="name"):
 		frappe.delete_doc(LEDGER, name, ignore_permissions=True, force=True)
-	doc.db_set({"yetkazish_je": None, "sales_invoice": None}, update_modified=False)
+	doc.db_set({"yetkazish_je": None, "sales_invoice": None})
+
+
+def on_sales_invoice_before_submit(doc, method=None):
+	"""Order Detail'ga bog'langan logistika xizmati sotuvi faqat KZ Transit'dagi "Sotuv" orqali
+	(create_sale) — u tannarxni ham xarajatga o'tkazadi. Bekor qilingan sotuvni "Amend" qilish
+	yoki qo'lda yaratish tannarxsiz daromad berardi."""
+	if doc.flags.kz_sotuv:
+		return
+	item = frappe.db.get_single_value("Logistika Settings", "logistika_xizmat_item")
+	if item and any(row.item_code == item and row.get("order_detail") for row in doc.items):
+		frappe.throw(_("Logistika xizmati sotuvi faqat KZ Transit'dagi \"Sotuv\" tugmasi orqali yaratiladi."))
 
 
 def on_sales_invoice_cancel(doc, method=None):

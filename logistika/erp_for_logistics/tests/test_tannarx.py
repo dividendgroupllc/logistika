@@ -737,9 +737,9 @@ class TestTannarx(FrappeTestCase):
 		self._loading(od, 100, KZ_A)
 		kzt = self._transit(KZ_A)
 		self._deliver(kzt)
-		# 10 t yetkazildi, yana 10 t (ikkinchi fura) yo'lda — Xitoy tomoni xarajatining yarmi aktivda qoladi.
-		# Ikkinchi furaning sug'urtasi (200) u kelganda yoziladi.
-		self.assertAlmostEqual(self._wip_balance(od.name), flt((100 + 300) * CNY_RATE / 2, 2), places=1)
+		# Kelgan 10 t yetkazildi — birinchi fura xarajati to'liq sotuvga; ikkinchi fura (yo'lda)
+		# xarajati u kelganda aktivga yoziladi va o'z sotuviga tushadi.
+		self.assertAlmostEqual(self._wip_balance(od.name), 0, places=1)
 		self.assertFalse(tannarx.is_fully_delivered(od.name))
 
 	def test_peregruz_with_two_trucks_marks_both_and_bills_both(self):

@@ -180,3 +180,94 @@ class TestQarzKontragent(base.TestTannarx):
 		names = [r[0] for r in konteyner_supplier_query("Supplier", "_T", "name", 0, 50, {})]
 		self.assertIn(own, names)
 		self.assertNotIn(self.container_party, names)
+
+	# ---------- tekshiruv topilmalari (2026-12-04) ----------
+	def _sold_first_truck(self):
+		od = self._two_truck_od()
+		self._intake([(od, 100)])
+		self._loading(od, 100, KZ_A)
+		self._deliver(self._transit(KZ_A))
+		return od
+
+	def _china_out(self, od, manba):
+		return self._summa_for(od.name, turi="Chiqim", manba_name=manba, kz_fura=["is", "not set"])
+
+	def test_second_truck_arrival_after_first_sale_stays_in_asset(self):
+		od = self._sold_first_truck()
+		self._intake([(od, 100)], plate="_T B2")
+		turi = {r.turi for r in frappe.get_all("Tannarx Harakati", filters={"order_detail": od.name, "manba_name": fura(od.reload(), 1).name}, fields=["turi"])}
+		self.assertEqual(turi, {"Kirim"})  # sotilmagan fura — aktivda, xarajatda emas
+
+	def test_each_sale_takes_its_own_trucks_costs(self):
+		od = self._sold_first_truck()
+		first = frappe.db.get_value("KZ Transit", {"order": self.order.name, "kz_truck": KZ_A})
+		self.assertAlmostEqual(self._china_out(od, first), flt((100 + 300) * CNY_RATE, 2))
+		self._intake([(od, 100)], plate="_T B2")
+		loading = self._loading(od, 100, base.KZ_B, plate="_T B2")
+		second = self._deliver(self._transit(base.KZ_B))
+		self.assertAlmostEqual(self._china_out(od, second.name), flt((200 + 500) * CNY_RATE, 2))
+		self.assertAlmostEqual(self._wip_balance(od.name), 0)
+
+	def test_counterparty_change_does_not_move_delivered_cost(self):
+		od = self._sold_first_truck()
+		self._intake([(od, 100)], plate="_T B2")
+		wip = self._wip_balance(od.name)
+		expense = self._summa_for(od.name, turi=["in", ["Chiqim", "Xarajat"]])
+		settings = frappe.get_single("Logistika Settings")
+		settings.sugurta_kontragenti = self.insurer
+		settings.save(ignore_permissions=True)
+		self.assertAlmostEqual(self._wip_balance(od.name), wip)
+		self.assertAlmostEqual(self._summa_for(od.name, turi=["in", ["Chiqim", "Xarajat"]]), expense)
+		self.assertAlmostEqual(self._summa_for(od.name, kontragent=self.insurer, turi="Kirim"), flt((100 + 200) * CNY_RATE, 2))
+
+	def test_stale_form_cannot_erase_sale(self):
+		_od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		stale = frappe.get_doc("KZ Transit", kzt.name)
+		si = tannarx.create_sale(frappe.get_doc("KZ Transit", kzt.name), 900)
+		stale.kunlik_ovqat_puli = 25
+		try:
+			stale.save()
+		except frappe.TimestampMismatchError:
+			pass
+		self.assertEqual(frappe.db.get_value("KZ Transit", kzt.name, "sales_invoice"), si)
+
+	def test_cancelled_kz_sale_cannot_be_amended(self):
+		_od, kzt = self._kz()
+		kzt = self._deliver(kzt, summa=900)
+		si = frappe.get_doc("Sales Invoice", kzt.sales_invoice)
+		si.cancel()
+		amended = frappe.copy_doc(si)
+		amended.docstatus = 0
+		amended.amended_from = si.name
+		amended.insert(ignore_permissions=True)
+		with self.assertRaises(frappe.ValidationError):
+			amended.submit()  # yangi sotuv — faqat KZ Transit'dagi "Sotuv" orqali
+
+	def test_later_correction_posts_today(self):
+		from frappe.utils import add_days
+
+		_od, kzt = self._kz()
+		frappe.db.sql("update `tabKZ Truck Loading` set sana = %s where `order` = %s", (add_days(today(), -6), self.order.name))
+		kzt.db_set("sana", add_days(today(), -6))
+		kzt.reload()
+		kzt.fakt_yetib_borgan = add_days(today(), -5)
+		kzt.save()
+		first = kzt.reload().tannarx_je
+		self.assertEqual(str(frappe.db.get_value("Journal Entry", first, "posting_date")), add_days(today(), -5))
+		kzt.kunlik_ovqat_puli = 40
+		kzt.save()
+		self.assertEqual(str(frappe.db.get_value("Journal Entry", kzt.reload().tannarx_je, "posting_date")), today())
+
+	def test_kz_driver_only_from_own_order(self):
+		other = base.make_order(kliyent="_T Boshqa Mijoz Q")
+		frappe.get_doc(
+			{"doctype": "Truck Dispatch", "name": "_T TD BOSHQA", "order": other.name, "mashina_raqami": KZ_A, "haydovchi_ismi": self.kz_driver}
+		).db_insert()
+		self.assertIsNone(tannarx.kz_driver(frappe._dict(order=self.order.name, kz_truck=KZ_A)))
+
+	def test_sale_split_falls_back_to_tonnage_when_some_kub_missing(self):
+		amounts = tannarx._sale_amounts(900, [("A", 20, 10), ("B", 10, 0)], kub=True)
+		self.assertAlmostEqual(amounts["A"], 600)
+		self.assertAlmostEqual(amounts["B"], 300)

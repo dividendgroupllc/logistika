@@ -70,8 +70,10 @@ class WarehouseIntake(Document):
 		return list({row.order for row in self.items if row.order})
 
 	def on_submit(self):
-		furalar.mark_arrived(self._order_details(), self.fura, self.sana)
+		# Avval ombor yozuvi (qabul qilingan tonna), keyin "keldi" — fura xarajati shu tonnaga
+		# qarab aktivga yoziladi (yetkazilgan deb xarajatga o'tib ketmasin).
 		ombor_ledger.sync_warehouse_intake_ledger(self)
+		furalar.mark_arrived(self._order_details(), self.fura, self.sana)
 		ombor_ledger.advance_warehouse_intake_status(self)
 		tannarx.on_warehouse_intake_submit(self)
 		bosqich_xabar.on_warehouse_intake(self)

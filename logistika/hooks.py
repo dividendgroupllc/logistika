@@ -224,6 +224,7 @@ doc_events = {
 	},
 	# KZ Transit sotuvi bekor qilinsa — tannarx aktivga qaytadi (tannarx.create_sale).
 	"Sales Invoice": {
+		"before_submit": "logistika.erp_for_logistics.tannarx.on_sales_invoice_before_submit",
 		"on_cancel": "logistika.erp_for_logistics.tannarx.on_sales_invoice_cancel",
 	},
 	"Supplier": {

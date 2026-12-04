@@ -44,7 +44,13 @@ To'lov keyin Kassa orqali (Supplier'ga Payment Entry — hozir ishlaydi).
   ham o'z ichiga oladi; JE kredit qatorida party shu qatordan (hujjat darajasidagi `party`
   o'rniga). Bitta hujjatda har xil kontragentlar (KZ: haydovchi, sug'urta, KZ kontragenti)
   shunday ajraladi. Patch: mavjud LD yozuvlariga `kontragent` = LD.kontragent.
-- Qarz hisobi: Supplier'ning payable hisobi (`_supplier_payable`).
+- Qarz hisobi: Supplier'ning kreditor hisobi — ERPNext `get_party_account` (`tannarx.supplier_account`).
+- Kontragent almashsa (Settings yoki LD) — qarz eski kontragentdan yangisiga o'tkaziladi
+  (`_swap_counterparties`), xarajat aktiv/COGS'da joyida qoladi.
+- Sana: birinchi yozuv — kelgan / yetib borgan sana; keyingi tuzatishlar — bugungi sana.
+- Sotuv ulushi qabul qilingan (kelgan) tonnadan: har sotuv o'z furasi xarajatini oladi.
+- Order Detail'li logistika xizmati Sales Invoice'i faqat KZ Transit "Sotuv" orqali submit
+  qilinadi (bekor qilinganini Amend qilib bo'lmaydi).
 - Settings sozlanmagan bo'lsa — pastdagi "Kontragent tanlanmagan bo'lsa" bo'limi.
 
 ## Tashqarida

@@ -14,8 +14,15 @@ from logistika.erp_for_logistics.pipeline_status import (
 )
 
 
+# Tizim yozadigan maydonlar (sotuv, tannarx JE) — formadan kelgan eski qiymat bazadagini
+# o'chirib yubormasin (sotuvdan oldin ochilgan forma saqlansa).
+SERVER_FIELDS = ("sales_invoice", "yetkazish_je", "tannarx_je")
+
+
 class KZTransit(Document):
 	def validate(self):
+		if not self.is_new():
+			self.update(frappe.db.get_value(self.doctype, self.name, SERVER_FIELDS, as_dict=True) or {})
 		assert_no_duplicate_document(self, ["order", "kz_truck"], "Bu order va fura uchun KZ Transit")
 		sana_tartibi.kz_transit(self)
 		# Holat qo'lda o'zgarmaydi: "Yo'lga chiqdi" tugmasi → "Yo'lda", yetib borgan sana → "Yakunlangan".
