@@ -38,6 +38,7 @@ FURA_FIELDS = (
 	"container_raqami",
 	"container_zavodi",
 	"konteyner_summasi",
+	"konteyner_kontragenti",
 )
 
 

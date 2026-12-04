@@ -18,10 +18,17 @@ class TestUmumiyFura(FrappeTestCase):
 	setUp, tearDown = tt.TestTannarx.setUp, tt.TestTannarx.tearDown
 	_od, _rows, _row, _intake = tt.TestTannarx._od, tt.TestTannarx._rows, tt.TestTannarx._row, tt.TestTannarx._intake
 
-	def _shared(self, summa=0, sugurta=0, t1=20, t2=10):
+	def _arrived(self, *ods):
+		"""Fura omborga keldi — sug'urta va konteyner shundan keyin yoziladi (2026-12-04)."""
+		from logistika.erp_for_logistics import furalar
+
+		furalar.mark_arrived([od.name for od in ods], tt.PLATE, frappe.utils.today())
+		return [od.reload() for od in ods]
+
+	def _shared(self, summa=0, sugurta=0, t1=20, t2=10, arrive=True):
 		od1 = self._od(t1, xitoy_fura_summasi=summa, sugurta=sugurta, mahsulot_nomi="Radiator")
 		od2 = self._od(t2, order=make_order(kliyent="_T Umumiy Mijoz 2"), mahsulot_nomi="Kabel")
-		return od1.reload(), od2.reload()
+		return tuple(self._arrived(od1, od2)) if arrive else (od1.reload(), od2.reload())
 
 	def _insurance(self, od):
 		return flt(sum(r.summa for r in self._rows(od.name, kategoriya=ICHKI, xarajat_hisob=self.acc.sugurta_xarajat_hisobi)), 2)
@@ -35,11 +42,24 @@ class TestUmumiyFura(FrappeTestCase):
 	def test_container_shared_like_insurance(self):
 		od1 = self._od(20, container=1, container_raqami="TGHU1234567", konteyner_summasi=300, mahsulot_nomi="Radiator")
 		od2 = self._od(10, order=make_order(kliyent="_T Umumiy Mijoz 2"), mahsulot_nomi="Kabel").reload()
+		od1, od2 = self._arrived(od1, od2)
 		row = fura(od2)
 		self.assertEqual((row.container, row.container_raqami, row.konteyner_summasi), (1, "TGHU1234567", 300))
 		container = lambda od: flt(sum(r.summa for r in self._rows(od.name, kategoriya=ICHKI, xarajat_hisob=self.acc.fura_xarajat_hisobi)), 2)
 		self.assertAlmostEqual(container(od1), 200 * CNY_RATE)
 		self.assertAlmostEqual(container(od2), 100 * CNY_RATE)
+
+	def test_container_supplier_shared_on_trip(self):
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier, ensure_supplier_group
+
+		group = ensure_supplier_group("_T Konteynerchilar")
+		first, second = ensure_supplier("_T Konteynerchi A", group), ensure_supplier("_T Konteynerchi B", group)
+		od1 = self._od(20, container=1, konteyner_summasi=300, konteyner_kontragenti=first, mahsulot_nomi="Radiator")
+		od2 = self._od(10, order=make_order(kliyent="_T Umumiy Mijoz 2"), mahsulot_nomi="Kabel").reload()
+		self.assertEqual(fura(od2).konteyner_kontragenti, first)  # qo'shilganda oladi
+		fura(od2).konteyner_kontragenti = second
+		od2.save()
+		self.assertEqual(fura(od1.reload()).konteyner_kontragenti, second)  # o'zgarsa — hammaga
 
 	def test_separate_trucks_have_separate_trips(self):
 		od1 = self._od(20, sugurta=600)
@@ -77,7 +97,7 @@ class TestUmumiyFura(FrappeTestCase):
 		self.assertAlmostEqual(self._insurance(od1), 600 * CNY_RATE)
 
 	def test_fura_pi_split_by_pekin_after_intake(self):
-		od1, od2 = self._shared(summa=1500)
+		od1, od2 = self._shared(summa=1500, arrive=False)  # qabul o'zi "keldi" qiladi
 		self._intake([(od1, 100), (od2, 100)])
 		pi1 = frappe.get_doc("Purchase Invoice", fura(od1.reload()).fura_pi)
 		pi2 = frappe.get_doc("Purchase Invoice", fura(od2.reload()).fura_pi)
@@ -86,7 +106,7 @@ class TestUmumiyFura(FrappeTestCase):
 		self.assertEqual(pi1.supplier, self.driver)
 
 	def test_fura_sum_locked_after_purchase_invoice(self):
-		od1, od2 = self._shared(summa=1500)
+		od1, od2 = self._shared(summa=1500, arrive=False)  # qabul o'zi "keldi" qiladi
 		self._intake([(od1, 100), (od2, 100)])
 		od2.reload()
 		fura(od2).xitoy_fura_summasi = 2000

@@ -24,7 +24,10 @@ class TestXarajatGuruhlariPatch(FrappeTestCase):
 		wip_parent = ensure_account("Yo'ldagi buyurtmalar xarajati", f"Current Assets - {a}", is_group=1)
 		self.old_wip = ensure_account("Yo'ldagi: Ombor", wip_parent)
 		# eski kategoriyadagi sug'urta yozuvi
-		self.od = make_order_detail(make_order(kliyent="_T Patch Mijoz").name, xitoy_mashina_nomeri="_T PT1", sugurta=700)
+		# Fura kelgan — sug'urta shundan keyin yoziladi (2026-12-04).
+		self.od = make_order_detail(
+			make_order(kliyent="_T Patch Mijoz").name, xitoy_mashina_nomeri="_T PT1", sugurta=700, fakt_kelish_sanasi=frappe.utils.today()
+		)
 		frappe.db.sql("update `tabTannarx Harakati` set kategoriya = 'Sug''urta' where order_detail = %s", self.od.name)
 
 	def tearDown(self):

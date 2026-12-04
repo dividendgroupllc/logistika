@@ -108,6 +108,17 @@ class TestXitoyEksport(FrappeTestCase):
 		"""2026-12-01: chek va buxgalter tasdig'i yo'q — ichki logistika kim to'lashini tanlaydi."""
 		self.as_(self.log, xeh.set_payer, doc.name, kim)
 
+	def test_sale_uses_income_account_from_settings(self):
+		"""2026-12-04: broker xizmati sotuvi Settings'dagi daromad hisobiga."""
+		income = frappe.db.get_single_value("Logistika Settings", "daromad_hisobi")
+		frappe.db.set_single_value("Logistika Settings", "broker_xizmat_daromad_hisobi", income)
+		frappe.clear_document_cache("Logistika Settings", "Logistika Settings")
+		doc = self.new_doc()
+		self.to_payment(doc)
+		self.pay(doc)
+		si = frappe.get_doc("Sales Invoice", frappe.db.get_value("Xitoy Eksport Hujjati", doc.name, "sales_invoice"))
+		self.assertEqual(si.items[0].income_account, income)
+
 	# ---------- tuzilma ----------
 	def test_roles_exist(self):
 		for role in (LOG, BROKER, BUX):

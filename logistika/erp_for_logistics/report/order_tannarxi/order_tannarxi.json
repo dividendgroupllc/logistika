@@ -9,7 +9,7 @@
  "idx": 0,
  "is_standard": "Yes",
  "letterhead": null,
- "modified": "2026-11-18 16:00:00.000000",
+ "modified": "2026-12-04 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Tannarxi",
@@ -24,6 +24,9 @@
   },
   {
    "role": "Accounts Manager"
+  },
+  {
+   "role": "Buxgalter yordamchisi"
   }
  ]
 }

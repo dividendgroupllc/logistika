@@ -116,7 +116,8 @@
    "fieldname": "tolov_hisobi",
    "fieldtype": "Link",
    "label": "To'lov hisobi",
-   "options": "Account"
+   "options": "Account",
+   "hidden": 1
   },
   {
    "fieldname": "sugurta_summa",
@@ -136,8 +137,9 @@
   {
    "fieldname": "oldindan_tolov",
    "fieldtype": "Currency",
-   "label": "Haydovchiga oldindan to'lov",
-   "options": "valyuta"
+   "label": "Haydovchi bilan kelishilgan summa",
+   "options": "valyuta",
+   "description": "Yuk yetib borganda KZ haydovchiga (Truck Dispatch) qarz bo'lib yoziladi"
   },
   {
    "fieldname": "sec_boshqa",
@@ -241,7 +243,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-24 18:00:00.000000",
+ "modified": "2026-12-04 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Transit",

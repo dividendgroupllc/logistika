@@ -104,6 +104,14 @@ class TestTannarx(FrappeTestCase):
 		data.update(kw)
 		return frappe.get_doc(data).insert(ignore_permissions=True)
 
+	def _arrive(self, od, plates=(PLATE,)):
+		"""Fura omborga keldi — sug'urta va konteyner shundan keyin yoziladi (2026-12-04)."""
+		from logistika.erp_for_logistics import furalar
+
+		for plate in plates:
+			furalar.mark_arrived([od.name], plate, today())
+		return od.reload()
+
 	def _deliver(self, kzt, summa=1000):
 		"""Yuk yetib bordi (sana) va sotuv yaratildi — tannarx shu paytda aktivdan xarajatga o'tadi."""
 		kzt.fakt_yetib_borgan = today()
@@ -119,6 +127,8 @@ class TestTannarx(FrappeTestCase):
 
 	def test_truck_row_insurance_to_wip(self):
 		od = self._od(sugurta=700)
+		self.assertFalse(self._rows(od.name))  # fura hali kelmagan
+		od = self._arrive(od)
 		rows = {r.kategoriya: r for r in self._rows(od.name)}
 		self.assertAlmostEqual(rows["Ichki logistika"].summa, 700 * CNY_RATE)
 		self.assertEqual(rows["Ichki logistika"].wip_hisob, self.acc.wip_ichki_hisobi)
@@ -147,19 +157,15 @@ class TestTannarx(FrappeTestCase):
 				{"xitoy_mashina_nomeri": "_T T2", "sugurta": 200},
 			],
 		)
-		od.reload()
+		od = self._arrive(od, ("_T T1", "_T T2"))
 		self.assertTrue(fura(od, 0).tannarx_je and fura(od, 1).tannarx_je)
 		self.assertNotEqual(fura(od, 0).tannarx_je, fura(od, 1).tannarx_je)
 		self.assertAlmostEqual(self._sum(od.name, "Ichki logistika"), 300 * CNY_RATE)
-
-		frappe.db.value_cache.clear()  # yangi so'rovdagidek — havola tekshiruvi keshdan o'tmasin
-		od.furalar = [od.furalar[0]]  # ikkinchi fura olib tashlandi — uning xarajati teskari yoziladi
-		od.save()
-		self.assertAlmostEqual(self._wip_balance(od.name), 100 * CNY_RATE)
+		# Kelgan furani jadvaldan olib tashlab bo'lmaydi; kelmagan fura qatorida xarajat yozilmagan.
 
 	def test_container_cost_on_fura_row(self):
 		# 2026-12-02: konteyner — Order Detail'ning har fura qatorida (sarlavhada emas).
-		od = self._od(container=1, container_raqami="TGHU1234567", konteyner_summasi=500)
+		od = self._arrive(self._od(container=1, container_raqami="TGHU1234567", konteyner_summasi=500))
 		self.assertAlmostEqual(self._sum(od.name, "Ichki logistika"), 500 * CNY_RATE)
 		self.assertEqual(fura(od.reload()).container_raqami, "TGHU1234567")
 		self.assertTrue(fura(od).tannarx_je)
@@ -232,7 +238,8 @@ class TestTannarx(FrappeTestCase):
 		china_total = 1000 * CNY_RATE
 
 		kzt_a = self._transit(KZ_A, sugurta_summa=50)
-		self.assertAlmostEqual(sum(r.summa for r in self._rows(od.name, kz_fura=KZ_A, turi="Kirim")), 50 + 100 * CNY_RATE)
+		# KZ sug'urtasi yetib borganda yoziladi (2026-12-04) — hozircha faqat ortish xarajati.
+		self.assertAlmostEqual(sum(r.summa for r in self._rows(od.name, kz_fura=KZ_A, turi="Kirim")), 100 * CNY_RATE)
 		self._deliver(kzt_a)
 		kzt_a.reload()
 		out = self._rows(od.name, turi="Chiqim")
@@ -386,12 +393,66 @@ class TestTannarx(FrappeTestCase):
 		self.assertAlmostEqual(data[0].qabul_tonna, 20)
 		self.assertAlmostEqual(data[0].tonna_tannarxi, 7)
 
+	# ---------- hisobot: sotuv va foyda (2026-12-04) ----------
+	def _report(self, **filters):
+		from logistika.erp_for_logistics.report.order_tannarxi.order_tannarxi import execute
+
+		return execute(filters)[1]
+
+	def test_report_sale_and_profit(self):
+		od = self._od(20, sugurta=1000)
+		self._intake([(od, 100)])
+		self._loading(od, 100, KZ_A)
+		self._deliver(self._transit(KZ_A), summa=1000)
+		row = self._report(order_detail=od.name)[0]
+		self.assertAlmostEqual(row.sotuv, 1000)
+		self.assertAlmostEqual(row.cogs, 1000 * CNY_RATE)
+		self.assertAlmostEqual(row.foyda, flt(1000 - 1000 * CNY_RATE, 2))
+		self.assertAlmostEqual(row.foyda_foiz, flt((1000 - 1000 * CNY_RATE) / 10, 2))
+
+	def test_report_counts_export_service_sale(self):
+		"""Eksport (broker xizmati) sotuvi Order Detail o'lchovisiz — eksport hujjati → ichki
+		deklaratsiya → Order Detail orqali shu yukka yoziladi."""
+		od = self._od(20)
+		declaration = frappe.db.get_value("Ichki Deklaratsiya", {"order_detail": od.name})
+		si = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"company": tannarx.get_company(),
+				"customer": self.order.kliyent,
+				"currency": "USD",
+				"items": [{"item_code": frappe.db.get_single_value("Logistika Settings", "logistika_xizmat_item"), "qty": 1, "rate": 150, "uom": "Nos", "conversion_factor": 1, "income_account": frappe.db.get_single_value("Logistika Settings", "daromad_hisobi")}],
+				"taxes": [],
+			}
+		)
+		tannarx._ensure_uom(si.items[0].item_code, "Nos")
+		si.insert(ignore_permissions=True)
+		si.submit()
+		frappe.get_doc(
+			{"doctype": "Xitoy Eksport Hujjati", "name": "_T XEH SOTUV", "order": self.order.name, "ichki_deklaratsiya": declaration, "sales_invoice": si.name}
+		).db_insert()
+		self.assertAlmostEqual(self._report(order_detail=od.name)[0].sotuv, 150)
+
+	def test_report_tree_by_documents(self):
+		od = self._od(20, sugurta=1000)
+		self._intake([(od, 100)])
+		self._loading(od, 100, KZ_A)
+		kzt = self._deliver(self._transit(KZ_A), summa=1000)
+		data = self._report(order=self.order.name, batafsil=1)
+		self.assertEqual((data[0].indent, data[0].hujjat_turi, data[0].hujjat), (0, "Order", self.order.name))
+		self.assertAlmostEqual(data[0].sotuv, 1000)
+		self.assertEqual((data[1].indent, data[1].hujjat), (1, od.name))
+		docs = {(r.hujjat_turi, r.hujjat): r for r in data if r.indent == 2}
+		self.assertAlmostEqual(docs[("Sales Invoice", kzt.sales_invoice)].sotuv, 1000)
+		self.assertAlmostEqual(docs[("KZ Transit", kzt.name)].cogs, 1000 * CNY_RATE)
+		self.assertAlmostEqual(docs[("Order Detail", od.name)].jami, 1000 * CNY_RATE)
+
 	# ---------- xarajat guruhlari (2026-11-24) ----------
 	def test_groups_per_source(self):
 		od = self._od(20, sugurta=1000)
 		self._intake([(od, 100)])
 		self._loading(od, 100, KZ_A, costs=100)
-		self._transit(KZ_A, sugurta_summa=50)
+		self._transit(KZ_A, sugurta_summa=50, fakt_yetib_borgan=today())
 		groups = {(r.kategoriya, r.wip_hisob, r.kz_fura or None) for r in self._rows(od.name, turi="Kirim")}
 		self.assertEqual(
 			groups,
@@ -677,7 +738,8 @@ class TestTannarx(FrappeTestCase):
 		kzt = self._transit(KZ_A)
 		self._deliver(kzt)
 		# 10 t yetkazildi, yana 10 t (ikkinchi fura) yo'lda — Xitoy tomoni xarajatining yarmi aktivda qoladi.
-		self.assertAlmostEqual(self._wip_balance(od.name), flt((100 + 200 + 300) * CNY_RATE / 2, 2), places=1)
+		# Ikkinchi furaning sug'urtasi (200) u kelganda yoziladi.
+		self.assertAlmostEqual(self._wip_balance(od.name), flt((100 + 300) * CNY_RATE / 2, 2), places=1)
 		self.assertFalse(tannarx.is_fully_delivered(od.name))
 
 	def test_peregruz_with_two_trucks_marks_both_and_bills_both(self):
@@ -729,7 +791,7 @@ class TestTannarx(FrappeTestCase):
 
 	# ---------- Order Detail'ni o'chirish ----------
 	def test_order_detail_with_own_costs_can_be_deleted(self):
-		od = self._od(sugurta=700, container=1, konteyner_summasi=100)
+		od = self._arrive(self._od(sugurta=700, container=1, konteyner_summasi=100))
 		od.status = "Подготовка фура КЗ"
 		od.save()  # status tarixi yoziladi
 		jes = {r.voucher_no for r in self._rows(od.name)}

@@ -35,6 +35,7 @@
   "container_zavodi",
   "cb_container",
   "konteyner_summasi",
+  "konteyner_kontragenti",
   "sec_fakt",
   "ichki_deklaratsiya",
   "cb_fakt",
@@ -258,6 +259,14 @@
    "description": "Butun konteyner uchun; umumiy furada har mijozga pekin list ulushi bo'yicha tannarxga tushadi"
   },
   {
+   "fieldname": "konteyner_kontragenti",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "label": "Konteyner Supplier",
+   "depends_on": "container",
+   "description": "Fura omborga kelganda konteyner summasi shu Supplier'ga qarz bo'lib yoziladi"
+  },
+  {
    "fieldname": "sec_fakt",
    "fieldtype": "Section Break",
    "label": "Pekin list (fakt)"
@@ -312,7 +321,7 @@
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-03 20:00:00.000000",
+ "modified": "2026-12-04 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail Fura",

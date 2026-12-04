@@ -23,7 +23,10 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 		this.current = null;
 		this.$body.on("click", "[data-route]", (e) => {
 			e.preventDefault();
-			frappe.set_route(...JSON.parse(e.currentTarget.dataset.route));
+			const route = JSON.parse(e.currentTarget.dataset.route);
+			// ["new_doc", doctype, qiymatlar] — yangi hujjat tayyor qiymatlar bilan (masalan Kassa to'lovi).
+			if (route[0] === "new_doc") open_new(route[1], route[2] || {});
+			else frappe.set_route(...route);
 		});
 		this.$body.on("click", "[data-section]", (e) => {
 			e.preventDefault();
@@ -88,4 +91,17 @@ function esc(value) {
 
 function r(route) {
 	return route ? `data-route='${esc(JSON.stringify(route))}'` : "";
+}
+
+// Yangi hujjat tayyor qiymatlar bilan. Qiymatlar forma ochilgach birin-ketin qo'yiladi: Kassa'da
+// "tur" / "kontragent turi" o'zgarsa kontragent tozalanadi — shuning uchun tartib bilan (2026-12-04).
+async function open_new(doctype, values) {
+	await frappe.new_doc(doctype);
+	const ready = () => cur_frm && cur_frm.doctype === doctype && cur_frm.is_new();
+	for (let i = 0; i < 40 && !ready(); i++) await new Promise((r) => setTimeout(r, 150));
+	if (!ready()) return;
+	await new Promise((r) => setTimeout(r, 300)); // forma standartlari (kompaniya va h.k.) o'rnatilsin
+	for (const [field, value] of Object.entries(values)) {
+		await cur_frm.set_value(field, value);
+	}
 }

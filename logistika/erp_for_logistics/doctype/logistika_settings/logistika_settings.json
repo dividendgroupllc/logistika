@@ -22,6 +22,20 @@
   "sugurta_xarajat_hisobi",
   "column_break_sugurta",
   "sugurta_tolov_hisobi",
+  "qarz_section",
+  "sugurta_kontragenti",
+  "konteyner_supplier_group",
+  "cb_qarz",
+  "kz_kontragenti",
+  "tashqi_broker_kontragenti",
+  "tolovchi_section",
+  "tolovchi_xitoy_haydovchi",
+  "tolovchi_sugurta",
+  "tolovchi_konteyner",
+  "cb_tolovchi",
+  "tolovchi_ombor_xizmat",
+  "tolovchi_tashqi_broker",
+  "tolovchi_kz",
   "guruhlar_section",
   "mijoz_customer_group",
   "mijoz_aloqa_telefoni",
@@ -38,6 +52,7 @@
   "broker_xizmat_item",
   "broker_xizmat_summa",
   "broker_xizmat_valyuta",
+  "broker_xizmat_daromad_hisobi",
   "broker_qaytarish_sabablari",
   "ld_section",
   "ld_peregruz_xodimi",
@@ -59,6 +74,8 @@
   "omborchi_kirish_himoyasi",
   "ombor_tarozi_majburiy",
   "ortish_ruxsat_foydalanuvchi",
+  "tushirish_xarajat_xodimi",
+  "ortish_xarajat_xodimi",
   "ombor_xizmat_section",
   "tushirish_kontragenti",
   "tushirish_narxi",
@@ -182,6 +199,90 @@
    "options": "Account"
   },
   {
+   "fieldname": "qarz_section",
+   "fieldtype": "Section Break",
+   "label": "Kontragentlar — qarz (nachisleniya)",
+   "description": "Xarajat shu kontragentlarga qarz bo'lib yoziladi: Xitoy sug'urtasi va konteyner — fura omborga kelganda; KZ Transit xarajatlari — yuk yetib borganda. Tanlanmagan bo'lsa — \"Xarajatlar to'lanadigan hisob\"ga."
+  },
+  {
+   "fieldname": "sugurta_kontragenti",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "label": "Sug'urta kompaniyasi",
+   "description": "Xitoy fura sug'urtasi va KZ Transit sug'urtasi shu kompaniyaga qarz"
+  },
+  {
+   "fieldname": "konteyner_supplier_group",
+   "fieldtype": "Link",
+   "options": "Supplier Group",
+   "label": "Konteyner Supplier guruhi",
+   "description": "Order Detail fura qatoridagi konteyner Supplier'i shu guruhdan tanlanadi"
+  },
+  {
+   "fieldname": "cb_qarz",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "kz_kontragenti",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "label": "KZ kontragenti",
+   "description": "KZ Transit: ovqat puli va boshqa xarajatlar shu kontragentga qarz (haydovchi bilan kelishilgan summa — KZ haydovchiga)"
+  },
+  {
+   "fieldname": "tashqi_broker_kontragenti",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "label": "Tashqi broker (Supplier)",
+   "description": "Logistic Documentation'ga kontragent bo'lib o'zi qo'yiladi"
+  },
+  {
+   "fieldname": "tolovchi_section",
+   "fieldtype": "Section Break",
+   "label": "Kim to'laydi (Kassa orqali)",
+   "description": "Tanlangan xodimning \"Mening ishim\"ida shu kontragentlarga qarzlar ro'yxati va \"To'lash\" (Kassa) chiqadi."
+  },
+  {
+   "fieldname": "tolovchi_xitoy_haydovchi",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Xitoy haydovchilar (fura puli)"
+  },
+  {
+   "fieldname": "tolovchi_sugurta",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Sug'urta kompaniyasi"
+  },
+  {
+   "fieldname": "tolovchi_konteyner",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Konteyner Supplier'lari"
+  },
+  {
+   "fieldname": "cb_tolovchi",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tolovchi_ombor_xizmat",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Ombor xizmatlari (tushirish, ortish)"
+  },
+  {
+   "fieldname": "tolovchi_tashqi_broker",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Tashqi broker"
+  },
+  {
+   "fieldname": "tolovchi_kz",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "KZ haydovchilar va KZ kontragenti"
+  },
+  {
    "fieldname": "guruhlar_section",
    "fieldtype": "Section Break",
    "label": "Guruhlar"
@@ -267,6 +368,13 @@
    "fieldtype": "Link",
    "label": "Broker xizmati valyutasi",
    "options": "Currency"
+  },
+  {
+   "fieldname": "broker_xizmat_daromad_hisobi",
+   "fieldtype": "Link",
+   "options": "Account",
+   "label": "Broker xizmati daromadi (Income)",
+   "description": "Bo'sh bo'lsa — Item/kompaniya standarti"
   },
   {
    "description": "Broker qo'shimcha hujjat so'raganda shu ro'yxatdan tanlaydi",
@@ -461,11 +569,25 @@
    "fieldtype": "Link",
    "label": "Ortishga ruxsat beruvchi",
    "options": "User"
+  },
+  {
+   "fieldname": "tushirish_xarajat_xodimi",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Tushirish xarajatini kirituvchi",
+   "description": "\"Mening ishim\"da xarajati kiritilmagan tushirish hujjatlari"
+  },
+  {
+   "fieldname": "ortish_xarajat_xodimi",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Ortish xarajatini kirituvchi",
+   "description": "\"Mening ishim\"da xarajati kiritilmagan ortish hujjatlari"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-01 21:30:00.000000",
+ "modified": "2026-12-04 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

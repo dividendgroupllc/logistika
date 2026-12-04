@@ -454,6 +454,123 @@ def _admin():
 BUILDERS = {"xil": _xil, "om": _om, "ilb": _ilb, "tlb": _tlb, "br": _br, "tb": _tb, "bx": _bx, "zo": _zo}
 
 
+# ---------------------------------------------------------------- to'lovlar (2026-12-04) --
+
+# Logistika Settings: to'lovchi xodim maydoni -> (Supplier guruhlari, Supplier'lar) maydonlari.
+PAYERS = (
+	("tolovchi_xitoy_haydovchi", ("haydovchi_supplier_group",), ()),
+	("tolovchi_sugurta", (), ("sugurta_kontragenti",)),
+	("tolovchi_konteyner", ("konteyner_supplier_group",), ()),
+	("tolovchi_ombor_xizmat", (), ("tushirish_kontragenti", "ortish_kontragenti")),
+	("tolovchi_tashqi_broker", (), ("tashqi_broker_kontragenti",)),
+	("tolovchi_kz", ("kz_haydovchi_supplier_group",), ("kz_kontragenti",)),
+)
+
+
+def _settings():
+	return frappe.get_single("Logistika Settings")
+
+
+def _payables(user):
+	"""Shu xodim to'laydigan kontragentlar: (Supplier'lar, Supplier guruhlari)."""
+	settings = _settings()
+	suppliers, groups = set(), set()
+	for payer, group_fields, supplier_fields in PAYERS:
+		if settings.get(payer) != user:
+			continue
+		groups |= {settings.get(f) for f in group_fields if settings.get(f)}
+		suppliers |= {settings.get(f) for f in supplier_fields if settings.get(f)}
+	return suppliers, groups
+
+
+def _tolov(user=None):
+	"""To'lovchi xodim: kontragentlarga qarzimiz (GL, hisob valyutasida) — "To'lash" Kassa'ni
+	shu kontragent bilan ochadi."""
+	user = user or frappe.session.user
+	suppliers, groups = _payables(user)
+	if not suppliers and not groups:
+		return None
+	debts = frappe.db.sql(
+		"""select g.party, s.supplier_name, g.account_currency,
+			sum(g.credit_in_account_currency - g.debit_in_account_currency) as qarz
+		from `tabGL Entry` g inner join `tabSupplier` s on s.name = g.party
+		where g.party_type = 'Supplier' and g.is_cancelled = 0
+			and (g.party in %(suppliers)s or s.supplier_group in %(groups)s)
+		group by g.party, s.supplier_name, g.account_currency
+		having qarz > 0.005
+		order by qarz desc""",
+		{"suppliers": tuple(suppliers) or ("",), "groups": tuple(groups) or ("",)},
+		as_dict=True,
+	)
+	totals = {}
+	for d in debts:
+		totals[d.account_currency] = totals.get(d.account_currency, 0) + flt(d.qarz)
+	rows = [
+		row(
+			[d.party, d.supplier_name if d.supplier_name != d.party else "", f"{flt(d.qarz, 2):,.2f} {d.account_currency}"],
+			[
+				"new_doc",
+				"Kassa",
+				{"transaction_type": "Расход", "party_type": "Supplier", "party": d.party, "amount": flt(d.qarz, 2), "remarks": _("Qarz to'lovi: {0}").format(d.party)},
+			],
+			"amber",
+		)
+		for d in debts
+	]
+	kpis = [kpi("tolov_n", _("Qarzdor kontragentlar"), len(debts), "amber" if debts else "")]
+	kpis += [kpi(f"tolov_{c}", _("Jami qarz, {0}").format(c), f"{flt(v, 2):,.2f}") for c, v in sorted(totals.items())]
+	return section(
+		"tolov",
+		_("To'lovlar"),
+		_("Kontragentlarga qarzimiz — \"To'lash\" Kassa'ni ochadi"),
+		kpis,
+		[table(_("To'lanishi kerak"), [_("Kontragent"), _("Nomi"), _("Qarz")], rows, _("Qarz yo'q"))],
+	)
+
+
+COST_ENTRY = (
+	("Warehouse Intake", "tushirish_xarajat_xodimi", "tushirish_xarajatlari", "fura", "Tushirish"),
+	("KZ Truck Loading", "ortish_xarajat_xodimi", "yuklash_xarajatlari", "kz_truck", "Ortish"),
+)
+
+
+def _xarajat_kiritish(user=None):
+	"""Tushirish / ortish xarajatini kirituvchi xodim: oxirgi 30 kundagi xarajati kiritilmagan
+	(submit qilingan) hujjatlar."""
+	user = user or frappe.session.user
+	settings = _settings()
+	lists, total = [], 0
+	for doctype, field, table_field, truck, label in COST_ENTRY:
+		if settings.get(field) != user:
+			continue
+		docs = frappe.db.sql(
+			f"""select p.name, p.sana, p.`{truck}` as fura, p.ombor from `tab{doctype}` p
+			where p.docstatus = 1 and p.sana >= %(since)s and not exists (
+				select 1 from `tabOmbor Xarajati Item` i
+				where i.parent = p.name and i.parenttype = %(doctype)s and i.parentfield = %(field)s and i.summa > 0)
+			order by p.sana desc limit 100""",
+			{"since": add_days(today(), -30), "doctype": doctype, "field": table_field},
+			as_dict=True,
+		)
+		total += len(docs)
+		lists.append(
+			table(
+				_("{0} — xarajati kiritilmagan").format(_(label)),
+				[_("Hujjat"), _("Sana"), _("Fura"), _("Ombor")],
+				[row([d.name, _d(d.sana), d.fura, d.ombor], ["Form", doctype, d.name], "amber") for d in docs],
+			)
+		)
+	if not lists:
+		return None
+	return section(
+		"xarajat",
+		_("Ombor xarajatlari"),
+		_("Tushirish va ortish xarajatlarini kiriting (oxirgi 30 kun)"),
+		[kpi("xarajat_n", _("Xarajati kiritilmagan"), total, "amber" if total else "")],
+		lists,
+	)
+
+
 @frappe.whitelist()
 def ish_stoli():
 	roles = set(frappe.get_roles())
@@ -466,4 +583,6 @@ def ish_stoli():
 	for key, role in ROLE_KEYS:
 		if role in roles:
 			sections.append(BUILDERS[key]())
+	# Settings'da biriktirilgan vazifalar — rolidan qat'i nazar (2026-12-04).
+	sections += [s for s in (_tolov(), _xarajat_kiritish()) if s]
 	return {"sections": sections, "user": frappe.session.user}

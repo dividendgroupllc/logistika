@@ -714,7 +714,12 @@ def smart_parse_pekin_list_pdf(file_content_base64):
 
 def _supplier_column(value):
 	"""Brauzerdan kelgan zavod ustuni: {"index": int|None, "title": str, "samples": [str]} yoki None."""
-	value = frappe.parse_json(value) if isinstance(value, str) else value
+	if isinstance(value, str):
+		# Ustun tanlanmasa brauzer null yuboradi — Frappe uni "" qilib keltiradi (2026-12-04).
+		try:
+			value = frappe.parse_json(value) if value.strip() else None
+		except ValueError:
+			value = None
 	if not isinstance(value, dict):
 		return None
 	index = value.get("index")

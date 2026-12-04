@@ -17,7 +17,7 @@ from logistika.erp_for_logistics import furalar
 
 FIELDS = ("xitoy_fura_summasi", "sugurta", "konteyner_summasi")
 # Konteyner ma'lumoti (2026-12-02) — butun fura uchun: reysga qo'shilgan qator (o'zida bo'lmasa) oladi.
-CONTAINER_INFO = ("container", "container_raqami", "container_zavodi")
+CONTAINER_INFO = ("container", "container_raqami", "container_zavodi", "konteyner_kontragenti")
 _ROW_FIELDS = ["name", "parent", "reys", "xitoy_mashina_nomeri", "fura_pi", "xitoy_fura_summasi", "sugurta", "konteyner_summasi", *CONTAINER_INFO, "fakt_tonna", "taxminiy_tonna", "fakt_kub", "taxminiy_kub"]
 
 
@@ -73,6 +73,8 @@ def assign(doc):
 				row.set(field, host_value)
 			elif flt(row.get(field)) != host_value:
 				changed[field] = flt(row.get(field))
+		if not joined and row.get("konteyner_kontragenti") and row.konteyner_kontragenti != others[0].get("konteyner_kontragenti"):
+			changed["konteyner_kontragenti"] = row.konteyner_kontragenti  # konteyner Supplier'i — reysdagi hammaga
 		if changed:
 			_check_change(doc, row, others, changed)
 			changes.append((row.reys, changed))

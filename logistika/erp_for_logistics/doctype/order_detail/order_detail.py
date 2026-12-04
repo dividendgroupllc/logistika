@@ -374,6 +374,22 @@ def driver_query(doctype, txt, searchfield, start, page_len, filters):
 
 
 @frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def konteyner_supplier_query(doctype, txt, searchfield, start, page_len, filters):
+	"""Konteyner Supplier'i — Settings'dagi "Konteyner Supplier guruhi"dan (2026-12-04)."""
+	frappe.has_permission("Order Detail", "write", throw=True)
+	group = frappe.db.get_single_value("Logistika Settings", "konteyner_supplier_group")
+	return frappe.db.sql(
+		"""select s.name, s.supplier_name from `tabSupplier` s
+		where s.disabled = 0 and (%(group)s = '' or s.supplier_group = %(group)s)
+			and (s.name like %(txt)s or s.supplier_name like %(txt)s)
+		order by s.supplier_name
+		limit %(start)s, %(page_len)s""",
+		{"group": group or "", "txt": f"%{txt or ''}%", "start": int(start or 0), "page_len": int(page_len or 20)},
+	)
+
+
+@frappe.whitelist()
 def send_dispatched(order_detail, row_name=None, row_names=None, dates=None):
 	""""Zavoddan chiqdi" tugmasi — tanlangan fura qatorlari (bitta, bir nechta yoki hammasi)
 	uchun mijozga "yo'lga chiqdi" xabarini yuboradi — nakladnoyi (rasm yoki PDF) bo'lsa ilova

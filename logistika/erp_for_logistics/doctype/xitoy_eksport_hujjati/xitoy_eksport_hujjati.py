@@ -295,7 +295,15 @@ def _create_sale(doc, customer, user):
 			"remarks": _("Broker xizmati — {0} ({1}), {2} {3}. Tanladi: {4}").format(
 				doc.name, doc.order, flt(doc.summa), doc.valyuta, user
 			),
-			"items": [{"item_code": get_required_setting("broker_xizmat_item"), "qty": 1, "rate": rate}],
+			"items": [
+				{
+					"item_code": get_required_setting("broker_xizmat_item"),
+					"qty": 1,
+					"rate": rate,
+					# Daromad hisobi Settings'dan (2026-12-04); bo'sh bo'lsa — Item/kompaniya standarti.
+					"income_account": frappe.db.get_single_value("Logistika Settings", "broker_xizmat_daromad_hisobi") or None,
+				}
+			],
 			# Summa aynan Settings'dagidek bo'lishi uchun standart soliq shabloni qo'llanmaydi.
 			"taxes_and_charges": None,
 			"taxes": [],

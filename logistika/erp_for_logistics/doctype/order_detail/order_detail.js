@@ -14,6 +14,8 @@ frappe.ui.form.on("Order Detail", {
 			query: `${OD_METHOD}.driver_query`,
 			filters: { order_detail: frm.doc.name },
 		}));
+		// Konteyner Supplier'i — Settings'dagi guruhdan; fura kelganda unga qarz yoziladi.
+		frm.set_query("konteyner_kontragenti", "furalar", () => ({ query: `${OD_METHOD}.konteyner_supplier_query` }));
 	},
 
 	refresh(frm) {

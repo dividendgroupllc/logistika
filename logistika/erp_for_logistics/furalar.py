@@ -93,6 +93,14 @@ def mark_arrived(order_details, plate, date):
 			and fakt_kelish_sanasi is null""",
 		{"date": date, "ods": tuple(order_details), "plate": plate},
 	)
+	_resync_costs(order_details)
+
+
+def _resync_costs(order_details):
+	"""Fura keldi/kelmadi — sug'urta va konteyner qarzi shunga qarab yoziladi (2026-12-04)."""
+	from logistika.erp_for_logistics import tannarx
+
+	tannarx.resync_order_details(list(order_details))
 
 
 def _other_arrival(order_detail, plate, source):
@@ -124,3 +132,4 @@ def unmark_arrived(order_details, plate, date, source):
 			and fakt_kelish_sanasi = %(date)s""",
 		{"date": date, "ods": tuple(order_details), "plate": plate},
 	)
+	_resync_costs(order_details)

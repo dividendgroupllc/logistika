@@ -28,6 +28,7 @@ TANNARX_ACCOUNT_FIELDS = {
 	"wip_kutilmagan_hisobi": "Asset",
 	"fura_xarajat_hisobi": "Expense",
 	"kz_xarajat_hisobi": "Expense",
+	"broker_xizmat_daromad_hisobi": "Income",
 	"daromad_hisobi": "Income",
 }
 LEAF_GROUP_FIELDS = {
@@ -80,6 +81,11 @@ class LogistikaSettings(Document):
 			value = self.get(fieldname)
 			if value and frappe.db.get_value(doctype, value, "is_group"):
 				self._throw(fieldname, _("papka emas, oddiy guruh tanlang"))
+
+	def on_update(self):
+		from logistika.erp_for_logistics import tannarx
+
+		tannarx.on_settings_update(self)
 
 	def _throw(self, fieldname, message):
 		frappe.throw(f'"{_(self.meta.get_label(fieldname))}": {message}')

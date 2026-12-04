@@ -44,6 +44,12 @@ EDITABLE = {
 }
 
 
+def apply_default_kontragent(doc):
+	"""Kontragent bo'sh bo'lsa — Settings'dagi tashqi broker Supplier'i (2026-12-04)."""
+	if not doc.kontragent and not doc.tolov_hisobi:
+		doc.kontragent = frappe.db.get_single_value("Logistika Settings", "tashqi_broker_kontragenti") or None
+
+
 class LogisticDocumentation(Document):
 	def onload(self):
 		from logistika.erp_for_logistics import hujjat_belgisi
@@ -58,6 +64,7 @@ class LogisticDocumentation(Document):
 			if row.harajat_turi:
 				xg.assert_in_group(row.harajat_turi, "dokument")
 		# Tashqi hujjat xizmati — kontragentga qarz (2026-11-28); eski hujjatlarda to'lov hisobi.
+		apply_default_kontragent(self)
 		if any(flt(r.summa) > 0 for r in self.get("xarajatlar") or []) and not (self.kontragent or self.tolov_hisobi):
 			frappe.throw(_("Dokument xarajatlari uchun kontragentni tanlang (kimdan qarz bo'lamiz)"))
 		if not self.flags.status_transition:

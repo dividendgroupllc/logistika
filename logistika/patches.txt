@@ -34,3 +34,4 @@ logistika.patches.v1_1.ld_qatorli
 logistika.patches.v1_1.xeh_paket
 logistika.patches.v1_1.fura_mahsulot
 logistika.patches.v1_1.ld_yetishmagan
+logistika.patches.v1_1.qarz_kontragentlar
