@@ -2,7 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.utils import now_datetime
+from frappe.utils import flt, now_datetime
 from frappe import _
 from frappe.model.document import Document
 
@@ -26,7 +26,7 @@ class KZTransit(Document):
 			self.holati = "Yakunlangan"
 
 	def on_update(self):
-		# Tannarx: KZ xarajatlari aktivga; yetib borganda COGS + draft Sales Invoice.
+		# Tannarx: KZ xarajatlari aktivga; COGS + Sales Invoice — "Sotuv" tugmasida (sotuv_yaratish).
 		tannarx.on_kz_transit_update(self)
 		# Yuk mijozga yetib borganda (fakt sana kiritilganda) shu KZ furadagi Order
 		# Detail'lar "Клиент получил" bosqichiga o'tadi.
@@ -69,3 +69,19 @@ def yolga_chiqdi(name):
 		frappe.log_error(title=f"Yo'lga chiqdi: GPS olinmadi ({doc.name})")
 		gps = False
 	return {"holati": doc.holati, "gps": gps}
+
+
+@frappe.whitelist()
+def sotuv_malumoti(name):
+	""""Sotuv" oynasi: Order Detail'lar, aktivdan xarajatga o'tadigan tannarx, valyuta."""
+	doc = frappe.get_doc("KZ Transit", name)
+	doc.check_permission("write")
+	return tannarx.sale_preview(doc)
+
+
+@frappe.whitelist()
+def sotuv_yaratish(name, summa, sana=None):
+	"""Yuk yetib borgach: summa bilan Sales Invoice + tannarx aktivdan xarajatga (2026-12-04)."""
+	doc = frappe.get_doc("KZ Transit", name, for_update=True)
+	doc.check_permission("write")
+	return tannarx.create_sale(doc, flt(summa), sana or None)

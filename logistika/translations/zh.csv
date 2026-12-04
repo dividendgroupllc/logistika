@@ -1864,3 +1864,15 @@ invoice yo'q,无发票
 jo'natilmagan,未发送
 peregruz yuklanmagan,转运文件未上传
 {0} zavod,{0}个工厂
+"Avval ""Fakt yetib borgan"" sanani kiriting va saqlang",请先填写并保存「实际到达日期」,
+Bu KZ furada shu Order'ning yuki topilmadi — sotuv qilib bo'lmaydi,此哈萨克斯坦货车上没有该订单的货物——无法创建销售,
+"Logistika xizmati: {0}, KZ fura {1} ({2})",物流服务：{0}，哈萨克斯坦货车 {1}（{2}）,
+Sales Invoice yaratildi: {0},销售发票已创建：{0},
+Sotuv,销售,
+Sotuv allaqachon yaratilgan: {0},销售已创建：{0},
+Sotuv summasi,销售金额,
+Sotuv summasini kiriting,请输入销售金额,
+Sotuv yaratilgan ({0}) — avval Sales Invoice'ni bekor qiling.,已创建销售（{0}）——请先取消销售发票。,
+Tannarx (aktivdan xarajatga o'tadi),成本（由资产转入费用）,
+Tannarx (sotildi): {0} {1},成本（已销售）：{0} {1},
+"{0}: {1} {2}, KZ fura {3}",{0}：{1} {2}，哈萨克斯坦货车 {3},

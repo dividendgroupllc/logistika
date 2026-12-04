@@ -49,8 +49,7 @@ class TestAktivJuft(base.TestTannarx):
 
 		self._loading(od, 100, KZ_A)
 		kzt = self._transit(KZ_A)
-		kzt.fakt_yetib_borgan = today()
-		kzt.save()
+		self._deliver(kzt)
 		self.assertEqual({r.wip_hisob for r in self._rows(od.name, turi="Chiqim")}, {pair})
 		self.assertAlmostEqual(gl_balance(pair), 0)
 		self.assertAlmostEqual(gl_balance(self.kran), 300)

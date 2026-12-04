@@ -3,8 +3,9 @@
 
 # Tannarx — har bir Order Detail (mijozning bir furadagi yuki) bo'yicha xarajatlar xizmat
 # sotilgunicha AKTIVDA ("yo'ldagi buyurtmalar" hisoblari) yig'iladi; yuk mijozga yetib
-# borganda (KZ Transit "fakt yetib borgan") yetkazilgan ulush turlari bo'yicha xarajatga
-# (COGS) o'tadi va mijozga draft Sales Invoice yaratiladi.
+# borgach KZ Transit'da "Yaratish → Sotuv" bosilib summa kiritilganda (2026-12-04) mijozga
+# Sales Invoice (submit) yaratiladi va yetkazilgan ulush shu paytda turlari bo'yicha
+# xarajatga (COGS) o'tadi.
 #
 # Har bir buxgalteriya yozuvi "Tannarx Harakati" jurnaliga ham yoziladi:
 #   Kirim   — xarajat aktivga yozildi
@@ -993,15 +994,11 @@ def _balances(order_detail, kz_fura):
 	)
 
 
-def deliver_kz_transit(doc):
-	"""Yuk mijozga yetib bordi: yetkazilgan ulush tannarxi aktivdan xarajatga (bitta JE),
-	mijozga draft Sales Invoice."""
-	if doc.yetkazish_je:
-		return
-	measures = kz_transit_order_details(doc)
-	posting_date = doc.fakt_yetib_borgan or today()
+def _delivery_entries(doc, posting_date):
+	"""Shu KZ furadagi yetkazilgan ulush: aktivdan xarajatga o'tadigan JE qatorlari, Tannarx
+	Harakati "Chiqim" yozuvlari va sotuv qatorlari [(od, tonna, kub)]."""
 	je_rows, ledger, si_rows = [], [], []
-	for od, (tonna, kub) in measures.items():
+	for od, (tonna, kub) in kz_transit_order_details(doc).items():
 		if tonna <= EPSILON:
 			continue
 		remaining = expected_tonnage(od) - delivered_tonnage(od, exclude_kz_transit=doc.name)
@@ -1028,12 +1025,48 @@ def deliver_kz_transit(doc):
 				}
 			)
 		si_rows.append((od, tonna, kub))
+	return je_rows, ledger, si_rows
 
+
+def _sale_currency(customer):
+	"""Sotuv mijozning debitor hisobi valyutasida (ERPNext boshqasiga ruxsat bermaydi)."""
+	return get_party_account_currency("Customer", customer, get_company()) or company_currency()
+
+
+def sale_preview(doc):
+	""""Sotuv" oynasi uchun: shu KZ furadagi Order Detail'lar, sotuvda aktivdan xarajatga
+	o'tadigan tannarx (kompaniya valyutasida) va sotuv valyutasi."""
+	_je_rows, ledger, si_rows = _delivery_entries(doc, today())
+	order = frappe.db.get_value("Order", doc.order, ["kliyent", "xizmat_olchovi"], as_dict=True)
+	return {
+		"rows": [{"order_detail": od, "tonna": flt(t, 3), "kub": flt(k, 3)} for od, t, k in si_rows],
+		"tannarx": flt(sum(r["summa"] for r in ledger), 2),
+		"kompaniya_valyutasi": company_currency(),
+		"valyuta": _sale_currency(order.kliyent),
+		"olchov": order.xizmat_olchovi,
+		"mijoz": order.kliyent,
+	}
+
+
+def create_sale(doc, summa, posting_date=None):
+	"""Yuk mijozga yetib borgach — sotuv (2026-12-04): kiritilgan summaga Sales Invoice
+	(submit) va shu paytning o'zida yetkazilgan ulush tannarxi aktivdan xarajatga (bitta JE).
+	Sales Invoice bekor qilinsa — on_sales_invoice_cancel hammasini qaytaradi."""
+	if not doc.fakt_yetib_borgan:
+		frappe.throw(_("Avval \"Fakt yetib borgan\" sanani kiriting va saqlang"))
+	if flt(summa) <= 0:
+		frappe.throw(_("Sotuv summasini kiriting"))
+	if doc.sales_invoice and frappe.db.get_value("Sales Invoice", doc.sales_invoice, "docstatus") == 1:
+		frappe.throw(_("Sotuv allaqachon yaratilgan: {0}").format(doc.sales_invoice))
+	if doc.sales_invoice or doc.yetkazish_je:
+		undo_delivery(doc)  # eski tartibdagi draft (narxsiz) Sales Invoice
+	posting_date = posting_date or today()
+	je_rows, ledger, si_rows = _delivery_entries(doc, posting_date)
 	if not si_rows:
-		return
+		frappe.throw(_("Bu KZ furada shu Order'ning yuki topilmadi — sotuv qilib bo'lmaydi"))
 	je = None
 	if je_rows:
-		je = _make_je(je_rows, posting_date, _("Tannarx (yetkazildi): {0} {1}").format(doc.name, doc.kz_truck))
+		je = _make_je(je_rows, posting_date, _("Tannarx (sotildi): {0} {1}").format(doc.name, doc.kz_truck))
 	for row in ledger:
 		_insert_ledger(row, doc.doctype, doc.name, "Journal Entry", je, posting_date)
 	if not ledger:
@@ -1047,8 +1080,9 @@ def deliver_kz_transit(doc):
 				None,
 				posting_date,
 			)
-	si = _make_sales_invoice(doc, si_rows, posting_date)
+	si = _make_sales_invoice(doc, si_rows, posting_date, summa)
 	doc.db_set({"yetkazish_je": je, "sales_invoice": si}, update_modified=False)
+	return si
 
 
 SERVICE_UOMS = ("Tonna", "Kub")
@@ -1075,56 +1109,84 @@ def ensure_service_uoms(item_code):
 			have.add(uom)
 
 
-def _make_sales_invoice(doc, si_rows, posting_date):
+def _ensure_uom(item_code, uom):
+	if uom == frappe.db.get_value("Item", item_code, "stock_uom"):
+		return
+	if not frappe.db.exists("UOM Conversion Detail", {"parenttype": "Item", "parent": item_code, "uom": uom}):
+		idx = frappe.db.count("UOM Conversion Detail", {"parenttype": "Item", "parent": item_code}) + 1
+		frappe.get_doc(
+			{"doctype": "UOM Conversion Detail", "parent": item_code, "parenttype": "Item", "parentfield": "uoms", "uom": uom, "conversion_factor": 1, "idx": idx}
+		).db_insert()
+
+
+def _make_sales_invoice(doc, si_rows, posting_date, summa):
+	"""Har Order Detail — bitta qator (daromad shu Order Detail o'lchovi bilan), summa yuk
+	ulushi (tonna yoki kub) bo'yicha bo'linadi. Miqdor 1, tonna tavsifda: kiritilgan summa
+	tiyinigacha aynan chiqishi uchun (tonna × narx yaxlitlanib farq berardi)."""
 	order = frappe.get_doc("Order", doc.order)
 	item_code = get_required_setting("logistika_xizmat_item")
-	ensure_service_uoms(item_code)
+	_ensure_uom(item_code, "Nos")
+	kub = order.xizmat_olchovi == "Kub"
+	weights = allocation_weights({od: (tonna, k) for od, tonna, k in si_rows})
+	amounts = allocate_by_tonnage(summa, weights) or {si_rows[-1][0]: flt(summa, 2)}
 	si = frappe.new_doc("Sales Invoice")
 	si.customer = order.kliyent
 	si.company = get_company()
 	si.posting_date = posting_date
 	si.set_posting_time = 1
-	si.currency = order.valyuta or company_currency()
-	si.remarks = _("Logistika xizmati: {0}, KZ fura {1}").format(doc.order, doc.kz_truck)
-	for od, tonna, kub in si_rows:
-		qty = kub if order.xizmat_olchovi == "Kub" else tonna
+	si.currency = _sale_currency(order.kliyent)
+	si.remarks = _("Logistika xizmati: {0}, KZ fura {1} ({2})").format(doc.order, doc.kz_truck, doc.name)
+	si.taxes_and_charges = None
+	for od, tonna, k in si_rows:
+		if not amounts.get(od):
+			continue
 		si.append(
 			"items",
 			{
 				"item_code": item_code,
-				"qty": flt(qty, 3),
-				"uom": "Kub" if order.xizmat_olchovi == "Kub" else "Tonna",
+				"qty": 1,
+				"uom": "Nos",
 				"conversion_factor": 1,
-				# Aniq narx yuk Toshkentga yetgach qo'lda yoziladi (Order'da faqat taxminiy
-				# min/max narx Truck Type bo'yicha).
-				"rate": 0,
+				"rate": amounts[od],
 				"income_account": get_required_setting("daromad_hisobi"),
 				"order_detail": od,
-				"description": _("{0}: {1} {2}").format(od, flt(qty, 3), _("t") if order.xizmat_olchovi != "Kub" else "m³"),
+				"description": _("{0}: {1} {2}, KZ fura {3}").format(
+					od, flt(k if kub else tonna, 3), "m³" if kub else _("t"), doc.kz_truck
+				),
 			},
 		)
+	si.set("taxes", [])
 	si.flags.ignore_permissions = True
 	si.insert()
+	si.submit()
 	return si.name
 
 
 def undo_delivery(doc):
-	"""KZ Transit qayta ochildi: yetkazish JE bekor, draft Sales Invoice o'chiriladi."""
+	"""Sotuv bekor: draft Sales Invoice o'chiriladi (submit qilingani — avval bekor qilinsin),
+	tannarx JE bekor, Chiqim yozuvlari o'chiriladi — xarajat yana aktivda."""
 	si = doc.sales_invoice
 	if si and frappe.db.exists("Sales Invoice", si):
 		if frappe.db.get_value("Sales Invoice", si, "docstatus") == 1:
-			frappe.throw(_("Sales Invoice {0} allaqachon submit qilingan — avval uni bekor qiling.").format(si))
+			frappe.throw(_("Sotuv yaratilgan ({0}) — avval Sales Invoice'ni bekor qiling.").format(si))
 		doc.db_set("sales_invoice", None, update_modified=False)
-		frappe.delete_doc("Sales Invoice", si, ignore_permissions=True)
+		if frappe.db.get_value("Sales Invoice", si, "docstatus") == 0:
+			frappe.delete_doc("Sales Invoice", si, ignore_permissions=True)
 	_cancel_voucher("Journal Entry", doc.yetkazish_je)
 	for name in frappe.get_all(LEDGER, filters={"manba_doctype": doc.doctype, "manba_name": doc.name, "turi": "Chiqim"}, pluck="name"):
 		frappe.delete_doc(LEDGER, name, ignore_permissions=True, force=True)
 	doc.db_set({"yetkazish_je": None, "sales_invoice": None}, update_modified=False)
 
 
+def on_sales_invoice_cancel(doc, method=None):
+	"""KZ Transit sotuvi bekor qilindi — tannarx aktivga qaytadi, "Sotuv" yana qilinadi."""
+	for name in frappe.get_all("KZ Transit", filters={"sales_invoice": doc.name}, pluck="name"):
+		undo_delivery(frappe.get_doc("KZ Transit", name))
+
+
 def on_kz_transit_update(doc):
+	"""KZ xarajatlari aktivga. Yetib borganda hisob o'zgarmaydi — tannarx "Sotuv" tugmasida
+	(create_sale) xarajatga o'tadi; sana o'chirilsa — sotuv bo'lsa ruxsat yo'q."""
 	sync_kz_transit_costs(doc)
-	if doc.fakt_yetib_borgan and not doc.yetkazish_je and not doc.sales_invoice:
-		deliver_kz_transit(doc)
-	elif not doc.fakt_yetib_borgan and (doc.yetkazish_je or doc.sales_invoice):
+	if not doc.fakt_yetib_borgan and (doc.yetkazish_je or doc.sales_invoice):
 		undo_delivery(doc)

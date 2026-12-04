@@ -1891,3 +1891,15 @@ invoice yo'q,нет инвойса
 jo'natilmagan,не отправлено
 peregruz yuklanmagan,перегруз не загружен
 {0} zavod,{0} завод(ов)
+"Avval ""Fakt yetib borgan"" sanani kiriting va saqlang",Сначала укажите и сохраните «Фактическую дату прибытия»,
+Bu KZ furada shu Order'ning yuki topilmadi — sotuv qilib bo'lmaydi,В этой KZ фуре нет груза этого заказа — продажу создать нельзя,
+"Logistika xizmati: {0}, KZ fura {1} ({2})","Логистическая услуга: {0}, KZ фура {1} ({2})",
+Sales Invoice yaratildi: {0},Счёт продажи создан: {0},
+Sotuv,Продажа,
+Sotuv allaqachon yaratilgan: {0},Продажа уже создана: {0},
+Sotuv summasi,Сумма продажи,
+Sotuv summasini kiriting,Введите сумму продажи,
+Sotuv yaratilgan ({0}) — avval Sales Invoice'ni bekor qiling.,Продажа создана ({0}) — сначала отмените счёт продажи.,
+Tannarx (aktivdan xarajatga o'tadi),Себестоимость (переходит из актива в расходы),
+Tannarx (sotildi): {0} {1},Себестоимость (продано): {0} {1},
+"{0}: {1} {2}, KZ fura {3}","{0}: {1} {2}, KZ фура {3}",

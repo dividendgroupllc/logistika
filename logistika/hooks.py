@@ -222,6 +222,10 @@ doc_events = {
 	"Transaction Deletion Record": {
 		"on_submit": "logistika.erp_for_logistics.tozalash.on_transaction_deletion_submit",
 	},
+	# KZ Transit sotuvi bekor qilinsa — tannarx aktivga qaytadi (tannarx.create_sale).
+	"Sales Invoice": {
+		"on_cancel": "logistika.erp_for_logistics.tannarx.on_sales_invoice_cancel",
+	},
 	"Supplier": {
 		"validate": [
 			"logistika.erp_for_logistics.quick_create.validate_supplier",

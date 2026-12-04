@@ -22,6 +22,10 @@ frappe.ui.form.on("KZ Transit", {
 					})
 			).addClass("btn-primary");
 		}
+		// Yuk yetib borgach — sotuv: summa kiritiladi → Sales Invoice, tannarx aktivdan xarajatga (2026-12-04).
+		if (!frm.is_new() && frm.doc.fakt_yetib_borgan && !frm.doc.sales_invoice && !frm.is_dirty()) {
+			frm.add_custom_button(__("Sotuv"), () => open_sale_dialog(frm), __("Create"));
+		}
 		set_transit_truck_options(frm);
 		apply_gps_row_states(frm);
 		setTimeout(() => apply_gps_row_states(frm), 200);
@@ -266,3 +270,44 @@ frappe.ui.form.on("KZ Transit", {
 		frm.set_query("order", () => ({ query: "logistika.erp_for_logistics.api.orders_loaded_not_delivered" }));
 	},
 });
+
+function open_sale_dialog(frm) {
+	const method = "logistika.erp_for_logistics.doctype.kz_transit.kz_transit.";
+	frappe.call({ method: method + "sotuv_malumoti", args: { name: frm.doc.name }, freeze: true }).then((r) => {
+		const info = r.message || {};
+		const unit = info.olchov === "Kub" ? "m³" : __("t");
+		const rows = (info.rows || [])
+			.map((row) => `<tr><td>${frappe.utils.escape_html(row.order_detail)}</td><td class="text-right">${format_number(info.olchov === "Kub" ? row.kub : row.tonna, null, 3)} ${unit}</td></tr>`)
+			.join("");
+		const d = new frappe.ui.Dialog({
+			title: __("Sotuv") + ": " + frappe.utils.escape_html(info.mijoz || frm.doc.order),
+			fields: [
+				{
+					fieldtype: "HTML",
+					options: `<table class="table table-bordered table-sm" style="margin-bottom:8px">${rows}</table>
+						<div class="text-muted">${__("Tannarx (aktivdan xarajatga o'tadi)")}: <b>${format_currency(info.tannarx || 0, info.kompaniya_valyutasi)}</b></div>`,
+				},
+				{ fieldname: "sana", fieldtype: "Date", label: __("Sana"), default: frappe.datetime.get_today(), reqd: 1 },
+				{ fieldname: "summa", fieldtype: "Currency", label: __("Sotuv summasi") + ` (${info.valyuta})`, options: "valyuta", reqd: 1 },
+				{ fieldname: "valyuta", fieldtype: "Link", options: "Currency", default: info.valyuta, hidden: 1 },
+			],
+			primary_action_label: __("Tasdiqlash"),
+			primary_action(values) {
+				if (!(values.summa > 0)) {
+					frappe.msgprint(__("Sotuv summasini kiriting"));
+					return;
+				}
+				d.get_primary_btn().prop("disabled", true);
+				frappe
+					.call({ method: method + "sotuv_yaratish", args: { name: frm.doc.name, summa: values.summa, sana: values.sana }, freeze: true })
+					.then((res) => {
+						d.hide();
+						frappe.show_alert({ message: __("Sales Invoice yaratildi: {0}", [res.message]), indicator: "green" });
+						frm.reload_doc();
+					})
+					.always(() => d.get_primary_btn().prop("disabled", false));
+			},
+		});
+		d.show();
+	});
+}
