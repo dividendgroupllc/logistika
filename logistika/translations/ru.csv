@@ -2007,3 +2007,16 @@ Kuzating — {0} kunda keladi,Следите — прибудет через {0}
 Joyida,В порядке
 Kelish sanasi yo'q,Нет даты прибытия
 Nima qilish kerak,Что нужно сделать
+"""{0}"" raqamli mashina allaqachon bor: {1}","Машина с номером ""{0}"" уже существует: {1}"
+Sarlavha,Заголовок
+Fura raqamlari,Номера фур
+Fura holati,Статус фуры
+Furalar holati,Статус фур
+Holat xulosasi,Сводка статусов
+Furalar soni,Количество фур
+KZ'ga ortilgan,Погружено в КЗ
+KZ'ga ortildi,Погружено в КЗ
+Bekor,Отменено
+Reja tonna,Тонн по плану
+Reja kub,Куб по плану
+Jami joy,Всего мест

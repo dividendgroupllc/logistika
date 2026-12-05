@@ -231,6 +231,7 @@ doc_events = {
 		"validate": [
 			"logistika.erp_for_logistics.quick_create.validate_supplier",
 			"logistika.erp_for_logistics.fura_raqam.sync_plate_with_name",
+			"logistika.erp_for_logistics.fura_raqam.normalize_supplier_plate",
 		],
 		# Mashina raqami tuzatilsa — bog'langan hujjatlarda ham (2026-12-03).
 		"on_update": "logistika.erp_for_logistics.fura_raqam.on_supplier_update",

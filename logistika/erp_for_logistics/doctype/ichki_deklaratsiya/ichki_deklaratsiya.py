@@ -118,6 +118,8 @@ class IchkiDeklaratsiya(Document):
 			self._refresh_row(before.xitoy_mashina_nomeri)
 		self._refresh_row(self.xitoy_mashina_nomeri)
 		zavodlar.refresh_detail(self.order_detail)  # Order Detail "Zavodlar" — pekin listlardan
+		# Order Detail xulosasi (fakt tonna/kub, jami joy) — pekin listdan (2026-12-06).
+		furalar.refresh_holat([self.order_detail, before.order_detail if before else None])
 
 	def _refresh_row(self, plate, exclude=None):
 		"""Fura qatoriga — shu furadagi hamma pekin listlar jami (bo'lmasa tozalanadi)."""
@@ -148,6 +150,9 @@ class IchkiDeklaratsiya(Document):
 
 		self._refresh_row(self.xitoy_mashina_nomeri, exclude=self.name)
 		zavodlar.refresh_detail(self.order_detail, exclude=self.name)
+
+	def after_delete(self):
+		furalar.refresh_holat([self.order_detail])  # qatorlar o'chgandan keyin — jami joy to'g'ri
 
 
 def _totals(order_detail, plate, exclude=None):

@@ -29,9 +29,11 @@ class OrderDetail(Document):
 		self.validate_order_submitted()
 		self.set_mahsulot_nomi()
 		self.set_plates()
+		set_title(self)
 		zavodlar.sync_detail(self)
 		self.validate_ombor()
 		self.validate_furalar()
+		set_holat(self)
 		umumiy_fura.assign(self)
 		self.validate_tracking_rows()
 		sana_tartibi.order_detail(self)
@@ -182,6 +184,24 @@ class OrderDetail(Document):
 				and getdate(row.fakt_kelish_sanasi) < getdate(row.fakt_chiqish_sanasi)
 			):
 				frappe.throw(_('{0}: "Fakt kelgan sana" "Fakt chiqqan sana"dan oldin bo\'lishi mumkin emas').format(label))
+
+
+def set_holat(doc):
+	"""Har fura qatorining holati va Order Detail xulosasi (2026-12-06)."""
+	name = None if doc.is_new() else doc.name
+	rows = doc.get("furalar") or []
+	for row in rows:
+		row.fura_holati = furalar.fura_holati(row, name)
+	doc.update(furalar.holat_summary(name, rows))
+
+
+def set_title(doc):
+	"""Sarlavha va qidiruv (2026-12-06): "Order · mijoz · N fura"; fura raqamlari vergul bilan."""
+	plates = [r.xitoy_mashina_nomeri for r in doc.get("furalar") or [] if r.xitoy_mashina_nomeri]
+	kliyent = (frappe.db.get_value("Customer", doc.kliyent, "customer_name") if doc.kliyent else None) or doc.kliyent or ""
+	# Saqlanadigan matn — tarjima qilinmaydi (aks holda foydalanuvchi tiliga qarab aralash bo'lardi).
+	doc.title = " · ".join(filter(None, [doc.order, kliyent, f"{len(plates)} fura"]))[:140]
+	doc.fura_raqamlari = ", ".join(plates)
 
 
 def _row_has_history(row):
@@ -427,6 +447,7 @@ def send_dispatched(order_detail, row_name=None, row_names=None, dates=None):
 			frappe.throw(_("{0}: chiqqan sana bugundan keyin bo'lishi mumkin emas").format(row.xitoy_mashina_nomeri))
 		sana_tartibi.not_before(chosen, doc.sana, _("{0}: chiqqan sana").format(row.xitoy_mashina_nomeri), _("Order Detail sanasi"))
 		frappe.db.set_value(furalar.CHILD, row.name, "fakt_chiqish_sanasi", chosen, update_modified=False)
+	furalar.refresh_holat([doc.name])
 	if rows:
 		telegram_jobs.enqueue(
 			f"{__name__}.dispatch_rows",

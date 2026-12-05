@@ -36,3 +36,6 @@ logistika.patches.v1_1.fura_mahsulot
 logistika.patches.v1_1.ld_yetishmagan
 logistika.patches.v1_1.qarz_kontragentlar
 logistika.patches.v1_1.joy_birlik
+logistika.patches.v1_1.normalize_fura_raqamlari
+logistika.patches.v1_1.order_detail_sarlavha
+logistika.patches.v1_1.fura_holati_hisoblash

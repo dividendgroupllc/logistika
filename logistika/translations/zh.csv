@@ -1980,3 +1980,16 @@ Kuzating — {0} kunda keladi,请跟进——{0}天内到达
 Joyida,正常
 Kelish sanasi yo'q,无到达日期
 Nima qilish kerak,待办事项
+"""{0}"" raqamli mashina allaqachon bor: {1}","车牌号""{0}""的车辆已存在：{1}"
+Sarlavha,标题
+Fura raqamlari,车牌号
+Fura holati,车辆状态
+Furalar holati,车辆状态汇总
+Holat xulosasi,状态汇总
+Furalar soni,车辆数量
+KZ'ga ortilgan,已装KZ车
+KZ'ga ortildi,已装KZ车
+Bekor,已取消
+Reja tonna,计划吨数
+Reja kub,计划立方
+Jami joy,总件数

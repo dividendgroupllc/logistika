@@ -12,6 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 
+from logistika.erp_for_logistics import furalar
 from logistika.erp_for_logistics.xarajat_guruhlari import GROUPS
 from logistika.mini_app.stages import STAGE_LABELS, customer_stage
 
@@ -47,7 +48,7 @@ def _truck_rows(order_details):
 		filters={"parent": ["in", order_details], "parenttype": "Order Detail"},
 		fields=[
 			"name", "parent", "idx", "xitoy_mashina_nomeri", "kelish_sanasi", "fakt_kelish_sanasi", "fakt_chiqish_sanasi",
-			"taxminiy_tonna", "fakt_tonna", "taxminiy_kub", "fakt_kub", "sugurta", "omborga_korinsin",
+			"taxminiy_tonna", "fakt_tonna", "taxminiy_kub", "fakt_kub", "sugurta", "omborga_korinsin", "fura_holati",
 		],
 		order_by="parent, idx",
 	)
@@ -120,7 +121,7 @@ def markaz():
 			stage_late[s] = True
 
 	late = [r for r in rows if _late_days(r)]
-	on_road = [r for r in rows if not r.fakt_kelish_sanasi]
+	on_road = [r for r in rows if r.fura_holati in (furalar.REJA, furalar.YOLDA)]  # kelmagan (2026-12-06: fura_holati)
 	ledger = _ledger()
 	groups = _groups(ledger)
 	errors = frappe.db.count("Error Log", {"creation": [">=", add_days(today(), -7)]})
@@ -227,7 +228,7 @@ def buyurtmalar():
 	for o in orders:
 		ods = od_of.get(o.name, [])
 		trucks = [r for d in ods for r in trucks_of.get(d.name, [])]
-		not_arrived = [r for r in trucks if not r.fakt_kelish_sanasi]
+		not_arrived = [r for r in trucks if r.fura_holati in (furalar.REJA, furalar.YOLDA)]
 		stages = [_stage(d.status, trucks_of.get(d.name, [])) for d in ods]
 		stage = min(stages) if stages else 0
 		etas = sorted(str(r.kelish_sanasi) for r in not_arrived if r.kelish_sanasi)

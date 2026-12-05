@@ -21,6 +21,29 @@ def sync_plate_with_name(doc, method=None):
 		doc.xitoy_mashina_nomeri = doc.supplier_name
 
 
+def normalize_supplier_plate(doc, method=None):
+	"""Haydovchi kartasi — Xitoy mashina kartasi (2026-12-06): raqam tozalanadi (`furalar.normalize_plate`)
+	va haydovchilar orasida takrorlanmaydi. Nom raqamga teng bo'lsa — u ham tozalanadi."""
+	group = frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group")
+	if not group or doc.supplier_group != group or not doc.xitoy_mashina_nomeri:
+		return
+	from logistika.erp_for_logistics.furalar import normalize_plate
+
+	raw = doc.xitoy_mashina_nomeri
+	plate = normalize_plate(raw)[0]
+	if (doc.supplier_name or "").strip() == raw.strip():
+		doc.supplier_name = plate
+	doc.xitoy_mashina_nomeri = plate
+	before = doc.get_doc_before_save()
+	if before and before.xitoy_mashina_nomeri == plate:
+		return  # raqam o'zgarmadi — eski takror karta boshqa maydon uchun saqlanaversin (patch hisobotida)
+	other = frappe.db.get_value(
+		"Supplier", {"supplier_group": group, "xitoy_mashina_nomeri": plate, "name": ["!=", doc.name or ""]}, "name"
+	)
+	if other:
+		frappe.throw(_('"{0}" raqamli mashina allaqachon bor: {1}').format(plate, other))
+
+
 def on_supplier_update(doc, method=None):
 	before = doc.get_doc_before_save()
 	for field, rename in (("xitoy_mashina_nomeri", rename_plate), ("kz_mashina_raqami", rename_kz_plate)):
@@ -65,7 +88,19 @@ def rename_plate(driver, old, new):
 	ods = list(dict.fromkeys(ods))
 	if not ods:
 		return 0
-	clash = frappe.get_all(FURA, filters={"parenttype": "Order Detail", "parent": ["in", ods], "xitoy_mashina_nomeri": new}, pluck="parent")
+	rename_in_order_details(ods, old, new)
+	frappe.msgprint(_("Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi").format(old, new, len(ods)), alert=True, indicator="green")
+	return len(ods)
+
+
+def rename_in_order_details(ods, old, new):
+	"""Shu Order Detail'lar fura qatorlari va ularga bog'langan hamma hujjatlarda raqam old → new."""
+	# Jadval collation'i katta-kichik harfni farqlamaydi: "As1011" → "AS1011" o'zi bilan to'qnashmasin.
+	clash = frappe.db.sql_list(
+		f"""select parent from `tab{FURA}` where parenttype = 'Order Detail' and parent in %(ods)s
+		and binary xitoy_mashina_nomeri = %(new)s and binary xitoy_mashina_nomeri != %(old)s""",
+		{"ods": tuple(ods), "new": new, "old": old},
+	)
 	if clash:
 		frappe.throw(_('"{0}" raqami {1} da allaqachon bor — boshqa raqam tanlang').format(new, ", ".join(sorted(set(clash)))))
 	p = {"old": old, "new": new, "ods": tuple(ods)}
@@ -93,5 +128,9 @@ def rename_plate(driver, old, new):
 		for td in tds:  # sarlavhadagi ro'yxat ("A, B")
 			plates = frappe.get_all("Truck Dispatch Fura", filters={"parent": td}, pluck="china_truck", order_by="idx asc")
 			frappe.db.set_value("Truck Dispatch", td, "china_truck", ", ".join(p for p in plates if p), update_modified=False)
-	frappe.msgprint(_("Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi").format(old, new, len(ods)), alert=True, indicator="green")
-	return len(ods)
+	from logistika.erp_for_logistics.doctype.order_detail.order_detail import set_title
+
+	for name in ods:  # sarlavha va qidiruv uchun raqamlar
+		doc = frappe.get_doc("Order Detail", name)
+		set_title(doc)
+		frappe.db.set_value("Order Detail", name, {"title": doc.title, "fura_raqamlari": doc.fura_raqamlari}, update_modified=False)

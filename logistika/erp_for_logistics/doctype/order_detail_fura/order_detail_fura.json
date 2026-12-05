@@ -21,6 +21,7 @@
   "kelish_sanasi",
   "fakt_chiqish_sanasi",
   "fakt_kelish_sanasi",
+  "fura_holati",
   "jonatish_xabari_yuborildi",
   "nakladnoy",
   "cb_xarajat",
@@ -161,7 +162,19 @@
    "fieldtype": "Date",
    "in_list_view": 1,
    "label": "Fakt kelgan sana",
-   "read_only": 1
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "fura_holati",
+   "fieldtype": "Select",
+   "label": "Fura holati",
+   "options": "Reja\nYo'lda\nOmborda\nKZ'ga ortildi\nBekor",
+   "default": "Reja",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "jonatish_xabari_yuborildi",
@@ -321,7 +334,7 @@
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-04 20:00:00.000000",
+ "modified": "2026-12-06 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail Fura",

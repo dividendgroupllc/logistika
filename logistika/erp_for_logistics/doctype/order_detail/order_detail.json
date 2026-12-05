@@ -7,6 +7,7 @@
  "field_order": [
   "sec_asosiy",
   "mahsulot_nomi",
+  "title",
   "sana",
   "order",
   "kliyent",
@@ -19,7 +20,20 @@
   "xizmat_olchovi",
   "ombor",
   "status",
+  "fura_raqamlari",
   "ortishga_ruxsat",
+  "sec_holat",
+  "holat_xulosa",
+  "fura_soni",
+  "yolda_soni",
+  "omborda_soni",
+  "ortilgan_soni",
+  "cb_holat",
+  "reja_tonna",
+  "fakt_tonna",
+  "reja_kub",
+  "fakt_kub",
+  "jami_joy",
   "sec_fura",
   "furalar",
   "pekin_listlar_html",
@@ -46,6 +60,14 @@
    "in_standard_filter": 1,
    "label": "Mahsulot nomi",
    "read_only": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Sarlavha",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1
   },
   {
    "default": "Today",
@@ -131,6 +153,95 @@
    "label": "Status",
    "options": "Внутринний фура\nПодготовка фура КЗ\nТаможния склад\nТовар погружен КЗ\nПерегруз данный\nОжидания документа Клиент\nДокументация ED CO для клиента\nТранзитний оформеления\nДокументы проверены\nВ пути к доставке\nТаможенный процесс\nКлиент получил",
    "read_only": 1
+  },
+  {
+   "fieldname": "fura_raqamlari",
+   "fieldtype": "Small Text",
+   "label": "Fura raqamlari",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sec_holat",
+   "fieldtype": "Section Break",
+   "label": "Furalar holati",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "holat_xulosa",
+   "fieldtype": "Data",
+   "label": "Holat xulosasi",
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fura_soni",
+   "fieldtype": "Int",
+   "label": "Furalar soni",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "yolda_soni",
+   "fieldtype": "Int",
+   "label": "Yo'lda",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "omborda_soni",
+   "fieldtype": "Int",
+   "label": "Omborda",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "ortilgan_soni",
+   "fieldtype": "Int",
+   "label": "KZ'ga ortilgan",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_holat",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reja_tonna",
+   "fieldtype": "Float",
+   "label": "Reja tonna",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fakt_tonna",
+   "fieldtype": "Float",
+   "label": "Fakt tonna",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reja_kub",
+   "fieldtype": "Float",
+   "label": "Reja kub",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fakt_kub",
+   "fieldtype": "Float",
+   "label": "Fakt kub",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "jami_joy",
+   "fieldtype": "Float",
+   "label": "Jami joy",
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "sec_fura",
@@ -249,7 +360,7 @@
    "link_fieldname": "order_detail"
   }
  ],
- "modified": "2026-12-03 18:00:00.000000",
+ "modified": "2026-12-06 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail",
@@ -330,10 +441,11 @@
    "share": 1
   }
  ],
- "search_fields": "mahsulot_nomi,kliyent,brand",
- "show_title_field_in_link": 0,
+ "search_fields": "order,kliyent,brand,mahsulot_nomi,fura_raqamlari",
+ "show_title_field_in_link": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
- "track_changes": 1
+ "track_changes": 1,
+ "title_field": "title"
 }

@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from logistika.erp_for_logistics import bosqich_xabar, joy, kz_fura, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import bosqich_xabar, furalar, joy, kz_fura, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksport_hujjati
 
@@ -63,6 +63,7 @@ class KZTruckLoading(Document):
 		kz_fura.ensure_lds(self)
 		xitoy_eksport_hujjati.ensure_for_loading(self)  # har pekin list uchun (2026-12-01)
 		bosqich_xabar.on_kz_loading(self)
+		furalar.refresh_holat([r.order for r in self.yuklar])
 
 	def on_cancel(self):
 		kz_reja.on_loading_cancel(self)
@@ -70,6 +71,7 @@ class KZTruckLoading(Document):
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)
 		for order in kz_fura.orders_of_rows(self):
 			tannarx.resync_ld_costs(order, self.kz_truck)
+		furalar.refresh_holat([r.order for r in self.yuklar])
 
 	def on_trash(self):
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)

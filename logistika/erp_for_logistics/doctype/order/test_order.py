@@ -62,7 +62,7 @@ class TestOrder(FrappeTestCase):
 		name = quick_create.create_cn_supplier("_T Haydovchi", "+8613800138000", "haydovchi", "粤B 12345")
 		supplier = frappe.get_doc("Supplier", name)
 		self.assertEqual(supplier.supplier_group, self.settings.haydovchi_supplier_group)
-		self.assertEqual(supplier.xitoy_mashina_nomeri, "粤B 12345")
+		self.assertEqual(supplier.xitoy_mashina_nomeri, "粤B12345")  # 2026-12-06: tozalanadi
 
 	def test_customer_created_in_settings_group(self):
 		group = "_T Logistika mijozlar"

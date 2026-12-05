@@ -60,7 +60,7 @@ def _open_trucks():
 		from `tabOrder Detail Fura` f
 		inner join `tabOrder Detail` od on od.name = f.parent
 		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1
-		where f.parenttype = 'Order Detail' and f.fakt_kelish_sanasi is null and ifnull(f.xitoy_mashina_nomeri, '') != ''
+		where f.parenttype = 'Order Detail' and f.fura_holati in ('Reja', 'Yo''lda') and ifnull(f.xitoy_mashina_nomeri, '') != ''
 		order by f.kelish_sanasi""",
 		as_dict=True,
 	)

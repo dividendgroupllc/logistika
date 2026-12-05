@@ -2,11 +2,12 @@
 ularga bog'langan hamma hujjatlarda eski raqam yangisiga almashadi (dashboard, mini app shu nusxalardan o'qiydi)."""
 
 import frappe
+from frappe.tests.utils import FrappeTestCase
 
 from logistika.erp_for_logistics.tests import test_ld_qatorlar as tq
 from logistika.erp_for_logistics.tests import test_zavodlar as tz
 
-NEW = "_T ZV1-YANGI"
+NEW = "_TZV1YANGI"  # 2026-12-06: haydovchi raqami tozalanadi (tire, bo'shliq tushadi)
 
 
 class TestFuraRaqam(tq.LdQatorBase):
@@ -79,3 +80,41 @@ class TestKzFuraRaqam(tq.LdQatorBase):
 		self.assertTrue(frappe.get_all("KZ Truck Loading", filters={"kz_truck": new}))
 		self.assertFalse(frappe.get_all("Xitoy Eksport Fura", filters={"fura": old, "order_detail": ["like", f"{self.order2.name}%"]}))
 		self.assertEqual(frappe.db.get_value("Xitoy Eksport Paketi", {"order": self.order2.name}, "kz_truck"), new)
+
+
+class TestPlateNormalize(FrappeTestCase):
+	"""Haydovchi kartasida raqam tozalanadi va takrorlanmaydi (2026-12-06)."""
+
+	def setUp(self):
+		from logistika.erp_for_logistics.tests.utils import setup_logistika_settings
+
+		frappe.db.savepoint("pn")
+		self.group = setup_logistika_settings().haydovchi_supplier_group
+
+	def tearDown(self):
+		frappe.db.rollback(save_point="pn")
+
+	def driver(self, name, plate, group=None):
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier
+
+		return ensure_supplier(name, group or self.group, plate=plate)
+
+	def test_driver_plate_normalized_on_save(self):
+		name = self.driver("_T NP1", "b7r 332/13M")
+		self.assertEqual(frappe.db.get_value("Supplier", name, "xitoy_mashina_nomeri"), "B7R332")
+
+	def test_duplicate_driver_plate_rejected(self):
+		self.driver("_T NP1", "B7R332")
+		with self.assertRaises(frappe.ValidationError):
+			self.driver("_T NP2", "B7R-332")
+
+	def test_non_driver_supplier_untouched(self):
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier_group
+
+		name = self.driver("_T NP3", "b7 r", group=ensure_supplier_group("_T Boshqa guruh"))
+		self.assertEqual(frappe.db.get_value("Supplier", name, "xitoy_mashina_nomeri"), "b7 r")
+
+	def test_empty_plates_not_duplicates(self):
+		self.driver("_T NP4", None)
+		self.driver("_T NP5", None)
+		self.assertTrue(frappe.db.exists("Supplier", "_T NP5"))
