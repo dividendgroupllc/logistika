@@ -212,8 +212,9 @@ def pull_for_warehouse_intake(fura):
 					"order": name,
 					"ichki_deklaratsiya": row.ichki_deklaratsiya,
 					"part_name": row.part_name,
-					"quantity": row.quantity,
-					"fakt_qty": row.quantity,
+					# Joy — asosiy birlik (2026-12-05): reja va fakt joyda (pekin `total_boxes`).
+					"quantity": flt(row.total_boxes),
+					"fakt_qty": flt(row.total_boxes),
 					"farq": 0,
 					"total_boxes": row.total_boxes,
 					# Maydon nomi tarixiy (net_weight), qiymati — tonna vazni (brutto, bo'lmasa net).
@@ -357,8 +358,8 @@ def validate_no_overissue(doc):
 		available = balances.get((order, part_name, decl), 0.0)
 		if qty > available + epsilon:
 			frappe.throw(
-				f'"{part_name}" ({order}) uchun omborda faqat {available:.2f} dona qoldi, '
-				f"lekin {qty:.2f} dona yuklashga urinilmoqda — miqdorni tekshiring."
+				f'"{part_name}" ({order}) uchun omborda faqat {available:.2f} joy qoldi, '
+				f"lekin {qty:.2f} joy yuklashga urinilmoqda — miqdorni tekshiring."
 			)
 
 

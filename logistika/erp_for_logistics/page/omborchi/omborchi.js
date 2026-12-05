@@ -219,7 +219,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		return `${all}<div class="omb-rows">${rows
 			.map(
 				(r) => `<label class="omb-row"><span>${esc(r.part_name)}<small>${esc(r.order)}${r.china_truck ? " · " + esc(r.china_truck) : ""} · ${
-					r.reja ? `<b>${__("ortish rejasi")}: ${format_number(r.reja, null, 2)}</b> · ${__("omborda")}: ${format_number(r.quantity, null, 2)}` : `${__("reja")}: ${format_number(r.quantity, null, 2)}`
+					r.reja ? `<b>${__("ortish rejasi")}: ${format_number(r.reja, null, 2)} ${__("joy")}</b> · ${__("omborda")}: ${format_number(r.quantity, null, 2)} ${__("joy")}` : `${__("reja")}: ${format_number(r.quantity, null, 2)} ${__("joy")}`
 				}</small></span>
 				<span class="omb-cell"><input class="form-control omb-qty" type="number" inputmode="decimal" min="0" step="any" data-row="${esc(r.name)}" data-unit="${r.birlik_tonna || 0}" data-max="${r.quantity}" data-fill="${r.reja ? Math.min(r.reja, r.quantity) : ""}" value="${r.fakt}">
 				${r.birlik_tonna ? `<small class="omb-t" data-row="${esc(r.name)}">${format_number(flt(r.fakt) * r.birlik_tonna, null, 3)} t</small>` : ""}</span></label>`

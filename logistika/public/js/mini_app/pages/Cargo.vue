@@ -59,16 +59,16 @@
 				<div class="h">{{ t("packing") }}</div>
 				<div v-if="!data.packing.rows.length" class="muted" style="padding-top: 6px">{{ t("no_packing") }}</div>
 				<table v-else>
-					<tr><th>{{ t("product") }}</th><th class="num">{{ t("qty") }}</th><th class="num">{{ t("kg") }}</th><th class="num">{{ t("m3") }}</th></tr>
+					<tr><th>{{ t("product") }}</th><th class="num">{{ t("pkgs") }}</th><th class="num">{{ t("kg") }}</th><th class="num">{{ t("m3") }}</th></tr>
 					<tr v-for="(r, i) in data.packing.rows" :key="i">
-						<td>{{ r.part_name }}<div v-if="r.kam" class="kam">{{ t("short") }}: {{ fmtNum(r.kam) }}</div></td>
-						<td class="num">{{ fmtNum(r.quantity) }}</td>
+						<td>{{ r.part_name }}<div v-if="r.kam" class="kam">{{ t("short") }}: {{ fmtNum(r.kam) }} {{ t("pkgs").toLowerCase() }}</div></td>
+						<td class="num">{{ fmtNum(r.total_boxes) }}</td>
 						<td class="num">{{ fmtNum(r.weight) }}</td>
 						<td class="num">{{ fmtNum(r.volume_cbm) }}</td>
 					</tr>
 					<tr>
 						<th>{{ t("total") }}</th>
-						<th class="num">{{ fmtNum(data.packing.jami.quantity) }}</th>
+						<th class="num">{{ fmtNum(data.packing.jami.total_boxes) }}</th>
 						<th class="num">{{ fmtNum(data.packing.jami.weight) }}</th>
 						<th class="num">{{ fmtNum(data.packing.jami.volume_cbm) }}</th>
 					</tr>

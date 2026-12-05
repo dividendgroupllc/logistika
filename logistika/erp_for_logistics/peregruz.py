@@ -33,10 +33,11 @@ def _lock_clause(for_update):
 
 
 def _planned_qty(order_detail, part_names, for_update=False):
-	"""Reja miqdori — Order Detail'ning Ichki Deklaratsiya pekin list'i (mahsulot bo'yicha)."""
+	"""Reja miqdori — Order Detail'ning Ichki Deklaratsiya pekin list'i (mahsulot bo'yicha), joyda
+	(2026-12-05: joy — asosiy birlik)."""
 	rows = frappe.db.sql(
 		f"""
-		select part_name, sum(quantity) as qty
+		select part_name, sum(total_boxes) as qty
 		from `tabInternal Logistics Item`
 		where parenttype = 'Ichki Deklaratsiya' and parent in (
 			select name from `tabIchki Deklaratsiya` where order_detail = %(od)s
@@ -100,25 +101,25 @@ def pull_for_peregruz(china_truck, order=None, peregruz=None):
 	qatorlarga reja ulushiga mutanosib taqsimlanadi."""
 	result = []
 	for order_detail in _order_details_for_truck(china_truck, order):
-		rows = [row for row in get_pekin_rows(order_detail, china_truck) if flt(row.quantity) > 0]
+		rows = [row for row in get_pekin_rows(order_detail, china_truck) if flt(row.total_boxes) > 0]
 		if not rows:
 			continue
 		planned_by_part = {}
 		for row in rows:
-			planned_by_part[row.part_name] = planned_by_part.get(row.part_name, 0.0) + flt(row.quantity)
+			planned_by_part[row.part_name] = planned_by_part.get(row.part_name, 0.0) + flt(row.total_boxes)
 		available = _available_by_part(order_detail, list(planned_by_part), exclude_peregruz=peregruz)
 		for row in rows:
 			planned = planned_by_part[row.part_name]
-			share = flt(row.quantity) / planned * max(available[row.part_name], 0.0) if planned else 0.0
+			share = flt(row.total_boxes) / planned * max(available[row.part_name], 0.0) if planned else 0.0
 			# Mavjud qoldiq Order Detail bo'yicha (barcha furalar) — shu fura rejasidan oshmaydi.
-			share = min(share, flt(row.quantity))
+			share = min(share, flt(row.total_boxes))
 			result.append(
 				{
 					"china_truck": china_truck,
 					"order": order_detail,
 					"ichki_deklaratsiya": row.ichki_deklaratsiya,
 					"part_name": row.part_name,
-					"quantity": row.quantity,
+					"quantity": flt(row.total_boxes),
 					"mavjud": share,
 					"volume_cbm": row.volume_cbm,
 					"net_weight": row.net_weight,
@@ -147,7 +148,7 @@ def validate_no_overissue(doc):
 			if qty > available[part_name] + epsilon:
 				frappe.throw(
 					f'"{part_name}" ({order_detail}) uchun o\'tkazishga faqat {available[part_name]:.2f} '
-					f"dona qoldi (reja - ombordagi - boshqa peregruz), lekin {qty:.2f} dona kiritilmoqda."
+					f"joy qoldi (reja - ombordagi - boshqa peregruz), lekin {qty:.2f} joy kiritilmoqda."
 				)
 
 

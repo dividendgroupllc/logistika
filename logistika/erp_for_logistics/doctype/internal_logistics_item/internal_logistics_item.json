@@ -8,6 +8,7 @@
   "part_name",
   "quantity",
   "total_boxes",
+  "qadoq_turi",
   "net_weight",
   "gross_weight",
   "bir_dona_ogirlik",
@@ -31,20 +32,28 @@
    "fieldname": "quantity",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Soni"
+   "label": "Dona (hujjat uchun)"
   },
   {
    "columns": 1,
    "fieldname": "total_boxes",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Karobka soni"
+   "label": "Joy soni"
+  },
+  {
+   "columns": 1,
+   "default": "Karobka",
+   "fieldname": "qadoq_turi",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Qadoq turi",
+   "options": "Karobka\nPallet\nQop\nDona"
   },
   {
    "columns": 1,
    "fieldname": "net_weight",
    "fieldtype": "Float",
-   "in_list_view": 1,
    "label": "Net vazn — jami"
   },
   {
@@ -108,7 +117,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-11-25 20:00:00.000000",
+ "modified": "2026-12-05 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Internal Logistics Item",

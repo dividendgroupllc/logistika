@@ -378,7 +378,8 @@ class TestLdJarayon(FrappeTestCase):
 
 		TestDocumentsPipeline._load_onto_kz(self)
 		rows = self.call(self.per, "peregruz_rows")["rows"]
-		self.assertEqual([(r["order_detail"], r["china_truck"], r["part_name"], r["soni"]) for r in rows], [(self.od.name, PLATE, "P0", 1)])
+		# 2026-12-05: joy — ortilgan miqdor; soni — dona (pekin listda dona bo'lmasa bo'sh).
+		self.assertEqual([(r["order_detail"], r["china_truck"], r["part_name"], r["joy"]) for r in rows], [(self.od.name, PLATE, "P0", 1)])
 
 	def test_peregruz_pdf_made_edited_and_remade(self):
 		from frappe.utils import cint

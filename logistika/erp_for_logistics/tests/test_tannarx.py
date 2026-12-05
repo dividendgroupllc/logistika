@@ -19,7 +19,8 @@ KZ_B = "01B222BB"
 
 
 def pekin(tonnes, qty=100):
-	return [{"part_name": "P0", "quantity": qty, "total_boxes": 10, "net_weight": tonnes * 1000, "volume_cbm": tonnes * 3}]
+	# 2026-12-05: joy — asosiy birlik; fixture'da joy = dona (eski raqamlar o'zgarmaydi).
+	return [{"part_name": "P0", "quantity": qty, "total_boxes": qty, "net_weight": tonnes * 1000, "volume_cbm": tonnes * 3}]
 
 
 class TestTannarx(FrappeTestCase):

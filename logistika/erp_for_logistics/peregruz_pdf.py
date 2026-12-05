@@ -9,9 +9,12 @@ import frappe
 from frappe import _
 from frappe.utils import escape_html, flt, formatdate, today
 
+from logistika.erp_for_logistics import joy as joy_birlik
 from logistika.erp_for_logistics.ombor_ledger import _prorate_kub_tonna
 
-FIELDS = ("order_detail", "china_truck", "part_name", "soni", "vazn_kg", "kub")
+# 2026-12-05: joy (qadoq) — ortilgan miqdor; soni — dona (hujjat uchun, pekin listda bo'lmasa bo'sh).
+FIELDS = ("order_detail", "china_truck", "part_name", "joy", "soni", "vazn_kg", "kub")
+NUMBERS = ("joy", "soni", "vazn_kg", "kub")
 SOURCES = (("KZ Truck Loading", "KZ Load Item", "fakt_ortilgan"), ("Peregruz", "Peregruz Item", "fakt_transload"))
 
 
@@ -33,7 +36,7 @@ def loaded_rows(order, kz_truck, decl=None):
 			(order, kz_truck),
 			as_dict=True,
 		):
-			if decl and (r.ichki_deklaratsiya or _first_decl(first_decl, r.order_detail, r.china_truck)) != decl:
+			if decl and (r.ichki_deklaratsiya or joy_birlik.first_decl(r.order_detail, r.china_truck, first_decl)) != decl:
 				continue
 			kub, tonna = _prorate_kub_tonna(r.qty, r.quantity, r.volume_cbm, r.net_weight)
 			rows.append(
@@ -41,20 +44,13 @@ def loaded_rows(order, kz_truck, decl=None):
 					"order_detail": r.order_detail,
 					"china_truck": r.china_truck,
 					"part_name": r.part_name,
-					"soni": flt(r.qty, 3),
+					"joy": flt(r.qty, 3),
+					"soni": joy_birlik.dona(r.qty, r.ichki_deklaratsiya, r.part_name, r.order_detail, r.china_truck),
 					"vazn_kg": flt(tonna * 1000, 2),
 					"kub": flt(kub, 3),
 				}
 			)
 	return rows
-
-
-def _first_decl(cache, order_detail, plate):
-	key = (order_detail, plate)
-	if key not in cache:
-		found = frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": order_detail, "xitoy_mashina_nomeri": plate}, pluck="name", order_by="creation asc", limit=1)
-		cache[key] = found[0] if found else None
-	return cache[key]
 
 
 def clean_rows(rows):
@@ -63,11 +59,11 @@ def clean_rows(rows):
 	result = []
 	for r in rows or []:
 		row = {f: r.get(f) for f in FIELDS}
-		for f in ("soni", "vazn_kg", "kub"):
+		for f in NUMBERS:
 			row[f] = flt(row[f], 3)
 		for f in ("order_detail", "china_truck", "part_name"):
 			row[f] = (row[f] or "").strip()
-		if row["part_name"] or row["soni"] or row["vazn_kg"] or row["kub"]:
+		if row["part_name"] or any(row[f] for f in NUMBERS):
 			result.append(row)
 	if not result:
 		frappe.throw(_("Peregruz jadvalida kamida bitta qator bo'lishi kerak"))
@@ -78,12 +74,14 @@ def render_html(doc, rows, izoh=None, zavod=None):
 	client = frappe.db.get_value("Order", doc.order, "kliyent") if doc.order else ""
 	esc = lambda v: escape_html(str(v if v is not None else ""))  # noqa: E731
 	num = lambda v, p=2: f"{flt(v, p):,.{p}f}".replace(",", " ")  # noqa: E731
+	# Joy/dona: butun bo'lsa kasrsiz; 0 yoki noma'lum (pekin listda dona yo'q) — bo'sh katak.
+	qty = lambda v: "" if not flt(v) else num(v, 0 if flt(v, 3).is_integer() else 3)  # noqa: E731
 	body = "".join(
 		f"<tr><td>{i}</td><td>{esc(r['order_detail'])}</td><td>{esc(r['china_truck'])}</td><td>{esc(r['part_name'])}</td>"
-		f"<td class='n'>{num(r['soni'], 0 if float(r['soni']).is_integer() else 3)}</td><td class='n'>{num(r['vazn_kg'])}</td><td class='n'>{num(r['kub'], 3)}</td></tr>"
+		f"<td class='n'>{qty(r['joy'])}</td><td class='n'>{qty(r['soni'])}</td><td class='n'>{num(r['vazn_kg'])}</td><td class='n'>{num(r['kub'], 3)}</td></tr>"
 		for i, r in enumerate(rows, 1)
 	)
-	total = {f: sum(flt(r[f]) for r in rows) for f in ("soni", "vazn_kg", "kub")}
+	total = {f: sum(flt(r[f]) for r in rows) for f in NUMBERS}
 	note = f"<p class='note'>{esc(izoh)}</p>" if izoh else ""
 	return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 		@page {{ size: A4 landscape; margin: 14mm; }}
@@ -104,9 +102,9 @@ def render_html(doc, rows, izoh=None, zavod=None):
 			<tr><td>Документ / Document:</td><td>{esc(doc.name)}</td><td>{"Поставщик / Supplier:" if zavod else ""}</td><td><b>{esc(zavod or "")}</b></td></tr>
 		</table>
 		<table class="t">
-			<tr><th>№</th><th>Груз / Cargo</th><th>Фура CN / CN truck</th><th>Товар / Product</th><th class="n">Кол-во / Qty</th><th class="n">Вес, кг / Weight, kg</th><th class="n">Объём, м³ / CBM</th></tr>
+			<tr><th>№</th><th>Груз / Cargo</th><th>Фура CN / CN truck</th><th>Товар / Product</th><th class="n">Мест / Pkgs</th><th class="n">Кол-во, шт / Qty, pcs</th><th class="n">Вес, кг / Weight, kg</th><th class="n">Объём, м³ / CBM</th></tr>
 			{body}
-			<tr class="total"><td colspan="4">Итого / Total</td><td class="n">{num(total['soni'], 3).rstrip('0').rstrip('.')}</td><td class="n">{num(total['vazn_kg'])}</td><td class="n">{num(total['kub'], 3)}</td></tr>
+			<tr class="total"><td colspan="4">Итого / Total</td><td class="n">{qty(total['joy'])}</td><td class="n">{qty(total['soni'])}</td><td class="n">{num(total['vazn_kg'])}</td><td class="n">{num(total['kub'], 3)}</td></tr>
 		</table>
 		{note}
 	</body></html>"""

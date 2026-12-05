@@ -25,6 +25,10 @@
   "cb_jami",
   "toldirish_foiz",
   "toldirish_kub_foiz",
+  "hajm_ishlatilgan",
+  "yuklash_sxemasi_sanasi",
+  "yuklash_sxemasi",
+  "yuklash_sxemasi_imzo",
   "sec_fakt",
   "kz_truck_loading",
   "fakt_tonna",
@@ -156,6 +160,41 @@
    "read_only": 1
   },
   {
+   "allow_on_submit": 1,
+   "description": "3D sxemada joylar egallagan hajm (\"3D sxema\" tugmasi)",
+   "fieldname": "hajm_ishlatilgan",
+   "fieldtype": "Percent",
+   "label": "3D: hajm ishlatilgan",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "yuklash_sxemasi_sanasi",
+   "fieldtype": "Datetime",
+   "label": "3D sxema hisoblangan vaqti",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "yuklash_sxemasi",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Yuklash sxemasi (JSON keshi)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "allow_on_submit": 1,
+   "fieldname": "yuklash_sxemasi_imzo",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Yuklash sxemasi imzosi",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "depends_on": "eval:doc.kz_truck_loading",
    "fieldname": "sec_fakt",
    "fieldtype": "Section Break",
@@ -227,7 +266,7 @@
   }
  ],
  "is_submittable": 1,
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-05 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi",

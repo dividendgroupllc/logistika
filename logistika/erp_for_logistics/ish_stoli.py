@@ -73,24 +73,48 @@ def _late(r):
 # ---------------------------------------------------------------- rollar ----------------
 
 
+TONE_RANK = {"red": 0, "amber": 1, "blue": 2, "green": 3}
+
+
+def _truck_action(t):
+	"""(rang, nima qilish kerak) — 2026-12-05: kechikkan — qizil, pekin list / kelish sanasi yo'q —
+	sariq (qo'shish kerak), 2 kun ichida keladi — ko'k (kuzatish), hammasi joyida — yashil."""
+	missing = []
+	if not flt(t.fakt_tonna):
+		missing.append(_("pekin list qo'shing"))
+	if not t.kelish_sanasi:
+		missing.append(_("kelish sanasini kiriting"))
+	if _late(t):
+		return "red", "; ".join([_("Kechikmoqda — haydovchidan so'rang"), *missing])
+	if missing:
+		return "amber", "; ".join(missing).capitalize()
+	if 0 <= date_diff(t.kelish_sanasi, today()) <= 2:
+		return "blue", _("Kuzating — {0} kunda keladi").format(date_diff(t.kelish_sanasi, today()))
+	return "green", _("Joyida")
+
+
 def _xil():
 	trucks = _open_trucks()
 	late = [t for t in trucks if _late(t)]
 	no_pekin = [t for t in trucks if not flt(t.fakt_tonna)]
+	no_date = [t for t in trucks if not t.kelish_sanasi]
 	soon = [t for t in trucks if t.kelish_sanasi and 0 <= date_diff(t.kelish_sanasi, today()) <= 2]
-	rows = [
-		row([t.plate, t.od, t.kliyent, _d(t.kelish_sanasi), _("+{0} kun").format(_late(t)) if _late(t) else "", _("bor") if flt(t.fakt_tonna) else _("yo'q")], ["Form", "Order Detail", t.od], "red" if _late(t) else "")
-		for t in sorted(trucks, key=lambda t: -_late(t))
-	]
+	rows = []
+	for t in trucks:
+		tone, action = _truck_action(t)
+		cells = [t.plate, t.od, t.kliyent, _d(t.kelish_sanasi), _("+{0} kun").format(_late(t)) if _late(t) else "", _("bor") if flt(t.fakt_tonna) else _("yo'q"), action]
+		rows.append(row(cells, ["Form", "Order Detail", t.od], tone))
+	rows.sort(key=lambda r: TONE_RANK[r["tone"]])
 	return section(
 		"xil", _("Xitoy ichki logistikasi"), _("Qaysi fura chiqdi, qaysi kechikyapti?"),
 		[
 			kpi("on_road", _("Yo'ldagi furalar"), len(trucks)),
 			kpi("late", _("Kechikayotgan"), len(late), "red" if late else ""),
-			kpi("soon", _("2 kun ichida keladi"), len(soon)),
+			kpi("soon", _("2 kun ichida keladi"), len(soon), "blue" if soon else ""),
 			kpi("no_pekin", _("Pekin listsiz"), len(no_pekin), "amber" if no_pekin else ""),
+			kpi("no_date", _("Kelish sanasi yo'q"), len(no_date), "amber" if no_date else ""),
 		],
-		[table(_("Yo'ldagi furalar"), [_("Fura"), _("Yuk"), _("Mijoz"), _("Kutilgan"), _("Kechikish"), _("Pekin list")], rows)],
+		[table(_("Yo'ldagi furalar"), [_("Fura"), _("Yuk"), _("Mijoz"), _("Kutilgan"), _("Kechikish"), _("Pekin list"), _("Nima qilish kerak")], rows)],
 		[_new("Order"), _new("Order Detail")],
 	)
 

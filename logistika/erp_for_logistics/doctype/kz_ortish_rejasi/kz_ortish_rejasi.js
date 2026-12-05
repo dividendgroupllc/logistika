@@ -14,6 +14,16 @@ frappe.ui.form.on("KZ Ortish Rejasi", {
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__("Yuklarni tortish"), () => pull_rows(frm));
 		}
+		// 2026-12-05: 3D sxema rejada — fura ichida har joy qayerda, nima sig'madi.
+		if (!frm.is_new()) {
+			frm.add_custom_button(__("3D sxema"), () => {
+				const open = () => {
+					frappe.route_options = { kz_ortish_rejasi: frm.doc.name };
+					frappe.set_route("load-optimizer");
+				};
+				frm.is_dirty() ? frm.save().then(open) : open();
+			});
+		}
 		frm.set_intro(
 			frm.doc.holat === "Reja" ? __("Reja tasdiqlangan — omborchi KZ Truck Loading'da shu KZ furani tanlasa, faqat shu yuklar chiqadi") : "",
 			"blue"

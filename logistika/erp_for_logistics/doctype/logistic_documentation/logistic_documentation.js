@@ -332,8 +332,9 @@ function peregruz_pdf_dialog(frm, row) {
 					fields: [
 						{ fieldname: "order_detail", fieldtype: "Data", label: __("Order Detail"), in_list_view: 1, columns: 2 },
 						{ fieldname: "china_truck", fieldtype: "Data", label: __("Xitoy fura"), in_list_view: 1, columns: 1 },
-						{ fieldname: "part_name", fieldtype: "Data", label: __("Mahsulot nomi"), in_list_view: 1, columns: 3, reqd: 1 },
-						{ fieldname: "soni", fieldtype: "Float", label: __("Soni"), in_list_view: 1, columns: 1 },
+						{ fieldname: "part_name", fieldtype: "Data", label: __("Mahsulot nomi"), in_list_view: 1, columns: 2, reqd: 1 },
+						{ fieldname: "joy", fieldtype: "Float", label: __("Joy"), in_list_view: 1, columns: 1 },
+						{ fieldname: "soni", fieldtype: "Float", label: __("Dona"), in_list_view: 1, columns: 1 },
 						{ fieldname: "vazn_kg", fieldtype: "Float", label: __("Vazn, kg"), in_list_view: 1, columns: 1 },
 						{ fieldname: "kub", fieldtype: "Float", label: __("Kub, m³"), in_list_view: 1, columns: 1 },
 					],
@@ -344,7 +345,7 @@ function peregruz_pdf_dialog(frm, row) {
 			primary_action(v) {
 				const rows = (v.rows || []).map((x) => ({
 					order_detail: x.order_detail, china_truck: x.china_truck, part_name: x.part_name,
-					soni: x.soni, vazn_kg: x.vazn_kg, kub: x.kub,
+					joy: x.joy, soni: x.soni, vazn_kg: x.vazn_kg, kub: x.kub,
 				}));
 				const call = () =>
 					frappe

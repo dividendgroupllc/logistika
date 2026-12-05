@@ -1952,3 +1952,58 @@ Yuk yetib borganda KZ haydovchiga (Truck Dispatch) qarz bo'lib yoziladi,При �
 Barcha Order'lar,Все заказы,
 Fayldan o'zi qo'yiladi — tekshiring. Faylda bo'lmasa bo'sh qoldirsa ham bo'ladi.,"Заполняется из файла — проверьте. Если в файле номера нет, можно оставить пустым.",
 {0} furasida {1} zavodining raqamsiz pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?,На фуре {0} уже есть пекин-лист завода {1} без номера ({2} строк). Заменить новым файлом?,
+Chiqim (joy),Расход (мест)
+Dona,Шт
+Dona (hujjat uchun),Шт (для документов)
+Fakt joy,Факт мест
+Hech qanday yuk qabul qilinmadi — fakt joylarni kiriting,Груз не принят — введите фактическое количество мест
+Jami chiqim (joy),Итого расход (мест)
+Jami kirim (joy),Итого приход (мест)
+Jami qoldiq — joy,Итого остаток — мест
+Joy,Мест
+Joy (tortilganda),Мест (при загрузке списка)
+Joy soni,Кол-во мест
+Joy soni yo'q qatorlar: {0} — faylni tekshiring,Строки без количества мест: {0} — проверьте файл
+Joy × pekin listdagi (dona ÷ joy); pekin listda dona bo'lmasa bo'sh,"Мест × (шт ÷ мест) по пекин-листу; пусто, если в пекин-листе нет штук"
+Kirim (joy),Приход (мест)
+Mavjud (joy),Доступно (мест)
+O'tkazilgan (joy),Перегружено (мест)
+Ochilish qoldig'i (joy),Начальный остаток (мест)
+Ombor qoldiq (joy),Остаток на складе (мест)
+Omborda qoldiq (joy),Остаток на складе (мест)
+Ortiladi (joy),Загрузить (мест)
+Ortilgan (joy),Загружено (мест)
+Pallet,Паллет
+Qadoq turi,Тип упаковки
+Qoldiq (joy),Остаток (мест)
+Qop,Мешок
+Reja (joy),План (мест)
+Reja joy,План мест
+joy,мест
+{0}-qator: joy soni (karobka/pallet/qop) kiritilmagan,Строка {0}: не указано количество мест (коробки/паллеты/мешки)
+{0}-qator: pekin listda joy yo'q — fakt joyni kiriting,Строка {0}: в пекин-листе нет мест — введите фактическое количество мест
+"""{0}"" (Truck Type) uchun ichki o'lchamlar to'ldirilmagan — Load Optimizer ishlashi uchun avval shu Truck Type yozuvida ""Ichki o'lchamlari"" bo'limini to'ldiring.","Для ""{0}"" (Truck Type) не заполнены внутренние размеры — заполните раздел ""Внутренние размеры"" в этом Truck Type."
+"""{0}"" furasi uchun Truck Dispatch'da Truck Type belgilanmagan — avval tegishli Truck Dispatch hujjatida Truck Type tanlang.","Для фуры ""{0}"" в Truck Dispatch не указан Truck Type — выберите Truck Type в Truck Dispatch."
+3D sxema,3D схема
+3D sxema hisoblangan vaqti,Время расчёта 3D схемы
+"3D sxemada joylar egallagan hajm (""3D sxema"" tugmasi)","Объём, занятый местами в 3D схеме (кнопка ""3D схема"")"
+3D: hajm ishlatilgan,3D: использовано объёма
+"Avval ""KZ fura"" maydonini to'ldiring va hujjatni saqlang.","Сначала заполните поле ""KZ фура"" и сохраните документ."
+Faqat qoralama rejadan olib tashlash mumkin,Удалять можно только из черновика плана
+"Hujjat tanlanmagan — ""KZ Ortish Rejasi"", ""KZ Truck Loading"" yoki ""Peregruz"" hujjatidan 3D sxema tugmasini bosing.","Документ не выбран — нажмите кнопку 3D схемы в документе ""KZ Ortish Rejasi"", ""KZ Truck Loading"" или ""Peregruz""."
+Joy 1 dan kam (kasr qoldiq),Меньше 1 места (дробный остаток)
+"Reja o'zgardi — sxema eskirgan. ""Qayta hisoblash"" tugmasini bosing.","План изменён — схема устарела. Нажмите ""Пересчитать""."
+Reja yangilandi,План обновлён
+Sig'magan joylar rejadan olib tashlansinmi?,Удалить из плана не поместившиеся места?
+Sig'maganini rejadan olib tashlash,Удалить не поместившееся из плана
+Yuklash sxemasi imzosi,Подпись схемы загрузки
+"har joy — bitta quti, o'lchami pekin listdan; rang — mijoz","каждое место — одна коробка, размер из пекин-листа; цвет — клиент"
+{0} ta joy furaga sig'madi — pastdagi ro'yxatga qarang.,{0} мест не поместилось в фуру — см. список ниже.
+{0} ta mahsulot qatori hisoblashga qo'shilmadi (o'lcham topilmadi yoki joy 1 dan kam) — pastdagi ro'yxatga qarang.,{0} строк товаров не учтено (нет размеров или меньше 1 места) — см. список ниже.
+pekin list qo'shing,добавьте пекин-лист
+kelish sanasini kiriting,укажите дату прибытия
+Kechikmoqda — haydovchidan so'rang,Опаздывает — уточните у водителя
+Kuzating — {0} kunda keladi,Следите — прибудет через {0} дн.
+Joyida,В порядке
+Kelish sanasi yo'q,Нет даты прибытия
+Nima qilish kerak,Что нужно сделать

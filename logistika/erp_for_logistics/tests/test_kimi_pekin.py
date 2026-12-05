@@ -297,11 +297,13 @@ class TestPekinSupplier(FrappeTestCase):
 		cleaned = [pli._clean_row(r) for r in rows]
 		self.assertEqual([r.get("supplier") for r in cleaned], ["佳晟", "佳晟", "红星", None])
 
-	def test_quantity_falls_back_to_boxes(self):
-		# Loading List'da dona ustuni yo'q (faqat Box/Bag) — soni karobka soni bo'ladi; bor soni o'zgarmaydi.
-		self.assertEqual(pli._clean_row({"part_name": "Handle", "quantity": 0, "total_boxes": 4})["quantity"], 4)
-		self.assertEqual(pli._clean_row({"part_name": "knob", "total_boxes": 9})["quantity"], 9)
+	def test_boxes_are_joy_pieces_stay_unknown(self):
+		# 2026-12-05: joy — asosiy birlik; dona ustuni yo'q bo'lsa dona noma'lum qoladi (karobka soni
+		# dona deb yozilmaydi); faqat dona bo'lsa — joy = dona, qadoq turi "Dona".
+		self.assertEqual(pli._clean_row({"part_name": "Handle", "quantity": 0, "total_boxes": 4})["quantity"], 0)
+		self.assertNotIn("quantity", pli._clean_row({"part_name": "knob", "total_boxes": 9}))
 		self.assertEqual(pli._clean_row({"part_name": "RD", "quantity": 7920, "total_boxes": 33})["quantity"], 7920)
+		self.assertEqual(pli._clean_row({"part_name": "Bolt", "quantity": 12})["total_boxes"], 12)
 
 	def test_supplier_name_without_phone(self):
 		# Loading List "Chinese supplier contact" ustuni — zavod nomi telefonsiz (2026-12-02).

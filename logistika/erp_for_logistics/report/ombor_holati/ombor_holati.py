@@ -26,9 +26,9 @@ def get_columns():
 		{"fieldname": "fura", "label": _("Fura"), "fieldtype": "Data", "width": 100},
 		{"fieldname": "ombor", "label": _("Ombor"), "fieldtype": "Link", "options": "Ombor", "width": 120},
 		{"fieldname": "part_name", "label": _("Mahsulot nomi"), "fieldtype": "Data", "width": 220},
-		{"fieldname": "kirim", "label": _("Jami kirim"), "fieldtype": "Float", "width": 100},
-		{"fieldname": "chiqim", "label": _("Jami chiqim"), "fieldtype": "Float", "width": 100},
-		{"fieldname": "qoldiq", "label": _("Omborda qoldiq"), "fieldtype": "Float", "width": 120},
+		{"fieldname": "kirim", "label": _("Jami kirim (joy)"), "fieldtype": "Float", "width": 100},
+		{"fieldname": "chiqim", "label": _("Jami chiqim (joy)"), "fieldtype": "Float", "width": 100},
+		{"fieldname": "qoldiq", "label": _("Omborda qoldiq (joy)"), "fieldtype": "Float", "width": 120},
 		{"fieldname": "qoldiq_kub", "label": _("Qoldiq — kub, m³"), "fieldtype": "Float", "precision": 3, "width": 120},
 		{"fieldname": "qoldiq_tonna", "label": _("Qoldiq — tonna"), "fieldtype": "Float", "precision": 3, "width": 110},
 		{"fieldname": "status", "label": _("Holati (pipeline)"), "fieldtype": "Data", "width": 220},
@@ -108,7 +108,7 @@ def get_report_summary(data):
 	total_tonna = sum(flt(row.get("qoldiq_tonna")) for row in data)
 
 	return [
-		{"label": _("Jami qoldiq — dona"), "value": total_qoldiq, "datatype": "Float", "indicator": "Blue"},
+		{"label": _("Jami qoldiq — joy"), "value": total_qoldiq, "datatype": "Float", "indicator": "Blue"},
 		{"label": _("Jami qoldiq — kub, m³"), "value": flt(total_kub, 3), "datatype": "Float", "indicator": "Blue"},
 		{"label": _("Jami qoldiq — tonna"), "value": flt(total_tonna, 3), "datatype": "Float", "indicator": "Blue"},
 	]

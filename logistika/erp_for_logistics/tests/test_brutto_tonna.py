@@ -47,7 +47,8 @@ class TestBruttoTonna(FrappeTestCase):
 	def test_load_plan_box_weight_gross(self):
 		dims = frappe._dict(GROSS, uzunlik=50, kenglik=40, balandlik=30, birlik="sm", bir_dona_ogirlik=7)
 		patch.object(load_optimizer, "_resolve_box_dimensions", return_value=dims).start()
-		row = frappe._dict(name="r1", order="OD-X", part_name="Iohexol", fakt=60)
-		boxes, _ = load_optimizer._expand_kz_rows([row], "fakt", "ORD-X")
+		# 2026-12-05: fakt — joy (karobka), to'g'ridan quti soni.
+		row = frappe._dict(name="r1", order="OD-X", part_name="Iohexol", fakt=2)
+		boxes, _ = load_optimizer._expand_rows([row], "fakt")
 		self.assertEqual(len(boxes), 2)
 		self.assertAlmostEqual(boxes[0]["weight_kg"], 21070 / 2520)

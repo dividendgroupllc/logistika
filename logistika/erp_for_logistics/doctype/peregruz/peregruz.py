@@ -3,7 +3,7 @@
 
 from frappe.model.document import Document
 
-from logistika.erp_for_logistics import bosqich_xabar, furalar, peregruz, sana_tartibi, tannarx
+from logistika.erp_for_logistics import bosqich_xabar, furalar, joy, peregruz, sana_tartibi, tannarx
 from logistika.erp_for_logistics.api import assert_no_duplicate_document
 
 
@@ -12,6 +12,7 @@ class Peregruz(Document):
 		assert_no_duplicate_document(self, ["order", "kz_truck"], "Bu order va KZ fura uchun Peregruz")
 		sana_tartibi.peregruz(self)
 		peregruz.validate_no_overissue(self)
+		joy.fill_dona(self.yuklar, "fakt_transload")
 
 	def on_submit(self):
 		for plate, order_details in tannarx.peregruz_trucks(self).items():

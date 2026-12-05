@@ -38,6 +38,18 @@ class WarehouseIntake(Document):
 					)
 				)
 
+	def before_submit(self):
+		self.validate_received()
+
+	def validate_received(self):
+		"""Joy — asosiy birlik (2026-12-05): pekin listda joyi yo'q qatorga fakt kiritilmasa yoki hech
+		narsa qabul qilinmasa tasdiqlanmaydi (aks holda yuk omborga jim 0 bo'lib kirardi)."""
+		for row in self.items:
+			if not flt(row.quantity) and not flt(row.fakt_qty):
+				frappe.throw(_("{0}-qator: pekin listda joy yo'q — fakt joyni kiriting").format(row.idx))
+		if self.items and not any(flt(row.fakt_qty) > 0 for row in self.items):
+			frappe.throw(_("Hech qanday yuk qabul qilinmadi — fakt joylarni kiriting"))
+
 	def validate_costs(self):
 		for row in self.tushirish_xarajatlari:
 			if row.harajat_turi:

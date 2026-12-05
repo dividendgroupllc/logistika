@@ -28,6 +28,7 @@ class IchkiDeklaratsiya(Document):
 		self.validate_fura()
 		self.validate_mix_upload()
 		self.validate_zavod_fixed()
+		self.validate_joy()
 		zavodlar.sync_declaration(self)
 		self.validate_unique()
 		compute_pekin_totals(self)
@@ -38,6 +39,19 @@ class IchkiDeklaratsiya(Document):
 				row.fakt_tonna = flt(others[0] + flt(self.jami_tonna), 3)
 				row.fakt_kub = flt(others[1] + flt(self.jami_kub), 3)
 		validate_capacity(order_detail)
+
+	def validate_joy(self):
+		"""Joy (qadoq) — ombor, reja, ortish va 3D'ning asosiy birligi (2026-12-05): yangi yoki joyi
+		o'zgargan qatorda joy soni bo'lishi shart. Tegilmagan eski qatorlar (patchdan oldingi)
+		saqlashni bloklamaydi."""
+		before = self.get_doc_before_save()
+		old = {r.name: flt(r.total_boxes) for r in before.pekin_list} if before else {}
+		for row in self.pekin_list:
+			if flt(row.total_boxes) > 0:
+				continue
+			if row.name in old and old[row.name] == flt(row.total_boxes):
+				continue
+			frappe.throw(_("{0}-qator: joy soni (karobka/pallet/qop) kiritilmagan").format(row.idx))
 
 	def validate_fura(self):
 		plates = furalar.plates_of(self.order_detail)

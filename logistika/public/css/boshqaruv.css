@@ -99,6 +99,12 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .bsh-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .bsh-table tr.red td:first-child { box-shadow: inset 3px 0 0 var(--red-500); }
 .bsh-table tr.amber td:first-child { box-shadow: inset 3px 0 0 var(--orange-500); }
+/* Holat ranglari (2026-12-05): qator foni ham — nima qilish kerakligi bir qarashda ko'rinsin. */
+.bsh-table tr.red td { background: var(--bg-red); }
+.bsh-table tr.amber td { background: var(--bg-orange); }
+.bsh-table tr.blue td { background: var(--bg-blue); }
+.bsh-table tr.blue td:first-child { box-shadow: inset 3px 0 0 var(--blue-500); }
+.bsh-table tr.green td:first-child { box-shadow: inset 3px 0 0 var(--green-500); }
 .bsh-table tbody tr[data-route] { cursor: pointer; }
 .bsh-table tbody tr[data-route]:hover td { background: var(--subtle-fg); }
 .bsh-stages.bsh-stages6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }

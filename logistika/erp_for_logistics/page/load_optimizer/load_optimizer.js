@@ -35,7 +35,9 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 		frappe.route_options = null;
 
 		let next = null;
-		if (options.kz_truck_loading) {
+		if (options.kz_ortish_rejasi) {
+			next = { doctype: "KZ Ortish Rejasi", name: options.kz_ortish_rejasi };
+		} else if (options.kz_truck_loading) {
 			next = { doctype: "KZ Truck Loading", name: options.kz_truck_loading };
 		} else if (options.peregruz) {
 			next = { doctype: "Peregruz", name: options.peregruz };
@@ -114,7 +116,8 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 	}
 
 	bind_events() {
-		this.page.main.find('[data-region="recompute"]').on("click", () => this.load_data());
+		this.page.main.find('[data-region="recompute"]').on("click", () => this.load_data(1));
+		this.page.main.on("click", '[data-action="trim"]', () => this.trim_unfitted());
 
 		this.page.main.find('[data-region="tabs"]').on("click", ".lo-tab", (e) => {
 			const tab = $(e.currentTarget).data("tab");
@@ -137,16 +140,21 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 	}
 
 	render_empty_state() {
-		this.$subtitle.text(__("Hujjat tanlanmagan — \"KZ Truck Loading\" yoki \"Peregruz\" hujjatidan \"Yuklash sxemasi (3D)\" tugmasini bosing."));
+		this.$subtitle.text(__("Hujjat tanlanmagan — \"KZ Ortish Rejasi\", \"KZ Truck Loading\" yoki \"Peregruz\" hujjatidan 3D sxema tugmasini bosing."));
 	}
 
-	load_data() {
+	load_data(recompute) {
 		if (!this.source) {
 			this.render_empty_state();
 			return;
 		}
 		const args = {};
-		if (this.source.doctype === "KZ Truck Loading") {
+		// KZ Truck Loading reja bo'yicha bo'lsa — sxema rejaniki; qayta hisoblash ham rejada.
+		const plan = this.data && this.data.source && this.data.source.doctype === "KZ Ortish Rejasi" ? this.data.source.name : null;
+		if (this.source.doctype === "KZ Ortish Rejasi" || (recompute && plan)) {
+			args.kz_ortish_rejasi = this.source.doctype === "KZ Ortish Rejasi" ? this.source.name : plan;
+			args.recompute = recompute ? 1 : 0;
+		} else if (this.source.doctype === "KZ Truck Loading") {
 			args.kz_truck_loading = this.source.name;
 		} else {
 			args.peregruz = this.source.name;
@@ -163,6 +171,23 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 		});
 	}
 
+	trim_unfitted() {
+		const src = (this.data && this.data.source) || {};
+		frappe.confirm(__("Sig'magan joylar rejadan olib tashlansinmi?"), () =>
+			frappe.call({
+				method: "logistika.erp_for_logistics.load_optimizer.trim_unfitted",
+				args: { kz_ortish_rejasi: src.name },
+				freeze: true,
+				freeze_message: __("Hisoblanmoqda..."),
+				callback: (r) => {
+					this.data = r.message || {};
+					this.render();
+					frappe.show_alert({ message: __("Reja yangilandi"), indicator: "green" });
+				},
+			})
+		);
+	}
+
 	render() {
 		const d = this.data;
 		const src = d.source || {};
@@ -174,7 +199,7 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 				d.truck ? d.truck.length_cm : "",
 				d.truck ? d.truck.width_cm : "",
 				d.truck ? d.truck.height_cm : "",
-				__("karobka soni taxminiy, Order Detail pekin list'idagi o'lchamlar asosida hisoblangan"),
+				__("har joy — bitta quti, o'lchami pekin listdan; rang — mijoz"),
 			])
 		);
 
@@ -216,17 +241,23 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 	render_warnings() {
 		const unfitted = (this.data.unfitted || []).length;
 		const skipped = this.data.skipped || [];
+		const src = this.data.source || {};
+		const draft_plan = src.doctype === "KZ Ortish Rejasi" && src.docstatus === 0;
 
 		let html = "";
+		if (this.data.stale) {
+			html += `<div class="lo-warning is-orange">${__("Reja o'zgardi — sxema eskirgan. \"Qayta hisoblash\" tugmasini bosing.")}</div>`;
+		}
 		if (unfitted) {
-			html += `<div class="lo-warning is-critical">${__(
-				"{0} ta mahsulot turi furaga sig'madi — pastdagi ro'yxatga qarang.",
-				[unfitted]
-			)}</div>`;
+			html += `<div class="lo-warning is-critical">${__("{0} ta joy furaga sig'madi — pastdagi ro'yxatga qarang.", [unfitted])}${
+				draft_plan
+					? ` <button class="btn btn-xs btn-danger" data-action="trim">${__("Sig'maganini rejadan olib tashlash")}</button>`
+					: ""
+			}</div>`;
 		}
 		if (skipped.length) {
 			html += `<div class="lo-warning is-orange">${__(
-				"{0} ta mahsulot qatori hisoblashga qo'shilmadi (o'lcham topilmadi yoki miqdor juda kichik) — pastdagi ro'yxatga qarang.",
+				"{0} ta mahsulot qatori hisoblashga qo'shilmadi (o'lcham topilmadi yoki joy 1 dan kam) — pastdagi ro'yxatga qarang.",
 				[skipped.length]
 			)}</div>`;
 		}
@@ -275,9 +306,7 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 		}
 		if (skipped.length) {
 			const reason_label = (reason) =>
-				reason === "quantity_too_small"
-					? __("Miqdor juda kichik (1 karobkaga yetmadi)")
-					: __("Mos o'lcham topilmadi");
+				reason === "fraction" ? __("Joy 1 dan kam (kasr qoldiq)") : __("Mos o'lcham topilmadi");
 			html += `
 				<div class="lo-list-title">${__("Hisoblashga qo'shilmagan mahsulotlar")}</div>
 				<table class="lo-list-table">

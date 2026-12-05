@@ -188,7 +188,11 @@ function open_mix_dialog(frm, rows, zavodlar) {
 				(r, i) => `<tr class="${r.zavod && !(info[r.zavod] || {}).xato ? "" : "bg-warning-subtle"}">
 					<td>${i + 1}</td>
 					<td>${esc(r.part_name)}</td>
-					<td class="text-right">${flt(r.quantity)}</td>
+					<td class="text-right${flt(r.total_boxes) > 0 ? "" : " text-danger"}">${flt(r.total_boxes, 2)}</td>
+					<td><select class="form-control input-xs" data-i="${i}" data-q="1">${QADOQ_TURLARI.map(
+						(q) => `<option value="${q}"${(r.qadoq_turi || "Karobka") === q ? " selected" : ""}>${__(q)}</option>`
+					).join("")}</select></td>
+					<td class="text-right">${r.quantity ? flt(r.quantity) : "—"}</td>
 					<td class="text-right">${flt(kg(r), 3)}</td>
 					<td class="text-right">${flt(r.volume_cbm, 3)}</td>
 					<td>${esc(r.supplier || "")}</td>
@@ -198,11 +202,14 @@ function open_mix_dialog(frm, rows, zavodlar) {
 			)
 			.join("");
 		$table.html(`<div style="max-height:55vh;overflow:auto"><table class="table table-bordered table-sm small">
-			<thead><tr><th>#</th><th>${__("Mahsulot")}</th><th>${__("Soni")}</th><th>${__("Brutto, kg")}</th><th>m³</th>
+			<thead><tr><th>#</th><th>${__("Mahsulot")}</th><th>${__("Joy")}</th><th>${__("Qadoq turi")}</th><th>${__("Dona")}</th><th>${__("Brutto, kg")}</th><th>m³</th>
 			<th>${__("Xitoy supplier (fayldan)")}</th><th>${__("Zavod")}</th><th>${__("Pekin list raqami")}</th></tr></thead>
 			<tbody>${body}</tbody></table></div>${datalist}`);
 		render_groups();
 	};
+	$table.on("change", "[data-q]", (e) => {
+		parsed[cint(e.target.dataset.i)].qadoq_turi = e.target.value;
+	});
 	$table.on("change", "[data-f]", (e) => {
 		const i = cint(e.target.dataset.i);
 		const field = e.target.dataset.f;
@@ -413,7 +420,8 @@ function open_single_dialog(frm, rows) {
 			show_result(
 				`<div class="text-success" style="font-weight:600">${frappe.utils.escape_html(file.name)}: ` +
 					__("{0} qator · {1} t · {2} m³", [data.length, flt(tonna, 3), flt(kub, 3)]) +
-					"</div>"
+					"</div>" +
+					joy_summary(data)
 			);
 		});
 	});
@@ -474,6 +482,22 @@ function open_single_dialog(frm, rows) {
 	};
 	dialog.show();
 	show_uploaded();
+}
+
+// Joy (qadoq) — asosiy birlik (2026-12-05): faylda nechta karobka/pallet/qop; joysiz qatorlar —
+// saqlashda xato bo'ladi, shuning uchun oldindan ko'rsatiladi.
+const QADOQ_TURLARI = ["Karobka", "Pallet", "Qop", "Dona"];
+function joy_summary(rows) {
+	const by_type = {};
+	rows.forEach((r) => {
+		if (flt(r.total_boxes) > 0) by_type[r.qadoq_turi || "Karobka"] = (by_type[r.qadoq_turi || "Karobka"] || 0) + flt(r.total_boxes);
+	});
+	const parts = Object.entries(by_type).map(([q, n]) => `${flt(n, 2)} ${__(q)}`);
+	const missing = rows.map((r, i) => (flt(r.total_boxes) > 0 ? null : i + 1)).filter(Boolean);
+	return (
+		`<div class="small">${__("Joy")}: ${parts.join(" · ") || "—"}</div>` +
+		(missing.length ? `<div class="small text-danger">${__("Joy soni yo'q qatorlar: {0} — faylni tekshiring", [missing.join(", ")])}</div>` : "")
+	);
 }
 
 // Furalar ostida: yuklangan pekin listlar (fura, zavod, qatorlar, tonna, kub) — bosilsa ochiladi.

@@ -64,6 +64,37 @@ class TestIshStoli(FrappeTestCase):
 		rows = [r for lst in s["lists"] for r in lst["rows"]]
 		self.assertIn("_T IS1", [r["cells"][0] for r in rows])
 
+	def test_china_logistics_rows_coloured_by_action(self):
+		"""Rang va "Nima qilish kerak" (2026-12-05): kechikkan — qizil, pekin list / sana yo'q — sariq,
+		2 kun ichida keladi — ko'k (kuzatish), hammasi joyida — yashil; tartib shu bo'yicha."""
+		od = make_order_detail(
+			self.order.name,
+			furalar=[
+				{"xitoy_mashina_nomeri": "_T ISB", "kelish_sanasi": add_days(today(), 1)},
+				{"xitoy_mashina_nomeri": "_T ISG", "kelish_sanasi": add_days(today(), 10)},
+				{"xitoy_mashina_nomeri": "_T ISD", "kelish_sanasi": None},
+			],
+		)
+		for f in od.furalar:
+			if f.xitoy_mashina_nomeri in ("_T ISB", "_T ISG"):
+				frappe.db.set_value(f.doctype, f.name, "fakt_tonna", 5)
+		s = self.sections("xil")["xil"]
+		lst = s["lists"][0]
+		self.assertIn("Nima qilish kerak", lst["columns"])
+		mine = {r["cells"][0]: r for r in lst["rows"] if r["cells"][0].startswith("_T IS")}
+		self.assertEqual(
+			{p: r["tone"] for p, r in mine.items()},
+			{"_T IS1": "red", "_T IS2": "amber", "_T ISD": "amber", "_T ISB": "blue", "_T ISG": "green"},
+		)
+		action = lst["columns"].index("Nima qilish kerak")
+		self.assertIn("pekin list", mine["_T IS1"]["cells"][action].lower())
+		self.assertIn("kelish sana", mine["_T ISD"]["cells"][action].lower())
+		order = [r["tone"] for r in lst["rows"]]
+		rank = {"red": 0, "amber": 1, "blue": 2, "green": 3}
+		self.assertEqual(order, sorted(order, key=rank.get))
+		no_date = next(k for k in s["kpis"] if k["key"] == "no_date")
+		self.assertGreaterEqual(no_date["value"], 1)
+
 	def test_warehouse_sees_arriving_today(self):
 		s = self.sections("om")["om"]
 		rows = [r["cells"][0] for lst in s["lists"] for r in lst["rows"]]

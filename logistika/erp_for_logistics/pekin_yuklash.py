@@ -11,7 +11,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from logistika.erp_for_logistics import furalar, zavodlar
-from logistika.erp_for_logistics.pekin_list_import import FIELDS, NUMERIC_FIELDS
+from logistika.erp_for_logistics.pekin_list_import import FIELDS, NUMERIC_FIELDS, QADOQ_TURLARI
 
 ID = "Ichki Deklaratsiya"
 ITEM = "Internal Logistics Item"
@@ -29,6 +29,8 @@ def _clean(rows):
 				row[field] = flt(raw[field])
 		if raw.get("birlik"):
 			row["birlik"] = raw["birlik"]
+		if raw.get("qadoq_turi") in QADOQ_TURLARI:
+			row["qadoq_turi"] = raw["qadoq_turi"]
 		result.append(row)
 	return result
 
@@ -222,7 +224,7 @@ def mix_rows(order_detail, fura):
 	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
 	out = []
 	for d in _fura_lists(order_detail, fura):
-		for row in frappe.get_all(ITEM, filters={"parent": d.name, "parenttype": ID}, fields=[*FIELDS, "birlik"], order_by="idx asc"):
+		for row in frappe.get_all(ITEM, filters={"parent": d.name, "parenttype": ID}, fields=[*FIELDS, "birlik", "qadoq_turi"], order_by="idx asc"):
 			out.append({**row, "zavod": d.xitoy_postavshik, "raqam": d.pekin_raqami or ""})
 	return out
 

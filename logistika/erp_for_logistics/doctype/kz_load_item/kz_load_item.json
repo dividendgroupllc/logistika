@@ -13,6 +13,7 @@
   "ombor_fakt",
   "reja",
   "fakt_ortilgan",
+  "dona",
   "tonna",
   "kub",
   "volume_cbm",
@@ -60,7 +61,7 @@
    "fieldname": "ombor_fakt",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Ombor qoldiq",
+   "label": "Ombor qoldiq (joy)",
    "read_only": 1
   },
   {
@@ -68,14 +69,21 @@
    "fieldname": "fakt_ortilgan",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Ortilgan"
+   "label": "Ortilgan (joy)"
+  },
+  {
+   "description": "Joy × pekin listdagi (dona ÷ joy); pekin listda dona bo'lmasa bo'sh",
+   "fieldname": "dona",
+   "fieldtype": "Float",
+   "label": "Dona (hujjat uchun)",
+   "read_only": 1
   },
   {
    "description": "KZ Ortish Rejasi bo'yicha",
    "fieldname": "reja",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Reja",
+   "label": "Reja (joy)",
    "read_only": 1
   },
   {
@@ -91,7 +99,7 @@
    "fieldname": "quantity",
    "fieldtype": "Float",
    "hidden": 1,
-   "label": "Reja soni",
+   "label": "Joy (tortilganda)",
    "read_only": 1
   },
   {
@@ -121,7 +129,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-02 18:00:00.000000",
+ "modified": "2026-12-05 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Load Item",

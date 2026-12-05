@@ -5,7 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from logistika.erp_for_logistics import bosqich_xabar, kz_fura, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
+from logistika.erp_for_logistics import bosqich_xabar, joy, kz_fura, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksport_hujjati
 
@@ -26,6 +26,7 @@ class KZTruckLoading(Document):
 		ombor_ledger.validate_no_overissue(self)
 		sana_tartibi.kz_truck_loading(self)
 		ombor_tarozi.validate_loading(self)
+		joy.fill_dona(self.yuklar, "fakt_ortilgan")
 		kz_fura.sync_gps(self)
 
 	def set_ombor(self):

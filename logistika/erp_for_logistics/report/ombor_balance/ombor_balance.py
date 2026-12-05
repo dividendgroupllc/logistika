@@ -3,7 +3,7 @@
 
 # ERPNext'ning "Stock Balance" hisobotidagi mantiqqa qasddan mos qilib qurilgan (Opening Qty /
 # In Qty / Out Qty / Balance Qty, "sana dan/gacha" oralig'i, nol qoldiqlarni yashirish) — lekin
-# bizning oddiy, valyutasiz, faqat-dona-soni "Ombor Harakati" ledger'imiz uchun soddalashtirilgan.
+# bizning oddiy, valyutasiz, faqat-joy-soni (2026-12-05: karobka/pallet/qop) "Ombor Harakati" ledger'imiz uchun soddalashtirilgan.
 
 import frappe
 from frappe import _
@@ -20,10 +20,10 @@ def get_columns():
 	return [
 		{"fieldname": "ombor", "label": _("Ombor"), "fieldtype": "Link", "options": "Ombor", "width": 150},
 		{"fieldname": "part_name", "label": _("Mahsulot nomi"), "fieldtype": "Data", "width": 250},
-		{"fieldname": "opening_qty", "label": _("Ochilish qoldig'i"), "fieldtype": "Float", "width": 120},
-		{"fieldname": "in_qty", "label": _("Kirim"), "fieldtype": "Float", "width": 100},
-		{"fieldname": "out_qty", "label": _("Chiqim"), "fieldtype": "Float", "width": 100},
-		{"fieldname": "balance_qty", "label": _("Qoldiq"), "fieldtype": "Float", "width": 120},
+		{"fieldname": "opening_qty", "label": _("Ochilish qoldig'i (joy)"), "fieldtype": "Float", "width": 120},
+		{"fieldname": "in_qty", "label": _("Kirim (joy)"), "fieldtype": "Float", "width": 100},
+		{"fieldname": "out_qty", "label": _("Chiqim (joy)"), "fieldtype": "Float", "width": 100},
+		{"fieldname": "balance_qty", "label": _("Qoldiq (joy)"), "fieldtype": "Float", "width": 120},
 	]
 
 

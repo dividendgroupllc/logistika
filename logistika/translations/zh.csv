@@ -1925,3 +1925,58 @@ Yuk yetib borganda KZ haydovchiga (Truck Dispatch) qarz bo'lib yoziladi,货物�
 Barcha Order'lar,全部订单,
 Fayldan o'zi qo'yiladi — tekshiring. Faylda bo'lmasa bo'sh qoldirsa ham bo'ladi.,从文件自动填写——请核对。文件中没有编号时可留空。,
 {0} furasida {1} zavodining raqamsiz pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?,车辆 {0} 已有工厂 {1} 的无编号装箱单（{2} 行）。用新文件替换吗？,
+Chiqim (joy),出库（件数）
+Dona,个
+Dona (hujjat uchun),个数（用于单据）
+Fakt joy,实际件数
+Hech qanday yuk qabul qilinmadi — fakt joylarni kiriting,未接收任何货物——请输入实际件数
+Jami chiqim (joy),出库合计（件数）
+Jami kirim (joy),入库合计（件数）
+Jami qoldiq — joy,库存合计——件数
+Joy,件数
+Joy (tortilganda),件数（拉取时）
+Joy soni,件数
+Joy soni yo'q qatorlar: {0} — faylni tekshiring,缺少件数的行：{0}——请检查文件
+Joy × pekin listdagi (dona ÷ joy); pekin listda dona bo'lmasa bo'sh,件数 ×（装箱单中个数 ÷ 件数）；装箱单无个数时为空
+Kirim (joy),入库（件数）
+Mavjud (joy),可用（件数）
+O'tkazilgan (joy),已倒装（件数）
+Ochilish qoldig'i (joy),期初库存（件数）
+Ombor qoldiq (joy),仓库库存（件数）
+Omborda qoldiq (joy),仓库库存（件数）
+Ortiladi (joy),计划装车（件数）
+Ortilgan (joy),已装车（件数）
+Pallet,托盘
+Qadoq turi,包装类型
+Qoldiq (joy),库存（件数）
+Qop,袋
+Reja (joy),计划（件数）
+Reja joy,计划件数
+joy,件
+{0}-qator: joy soni (karobka/pallet/qop) kiritilmagan,第{0}行：未填写件数（箱/托盘/袋）
+{0}-qator: pekin listda joy yo'q — fakt joyni kiriting,第{0}行：装箱单中没有件数——请输入实际件数
+"""{0}"" (Truck Type) uchun ichki o'lchamlar to'ldirilmagan — Load Optimizer ishlashi uchun avval shu Truck Type yozuvida ""Ichki o'lchamlari"" bo'limini to'ldiring.","""{0}""（Truck Type）未填写内部尺寸——请先在该 Truck Type 中填写""内部尺寸""部分。"
+"""{0}"" furasi uchun Truck Dispatch'da Truck Type belgilanmagan — avval tegishli Truck Dispatch hujjatida Truck Type tanlang.","车辆""{0}""在 Truck Dispatch 中未指定 Truck Type——请先在 Truck Dispatch 中选择 Truck Type。"
+3D sxema,3D 装载图
+3D sxema hisoblangan vaqti,3D 装载图计算时间
+"3D sxemada joylar egallagan hajm (""3D sxema"" tugmasi)","3D 装载图中货件占用的体积（""3D 装载图""按钮）"
+3D: hajm ishlatilgan,3D：已用体积
+"Avval ""KZ fura"" maydonini to'ldiring va hujjatni saqlang.","请先填写""KZ 车辆""字段并保存单据。"
+Faqat qoralama rejadan olib tashlash mumkin,只能从草稿计划中移除
+"Hujjat tanlanmagan — ""KZ Ortish Rejasi"", ""KZ Truck Loading"" yoki ""Peregruz"" hujjatidan 3D sxema tugmasini bosing.","未选择单据——请在""KZ Ortish Rejasi""、""KZ Truck Loading""或""Peregruz""单据中点击 3D 装载图按钮。"
+Joy 1 dan kam (kasr qoldiq),少于1件（小数余量）
+"Reja o'zgardi — sxema eskirgan. ""Qayta hisoblash"" tugmasini bosing.","计划已更改——装载图已过期。请点击""重新计算""。"
+Reja yangilandi,计划已更新
+Sig'magan joylar rejadan olib tashlansinmi?,是否从计划中移除装不下的货件？
+Sig'maganini rejadan olib tashlash,从计划中移除装不下的
+Yuklash sxemasi imzosi,装载图签名
+"har joy — bitta quti, o'lchami pekin listdan; rang — mijoz",每件为一个箱子，尺寸取自装箱单；颜色代表客户
+{0} ta joy furaga sig'madi — pastdagi ro'yxatga qarang.,{0} 件装不下——见下方列表。
+{0} ta mahsulot qatori hisoblashga qo'shilmadi (o'lcham topilmadi yoki joy 1 dan kam) — pastdagi ro'yxatga qarang.,{0} 行商品未计入（无尺寸或少于1件）——见下方列表。
+pekin list qo'shing,请添加装箱单
+kelish sanasini kiriting,请填写到达日期
+Kechikmoqda — haydovchidan so'rang,已延误——请联系司机
+Kuzating — {0} kunda keladi,请跟进——{0}天内到达
+Joyida,正常
+Kelish sanasi yo'q,无到达日期
+Nima qilish kerak,待办事项

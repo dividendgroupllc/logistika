@@ -81,7 +81,7 @@ def _order_rows(order, kz_truck):
 		if stock.get((od, plate)):
 			out += [_item(od, plate, r.part_name, POMBOR, r.qoldiq, r.tonna, r.kub, r.ichki_deklaratsiya) for r in stock[(od, plate)]]
 		elif (od, plate) not in arrived:  # kelgan, lekin qoldig'i yo'q — allaqachon ortilgan
-			out += [_item(od, plate, p.part_name, PPEKIN, p.quantity, vazn_kg(p) / 1000, p.volume_cbm, p.ichki_deklaratsiya) for p in get_pekin_rows(od, plate)]
+			out += [_item(od, plate, p.part_name, PPEKIN, p.total_boxes, vazn_kg(p) / 1000, p.volume_cbm, p.ichki_deklaratsiya) for p in get_pekin_rows(od, plate)]
 	return out
 
 

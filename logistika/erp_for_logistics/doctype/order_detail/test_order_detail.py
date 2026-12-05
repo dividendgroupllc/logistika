@@ -94,7 +94,7 @@ def fura(doc, idx=0):
 
 def pekin_rows(*weights_and_cbm):
 	return [
-		{"part_name": f"P{i}", "quantity": 10, "total_boxes": 2, "net_weight": w, "volume_cbm": c}
+		{"part_name": f"P{i}", "quantity": 10, "total_boxes": 10, "net_weight": w, "volume_cbm": c}
 		for i, (w, c) in enumerate(weights_and_cbm)
 	]
 
@@ -181,7 +181,7 @@ class TestOrderDetail(FrappeTestCase):
 		self.assertAlmostEqual(fura(doc).fakt_kub, 5)
 		deklaratsiya = frappe.get_doc("Ichki Deklaratsiya", fura(doc).ichki_deklaratsiya)
 		self.assertRegex(deklaratsiya.name, rf"^ID-{re.escape(doc.name)}-\d+$")  # raqam — bazadagi hisoblagichdan
-		self.assertAlmostEqual(deklaratsiya.pekin_list[0].bir_dona_ogirlik, 500)
+		self.assertAlmostEqual(deklaratsiya.pekin_list[0].bir_dona_ogirlik, 100)  # 1000 kg / 10 joy
 		deklaratsiya.delete()
 		self.assertEqual(frappe.db.get_value("Order Detail Fura", fura(doc).name, "fakt_tonna"), 0)
 

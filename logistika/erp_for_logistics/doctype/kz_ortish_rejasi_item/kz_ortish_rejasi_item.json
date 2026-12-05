@@ -8,7 +8,7 @@
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi Item",
  "owner": "Administrator",
- "modified": "2026-12-02 18:00:00.000000",
+ "modified": "2026-12-05 12:00:00.000000",
  "modified_by": "Administrator",
  "permissions": [],
  "sort_field": "modified",
@@ -71,14 +71,14 @@
    "fieldtype": "Float",
    "in_list_view": 1,
    "read_only": 1,
-   "label": "Mavjud"
+   "label": "Mavjud (joy)"
   },
   {
    "fieldname": "reja_miqdor",
    "fieldtype": "Float",
    "in_list_view": 1,
    "reqd": 1,
-   "label": "Ortiladi (reja)"
+   "label": "Ortiladi (joy)"
   },
   {
    "fieldname": "tonna",

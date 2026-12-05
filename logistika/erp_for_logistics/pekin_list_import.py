@@ -36,6 +36,8 @@ FIELDS = [
 	"balandlik",
 ]
 NUMERIC_FIELDS = [f for f in FIELDS if f != "part_name"]
+# Joy (qadoq) turi (2026-12-05): ombor, reja, ortish va 3D joyda — total_boxes qaysi qadoqda.
+QADOQ_TURLARI = ("Karobka", "Pallet", "Qop", "Dona")
 # "Mahsulot nomi" — Data (140 belgi); ombor, KZ yuklash, peregruz va ombor jurnaliga ham shunday
 # ko'chadi (2026-11-27: 3 tilli ~300 belgilik nom — "Value too big").
 PART_NAME_MAX = 140
@@ -58,8 +60,12 @@ umuman sarlavhasiz). Har bir mahsulot qatoridan quyidagi maydonlarni chiqarib ol
 - part_name: mahsulot nomi (matn) — QISQA, 100 belgidan oshmasin: asosiy nomi va model/artikuli. \
 Nom bir nechta tilda (inglizcha, ruscha, xitoycha) takrorlangan bo'lsa — tarjimalarni qo'shma, bitta \
 tildagisini ol (inglizcha bo'lsa — o'sha, bo'lmasa asl nomi)
-- quantity: soni (dona)
-- total_boxes: quti/karobka soni
+- quantity: soni (dona) — faylda alohida dona ustuni bo'lsagina; bo'lmasa tashlab ket
+- total_boxes: joy soni — qatordagi TASHQI qadoqlar soni (CTNS / PKGS / PLTS / BAGS / 箱 / 件 / 托 \
+/ 袋). Qator karobkada sanalgan bo'lsa — karobka soni, palletda sanalgan bo'lsa — pallet soni
+- qadoq_turi: shu qadoq turi, aynan quyidagilardan biri: "Karobka" (CTN, carton, 箱), "Pallet" \
+(PLT, pallet, 托), "Qop" (BAG, sack, 袋), "Dona" (qadoqsiz — faylda faqat PCS/dona bo'lsa; shunda \
+total_boxes = dona soni). Aniqlab bo'lmasa — tashlab ket
 - net_weight: sof/net vazn (kg, 净重 / Net Weight / Нетто), JAMI (bitta emas)
 - gross_weight: brutto vazn (kg, 毛重 / Gross Weight / Брутто), JAMI (bitta emas)
 - volume_cbm: hajm / CBM (m³), JAMI
@@ -109,7 +115,7 @@ Faqat FAKTIK matnda bor qiymatlarni chiqar — bo'lmagan maydonni taxmin qilma, 
 ket. Javobni FAQAT quyidagi JSON formatida qaytar, boshqa hech qanday matn (izoh, tushuntirish, \
 markdown) qo'shma:
 
-{"hujjat_raqami": "...", "rows": [{"part_name": "...", "quantity": 0, "total_boxes": 0, "net_weight": 0, \
+{"hujjat_raqami": "...", "rows": [{"part_name": "...", "quantity": 0, "total_boxes": 0, "qadoq_turi": "Karobka", "net_weight": 0, \
 "gross_weight": 0, "volume_cbm": 0, "uzunlik": 0, "kenglik": 0, "balandlik": 0, "supplier": "..."}]}
 """
 
@@ -158,10 +164,14 @@ def _clean_row(raw):
 			row[field] = float(str(value).replace(",", "."))
 		except (TypeError, ValueError):
 			continue
-	# Loading List'da dona ustuni yo'q, faqat Box/Bag (2026-12-02, mix zakaz) — soni karobka soni
-	# (0 bo'lsa ombor qabulida qoldiq hosil bo'lmaydi).
-	if not row.get("quantity") and row.get("total_boxes"):
-		row["quantity"] = row["total_boxes"]
+	# Joy — asosiy birlik (2026-12-05); dona faqat hujjat uchun, bo'lmasa bo'sh qoladi. Qadoqsiz yuk
+	# (faqat dona bor) — joy = dona, qadoq turi "Dona".
+	qadoq = str(raw.get("qadoq_turi") or "").strip().capitalize()
+	if qadoq in QADOQ_TURLARI:
+		row["qadoq_turi"] = qadoq
+	if not row.get("total_boxes") and row.get("quantity"):
+		row["total_boxes"] = row["quantity"]
+		row["qadoq_turi"] = "Dona"
 	# Mix zakaz (2026-12-02): Xitoy supplier — oynada qatorga zavod tanlashda ko'rsatma (saqlanmaydi).
 	supplier = supplier_name(raw.get("supplier"))
 	if supplier and not _is_shared(supplier):
@@ -216,7 +226,8 @@ SCAN_TIMEOUT = 300
 SCAN_PROMPT = """Quyidagi rasmlar — skanerlangan hujjat sahifalari. Ular orasida invoice (商业发票), \
 packing list (装箱单) va bojxona deklaratsiyasi (报关单) bo'lishi mumkin: bir xil tovar bir necha \
 hujjatda takrorlansa, uni FAQAT BIR MARTA ol — raqamlarni packing list'dan (bo'lmasa boshqasidan). \
-total_boxes — karobka/quti (箱, carton) soni; paddon/托/pallet soni emas. Muhr va imzolarni e'tiborsiz qoldir."""
+total_boxes — joy soni: qatordagi tashqi qadoqlar (karobka 箱 / pallet 托 / qop 袋) soni, qadoq_turi — \
+shu qadoq ("Karobka", "Pallet", "Qop" yoki qadoqsiz bo'lsa "Dona"). Muhr va imzolarni e'tiborsiz qoldir."""
 
 
 class PekinJsonError(frappe.ValidationError):
