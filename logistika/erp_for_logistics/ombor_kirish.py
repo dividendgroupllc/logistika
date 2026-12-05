@@ -192,7 +192,7 @@ def save_location(lat, lng, accuracy=None):
 @rate_limit(limit=20, seconds=600)
 def save_selfie(data):
 	"""data — "data:image/jpeg;base64,..." (brauzer kamerasidan, kichraytirilgan)."""
-	from frappe.utils.file_manager import save_file
+	from logistika.erp_for_logistics.fayl import attach_private
 	from PIL import Image
 
 	state = _step_state()
@@ -209,7 +209,7 @@ def save_selfie(data):
 	if not content or len(content) > MAX_SELFIE:
 		frappe.throw(_("Selfi rasmi juda katta yoki bo'sh"))
 	_update_log(state)
-	url = save_file(f"selfi-{frappe.generate_hash(length=10)}.jpg", content, LOG, state["log"], is_private=1).file_url
+	url = attach_private(f"selfi-{frappe.generate_hash(length=10)}.jpg", content, LOG, state["log"]).file_url
 	state["selfie"] = url
 	_update_log(state, selfi=url)
 	_save_state(state)

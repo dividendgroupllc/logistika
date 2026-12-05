@@ -109,6 +109,9 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .ykz-bar { justify-content: flex-start; }
 .ykz-bar .ykz-q { flex: 1 1 280px; max-width: 420px; }
 .ykz-bar .ykz-client { flex: 0 1 220px; }
+.ykz-bar .ykz-orders { flex: 0 1 260px; }
+.ykz-bar .ykz-orders .form-group { margin-bottom: 0; }
+.ykz-bar .ykz-orders .control-label { display: none; }
 .ykz-check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; min-height: 34px; }
 .ykz-table { padding: 0; max-height: calc(100vh - 260px); overflow: auto; }
 .ykz-table table { min-width: 1500px; }
@@ -150,7 +153,7 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 @media (prefers-reduced-motion: reduce) {
 	.ykz-table tr.ykz-offline td { animation: none; background: color-mix(in srgb, var(--red-500) 22%, var(--card-bg)); }
 }
-@media (max-width: 640px) { .ykz-bar .ykz-q, .ykz-bar .ykz-client { max-width: none; flex-basis: 100%; } }
+@media (max-width: 640px) { .ykz-bar .ykz-q, .ykz-bar .ykz-client, .ykz-bar .ykz-orders { max-width: none; flex-basis: 100%; } }
 
 /* Yuklar kuzatuvi — xarita (2026-11-28) */
 .ykz-views { margin-left: auto; }

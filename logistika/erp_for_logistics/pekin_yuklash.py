@@ -47,14 +47,12 @@ def _row_count(name):
 
 @frappe.whitelist()
 def save(order_detail, fura, zavod, rows, replace=0, raqam=None):
-	"""Pekin list qatorlarini (Kimi o'qigan) fura + zavod + pekin list raqami bo'yicha saqlash
-	(bitta zavodning bir nechta pekin listi bo'lishi mumkin). Shu raqamli pekin list bor va
+	"""Pekin list qatorlarini (Kimi o'qigan) fura + zavod + pekin list raqami (ixtiyoriy) bo'yicha
+	saqlash (bitta zavodning bir nechta pekin listi bo'lishi mumkin). Shu raqamli pekin list bor va
 	`replace` berilmagan bo'lsa — hech narsa o'zgarmaydi, {"exists": nom, "qatorlar": soni}
 	qaytadi (brauzer "almashtirilsinmi?" deb so'raydi)."""
 	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
-	raqam = (raqam or "").strip()
-	if not raqam:
-		frappe.throw(_("Pekin list / invoice raqamini kiriting"))
+	raqam = (raqam or "").strip()  # ixtiyoriy (2026-12-05): Kimi fayldan o'qiydi, bo'lmasa bo'sh
 	clean = _clean(rows)
 	if not clean:
 		frappe.throw(_("Pekin list bo'sh — faylda mahsulot qatori topilmadi"))

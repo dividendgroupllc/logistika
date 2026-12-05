@@ -99,11 +99,17 @@ Agar mahsulot nomi umumiy/bir xil takrorlanib tursa (masalan bir nechta qatorda 
 lekin yonida alohida model/artikul/spec raqami ustuni bo'lsa — ikkalasini birlashtirib \
 part_name qil (masalan "nom (model raqami)"), aks holda qatorlar bir-biridan farqlanmay qoladi.
 
+Qatorlardan tashqari hujjatning O'Z raqamini ham ol — hujjat_raqami: packing list yoki invoice \
+raqami ("Invoice No", "INV No", "P/L No", "Packing List No", "发票号", "装箱单号", "No." — sarlavha \
+qismida). Faqat raqamning o'zini yoz ("INV No:" kabi yorliqsiz). Shartnoma, buyurtma (PO), \
+konteyner, bojxona, telefon raqami yoki sana EMAS. Hujjatda bunday raqam bo'lmasa — maydonni \
+tashlab ket.
+
 Faqat FAKTIK matnda bor qiymatlarni chiqar — bo'lmagan maydonni taxmin qilma, shunchaki tashlab \
 ket. Javobni FAQAT quyidagi JSON formatida qaytar, boshqa hech qanday matn (izoh, tushuntirish, \
 markdown) qo'shma:
 
-{"rows": [{"part_name": "...", "quantity": 0, "total_boxes": 0, "net_weight": 0, \
+{"hujjat_raqami": "...", "rows": [{"part_name": "...", "quantity": 0, "total_boxes": 0, "net_weight": 0, \
 "gross_weight": 0, "volume_cbm": 0, "uzunlik": 0, "kenglik": 0, "balandlik": 0, "supplier": "..."}]}
 """
 
@@ -295,10 +301,32 @@ def _parse_chunk(text, images=None):
 				raise
 			frappe.clear_last_message()
 	rows = parsed.get("rows") if isinstance(parsed, dict) else parsed
+	if isinstance(parsed, dict) and not getattr(frappe.local, "pekin_raqami", None):
+		frappe.local.pekin_raqami = document_number(parsed.get("hujjat_raqami"))
 	if not isinstance(rows, list):
 		frappe.throw("Kimi javobi kutilgan formatda emas")
 	rows = _spread_shared([r for r in rows if isinstance(r, dict)])
 	return [c for c in (_clean_row(r) for r in rows) if c]
+
+
+# "INV No: 123" — yorliq faqat ajratgichdan (: . # №) oldin turgan bo'lsa olinadi ("NOVA-1" qoladi).
+DOC_NUMBER_PREFIX = re.compile(r"^([A-Za-z/\s\u4e00-\u9fff№#]{0,25}?)[.:：#№]\s*(.+)$")
+DOC_NUMBER_LABEL = re.compile(
+	r"(?:(?:commercial\s+)?invoice|inv|packing\s*list|p\s*/\s*l|pl)?\s*(?:no|nr|number|№|#)?|发票号?|装箱单号?|号",
+	re.I,
+)
+DOC_NUMBER_MAX = 60
+
+
+def document_number(value):
+	"""Kimi bergan pekin list / invoice raqami: yorliqsiz ("INV No:"), bo'shliqlar bitta,
+	DOC_NUMBER_MAX belgigacha; harf/raqam bo'lmasa — ""."""
+	text = " ".join(str(value or "").split())
+	match = DOC_NUMBER_PREFIX.match(text)
+	if match and DOC_NUMBER_LABEL.fullmatch(match.group(1).strip()):
+		text = match.group(2)
+	text = text.strip(" .:：#")
+	return text[:DOC_NUMBER_MAX] if any(ch.isalnum() for ch in text) else ""
 
 
 def _number(value):
@@ -765,6 +793,7 @@ def run_pekin_parse(token, user, kind, content, file_extension=None, supplier_co
 	jurnal = pekin_jurnal.Jurnal(token)
 	frappe.local.pekin_jurnal = jurnal
 	frappe.local.pekin_supplier = supplier_column  # mix zakaz: foydalanuvchi tanlagan zavod ustuni
+	frappe.local.pekin_raqami = None  # fayldagi pekin list / invoice raqami (2026-12-05)
 	jurnal.start()
 
 	def progress(i, n):
@@ -799,5 +828,6 @@ def run_pekin_parse(token, user, kind, content, file_extension=None, supplier_co
 		publish(DONE_EVENT, {"error": "Pekin list'ni o'qishda kutilmagan xato — Error Log'ga yozildi"})
 		return
 	jurnal.done(len(rows))
-	frappe.local.pekin_jurnal = frappe.local.pekin_supplier = None
-	publish(DONE_EVENT, {"rows": rows})
+	raqam = frappe.local.pekin_raqami or ""
+	frappe.local.pekin_jurnal = frappe.local.pekin_supplier = frappe.local.pekin_raqami = None
+	publish(DONE_EVENT, {"rows": rows, "raqam": raqam})

@@ -79,12 +79,13 @@ logistika.pekin_import.handle_file = function (frm, table_fieldname, file, $stat
 // Faylni o'qish (CSV andoza, mos kelmasa / Excel / PDF — Kimi): natija `on_rows(rows)` ga keladi.
 // Order Detail'dagi "Pekin list yuklash" oynasi ham shuni ishlatadi (2026-12-02).
 // opts.supplier_column — mix zakaz: foydalanuvchi tanlagan zavod ustuni ({index, title, samples}).
+// on_rows(rows, meta): meta.raqam — Kimi fayldan o'qigan pekin list / invoice raqami (2026-12-05).
 logistika.pekin_import.read_file = function (file, $status, on_rows_cb, on_error_cb, opts) {
 	const supplier_column = opts && opts.supplier_column ? JSON.stringify(opts.supplier_column) : null;
 	if (!file) return;
-	const on_rows = (rows) => {
+	const on_rows = (rows, meta) => {
 		$status.text("");
-		on_rows_cb(rows || []);
+		on_rows_cb(rows || [], meta || {});
 	};
 	const on_error = (message) => {
 		$status
@@ -156,7 +157,7 @@ logistika.pekin_import.wait = function (token, $status, on_rows, on_error) {
 			frappe.msgprint({ title: __("Pekin list"), message: frappe.utils.escape_html(data.error), indicator: "red" });
 			on_error();
 		} else {
-			on_rows(data.rows);
+			on_rows(data.rows, { raqam: data.raqam || "" });
 		}
 	};
 	const timer = setTimeout(() => {

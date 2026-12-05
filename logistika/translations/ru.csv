@@ -1949,3 +1949,6 @@ Xitoy haydovchilar (fura puli),Китайские водители (оплата
 Yuk yetib borganda KZ haydovchiga (Truck Dispatch) qarz bo'lib yoziladi,При доставке груза начисляется KZ водителю (Truck Dispatch),
 {0} — xarajati kiritilmagan,{0} — без расходов,
 "Logistika xizmati sotuvi faqat KZ Transit'dagi ""Sotuv"" tugmasi orqali yaratiladi.",Продажа логистической услуги создаётся только кнопкой «Sotuv» в KZ Transit.,
+Barcha Order'lar,Все заказы,
+Fayldan o'zi qo'yiladi — tekshiring. Faylda bo'lmasa bo'sh qoldirsa ham bo'ladi.,"Заполняется из файла — проверьте. Если в файле номера нет, можно оставить пустым.",
+{0} furasida {1} zavodining raqamsiz pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?,На фуре {0} уже есть пекин-лист завода {1} без номера ({2} строк). Заменить новым файлом?,

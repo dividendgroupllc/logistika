@@ -339,10 +339,10 @@ def send_chat(order, text=None):
 		raise frappe.TooManyRequestsError("Juda ko'p xabar")
 	rasm = None
 	if content:
-		from frappe.utils.file_manager import save_file
+		from logistika.erp_for_logistics.fayl import attach_private
 
 		name = f"chat-{frappe.scrub(order)}-{frappe.generate_hash(length=8)}.{ext}"
-		rasm = save_file(name, content, "Order", order, is_private=1).file_url
+		rasm = attach_private(name, content, "Order", order).file_url
 	return {"ok": True, "name": save_customer_message(order, ctx.chat_id, text, rasm=rasm)}
 
 

@@ -361,7 +361,7 @@ def peregruz_rows(name):
 def make_peregruz_pdf(name, rows, izoh=None):
 	"""Jadvaldan "Перегруз данный" PDF'i — LD'ga (yopiq fayl) biriktiriladi; qayta yasalsa
 	eski PDF o'chadi. Faqat Qoralama'da (mijozga jo'natilgunga qadar)."""
-	from frappe.utils.file_manager import save_file
+	from logistika.erp_for_logistics.fayl import attach_private
 
 	from logistika.erp_for_logistics import peregruz_pdf
 
@@ -371,7 +371,7 @@ def make_peregruz_pdf(name, rows, izoh=None):
 	content = peregruz_pdf.to_pdf(peregruz_pdf.render_html(doc, rows, izoh))
 	old = doc.peregruz_hujjat
 	stamp = now_datetime().strftime("%Y%m%d-%H%M%S")
-	url = save_file(f"Peregruz-{doc.name}-{stamp}.pdf", content, DOCTYPE, doc.name, df="peregruz_hujjat", is_private=1).file_url
+	url = attach_private(f"Peregruz-{doc.name}-{stamp}.pdf", content, DOCTYPE, doc.name, "peregruz_hujjat").file_url
 	result = _move(doc, peregruz_hujjat=url, peregruz_malumot=frappe.as_json({"rows": rows, "izoh": izoh}))
 	if old and old != url:
 		for f in frappe.get_all("File", filters={"file_url": old, "attached_to_doctype": DOCTYPE, "attached_to_name": doc.name}, fields=["name", "file_name"]):

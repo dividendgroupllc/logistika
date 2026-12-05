@@ -180,7 +180,7 @@ def _as_pdf(doc, row, url):
 	bo'lsa PDF'ga, bo'lmasa fayl o'z holicha; PDF — o'zi."""
 	import io
 
-	from frappe.utils.file_manager import save_file
+	from logistika.erp_for_logistics.fayl import attach_private
 	from PIL import Image
 
 	ext = (url or "").rsplit(".", 1)[-1].lower()
@@ -199,7 +199,7 @@ def _as_pdf(doc, row, url):
 		out = io.BytesIO()
 		image.save(out, format="PDF", resolution=150)
 	name = f"Peregruz-{doc.name}-{row.idx}-{frappe.generate_hash(length=6)}.pdf"
-	return save_file(name, out.getvalue(), LD, doc.name, is_private=1).file_url
+	return attach_private(name, out.getvalue(), LD, doc.name).file_url
 
 
 @frappe.whitelist()
@@ -333,7 +333,7 @@ def row_peregruz_rows(name, row):
 @frappe.whitelist(methods=["POST"])
 def make_row_peregruz_pdf(name, row, rows, izoh=None):
 	from frappe.utils import now_datetime
-	from frappe.utils.file_manager import save_file
+	from logistika.erp_for_logistics.fayl import attach_private
 
 	from logistika.erp_for_logistics import peregruz_pdf
 
@@ -345,7 +345,7 @@ def make_row_peregruz_pdf(name, row, rows, izoh=None):
 	rows = peregruz_pdf.clean_rows(rows)
 	content = peregruz_pdf.to_pdf(peregruz_pdf.render_html(doc, rows, izoh, zavod=_label(r)))
 	prefix = f"Peregruz-{doc.name}-{r.idx}-"
-	url = save_file(f"{prefix}{now_datetime().strftime('%Y%m%d-%H%M%S')}.pdf", content, LD, doc.name, is_private=1).file_url
+	url = attach_private(f"{prefix}{now_datetime().strftime('%Y%m%d-%H%M%S')}.pdf", content, LD, doc.name).file_url
 	old = r.peregruz
 	r.peregruz = url
 	r.peregruz_malumot = frappe.as_json({"rows": rows, "izoh": izoh})

@@ -9,7 +9,7 @@ import os
 
 import frappe
 from frappe.utils import cint
-from frappe.utils.file_manager import save_file
+from logistika.erp_for_logistics.fayl import attach_private
 
 from logistika.erp_for_logistics.ld_telegram import _advance_status
 
@@ -61,7 +61,7 @@ def save_pekin_invoice(ld_name, customers, filename, content, row=None):
 
 	file_name = f"pekin-invoice-{frappe.scrub(ld_name)}-{frappe.generate_hash(length=8)}.{ext}"
 	try:
-		file_doc = save_file(file_name, content, "Logistic Documentation", ld_name, df="pekin_invoice", is_private=1)
+		file_doc = attach_private(file_name, content, "Logistic Documentation", ld_name, "pekin_invoice")
 	except frappe.ValidationError:
 		raise
 	except Exception:
@@ -101,7 +101,7 @@ def _save_row_invoice(ld, row, ext, content):
 		frappe.throw("Bu zavod yuki shu furaga ortilmagan", frappe.ValidationError)
 	file_name = f"pekin-invoice-{frappe.scrub(ld.name)}-{frappe.generate_hash(length=8)}.{ext}"
 	try:
-		file_doc = save_file(file_name, content, "Logistic Documentation", ld.name, is_private=1)
+		file_doc = attach_private(file_name, content, "Logistic Documentation", ld.name)
 	except frappe.ValidationError:
 		raise
 	except Exception:

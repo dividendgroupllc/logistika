@@ -70,10 +70,15 @@ class TestPekinYuklash(FrappeTestCase):
 			pekin_yuklash.save(od.name, PLATE, self.z1, "[]", 0, "PL-1")  # bo'sh fayl
 		with self.assertRaises(frappe.ValidationError):
 			pekin_yuklash.save(od.name, "_T BOSHQA", self.z1, json.dumps(rows(1)), 0, "PL-1")  # furalarda yo'q
-		with self.assertRaises(frappe.ValidationError):
-			self._save(od, self.z1, 1, raqam="  ")  # pekin list raqami yo'q
 		self.assertFalse(frappe.db.exists(ID, {"order_detail": od.name}))
 		self.assertEqual([r.zavod for r in frappe.get_doc("Order", self.order2.name).zavodlar], [self.z1])
+
+	def test_single_factory_list_saved_without_number(self):
+		"""Raqam ixtiyoriy (2026-12-05) — faylda bo'lmasa ham saqlanadi; qayta yuklansa so'raladi."""
+		od = self._od()
+		first = self._save(od, self.z1, 4, raqam="  ")
+		self.assertFalse(frappe.db.get_value(ID, first["name"], "pekin_raqami"))
+		self.assertEqual(self._save(od, self.z1, 5, raqam=None), {"exists": first["name"], "qatorlar": 1})
 
 	def test_deleting_list_updates_factories(self):
 		od = self._od()

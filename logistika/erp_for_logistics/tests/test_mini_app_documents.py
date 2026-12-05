@@ -132,3 +132,32 @@ class TestMiniAppDocuments(FrappeTestCase):
 		with patch.object(pekin_invoice, "max_upload_bytes", return_value=3):
 			self.assertRaises(frappe.ValidationError, pekin_invoice.save_pekin_invoice, self.ld, [A], "i.pdf", b"abcd")
 		self.assertFalse(frappe.db.get_value("Logistic Documentation", self.ld, "pekin_invoice"))
+
+	def test_pekin_invoice_same_file_as_staff_upload_accepted(self):
+		"""Prod (2026-12-04): mijoz xodim avval yuklagan faylni (bir xil tarkib) botga yubordi —
+		Frappe'ning yangi versiyasi eski save_file qayta ishlatgan private manzilga ruxsat so'radi va
+		"Fayl buzilgan" chiqdi. Yangi Frappe tekshiruvi shu yerda taqlid qilinadi."""
+		from frappe.core.doctype.file.file import File
+
+		content = pdf_bytes()
+		staff = frappe.get_doc({"doctype": "File", "file_name": "222pl.pdf", "content": content, "is_private": 1})
+		staff.insert(ignore_permissions=True)
+		frappe.db.set_value("File", staff.name, "owner", "test@example.com")
+		original = File.before_insert
+
+		def before_insert(doc):
+			if doc.file_url and frappe.session.user != "Administrator":
+				owners = frappe.get_all("File", filters={"file_url": doc.file_url, "is_private": 1}, pluck="owner")
+				if owners and frappe.session.user not in owners:
+					raise frappe.PermissionError("You do not have permission to access this file")
+			return original(doc)
+
+		self.set_ld(peregruz_hujjat="/private/files/p.pdf", peregruz_sent=1)
+		with patch.object(File, "before_insert", before_insert), patch("logistika.erp_for_logistics.pekin_invoice._advance_status"):
+			frappe.set_user("Guest")  # Telegram webhook
+			try:
+				url = pekin_invoice.save_pekin_invoice(self.ld, [A], "222pl.pdf", content)
+			finally:
+				frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Logistic Documentation", self.ld, "pekin_invoice"), url)
+		self.assertTrue(frappe.db.exists("File", {"file_url": url, "attached_to_name": self.ld}))

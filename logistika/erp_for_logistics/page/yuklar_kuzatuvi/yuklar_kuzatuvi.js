@@ -35,7 +35,7 @@ const YK_STAGES = {
 class YuklarKuzatuvi {
 	constructor(page) {
 		this.page = page;
-		this.state = { q: "", client: "", stage: "", delivered: true, view: "table" };
+		this.state = { q: "", client: "", orders: [], stage: "", delivered: true, view: "table" };
 		this.rows = [];
 		page.set_primary_action(__("Yangilash"), () => this.load(), "refresh");
 		page.add_button(__("Excel'ga yuklab olish"), () => this.export());
@@ -44,6 +44,7 @@ class YuklarKuzatuvi {
 			<div class="bsh-row ykz-bar">
 				<input type="search" class="form-control ykz-q" placeholder="${__("Order, mijoz, fura yoki mahsulot bo'yicha qidirish")}" aria-label="${__("Qidirish")}">
 				<select class="form-control ykz-client" aria-label="${__("Mijoz")}"></select>
+				<div class="ykz-orders"></div>
 				<div class="bsh-chips ykz-views" role="group" aria-label="${__("Ko'rinish")}">
 					<button type="button" data-view="table" class="on">${__("Jadval")}</button>
 					<button type="button" data-view="map">${__("Xarita")}</button>
@@ -58,6 +59,22 @@ class YuklarKuzatuvi {
 				<div class="ykz-maplist"></div>
 			</div>
 		`);
+		// Bir nechta Order tanlash (2026-12-05): jadval, bosqichlar, Excel va xarita shu Order'lar bo'yicha.
+		this.order_ctl = frappe.ui.form.make_control({
+			parent: this.$root.find(".ykz-orders"),
+			df: {
+				fieldtype: "MultiSelectList",
+				fieldname: "orders",
+				placeholder: __("Barcha Order'lar"),
+				get_data: (txt) => this.order_options(txt),
+				onchange: () => {
+					this.state.orders = (this.order_ctl.get_value() || []).slice();
+					this.render();
+					if (this.state.view === "map") this.load_map();
+				},
+			},
+			render_input: true,
+		});
 		this.$root.on("click", ".ykz-views button", (e) => {
 			this.state.view = $(e.currentTarget).data("view");
 			this.$root.find(".ykz-views button").each((_i, b) => $(b).toggleClass("on", $(b).data("view") === this.state.view));
@@ -122,6 +139,7 @@ class YuklarKuzatuvi {
 	load_map() {
 		frappe.call("logistika.erp_for_logistics.yuklar_kuzatuvi.map_data").then((r) => {
 			const data = r.message || { trucks: [] };
+			data.trucks = (data.trucks || []).filter((t) => this.order_selected(t.order));
 			const el = this.$root.find(".ykz-map")[0];
 			if (!this.map) {
 				this.map = L.map(el, { zoomControl: true });
@@ -180,9 +198,25 @@ class YuklarKuzatuvi {
 		);
 	}
 
+	order_options(txt) {
+		const q = (txt || "").toLowerCase();
+		const seen = {};
+		this.rows.forEach((r) => {
+			if (!seen[r.order] && (!this.state.client || r.client === this.state.client)) seen[r.order] = r.client || "";
+		});
+		return Object.keys(seen)
+			.filter((o) => !q || o.toLowerCase().includes(q) || seen[o].toLowerCase().includes(q))
+			.map((o) => ({ value: o, label: o, description: seen[o] }));
+	}
+
+	order_selected(order) {
+		return !this.state.orders.length || this.state.orders.includes(order);
+	}
+
 	matches(r) {
 		const s = this.state;
 		if (s.client && r.client !== s.client) return false;
+		if (!this.order_selected(r.order)) return false;
 		if (!s.q) return true;
 		const hay = [r.order, r.client, r.plate, r.order_detail, ...r.yuk.map((y) => y.nomi), ...r.kz.map((k) => k.truck)]
 			.join(" ")

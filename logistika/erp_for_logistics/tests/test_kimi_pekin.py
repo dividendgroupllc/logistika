@@ -118,6 +118,27 @@ class TestPekinChunks(FrappeTestCase):
 		self.assertEqual(done[0].args[1]["token"], token)
 		self.assertEqual(len(done[0].args[1]["rows"]), 40)
 
+	def test_background_parse_publishes_document_number(self):
+		"""Pekin list / invoice raqami (2026-12-05) — Kimi fayldan o'qiydi, oynaga o'zi qo'yiladi;
+		"INV No:" kabi yorliq olib tashlanadi, birinchi topilgan raqam olinadi."""
+		answers = iter([" INV No:  2026-Turkey-BA-INV10 ", "BOSHQA-2"])
+
+		def kimi(messages, **kw):
+			return json.dumps({**json.loads(fake_kimi(messages)), "hujjat_raqami": next(answers, "")})
+
+		patch.object(pli, "kimi_chat", side_effect=kimi).start()
+		publish = patch("frappe.publish_realtime").start()
+		pli.start_pekin_parse("text", big_list(160), token="abcdEFGH12345679")
+		done = [c for c in publish.call_args_list if c.args[0] == pli.DONE_EVENT][0].args[1]
+		self.assertEqual(done["raqam"], "2026-Turkey-BA-INV10")
+
+	def test_document_number_empty_when_file_has_none(self):
+		patch.object(pli, "kimi_chat", side_effect=fake_kimi).start()
+		publish = patch("frappe.publish_realtime").start()
+		pli.start_pekin_parse("text", big_list(5), token="abcdEFGH12345670")
+		done = [c for c in publish.call_args_list if c.args[0] == pli.DONE_EVENT][0].args[1]
+		self.assertEqual(done["raqam"], "")
+
 	def test_background_parse_reports_error(self):
 		patch.object(pli, "kimi_chat", side_effect=lambda *a, **k: frappe.throw("Kimi javob bermadi (vaqt tugadi)")).start()
 		publish = patch("frappe.publish_realtime").start()

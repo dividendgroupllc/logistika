@@ -304,8 +304,9 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		parsed = null;
 		$table.html("");
 		render_groups();
-		ask_column(file).then((supplier_column) => logistika.pekin_import.read_file(file, $status, (data) => {
-			parsed = data.map((r) => Object.assign({}, r, { zavod: "", raqam: "" }));
+		ask_column(file).then((supplier_column) => logistika.pekin_import.read_file(file, $status, (data, meta) => {
+			// Pekin list raqami — fayldan (Kimi o'qigan), jadvalda o'zgartirsa bo'ladi.
+			parsed = data.map((r) => Object.assign({}, r, { zavod: "", raqam: meta.raqam || "" }));
 			note("");
 			// Zavod — fayldagi supplier nomidan (bor karta bo'lsa o'sha nomi bilan).
 			match(parsed.map((r) => r.supplier)).then(() => {
@@ -346,6 +347,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 function open_single_dialog(frm, rows) {
 	const plates = rows.map((r) => r.xitoy_mashina_nomeri);
 	let parsed = null;
+	let auto_raqam = "";
 	const dialog = new frappe.ui.Dialog({
 		title: __("Pekin list yuklash"),
 		fields: [
@@ -369,10 +371,11 @@ function open_single_dialog(frm, rows) {
 			},
 			{
 				// Bitta zavodning bir nechta pekin listi bo'lishi mumkin — har biri o'z raqami bilan.
+				// 2026-12-05: ixtiyoriy, fayldan o'zi qo'yiladi (Kimi o'qiydi).
 				fieldname: "raqam",
 				fieldtype: "Data",
 				label: __("Pekin list / invoice raqami"),
-				reqd: 1,
+				description: __("Fayldan o'zi qo'yiladi — tekshiring. Faylda bo'lmasa bo'sh qoldirsa ham bo'ladi."),
 			},
 			{ fieldname: "fayl", fieldtype: "HTML" },
 			{ fieldname: "natija", fieldtype: "HTML" },
@@ -399,8 +402,12 @@ function open_single_dialog(frm, rows) {
 	const $status = logistika.pekin_import.dropzone(dialog.fields_dict.fayl.$wrapper, (file) => {
 		parsed = null;
 		show_result("");
-		logistika.pekin_import.read_file(file, $status, (data) => {
+		logistika.pekin_import.read_file(file, $status, (data, meta) => {
 			parsed = data;
+			// Fayldagi raqam — maydon bo'sh yoki avvalgi fayldan qo'yilgan bo'lsa (qo'lda yozilgani qoladi).
+			const current = dialog.get_value("raqam") || "";
+			if (meta.raqam && (!current || current === auto_raqam)) dialog.set_value("raqam", meta.raqam);
+			auto_raqam = meta.raqam || "";
 			const tonna = data.reduce((s, r) => s + (flt(r.gross_weight) || flt(r.net_weight)), 0) / 1000;
 			const kub = data.reduce((s, r) => s + flt(r.volume_cbm), 0);
 			show_result(
@@ -414,6 +421,7 @@ function open_single_dialog(frm, rows) {
 		parsed = null;
 		dialog.set_value("zavod", "");
 		dialog.set_value("raqam", "");
+		auto_raqam = "";
 		show_result("");
 		$status.text("");
 	};
@@ -435,12 +443,18 @@ function open_single_dialog(frm, rows) {
 					const res = r.message || {};
 					if (res.exists) {
 						frappe.confirm(
-							__("{0} furasida {1} zavodining {2} raqamli pekin listi bor ({3} qator). Yangi fayl bilan almashtirilsinmi?", [
-								values.fura,
-								values.zavod,
-								values.raqam,
-								res.qatorlar,
-							]),
+							values.raqam
+								? __("{0} furasida {1} zavodining {2} raqamli pekin listi bor ({3} qator). Yangi fayl bilan almashtirilsinmi?", [
+										values.fura,
+										values.zavod,
+										values.raqam,
+										res.qatorlar,
+								  ])
+								: __("{0} furasida {1} zavodining raqamsiz pekin listi bor ({2} qator). Yangi fayl bilan almashtirilsinmi?", [
+										values.fura,
+										values.zavod,
+										res.qatorlar,
+								  ]),
 							() => save(1)
 						);
 						return;
