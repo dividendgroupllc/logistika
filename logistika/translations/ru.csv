@@ -2042,3 +2042,11 @@ qator,строк
 {0} fura kechikyapti,{0} фур опаздывают
 {0} furaga pekin list yuklanmagan,Для {0} фур не загружен пекин-лист
 "{0}: ""{1}"" omborga kelgan — ""{2}""ni faqat System Manager o'zgartira oladi","{0}: ""{1}"" прибыла на склад — ""{2}"" может изменить только System Manager"
+{0} reja · {1} yo'lda · {2} omborda · {3} KZ'ga ortilgan,план {0} · в пути {1} · на складе {2} · погружено в KZ {3}
+{0} fura,{0} фур
+"Belgilansa — bu Truck Dispatch faol ishlarda (biriktirish, ortish rejasi, ish stoli, kabinet) hisobga olinmaydi, tarixda qoladi","Если отмечено — этот Truck Dispatch не учитывается в текущей работе (назначение, план погрузки, рабочий стол, кабинет), остаётся в истории"
+"Bu Truck Dispatch o'chirilgan — biriktirish, ortish rejasi va kabinetda hisobga olinmaydi","Этот Truck Dispatch отключён — не учитывается в назначении, плане погрузки и кабинете"
+LD yakunlanmagan,LD не завершён
+LD yakunlanmagan KZ furalar,KZ фуры с незавершённым LD
+Hammasi yakunlangan,Всё завершено
+"Fura yo'lga chiqdi, lekin Logistic Documentation hali yakunlanmagan","Фура выехала, но Logistic Documentation ещё не завершён"

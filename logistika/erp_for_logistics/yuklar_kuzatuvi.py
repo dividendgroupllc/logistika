@@ -118,7 +118,7 @@ def rows(include_delivered=1):
 	fill = {}
 	td_rows = frappe.get_all(
 		"Truck Dispatch",
-		filters={"order": ["in", order_names]},
+		filters={"order": ["in", order_names], "disabled": 0},
 		fields=["name", "order", "mashina_raqami", "omborga_kirish_sanasi", "gps_device_id", "toldirish_foiz"],
 		order_by="creation asc",
 	)

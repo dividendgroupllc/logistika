@@ -1,4 +1,9 @@
 frappe.listview_settings["Order Detail"] = {
+	// Saqlangan o'zbekcha sarlavha/xulosa — foydalanuvchi tilida (2026-12-06).
+	formatters: {
+		title: (value) => logistika.order_detail.title_text(value),
+		holat_xulosa: (value) => frappe.utils.escape_html(logistika.order_detail.holat_text(value)),
+	},
 	onload(list_view) {
 		list_view.page.add_inner_button(__("📍 Bugungi joylashuv"), () => logistika.tracking.open_china(list_view));
 	},

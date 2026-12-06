@@ -195,12 +195,13 @@ class TestIshStoliLd(__import__("logistika.erp_for_logistics.tests.test_ld_qator
 		rows = self.cells(self.section(self.edc))
 		self.assertEqual(len([c for c in rows if c[0] == self.ld]), 3)  # 2 qator CMR + ED
 
-	def test_blocked_transit_listed(self):
-		frappe.get_doc({"doctype": "KZ Transit", "order": self.order2.name, "kz_truck": frappe.db.get_value("Logistic Documentation", self.ld, "kz_truck"), "holati": "Jo'nashga tayyor"}).db_insert()
+	def test_unfinished_ld_transit_listed(self):  # 2026-12-06: LD'siz ham jo'naydi — yo'ldagisi ham ro'yxatda
+		frappe.get_doc({"doctype": "KZ Transit", "order": self.order2.name, "kz_truck": frappe.db.get_value("Logistic Documentation", self.ld, "kz_truck"), "holati": "Yo'lda"}).db_insert()
 		user = __import__("logistika.erp_for_logistics.tests.test_ld_jarayon", fromlist=["x"]).ensure_user("_t_ish_tl@example.com", "Tashqi logistika bo'limi")
 		s = self.section(user, "tlb")
-		blocked = next(lst for lst in s["lists"] if lst["title"] == _t("Jo'nay olmayapti — LD yakunlanmagan"))
-		self.assertTrue(any(self.ld in r["cells"] for r in blocked["rows"]))
+		self.assertIsNone(next((lst for lst in s["lists"] if lst["title"] == _t("Jo'nay olmayapti — LD yakunlanmagan")), None))
+		pending = next(lst for lst in s["lists"] if lst["title"] == _t("LD yakunlanmagan KZ furalar"))
+		self.assertTrue(any(self.ld in r["cells"] for r in pending["rows"]))
 
 	def test_export_listed_by_package(self):
 		user = __import__("logistika.erp_for_logistics.tests.test_ld_jarayon", fromlist=["x"]).ensure_user("_t_ish_ilb@example.com", "Ichki logistika bo'limi")

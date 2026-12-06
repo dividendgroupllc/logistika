@@ -20,8 +20,8 @@ HOLAT = {0: "Zavodda", 1: "Yo'lda", 2: "Omborda", 6: "Yetkazilgan"}
 
 class TruckDispatch(Document):
 	def validate(self):
-		if self.mashina_raqami:
-			assert_no_duplicate_document(self, ["order", "mashina_raqami"], "Bu Order va KZ fura uchun Truck Dispatch")
+		if self.mashina_raqami and not self.disabled:  # o'chirilgani yangisiga to'sqinlik qilmaydi (2026-12-06)
+			assert_no_duplicate_document(self, ["order", "mashina_raqami"], "Bu Order va KZ fura uchun Truck Dispatch", {"disabled": 0})
 		sana_tartibi.truck_dispatch(self)
 		self.set_assigned_trucks()
 		self.set_china_truck()
@@ -83,6 +83,8 @@ class TruckDispatch(Document):
 			self.china_arrival = max(dates)
 
 	def on_update(self):
+		if self.disabled:
+			return
 		# KZ fura qo'yilganda Order'ning hali Xitoyda turgan yuklari "Подготовка фура КЗ"ga o'tadi
 		# (advance faqat oldinga suradi — omborda/ortilganlar o'zgarmaydi).
 		if self.order and self.mashina_raqami:
@@ -155,7 +157,7 @@ def assignments(order):
 	"""{KZ fura: [Xitoy furalar] yoki None (umumiy)} — Order'ning Truck Dispatch'lari."""
 	out = {}
 	for td in frappe.get_all(
-		"Truck Dispatch", filters={"order": order, "mashina_raqami": ["is", "set"]}, fields=["name", "mashina_raqami"], order_by="creation asc"
+		"Truck Dispatch", filters={"order": order, "mashina_raqami": ["is", "set"], "disabled": 0}, fields=["name", "mashina_raqami"], order_by="creation asc"
 	):
 		plates = frappe.get_all(
 			"Truck Dispatch Fura", filters={"parent": td.name, "parenttype": "Truck Dispatch"}, pluck="china_truck", order_by="idx asc"

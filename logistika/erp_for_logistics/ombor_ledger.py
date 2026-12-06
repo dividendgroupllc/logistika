@@ -263,7 +263,7 @@ def pull_for_kz_loading(order=None, kz_truck=None, kz_truck_loading=None, china_
 	frappe.has_permission("KZ Truck Loading", "read", throw=True)
 	if not kz_truck:
 		frappe.throw(_("KZ fura tanlanmagan"))
-	if order and not frappe.db.exists("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}):
+	if order and not frappe.db.exists("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck, "disabled": 0}):
 		frappe.throw(_('"{0}" KZ furasi "{1}" Order\'iga Truck Dispatch\'da qo\'yilmagan').format(kz_truck, order))
 	from logistika.erp_for_logistics import kz_reja
 

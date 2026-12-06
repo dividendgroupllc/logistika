@@ -19,6 +19,10 @@ frappe.ui.form.on("Order Detail", {
 	},
 
 	refresh(frm) {
+		// Saqlangan o'zbekcha matnlar foydalanuvchi tilida (2026-12-06).
+		const holat = frm.fields_dict.holat_xulosa;
+		if (holat) holat.df.formatter = (value) => logistika.order_detail.holat_text(value);
+		if (frm.doc.title) frm.page.set_title(logistika.order_detail.title_text(frm.doc.title));
 		set_tracking_plate_options(frm);
 		frm.add_custom_button(__("Yo'ldagi furaga qo'shish"), () => add_open_truck(frm), __("Fura"));
 		frm.add_custom_button(

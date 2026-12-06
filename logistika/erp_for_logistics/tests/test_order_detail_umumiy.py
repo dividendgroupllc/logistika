@@ -191,3 +191,24 @@ class TestOrderDetailUmumiy(FrappeTestCase):
 		stale.save(ignore_permissions=True)
 		self.assertEqual(str(frappe.db.get_value(furalar.CHILD, self.row(C).name, "fakt_chiqish_sanasi")), today())
 		self.assertEqual(frappe.db.get_value(furalar.CHILD, self.row(C).name, "fura_holati"), "Yo'lda")
+
+	def test_card_summary_in_user_language(self):  # zh tanlansa — xulosa xitoycha (2026-12-06)
+		from frappe.translate import clear_cache
+
+		clear_cache()
+		lang = frappe.local.lang
+		self.addCleanup(setattr, frappe.local, "lang", lang)
+		frappe.local.lang = "zh"
+		frappe.local.lang_full_dict = None
+		text = od_module.umumiy_info(self.od.name)["cards"]["holat_xulosa"]
+		self.assertNotIn("reja", text)
+		self.assertIn("3", text)
+		frappe.local.lang_full_dict = None
+
+	def test_status_options_translated_to_zh(self):
+		from frappe.translate import get_all_translations
+
+		from logistika.erp_for_logistics.pipeline_status import PIPELINE_STAGES
+
+		zh = get_all_translations("zh")
+		self.assertEqual([s for s in PIPELINE_STAGES if s not in zh], [])

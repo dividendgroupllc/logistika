@@ -77,7 +77,7 @@ def truck_options_for_order(order):
 
 	kz = frappe.get_all(
 		"Truck Dispatch",
-		filters={"order": order, "mashina_raqami": ["is", "set"]},
+		filters={"order": order, "mashina_raqami": ["is", "set"], "disabled": 0},
 		pluck="mashina_raqami",
 		order_by="creation asc",
 	)
@@ -120,7 +120,7 @@ def truck_dispatch_driver_info(order, kz_truck):
 		return None
 	return frappe.db.get_value(
 		"Truck Dispatch",
-		{"order": order, "mashina_raqami": kz_truck},
+		{"order": order, "mashina_raqami": kz_truck, "disabled": 0},
 		["haydovchi_ismi", "haydovchi_telefon", "vositachi", "mashina_raqami"],
 		as_dict=True,
 		order_by="creation desc",
@@ -290,7 +290,7 @@ def kz_trucks_for_loading(order, current=None):
 	frappe.has_permission("Order", "read", doc=order, throw=True)
 	trucks = frappe.get_all(
 		"Truck Dispatch",
-		filters={"order": order, "mashina_raqami": ["is", "set"]},
+		filters={"order": order, "mashina_raqami": ["is", "set"], "disabled": 0},
 		pluck="mashina_raqami",
 		order_by="creation asc",
 	)

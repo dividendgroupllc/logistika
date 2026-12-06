@@ -51,14 +51,13 @@ class KZTransit(Document):
 @frappe.whitelist()
 def yolga_chiqdi(name):
 	"""Fura jo'nadi: holat "Yo'lda", mijozda "Yo'lda (KZ)" bosqichi, Traccar'dan joylashuv
-	darhol bir marta (keyin kunlik). Shart — shu Order + KZ fura uchun LD yakunlangan
-	(tranzit rasmiylashtirilgan)."""
+	darhol bir marta (keyin kunlik). 2026-12-06: LD yakunlanmagan bo'lsa ham jo'naydi —
+	javobda `ld_yakunlangan` (forma ogohlantiradi, ish stolida "LD yakunlanmagan" ro'yxati)."""
 	doc = frappe.get_doc("KZ Transit", name, for_update=True)
 	doc.check_permission("write")
 	if doc.holati != "Jo'nashga tayyor":
 		frappe.throw(_("Fura allaqachon yo'lga chiqqan"))
-	if not frappe.db.exists("Logistic Documentation", {"order": doc.order, "kz_truck": doc.kz_truck, "status": "Yakunlandi"}):
-		frappe.throw(_("Avval tranzit rasmiylashtirilsin (Logistic Documentation yakunlanmagan)"))
+	ld_done = bool(frappe.db.exists("Logistic Documentation", {"order": doc.order, "kz_truck": doc.kz_truck, "status": "Yakunlandi"}))
 	doc.holati = "Yo'lda"
 	doc.yolga_chiqqan_vaqt = now_datetime()
 	doc.flags.departure = True
@@ -75,7 +74,7 @@ def yolga_chiqdi(name):
 		frappe.local.message_log = messages
 		frappe.log_error(title=f"Yo'lga chiqdi: GPS olinmadi ({doc.name})")
 		gps = False
-	return {"holati": doc.holati, "gps": gps}
+	return {"holati": doc.holati, "gps": gps, "ld_yakunlangan": ld_done}
 
 
 @frappe.whitelist()

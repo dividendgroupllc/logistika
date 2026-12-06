@@ -2015,3 +2015,21 @@ qator,行
 {0} fura kechikyapti,{0} 辆货车延误
 {0} furaga pekin list yuklanmagan,{0} 辆货车未上传装箱单
 "{0}: ""{1}"" omborga kelgan — ""{2}""ni faqat System Manager o'zgartira oladi","{0}：""{1}"" 已到仓库 — 只有 System Manager 可以修改 ""{2}"""
+{0} reja · {1} yo'lda · {2} omborda · {3} KZ'ga ortilgan,计划 {0} · 在途 {1} · 在仓库 {2} · 已装哈萨克斯坦货车 {3}
+{0} fura,{0} 辆货车
+Внутринний фура,国内段货车运输
+Подготовка фура КЗ,准备哈萨克斯坦货车
+Таможния склад,海关仓库
+Товар погружен КЗ,货物已装哈萨克斯坦货车
+Ожидания документа Клиент,等待客户文件
+Транзитний оформеления,过境报关
+Документы проверены,文件已审核
+В пути к доставке,派送途中
+Таможенный процесс,清关中
+Клиент получил,客户已收货
+"Belgilansa — bu Truck Dispatch faol ishlarda (biriktirish, ortish rejasi, ish stoli, kabinet) hisobga olinmaydi, tarixda qoladi",勾选后，此车辆调度不计入当前工作（分配、装车计划、工作台、客户端），仅保留在历史中
+"Bu Truck Dispatch o'chirilgan — biriktirish, ortish rejasi va kabinetda hisobga olinmaydi",此车辆调度已停用 — 不计入分配、装车计划和客户端
+LD yakunlanmagan,LD 未完成
+LD yakunlanmagan KZ furalar,LD 未完成的哈萨克斯坦货车
+Hammasi yakunlangan,全部已完成
+"Fura yo'lga chiqdi, lekin Logistic Documentation hali yakunlanmagan",货车已出发，但物流单证（LD）尚未完成

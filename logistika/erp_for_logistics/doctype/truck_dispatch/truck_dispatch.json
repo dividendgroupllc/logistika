@@ -13,6 +13,7 @@
   "china_truck",
   "china_arrival",
   "cb_top",
+  "disabled",
   "truck_type",
   "kub",
   "tonna",
@@ -76,6 +77,15 @@
   {
    "fieldname": "cb_top",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled",
+   "default": "0",
+   "in_standard_filter": 1,
+   "in_list_view": 1,
+   "description": "Belgilansa — bu Truck Dispatch faol ishlarda (biriktirish, ortish rejasi, ish stoli, kabinet) hisobga olinmaydi, tarixda qoladi"
   },
   {
    "fieldname": "truck_type",
@@ -215,7 +225,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-01 21:00:00.000000",
+ "modified": "2026-12-06 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Dispatch",

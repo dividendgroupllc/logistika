@@ -205,7 +205,7 @@ def _no_plan_rows():
 	"""Truck Dispatch'da qo'yilgan, hali ortilmagan va ortish rejasi (2026-11-30) yo'q KZ furalar."""
 	rows = frappe.db.sql(
 		"""select td.name, td.`order`, td.mashina_raqami, td.toldirish_foiz from `tabTruck Dispatch` td
-		where ifnull(td.mashina_raqami, '') != ''
+		where ifnull(td.mashina_raqami, '') != '' and td.disabled = 0
 			and not exists (select 1 from `tabKZ Ortish Rejasi` r
 				left join `tabKZ Ortish Rejasi Item` ri on ri.parent = r.name left join `tabOrder Detail` rod on rod.name = ri.`order`
 				where r.kz_truck = td.mashina_raqami and r.docstatus < 2 and (r.`order` = td.`order` or rod.`order` = td.`order`))
@@ -219,9 +219,10 @@ def _no_plan_rows():
 
 
 def _blocked_transits():
-	"""Jo'nashga tayyor, lekin LD yakunlanmagan (yoki yo'q) KZ furalar — "Yo'lga chiqdi" bosilmaydi."""
+	"""LD yakunlanmagan (yoki yo'q) KZ furalar — jo'nashga tayyor yoki yo'lga chiqqan (2026-12-06: LD
+	tugamasa ham jo'naydi, lekin tranzit hujjatini tugatish kerak)."""
 	out = []
-	for t in frappe.get_all("KZ Transit", filters={"holati": "Jo'nashga tayyor"}, fields=["name", "order", "kz_truck"], order_by="creation asc"):
+	for t in frappe.get_all("KZ Transit", filters={"holati": ["in", ["Jo'nashga tayyor", "Yo'lda"]]}, fields=["name", "order", "kz_truck"], order_by="creation asc"):
 		ld = frappe.db.get_value("Logistic Documentation", {"order": t.order, "kz_truck": t.kz_truck}, ["name", "status"], as_dict=True)
 		if ld and ld.status == "Yakunlandi":
 			continue
@@ -239,13 +240,13 @@ def _tlb():
 		"tlb", _("Tashqi logistika"), _("Qaysi hujjat menda turibdi?"),
 		[
 			kpi("mine", _("Mening qadamim"), len(mine), "blue" if mine else ""),
-			kpi("blocked", _("Jo'nay olmayapti"), len(blocked), "red" if blocked else ""),
+			kpi("blocked", _("LD yakunlanmagan"), len(blocked), "red" if blocked else ""),
 			kpi("invoice", _("Invoice kutilmoqda"), status_counts["Invoice kutilmoqda"]),
 			kpi("broker", _("Brokerda"), status_counts["Brokerda"]),
 			kpi("missing", _("Broker qaytardi"), status_counts["Hujjat yetishmaydi"], "red" if status_counts["Hujjat yetishmaydi"] else ""),
 		],
 		[
-			table(_("Jo'nay olmayapti — LD yakunlanmagan"), [_("KZ fura"), _("Order"), _("LD"), _("Holat")], blocked, _("Hammasi jo'nashga tayyor")),
+			table(_("LD yakunlanmagan KZ furalar"), [_("KZ fura"), _("Order"), _("LD"), _("Holat")], blocked, _("Hammasi yakunlangan")),
 			table(_("KZ furalar"), [_("KZ Transit"), _("Order"), _("KZ fura"), _("Holat"), _("GPS")],
 				[row([t.name, t.order, t.kz_truck, _(t.holati), _("offline") if t.gps_offline else ""], ["Form", "KZ Transit", t.name], "amber" if t.gps_offline else "") for t in transit]),
 		],
@@ -465,12 +466,12 @@ def _admin():
 			kpi("stock", _("Omborda yuk, t"), stock),
 			kpi("ld_open", _("Ochiq LD"), ld_open),
 			kpi("xeh_draft", _("Eksport qoralama / qaytgan"), xeh_draft, "amber" if xeh_draft else ""),
-			kpi("blocked", _("Jo'nay olmayapti"), len(blocked), "red" if blocked else ""),
+			kpi("blocked", _("LD yakunlanmagan"), len(blocked), "red" if blocked else ""),
 			kpi("admin", _("Boshqaruv markazi"), "→", "blue", ["boshqaruv"]),
 		],
 		[
 			table(_("Kimda nechta ish turibdi"), [_("Xodim"), _("Qadam"), _("Navbatda")], people),
-			table(_("Jo'nay olmayapti — LD yakunlanmagan"), [_("KZ fura"), _("Order"), _("LD"), _("Holat")], blocked, _("Hammasi jo'nashga tayyor")),
+			table(_("LD yakunlanmagan KZ furalar"), [_("KZ fura"), _("Order"), _("LD"), _("Holat")], blocked, _("Hammasi yakunlangan")),
 		],
 	)
 

@@ -26,7 +26,7 @@ POMBOR, PPEKIN = "Ombor", "Pekin list"
 def dispatch_name(order, kz_truck):
 	if not order or not kz_truck:
 		return None
-	return frappe.db.get_value("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}, "name", order_by="creation asc")
+	return frappe.db.get_value("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck, "disabled": 0}, "name", order_by="creation asc")
 
 
 def _item(od, plate, part_name, manba, qty, tonna, kub, decl=None):
@@ -141,7 +141,7 @@ def validate_plan(doc):
 		if not td:
 			frappe.throw(_('"{0}" KZ furasi "{1}" Order\'iga Truck Dispatch\'da qo\'yilmagan').format(doc.kz_truck, order))
 		dispatches.append(td)
-	td = dispatches[0] if dispatches else frappe.db.get_value("Truck Dispatch", {"mashina_raqami": doc.kz_truck}, "name", order_by="creation desc")
+	td = dispatches[0] if dispatches else frappe.db.get_value("Truck Dispatch", {"mashina_raqami": doc.kz_truck, "disabled": 0}, "name", order_by="creation desc")
 	if not td:
 		frappe.throw(_('"{0}" KZ furasi Truck Dispatch\'da yo\'q').format(doc.kz_truck))
 	doc.truck_dispatch = td

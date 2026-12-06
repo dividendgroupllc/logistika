@@ -422,7 +422,7 @@ class TestLdJarayon(FrappeTestCase):
 
 
 class TestKzTransitJonash(FrappeTestCase):
-	"""KZ Transit "Jo'nashga tayyor" holatida ochiladi; "Yo'lga chiqdi" — LD yakunlangan bo'lsa."""
+	"""KZ Transit "Jo'nashga tayyor" holatida ochiladi; "Yo'lga chiqdi" — LD yakunlanmagan bo'lsa ham (2026-12-06)."""
 
 	def setUp(self):
 		from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
@@ -466,13 +466,34 @@ class TestKzTransitJonash(FrappeTestCase):
 		kz_gps_tracking.daily_gps_update_kz()
 		self.assertNotIn(self.kzt.name, [c.args[0] for c in refresh.call_args_list])
 
-	def test_depart_requires_finished_ld(self):
-		with self.assertRaises(frappe.ValidationError):
-			self.depart()  # LD yo'q
+	def test_depart_without_finished_ld(self):  # 2026-12-06: LD tugamasa ham yo'lga chiqadi, ogohlantiriladi
+		from unittest.mock import patch
+
+		from logistika.erp_for_logistics import kz_gps_tracking
+
+		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
 		self.finished_ld("Brokerda")
-		with self.assertRaises(frappe.ValidationError):
-			self.depart()
-		self.assertEqual(self.holati(), "Jo'nashga tayyor")
+		result = self.depart()
+		self.assertEqual(self.holati(), "Yo'lda")
+		self.assertFalse(result["ld_yakunlangan"])
+
+	def test_depart_without_any_ld(self):
+		from unittest.mock import patch
+
+		from logistika.erp_for_logistics import kz_gps_tracking
+
+		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
+		self.assertFalse(self.depart()["ld_yakunlangan"])
+		self.assertEqual(self.holati(), "Yo'lda")
+
+	def test_depart_with_finished_ld_reports_it(self):
+		from unittest.mock import patch
+
+		from logistika.erp_for_logistics import kz_gps_tracking
+
+		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
+		self.finished_ld()
+		self.assertTrue(self.depart()["ld_yakunlangan"])
 
 	def test_depart_moves_pipeline(self):
 		from unittest.mock import patch

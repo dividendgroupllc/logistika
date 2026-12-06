@@ -97,7 +97,7 @@ def kz_furalar(order_detail, order):
 		{"plate": r.mashina_raqami, "holat": "belgilandi", "sana": _d(r.omborga_kirish_sanasi), "tonna": 0, "kub": 0}
 		for r in frappe.get_all(
 			"Truck Dispatch",
-			filters={"order": order, "docstatus": ["<", 2], "mashina_raqami": ["is", "set"]},
+			filters={"order": order, "docstatus": ["<", 2], "mashina_raqami": ["is", "set"], "disabled": 0},
 			fields=["mashina_raqami", "omborga_kirish_sanasi"],
 			order_by="creation asc",
 		)

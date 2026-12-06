@@ -43,7 +43,7 @@ def _dispatches(od, plates):
 			covered.add(plate)
 			by_kz.update(dict.fromkeys(kz))
 	tds = frappe.get_all(
-		"Truck Dispatch", filters={"order": od.order, "mashina_raqami": ["in", list(by_kz) or [""]]}, fields=["name", "mashina_raqami"], order_by="creation asc"
+		"Truck Dispatch", filters={"order": od.order, "mashina_raqami": ["in", list(by_kz) or [""]], "disabled": 0}, fields=["name", "mashina_raqami"], order_by="creation asc"
 	)
 	kz = list({t.mashina_raqami: {"name": t.name, "mashina_raqami": t.mashina_raqami} for t in tds}.values())
 	return bool(assigned), kz, covered
@@ -67,7 +67,7 @@ def info(name):
 
 	unassigned = [r.xitoy_mashina_nomeri for r in rows if r.fura_holati == furalar.OMBORDA and r.xitoy_mashina_nomeri not in assigned]
 	if has_td and unassigned:
-		last = frappe.get_all("Truck Dispatch", filters={"order": od.order}, pluck="name", order_by="creation desc", limit=1)
+		last = frappe.get_all("Truck Dispatch", filters={"order": od.order, "disabled": 0}, pluck="name", order_by="creation desc", limit=1)
 		warn("unassigned", "orange", _("{0} fura KZ furaga biriktirilmagan").format(len(unassigned)), unassigned, "Truck Dispatch", last[0] if last else None)
 	no_pekin = [r.xitoy_mashina_nomeri for r in rows if not r.ichki_deklaratsiya]
 	if no_pekin:
@@ -114,7 +114,7 @@ def info(name):
 	return {
 		"cards": {
 			"fura_soni": len(rows),
-			"holat_xulosa": summary["holat_xulosa"],
+			"holat_xulosa": holat_text(summary),
 			"fakt_tonna": flt(summary["fakt_tonna"], 3),
 			"reja_tonna": flt(summary["reja_tonna"], 3),
 			"pekin_yuklangan": sum(1 for r in rows if r.ichki_deklaratsiya),
@@ -129,6 +129,13 @@ def info(name):
 		"valyuta": od.valyuta or "CNY",
 		"indicator": _indicator(summary, warnings),
 	}
+
+
+def holat_text(summary):
+	"""Saqlangan `holat_xulosa` o'zbekcha (qidiruv uchun) — ko'rsatishda foydalanuvchi tilida."""
+	return _("{0} reja · {1} yo'lda · {2} omborda · {3} KZ'ga ortilgan").format(
+		summary["reja_soni"], summary["yolda_soni"], summary["omborda_soni"], summary["ortilgan_soni"]
+	)
 
 
 def _indicator(summary, warnings):
