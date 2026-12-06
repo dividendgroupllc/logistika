@@ -2069,3 +2069,8 @@ Zavoddan chiqqan,Выехал с завода
 Kelish sanasi,Дата прибытия
 Oxirgi slijeniya,Последнее отслеживание
 {0} (reja),{0} (план)
+Omborga keladigan Xitoy furalari,"Китайские фуры, ожидаемые на складе"
+Ortishga keladigan KZ furalar,"Фуры КЗ, ожидаемые под погрузку"
+Ortishga KZ fura kutilmoqda,Ожидается фур КЗ под погрузку
+Kirish sanasi,Дата заезда
+Belgilansa — bu fura turi tanlash ro'yxatida chiqmaydi (eski hujjatlarda qoladi),Если отмечено — этот тип фуры не показывается при выборе (в старых документах остаётся)

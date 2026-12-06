@@ -64,7 +64,7 @@ def progress(path, destination):
 
 def _positions(order, kz_truck, since, until=None):
 	device = frappe.db.get_value(
-		"Truck Dispatch", {"order": order, "mashina_raqami": kz_truck, "gps_device_id": ["is", "set"], "disabled": 0}, "gps_device_id"
+		"Truck Dispatch", {"order": order, "mashina_raqami": kz_truck, "gps_device_id": ["is", "set"]}, "gps_device_id"
 	)
 	creds = traccar_client.get_credentials()
 	if not device or not all(creds) or not since:

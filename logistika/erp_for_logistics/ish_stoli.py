@@ -29,8 +29,9 @@ def kpi(key, label, value, tone="", route=None):
 	return {"key": key, "label": label, "value": value, "tone": tone, "route": route}
 
 
-def table(title, columns, rows, empty=None):
-	return {"title": title, "columns": columns, "rows": rows, "empty": empty or _("Navbat bo'sh")}
+def table(title, columns, rows, empty=None, tel=None):
+	"""tel — telefon raqami turgan ustunlar indekslari (sahifada bosib qo'ng'iroq qilinadi)."""
+	return {"title": title, "columns": columns, "rows": rows, "empty": empty or _("Navbat bo'sh"), "tel": list(tel or [])}
 
 
 def row(cells, route, tone=""):
@@ -57,7 +58,7 @@ def _open_trucks():
 	return frappe.db.sql(
 		"""select f.xitoy_mashina_nomeri as plate, f.parent as od, od.`order`, od.kliyent, f.kelish_sanasi,
 			f.taxminiy_tonna, f.fakt_tonna, f.omborga_korinsin, od.ombor, od.valyuta, f.xitoy_fura_summasi,
-			f.sugurta, f.zavoddan_chiqish_sanasi, f.fakt_chiqish_sanasi
+			f.sugurta, f.zavoddan_chiqish_sanasi, f.fakt_chiqish_sanasi, f.xitoy_fura_telefon
 		from `tabOrder Detail Fura` f
 		inner join `tabOrder Detail` od on od.name = f.parent
 		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1
@@ -167,12 +168,43 @@ def my_ombors(user=None):
 	return frappe.get_all("Ombor Omborchi", filters={"parenttype": "Ombor", "user": user or frappe.session.user}, pluck="parent")
 
 
+def _arrival_tone(date):
+	"""O'tib ketgan — qizil, bugun-ertaga — ko'k."""
+	if not date:
+		return ""
+	days = date_diff(date, today())
+	return "red" if days < 0 else ("blue" if days <= 1 else "")
+
+
+def _kz_expected(ombors):
+	"""Ortishga keladigan KZ furalar (2026-12-06): faol Truck Dispatch, shu Order + KZ fura bo'yicha
+	hali submit qilingan ortish (KZ Truck Loading) yo'q. Omborchiga biriktirilgan ombor bo'lsa —
+	Order yuki shu omborda."""
+	return frappe.db.sql(
+		f"""select td.mashina_raqami as plate, td.`order`, o.kliyent, td.omborga_kirish_sanasi as sana,
+			coalesce(s.supplier_name, td.haydovchi_ismi) as haydovchi, td.haydovchi_telefon as telefon
+		from `tabTruck Dispatch` td
+		inner join `tabOrder` o on o.name = td.`order` and o.docstatus = 1
+		left join `tabSupplier` s on s.name = td.haydovchi_ismi
+		where ifnull(td.mashina_raqami, '') != ''
+			and not exists (select 1 from `tabKZ Truck Loading` l
+				where l.docstatus = 1 and l.`order` = td.`order` and l.kz_truck = td.mashina_raqami)
+			{"and exists (select 1 from `tabOrder Detail` od where od.`order` = td.`order` and od.ombor in %(ombors)s)" if ombors else ""}
+		order by td.omborga_kirish_sanasi is null, td.omborga_kirish_sanasi, td.creation""",
+		{"ombors": tuple(ombors)},
+		as_dict=True,
+	)
+
+
 def _om():
 	ombors = my_ombors()
-	trucks = [
-		t for t in _open_trucks()
-		if t.omborga_korinsin and t.kelish_sanasi and getdate(t.kelish_sanasi) <= getdate(add_days(today(), 1)) and (not ombors or t.ombor in ombors)
-	]
+	# 2026-12-06: omborga keladigan hamma Xitoy furalari (sana bo'yicha; sanasizlar oxirida).
+	expected = sorted(
+		(t for t in _open_trucks() if t.omborga_korinsin and (not ombors or t.ombor in ombors)),
+		key=lambda t: (t.kelish_sanasi is None, getdate(t.kelish_sanasi) if t.kelish_sanasi else None),
+	)
+	trucks = [t for t in expected if t.kelish_sanasi and getdate(t.kelish_sanasi) <= getdate(add_days(today(), 1))]
+	kz = _kz_expected(ombors)
 	stock = frappe.db.sql(
 		f"""select od.`order`, od.kliyent, sum(if(h.harakat_turi = 'Kirim', h.tonna, -h.tonna)) as tonna
 		from `tabOmbor Harakati` h inner join `tabOrder Detail` od on od.name = h.`order`
@@ -187,13 +219,34 @@ def _om():
 		"om", _("Ombor"), _("Bugun nima keladi, nima ortiladi?"),
 		[
 			kpi("arriving", _("Bugun-ertaga keladi"), len(trucks), "blue" if trucks else ""),
+			kpi("kz_expected", _("Ortishga KZ fura kutilmoqda"), len(kz), "blue" if kz else ""),
 			kpi("stock", _("Omborda yuki bor Order"), len(stock)),
 			kpi("drafts", _("Tugallanmagan hujjat"), drafts, "amber" if drafts else ""),
 			*([kpi("ombor", _("Mening omborim"), ", ".join(ombors), "blue")] if ombors else []),
 		],
 		[
-			table(_("Keladigan furalar"), [_("Fura"), _("Yuk"), _("Mijoz"), _("Kutilgan"), _("Tonna")],
-				[row([t.plate, t.od, t.kliyent, _d(t.kelish_sanasi), flt(t.taxminiy_tonna, 2)], ["Form", "Warehouse Intake", "new"], "red" if _late(t) else "") for t in trucks]),
+			table(
+				_("Omborga keladigan Xitoy furalari"),
+				[_("Fura"), _("Mijoz"), _("Kelish sanasi"), _("Tonna"), _("Telefon")],
+				[
+					row([t.plate, t.kliyent, _d(t.kelish_sanasi), flt(t.fakt_tonna or t.taxminiy_tonna, 2), t.xitoy_fura_telefon], ["Form", "Warehouse Intake", "new"], _arrival_tone(t.kelish_sanasi))
+					for t in expected
+				],
+				tel=[4],
+			),
+			table(
+				_("Ortishga keladigan KZ furalar"),
+				[_("KZ fura"), _("Yuk"), _("Kirish sanasi"), _("Haydovchi"), _("Telefon")],
+				[
+					row(
+						[k.plate, f"{k.order} · {k.kliyent}", _d(k.sana), k.haydovchi, k.telefon],
+						["new_doc", "KZ Truck Loading", {"order": k.order, "kz_truck": k.plate}],
+						_arrival_tone(k.sana),
+					)
+					for k in kz
+				],
+				tel=[4],
+			),
 			table(_("Omborda turgan yuklar"), [_("Order"), _("Mijoz"), _("Tonna")],
 				[row([s.order, s.kliyent, flt(s.tonna, 2)], ["Form", "KZ Truck Loading", "new"]) for s in stock]),
 		],
@@ -248,7 +301,7 @@ def _no_plan_rows():
 	"""Truck Dispatch'da qo'yilgan, hali ortilmagan va ortish rejasi (2026-11-30) yo'q KZ furalar."""
 	rows = frappe.db.sql(
 		"""select td.name, td.`order`, td.mashina_raqami, td.toldirish_foiz from `tabTruck Dispatch` td
-		where ifnull(td.mashina_raqami, '') != '' and td.disabled = 0
+		where ifnull(td.mashina_raqami, '') != ''
 			and not exists (select 1 from `tabKZ Ortish Rejasi` r
 				left join `tabKZ Ortish Rejasi Item` ri on ri.parent = r.name left join `tabOrder Detail` rod on rod.name = ri.`order`
 				where r.kz_truck = td.mashina_raqami and r.docstatus < 2 and (r.`order` = td.`order` or rod.`order` = td.`order`))

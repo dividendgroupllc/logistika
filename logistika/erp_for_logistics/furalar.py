@@ -37,7 +37,7 @@ def truck_type_for_length(length):
 	"""Uzunlik (metr) — aynan shu ichki uzunlikdagi Xitoy Truck Type (bo'lmasa None)."""
 	if not length:
 		return None
-	return frappe.db.get_value("Truck Type", {"davlat": "China", "ichki_uzunlik": flt(length) * 100}, "name")
+	return frappe.db.get_value("Truck Type", {"davlat": "China", "ichki_uzunlik": flt(length) * 100, "disabled": 0}, "name")
 
 
 def row_load(row):

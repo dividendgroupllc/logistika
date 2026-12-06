@@ -20,16 +20,9 @@ frappe.ui.form.on("Truck Dispatch", {
 			.get_single_value("Logistika Settings", "kz_haydovchi_supplier_group")
 			.then((group) => (frm._kz_driver_group = group));
 	},
-	disabled(frm) {
-		frm.refresh();
-	},
-
 	refresh(frm) {
 		logistika.quick_create.attach(frm, "haydovchi_ismi", "kz_haydovchi");
 		render_order_cargo(frm);
-		if (frm.doc.disabled) {
-			frm.dashboard.set_headline(__("Bu Truck Dispatch o'chirilgan — biriktirish, ortish rejasi va kabinetda hisobga olinmaydi"), "red");
-		}
 		if (frm.doc.order) frm.add_custom_button(__("🚚 Xitoy furalarni biriktirish"), () => pick_china_trucks(frm));
 	},
 	order(frm) {

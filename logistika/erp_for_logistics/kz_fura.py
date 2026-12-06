@@ -57,13 +57,13 @@ def active_orders(kz_truck, exclude_loading=None):
 	"""Shu KZ furaga Truck Dispatch'da qo'yilgan va hali ortilmagan Order'lar (joriy reys)."""
 	if not kz_truck:
 		return []
-	orders = frappe.get_all("Truck Dispatch", filters={"mashina_raqami": kz_truck, "order": ["is", "set"], "disabled": 0}, pluck="order", order_by="creation asc")
+	orders = frappe.get_all("Truck Dispatch", filters={"mashina_raqami": kz_truck, "order": ["is", "set"]}, pluck="order", order_by="creation asc")
 	return [o for o in dict.fromkeys(orders) if not loaded(o, kz_truck, exclude=exclude_loading)]
 
 
 def open_trucks():
 	"""Ortilishi kutilayotgan KZ furalar: {fura: [Order, ...]}."""
-	plates = frappe.get_all("Truck Dispatch", filters={"mashina_raqami": ["is", "set"], "disabled": 0}, pluck="mashina_raqami", distinct=True)
+	plates = frappe.get_all("Truck Dispatch", filters={"mashina_raqami": ["is", "set"]}, pluck="mashina_raqami", distinct=True)
 	result = {}
 	for plate in plates:
 		orders = active_orders(plate)

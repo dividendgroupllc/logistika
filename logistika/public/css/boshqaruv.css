@@ -240,3 +240,25 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .ykz-scale { margin: 2px 0; color: var(--red-600); font-weight: 700; white-space: nowrap; }
 /* Yetkazilgan yuklar — ro'yxat oxirida, xira yashil (2026-12-04). */
 .ykz-table tr.ykz-done td { background: #eef8f1; color: var(--text-muted); }
+
+/* Mening ishim — telefon (2026-12-06): omborchi telefondan kiradi. Tablar suriladi, ko'rsatkichlar
+   ikki ustun, jadval qatorlari kartochka (ustun nomi — data-label), telefon raqami bosiladi. */
+.bsh-table a.bsh-tel { white-space: nowrap; font-weight: 600; }
+@media (max-width: 640px) {
+	.bsh-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+	.bsh-tabs a { white-space: nowrap; padding: 10px; }
+	.bsh-head { flex-wrap: wrap; gap: 8px; }
+	.bsh-head .bsh-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+	.bsh-kpis.auto { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.bsh-kpi b { font-size: 22px; }
+	.bsh-table { padding: 4px 0; }
+	.bsh-table table { min-width: 0; }
+	.bsh-table thead { display: none; }
+	.bsh-table tbody tr { display: block; margin: 8px 12px; border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; }
+	.bsh-table tbody td { display: flex; justify-content: space-between; gap: 12px; padding: 7px 12px; border-top: 1px solid var(--border-color); text-align: right; }
+	.bsh-table tbody td::before { content: attr(data-label); color: var(--text-muted); font-weight: 500; text-align: left; }
+	.bsh-table tbody td:first-child { border-top: 0; font-size: 15px; justify-content: flex-start; text-align: left; }
+	.bsh-table tbody td:first-child::before { content: none; }
+	.bsh-table tbody td:empty { display: none; }
+	.bsh-table a.bsh-tel { padding: 4px 0; }
+}

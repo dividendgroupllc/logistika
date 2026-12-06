@@ -162,6 +162,32 @@ class TestIshStoli(FrappeTestCase):
 		self.assertEqual(cells["Oxirgi slijeniya"], f"Urumqi · {add_days(today(), -1)} 10:30")
 
 
+	def test_warehouse_sees_expected_china_and_kz_trucks_with_phones(self):
+		"""2026-12-06: omborchi (telefondan) — omborga keladigan Xitoy furalari va ortishga keladigan
+		KZ furalar: raqam, yuk, qachon, haydovchi telefoni."""
+		make_order_detail(self.order.name, furalar=[{"xitoy_mashina_nomeri": "_T IS3", "kelish_sanasi": add_days(today(), 7), "xitoy_fura_telefon": "+8613800000001"}])
+		for name, plate in (("_T TD ISH", "_T KZ ISH"), ("_T TD ISH2", "_T KZ DONE")):
+			frappe.get_doc({"doctype": "Truck Dispatch", "name": name, "order": self.order.name, "mashina_raqami": plate,
+				"omborga_kirish_sanasi": add_days(today(), 1), "haydovchi_telefon": "+77011234567"}).db_insert()
+		frappe.get_doc({"doctype": "KZ Truck Loading", "name": "_T KZL ISH", "order": self.order.name, "kz_truck": "_T KZ DONE", "sana": today(), "docstatus": 1}).db_insert()
+		lists = {l["title"]: l for l in self.sections("om")["om"]["lists"]}
+		china = lists["Omborga keladigan Xitoy furalari"]
+		self.assertEqual(china["columns"], ["Fura", "Mijoz", "Kelish sanasi", "Tonna", "Telefon"])
+		self.assertEqual(china["tel"], [4])
+		cells = {r["cells"][0]: r["cells"] for r in china["rows"]}
+		self.assertIn("_T IS3", cells)  # bugun-ertaga emas — hammasi
+		self.assertEqual(cells["_T IS3"][4], "+8613800000001")
+		self.assertEqual(cells["_T IS3"][1], "_T ISH Mijoz")
+		kz = lists["Ortishga keladigan KZ furalar"]
+		self.assertEqual(kz["columns"], ["KZ fura", "Yuk", "Kirish sanasi", "Haydovchi", "Telefon"])
+		self.assertEqual(kz["tel"], [4])
+		rows = {r["cells"][0]: r for r in kz["rows"]}
+		self.assertEqual(set(rows) & {"_T KZ ISH", "_T KZ DONE"}, {"_T KZ ISH"})  # ortilgani — yo'q
+		self.assertEqual(rows["_T KZ ISH"]["cells"][1], f"{self.order.name} · _T ISH Mijoz")
+		self.assertEqual(rows["_T KZ ISH"]["cells"][2], str(add_days(today(), 1)))
+		self.assertEqual(rows["_T KZ ISH"]["cells"][4], "+77011234567")
+		self.assertEqual(rows["_T KZ ISH"]["route"], ["new_doc", "KZ Truck Loading", {"order": self.order.name, "kz_truck": "_T KZ ISH"}])
+
 class TestIshStoliOmbor(TestIshStoli):
 	"""Omborchi faqat o'ziga biriktirilgan omborni ko'radi (biriktirilmagan — hammasini)."""
 

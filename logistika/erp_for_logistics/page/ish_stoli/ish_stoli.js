@@ -22,6 +22,7 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 		this.$body = $('<div class="bsh"></div>').appendTo(this.page.main);
 		this.current = null;
 		this.$body.on("click", "[data-route]", (e) => {
+			if (e.target.closest("a.bsh-tel")) return; // telefon raqami — qo'ng'iroq, qator ochilmaydi
 			e.preventDefault();
 			const route = JSON.parse(e.currentTarget.dataset.route);
 			// ["new_doc", doctype, qiymatlar] — yangi hujjat tayyor qiymatlar bilan (masalan Kassa to'lovi).
@@ -76,7 +77,7 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 					${
 						l.rows.length
 							? `<table><thead><tr>${l.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${l.rows
-									.map((row) => `<tr class="${esc(row.tone)}" ${r(row.route)}>${row.cells.map((c, i) => `<td>${i === 0 ? `<b>${esc(c)}</b>` : esc(c)}</td>`).join("")}</tr>`)
+									.map((row) => `<tr class="${esc(row.tone)}" ${r(row.route)}>${row.cells.map((c, i) => cell(l, c, i)).join("")}</tr>`)
 									.join("")}</tbody></table>`
 							: `<div class="bsh-empty">${esc(l.empty)}</div>`
 					}</section>`
@@ -84,6 +85,18 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 				.join("")}`);
 	}
 };
+
+// Jadval katagi: telefonda (tor ekran) qator kartochka bo'ladi — sarlavha data-label'dan (boshqaruv.css);
+// telefon ustuni (l.tel) — bosilsa qo'ng'iroq (2026-12-06, omborchi telefondan ishlaydi).
+function cell(l, c, i) {
+	const label = `data-label="${esc(l.columns[i])}"`;
+	if (i === 0) return `<td ${label}><b>${esc(c)}</b></td>`;
+	if ((l.tel || []).includes(i) && c) {
+		const number = String(c).replace(/[^0-9+]/g, "");
+		return `<td ${label}><a class="bsh-tel" href="tel:${esc(number)}">📞 ${esc(c)}</a></td>`;
+	}
+	return `<td ${label}>${esc(c)}</td>`;
+}
 
 function esc(value) {
 	return frappe.utils.escape_html(value === null || value === undefined ? "" : String(value));

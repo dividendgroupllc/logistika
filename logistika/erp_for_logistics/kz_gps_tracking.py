@@ -156,7 +156,7 @@ def _refresh_row_with_fresh_position(doc, row) -> bool:
 	# GPS qurilma shu Order + KZ fura Truck Dispatch'ida biriktiriladi (2026-11-24).
 	device_id = frappe.db.get_value(
 		"Truck Dispatch",
-		{"order": doc.order, "mashina_raqami": doc.kz_truck, "gps_device_id": ["is", "set"], "disabled": 0},
+		{"order": doc.order, "mashina_raqami": doc.kz_truck, "gps_device_id": ["is", "set"]},
 		"gps_device_id",
 	)
 	if not device_id:

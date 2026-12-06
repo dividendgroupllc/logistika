@@ -43,7 +43,7 @@ def _dispatches(od, plates):
 			covered.add(plate)
 			by_kz.update(dict.fromkeys(kz))
 	tds = frappe.get_all(
-		"Truck Dispatch", filters={"order": od.order, "mashina_raqami": ["in", list(by_kz) or [""]], "disabled": 0}, fields=["name", "mashina_raqami"], order_by="creation asc"
+		"Truck Dispatch", filters={"order": od.order, "mashina_raqami": ["in", list(by_kz) or [""]]}, fields=["name", "mashina_raqami"], order_by="creation asc"
 	)
 	kz = list({t.mashina_raqami: {"name": t.name, "mashina_raqami": t.mashina_raqami} for t in tds}.values())
 	return bool(assigned), kz, covered
@@ -67,7 +67,7 @@ def info(name):
 
 	unassigned = [r.xitoy_mashina_nomeri for r in rows if r.fura_holati == furalar.OMBORDA and r.xitoy_mashina_nomeri not in assigned]
 	if has_td and unassigned:
-		last = frappe.get_all("Truck Dispatch", filters={"order": od.order, "disabled": 0}, pluck="name", order_by="creation desc", limit=1)
+		last = frappe.get_all("Truck Dispatch", filters={"order": od.order}, pluck="name", order_by="creation desc", limit=1)
 		warn("unassigned", "orange", _("{0} fura KZ furaga biriktirilmagan").format(len(unassigned)), unassigned, "Truck Dispatch", last[0] if last else None)
 	no_pekin = [r.xitoy_mashina_nomeri for r in rows if not r.ichki_deklaratsiya]
 	if no_pekin:
