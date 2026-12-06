@@ -2033,3 +2033,8 @@ LD yakunlanmagan,LD 未完成
 LD yakunlanmagan KZ furalar,LD 未完成的哈萨克斯坦货车
 Hammasi yakunlangan,全部已完成
 "Fura yo'lga chiqdi, lekin Logistic Documentation hali yakunlanmagan",货车已出发，但物流单证（LD）尚未完成
+📍 Bugungi kuzatuv (hamma fura),📍 今日跟踪（全部货车）
+Yo'ldagi hamma fura bugun kiritilgan (yoki yo'lda fura yo'q),今天在途货车已全部录入（或没有在途货车）
+{0} ta fura qo'shildi — joyini yozib saqlang,已添加 {0} 辆货车 — 请填写位置并保存
+Yangi mashina uchun shart,新车辆必填
+"""{0}"" furasi yo'lda ({1}) — uni ""Yo'ldagi furaga qo'shish"" tugmasidan qo'shing","货车 ""{0}"" 正在途中（{1}）— 请使用""添加到在途货车""按钮添加"

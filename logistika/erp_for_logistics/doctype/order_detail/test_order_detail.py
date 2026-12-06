@@ -372,20 +372,6 @@ class TestOnRoadTruck(FrappeTestCase):
 		self._od(taxminiy_tonna=4)
 		self.assertNotIn(self.PLATE, [t["fura"] for t in od_module.get_open_trucks()])
 
-	def test_driver_on_road_hidden(self):
-		group = self.settings.haydovchi_supplier_group
-		on_road = ensure_supplier("_T OR Haydovchi 1", group)
-		free = ensure_supplier("_T OR Haydovchi 2", group)
-		doc = self._od(xitoy_haydovchi=on_road, taxminiy_tonna=1)
-		names = [r[0] for r in od_module.driver_query("Supplier", "_T OR", "name", 0, 20, {})]
-		self.assertIn(free, names)
-		self.assertNotIn(on_road, names)
-		names = [r[0] for r in od_module.driver_query("Supplier", "_T OR", "name", 0, 20, {"order_detail": doc.name})]
-		self.assertIn(on_road, names)
-		frappe.db.set_value("Order Detail Fura", fura(doc).name, "fakt_kelish_sanasi", today())
-		names = [r[0] for r in od_module.driver_query("Supplier", "_T OR", "name", 0, 20, {})]
-		self.assertIn(on_road, names)
-
 	def test_actual_pekin_not_blocked_by_others_estimates(self):
 		other = self._od(taxminiy_tonna=6)
 		# Birinchi furaning haqiqiy yuki (pekin) 5 t: 5 + boshqaning taxminiy 6 t > 10 t — ogohlantirish, xato emas.

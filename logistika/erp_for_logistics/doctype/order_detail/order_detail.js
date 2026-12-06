@@ -42,6 +42,10 @@ frappe.ui.form.on("Order Detail", {
 		}
 		render_pekin_lists(frm);
 		render_umumiy(frm);
+		const tracking_grid = frm.fields_dict.kunlik_kuzatuv && frm.fields_dict.kunlik_kuzatuv.grid;
+		if (tracking_grid && !frm.is_new()) {
+			tracking_grid.add_custom_button(__("📍 Bugungi kuzatuv (hamma fura)"), () => add_today_tracking(frm)).addClass("btn-primary");
+		}
 		apply_tracking_row_states(frm);
 		setTimeout(() => apply_tracking_row_states(frm), 200);
 		bind_tracking_row_clicks();
@@ -815,6 +819,27 @@ function add_open_truck(frm) {
 // Button maydoni uchun fieldname hodisasi grid'da ishonchli ishlamaydi — shuning uchun
 // click document darajasida ushlanadi va faqat joriy (cur_frm) Order Detail uchun ishlaydi
 // (KZ Transit ham "send_row" nomli tugmadan foydalanadi).
+// "Bugungi kuzatuv" (2026-12-06): yo'ldagi hamma fura uchun bugungi sana va hozirgi vaqt bilan qator —
+// foydalanuvchi faqat "Qayerdaligi"ni yozadi va saqlaydi (bugun qatori bor fura qo'shilmaydi).
+function add_today_tracking(frm) {
+	const run = () =>
+		frappe.call({ method: `${OD_METHOD}.bugungi_kuzatuv`, args: { order_detail: frm.doc.name } }).then((r) => {
+			const rows = r.message || [];
+			if (!rows.length) {
+				frappe.show_alert({ message: __("Yo'ldagi hamma fura bugun kiritilgan (yoki yo'lda fura yo'q)"), indicator: "blue" }, 6);
+				return;
+			}
+			set_tracking_plate_options(frm);
+			rows.forEach((values) => frm.add_child("kunlik_kuzatuv", values));
+			frm.refresh_field("kunlik_kuzatuv");
+			apply_tracking_row_states(frm);
+			frm.scroll_to_field("kunlik_kuzatuv");
+			frappe.show_alert({ message: __("{0} ta fura qo'shildi — joyini yozib saqlang", [rows.length]), indicator: "green" }, 6);
+		});
+	if (frm.is_dirty()) frm.save().then(run);
+	else run();
+}
+
 function apply_tracking_row_states(frm) {
 	const grid = frm.fields_dict.kunlik_kuzatuv && frm.fields_dict.kunlik_kuzatuv.grid;
 	if (!grid) return;

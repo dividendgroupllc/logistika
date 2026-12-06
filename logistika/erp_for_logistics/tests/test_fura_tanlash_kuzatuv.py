@@ -1,0 +1,61 @@
+"""Order Detail (2026-12-06): mashina tanlashda ro'yxat bo'sh — faqat "Yangi yaratish" (mavjud raqam o'zi
+topiladi); "Bugungi kuzatuv" — yo'ldagi hamma fura uchun bugungi sana/vaqt qatori bitta tugmada."""
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+from frappe.utils import add_days, today
+
+from logistika.erp_for_logistics import quick_create
+from logistika.erp_for_logistics.doctype.order_detail import order_detail as od_module
+from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
+from logistika.erp_for_logistics.tests.utils import ensure_supplier, make_order, setup_logistika_settings
+
+
+class TestFuraTanlashKuzatuv(FrappeTestCase):
+	def setUp(self):
+		frappe.db.savepoint("fura_tanlash")
+		self.settings = setup_logistika_settings()
+		self.order = make_order(kliyent="_T FT Mijoz")
+
+	def tearDown(self):
+		frappe.db.rollback(save_point="fura_tanlash")
+
+	def plate_count(self, plate):
+		return frappe.db.count("Supplier", {"xitoy_mashina_nomeri": plate, "supplier_group": self.settings.haydovchi_supplier_group})
+
+	def test_driver_list_is_empty(self):
+		ensure_supplier("_T FT Haydovchi", self.settings.haydovchi_supplier_group)
+		self.assertEqual(list(od_module.driver_query("Supplier", "_T FT", "name", 0, 20, {})), [])
+		self.assertEqual(list(od_module.driver_query("Supplier", "", "name", 0, 20, {})), [])
+
+	def test_create_new_reuses_existing_plate(self):
+		first = quick_create.create_cn_supplier("粤B 60001", "+8613800138000", "haydovchi")
+		again = quick_create.create_cn_supplier("粤B60001", None, "haydovchi")  # telefon shart emas
+		self.assertEqual(again, first)
+		self.assertEqual(self.plate_count("粤B60001"), 1)
+
+	def test_create_new_requires_phone_for_new_truck(self):
+		with self.assertRaises(frappe.ValidationError):
+			quick_create.create_cn_supplier("粤B 60002", None, "haydovchi")
+
+	def test_create_new_rejects_truck_on_road(self):
+		driver = quick_create.create_cn_supplier("粤B 60003", "+8613800138000", "haydovchi")
+		make_order_detail(self.order.name, furalar=[{"xitoy_haydovchi": driver, "xitoy_mashina_nomeri": "粤B60003"}])
+		with self.assertRaises(frappe.ValidationError) as ctx:
+			quick_create.create_cn_supplier("粤B 60003", None, "haydovchi")
+		self.assertIn("Yo'ldagi furaga qo'shish", str(ctx.exception))
+
+	def test_today_tracking_rows_for_trucks_on_road(self):
+		od = make_order_detail(
+			self.order.name,
+			furalar=[{"xitoy_mashina_nomeri": "_TFTA"}, {"xitoy_mashina_nomeri": "_TFTB"}, {"xitoy_mashina_nomeri": "_TFTC"}],
+		)
+		frappe.db.set_value("Order Detail Fura", od.furalar[0].name, "fakt_kelish_sanasi", today())  # A omborda
+		od.reload()
+		od.append("kunlik_kuzatuv", {"fura": "_TFTB", "sana": today(), "qayerdaligi": "Urumchi"})  # B — bugun bor
+		od.append("kunlik_kuzatuv", {"fura": "_TFTC", "sana": add_days(today(), -1), "qayerdaligi": "Lanzhou"})  # C — kecha
+		od.save(ignore_permissions=True)
+		rows = od_module.bugungi_kuzatuv(od.name)
+		self.assertEqual([r["fura"] for r in rows], ["_TFTC"])
+		self.assertEqual(rows[0]["sana"], today())
+		self.assertTrue(rows[0]["vaqt"])

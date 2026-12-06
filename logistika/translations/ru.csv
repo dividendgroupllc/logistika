@@ -2050,3 +2050,8 @@ LD yakunlanmagan,LD не завершён
 LD yakunlanmagan KZ furalar,KZ фуры с незавершённым LD
 Hammasi yakunlangan,Всё завершено
 "Fura yo'lga chiqdi, lekin Logistic Documentation hali yakunlanmagan","Фура выехала, но Logistic Documentation ещё не завершён"
+📍 Bugungi kuzatuv (hamma fura),📍 Отслеживание за сегодня (все фуры)
+Yo'ldagi hamma fura bugun kiritilgan (yoki yo'lda fura yo'q),Все фуры в пути уже внесены сегодня (или фур в пути нет)
+{0} ta fura qo'shildi — joyini yozib saqlang,Добавлено фур: {0} — укажите местоположение и сохраните
+Yangi mashina uchun shart,Обязательно для новой машины
+"""{0}"" furasi yo'lda ({1}) — uni ""Yo'ldagi furaga qo'shish"" tugmasidan qo'shing","Фура ""{0}"" в пути ({1}) — добавьте её кнопкой ""Yo'ldagi furaga qo'shish"""

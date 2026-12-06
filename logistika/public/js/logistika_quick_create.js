@@ -47,12 +47,12 @@ logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 			fields: [
 				// 2026-12-03: haydovchi nomi — mashina raqami; faqat raqam va telefon.
 				{ fieldname: "supplier_name", label: __("Mashina raqami"), fieldtype: "Data", reqd: 1 },
+				// 2026-12-06: mavjud raqam kiritilsa o'sha mashina tanlanadi — telefon faqat yangi mashinaga shart.
 				{
 					fieldname: "phone",
 					label: __("Xitoy fura telefon"),
 					fieldtype: "Data",
-					reqd: 1,
-					description: "+86 138 0013 8000",
+					description: __("Yangi mashina uchun shart") + " · +86 138 0013 8000",
 				},
 			],
 			args: (v) => ({ supplier_name: v.supplier_name, phone: v.phone, plate: opts.plate || null, kind: "haydovchi" }),

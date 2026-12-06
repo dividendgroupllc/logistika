@@ -404,32 +404,11 @@ def get_open_trucks(exclude=None):
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def driver_query(doctype, txt, searchfield, start, page_len, filters):
-	"""Xitoy haydovchi tanlash: Settings'dagi guruh, hozir yo'lda (boshqa Order Detail'dagi
-	fura qatori omborga hali kelmagan) haydovchilar chiqmaydi — ular "Yo'ldagi furaga
-	qo'shish" orqali tanlanadi."""
+	"""Xitoy haydovchi tanlash (2026-12-06): ro'yxat bo'sh — faqat "Yangi yaratish". Mavjud raqam
+	yaratish oynasida o'zi topiladi (quick_create.create_cn_supplier), yo'ldagi fura — "Yo'ldagi
+	furaga qo'shish" orqali."""
 	frappe.has_permission("Order Detail", "write", throw=True)
-	group = frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group")
-	exclude = (filters or {}).get("order_detail") or ""
-	return frappe.db.sql(
-		f"""select s.name, s.supplier_name, s.xitoy_mashina_nomeri from `tabSupplier` s
-		where s.disabled = 0
-			and (%(group)s = '' or s.supplier_group = %(group)s)
-			and (s.name like %(txt)s or s.supplier_name like %(txt)s or ifnull(s.xitoy_mashina_nomeri, '') like %(txt)s)
-			and not exists (
-				select 1 from `tab{furalar.CHILD}` f
-				where f.parenttype = 'Order Detail' and f.xitoy_haydovchi = s.name
-					and {furalar.ON_ROAD} and f.parent != %(exclude)s
-			)
-		order by s.supplier_name
-		limit %(start)s, %(page_len)s""",
-		{
-			"group": group or "",
-			"txt": f"%{txt or ''}%",
-			"exclude": exclude,
-			"start": int(start or 0),
-			"page_len": int(page_len or 20),
-		},
-	)
+	return []
 
 
 @frappe.whitelist()
@@ -546,3 +525,16 @@ def umumiy_info(order_detail):
 	from logistika.erp_for_logistics import order_detail_umumiy
 
 	return order_detail_umumiy.info(order_detail)
+
+
+@frappe.whitelist()
+def bugungi_kuzatuv(order_detail):
+	"""Kunlik kuzatuv uchun yangi qatorlar (2026-12-06): omborga hali kelmagan har fura — bugungi sana,
+	hozirgi vaqt; bugun qatori bor fura qo'shilmaydi. Forma qatorlarni qo'shadi, joyni foydalanuvchi yozadi."""
+	from frappe.utils import nowtime
+
+	doc = frappe.get_doc("Order Detail", order_detail)
+	doc.check_permission("write")
+	done = {r.fura for r in doc.get("kunlik_kuzatuv") or [] if r.fura and str(r.sana) == today()}
+	plates = [r.xitoy_mashina_nomeri for r in doc.furalar if r.xitoy_mashina_nomeri and not r.fakt_kelish_sanasi]
+	return [{"fura": p, "sana": today(), "vaqt": nowtime()[:8]} for p in dict.fromkeys(plates) if p not in done]
