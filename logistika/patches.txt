@@ -2,6 +2,7 @@
 # Patches added in this section will be executed before doctypes are migrated
 # Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
 logistika.patches.v1_1.reset_logistics_data
+logistika.patches.v1_1.order_narx_ruxsat
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
@@ -43,3 +44,4 @@ logistika.patches.v1_1.fura_holati_hisoblash #2026-12-06 reja soni, tonna
 logistika.patches.v1_1.mijoz_nomlari_moslash
 logistika.patches.v1_1.order_detail_cny
 logistika.patches.v1_1.mijoz_nomlari_moslash #2026-12-06 merge qilingan mijozlar
+logistika.patches.v1_1.kz_reys_xarajati_ajratish

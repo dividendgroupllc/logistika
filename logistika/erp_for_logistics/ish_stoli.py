@@ -120,7 +120,10 @@ def _truck_action(t):
 
 
 def _xil():
+	from logistika.erp_for_logistics import pul
+
 	trucks = _open_trucks()
+	money = pul.korinadimi("Order Detail")  # fura summasi, sug'urta — Order Detail pul darajasi bilan
 	late = [t for t in trucks if _late(t)]
 	no_pekin = [t for t in trucks if not flt(t.fakt_tonna)]
 	no_date = [t for t in trucks if not t.kelish_sanasi]
@@ -132,8 +135,7 @@ def _xil():
 		cells = [
 			t.plate,
 			t.kliyent,
-			_money(t.xitoy_fura_summasi, t.valyuta),
-			_money(t.sugurta, t.valyuta),
+			*([_money(t.xitoy_fura_summasi, t.valyuta), _money(t.sugurta, t.valyuta)] if money else []),
 			_d(t.fakt_chiqish_sanasi) or (_("{0} (reja)").format(t.zavoddan_chiqish_sanasi) if t.zavoddan_chiqish_sanasi else ""),
 			_d(t.kelish_sanasi),
 			_("+{0} kun").format(_late(t)) if _late(t) else "",
@@ -155,7 +157,7 @@ def _xil():
 		[
 			table(
 				_("Yo'ldagi furalar"),
-				[_("Fura"), _("Mijoz"), _("Fura summasi"), _("Sug'urta"), _("Zavoddan chiqqan"), _("Kelish sanasi"), _("Kechikish"), _("Pekin list"), _("Nima qilish kerak"), _("Oxirgi slijeniya")],
+				[_("Fura"), _("Mijoz"), *([_("Fura summasi"), _("Sug'urta")] if money else []), _("Zavoddan chiqqan"), _("Kelish sanasi"), _("Kechikish"), _("Pekin list"), _("Nima qilish kerak"), _("Oxirgi slijeniya")],
 				rows,
 			)
 		],
@@ -290,7 +292,8 @@ def _ilb():
 		[
 			kpi("draft", _("Qoralama"), counts["Qoralama"]),
 			kpi("returned", _("Broker qaytardi"), counts["Qo'shimcha hujjat kerak"], "red" if counts["Qo'shimcha hujjat kerak"] else ""),
-			kpi("payment", _("To'lov kutilmoqda"), counts["To'lov kutilmoqda"], "amber" if counts["To'lov kutilmoqda"] else ""),
+			# Pul — buxgalteriyada; logistika faqat sonini ko'radi (2026-12-06).
+			kpi("payment", _("Buxgalteriyada"), counts["To'lov kutilmoqda"], "amber" if counts["To'lov kutilmoqda"] else ""),
 		],
 		lists,
 		[_new("Xitoy Eksport Hujjati"), _new("KZ Ortish Rejasi")],
@@ -692,6 +695,32 @@ def _xarajat_kiritish(user=None):
 	)
 
 
+def _kz_reys_xarajati(user=None):
+	"""KZ reys xarajatini kirituvchi (Settings `kz_xarajat_xodimi`, 2026-12-06): yo'lga chiqqan, lekin
+	haydovchi bilan kelishilgan summasi kiritilmagan reyslar."""
+	user = user or frappe.session.user
+	if _settings().get("kz_xarajat_xodimi") != user:
+		return None
+	docs = frappe.db.sql(
+		"""select k.name, k.kz_truck, k.order, t.holati, t.yolga_chiqqan_vaqt
+		from `tabKZ Reys Xarajati` k inner join `tabKZ Transit` t on t.name = k.kz_transit
+		where t.holati in ('Yo''lda', 'Yakunlangan') and ifnull(k.haydovchi_summasi, 0) = 0
+		order by t.yolga_chiqqan_vaqt asc limit 200""",
+		as_dict=True,
+	)
+	rows = [
+		row([d.name, d.kz_truck, d.order, _(d.holati), _d(d.yolga_chiqqan_vaqt)], ["Form", "KZ Reys Xarajati", d.name], "amber")
+		for d in docs
+	]
+	return section(
+		"kzx",
+		_("KZ reys xarajatlari"),
+		_("Yo'lga chiqqan, haydovchi summasi kiritilmagan reyslar"),
+		[kpi("kzx_n", _("Kiritilmagan"), len(docs), "amber" if docs else "")],
+		[table(_("KZ reys xarajatlari"), [_("KZ Reys Xarajati"), _("KZ fura"), _("Order"), _("Holat"), _("Yo'lga chiqqan")], rows)],
+	)
+
+
 @frappe.whitelist()
 def ish_stoli():
 	roles = set(frappe.get_roles())
@@ -705,5 +734,5 @@ def ish_stoli():
 		if role in roles:
 			sections.append(BUILDERS[key]())
 	# Settings'da biriktirilgan vazifalar — rolidan qat'i nazar (2026-12-04).
-	sections += [s for s in (_tolov(), _xarajat_kiritish()) if s]
+	sections += [s for s in (_tolov(), _xarajat_kiritish(), _kz_reys_xarajati()) if s]
 	return {"sections": sections, "user": frappe.session.user}

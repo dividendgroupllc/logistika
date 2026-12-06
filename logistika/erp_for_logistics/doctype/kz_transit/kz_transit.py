@@ -2,7 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.utils import flt, now_datetime
+from frappe.utils import now_datetime
 from frappe import _
 from frappe.model.document import Document
 
@@ -14,9 +14,9 @@ from logistika.erp_for_logistics.pipeline_status import (
 )
 
 
-# Tizim yozadigan maydonlar (sotuv, tannarx JE) — formadan kelgan eski qiymat bazadagini
-# o'chirib yubormasin (sotuvdan oldin ochilgan forma saqlansa).
-SERVER_FIELDS = ("sales_invoice", "yetkazish_je", "tannarx_je")
+# Tizim yozadigan maydonlar (sotuv) — formadan kelgan eski qiymat bazadagini o'chirib yubormasin
+# (sotuvdan oldin ochilgan forma saqlansa). Pul — KZ Reys Xarajati'da (2026-12-06).
+SERVER_FIELDS = ("sales_invoice", "yetkazish_je")
 
 
 class KZTransit(Document):
@@ -33,7 +33,7 @@ class KZTransit(Document):
 			self.holati = "Yakunlangan"
 
 	def on_update(self):
-		# Tannarx: KZ xarajatlari aktivga; COGS + Sales Invoice — "Sotuv" tugmasida (sotuv_yaratish).
+		# Reys puli KZ Reys Xarajati'da: u yangilanadi, xarajat yetib borganda yoziladi; sotuv — o'sha formada.
 		tannarx.on_kz_transit_update(self)
 		# Yuk mijozga yetib borganda (fakt sana kiritilganda) shu KZ furadagi Order
 		# Detail'lar "Клиент получил" bosqichiga o'tadi.
@@ -43,8 +43,11 @@ class KZTransit(Document):
 			)
 
 	def on_trash(self):
+		from logistika.erp_for_logistics.doctype.kz_reys_xarajati import kz_reys_xarajati
+
 		tannarx.undo_delivery(self)
-		tannarx.cancel_source_costs(self.doctype, self.name)
+		kz_reys_xarajati.delete_for_transit(self.name)
+		tannarx.cancel_source_costs(self.doctype, self.name)  # eski (2026-12-06 dan oldingi) yozuvlar
 		tannarx.release_source_ledger(self)
 
 
@@ -77,17 +80,28 @@ def yolga_chiqdi(name):
 	return {"holati": doc.holati, "gps": gps, "ld_yakunlangan": ld_done}
 
 
+SUGURTA_ROLES = ("Ichki logistika bo'limi", "Tashqi logistika bo'limi", "System Manager")
+
+
 @frappe.whitelist()
-def sotuv_malumoti(name):
-	""""Sotuv" oynasi: Order Detail'lar, aktivdan xarajatga o'tadigan tannarx, valyuta."""
+def sugurta_hujjat_yuklash(name, file_url):
+	"""KZ sug'urta hujjati (2026-12-06): Ichki logistika KZ Transit'ni faqat o'qiydi — shu tugma bilan
+	faqat `sugurta_hujjat` yoziladi va fayl hujjatga biriktiriladi."""
+	if not set(SUGURTA_ROLES) & set(frappe.get_roles()):
+		raise frappe.PermissionError(_("Sug'urta hujjatini faqat logistika bo'limi yuklaydi"))
 	doc = frappe.get_doc("KZ Transit", name)
-	doc.check_permission("write")
-	return tannarx.sale_preview(doc)
-
-
-@frappe.whitelist()
-def sotuv_yaratish(name, summa, sana=None):
-	"""Yuk yetib borgach: summa bilan Sales Invoice + tannarx aktivdan xarajatga (2026-12-04)."""
-	doc = frappe.get_doc("KZ Transit", name, for_update=True)
-	doc.check_permission("write")
-	return tannarx.create_sale(doc, flt(summa), sana or None)
+	doc.check_permission("read")
+	if not file_url:
+		frappe.throw(_("Faylni tanlang"))
+	# Faqat foydalanuvchining o'zi yuklagan, hali hech qayerga biriktirilmagan (yoki shu KZ Transit'dagi) fayl —
+	# boshqa hujjatning maxfiy faylini URL orqali "olib qo'yib" bo'lmasin.
+	files = frappe.get_all(
+		"File", filters={"file_url": file_url, "owner": frappe.session.user}, fields=["name", "attached_to_doctype", "attached_to_name"], order_by="creation desc"
+	)
+	file = next((f for f in files if not f.attached_to_name or (f.attached_to_doctype, f.attached_to_name) == ("KZ Transit", doc.name)), None)
+	if not file:
+		raise frappe.PermissionError(_("Faylni shu tugma orqali qayta yuklang"))
+	if file.attached_to_name != doc.name:
+		frappe.db.set_value("File", file.name, {"attached_to_doctype": "KZ Transit", "attached_to_name": doc.name, "attached_to_field": "sugurta_hujjat"})
+	doc.db_set("sugurta_hujjat", file_url, notify=True)
+	return file_url

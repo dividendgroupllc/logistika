@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, formatdate, getdate, today
 
-from logistika.erp_for_logistics import furalar, order_status_log, sana_tartibi, tannarx, umumiy_fura, zavodlar
+from logistika.erp_for_logistics import furalar, order_status_log, pul, sana_tartibi, tannarx, umumiy_fura, zavodlar
 from logistika.erp_for_logistics.cn_validators import validate_cn_phone
 from logistika.erp_for_logistics.doctype.internal_logistics_item.internal_logistics_item import dims_to_cm
 from logistika.erp_for_logistics.pipeline_status import PIPELINE_STAGES
@@ -361,6 +361,7 @@ def get_open_trucks(exclude=None):
 	"""Yo'ldagi, Truck Type'i ma'lum va hali bo'sh joyi qolgan Xitoy furalari —
 	"Yo'ldagi furaga qo'shish" ro'yxati uchun."""
 	frappe.has_permission("Order Detail", "read", throw=True)
+	show_money = pul.korinadimi("Order Detail")  # 2026-12-06: logistika rollari summani ko'rmaydi
 	result = []
 	for plate in furalar.plates(on_road=True):
 		rows = furalar.rows_on_plate(plate, on_road=True, exclude_parent=exclude)
@@ -402,7 +403,13 @@ def get_open_trucks(exclude=None):
 				"mahsulotlar": [m for m in dict.fromkeys(r.get("mahsulot_nomi") for r in rows) if m],
 			}
 		)
+		if not show_money:
+			for key in MONEY_KEYS:
+				result[-1].pop(key)
 	return result
+
+
+MONEY_KEYS = ("xitoy_fura_summasi", "sugurta", "konteyner_summasi", "valyuta")
 
 
 @frappe.whitelist()

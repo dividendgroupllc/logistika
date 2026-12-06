@@ -26,6 +26,7 @@ BY_ORDER = (
 	"Truck Dispatch",
 	"Logistic Documentation",
 	"Xitoy Eksport Hujjati",
+	"KZ Reys Xarajati",
 	"KZ Transit",
 	"Kassa",
 	"Order Chat Message",
@@ -39,7 +40,8 @@ VOUCHER_FIELDS = {
 	"KZ Truck Loading": ("tannarx_je",),
 	"Peregruz": ("tannarx_je",),
 	"Logistic Documentation": ("tannarx_je",),
-	"KZ Transit": ("tannarx_je", "yetkazish_je", "sales_invoice"),
+	"KZ Reys Xarajati": ("tannarx_je",),
+	"KZ Transit": ("yetkazish_je", "sales_invoice"),
 	"Xitoy Eksport Hujjati": ("sales_invoice", "payment_entry"),
 }
 RELATED = (

@@ -100,10 +100,29 @@ class TestTannarx(FrappeTestCase):
 		doc.submit()
 		return doc
 
+	# KZ Transit'dagi eski pul maydonlari → KZ Reys Xarajati (2026-12-06).
+	KRX_FIELDS = {"oldindan_tolov": "haydovchi_summasi", "kunlik_ovqat_puli": "eski_ovqat_puli", "sugurta_summa": "sugurta_summa", "valyuta": "valyuta", "tolov_hisobi": "tolov_hisobi"}
+
 	def _transit(self, kz, **kw):
-		data = {"doctype": "KZ Transit", "sana": today(), "order": self.order.name, "kz_truck": kz, "valyuta": "USD"}
+		"""KZ Transit + uning reys puli (KZ Reys Xarajati). Pul kwarg'lari eski nomlarda; None — berilmagan."""
+		money = {self.KRX_FIELDS[k]: kw.pop(k) for k in list(kw) if k in self.KRX_FIELDS}
+		money = {k: v for k, v in money.items() if v is not None}
+		extra = kw.pop("boshqa_harajatlar", None) or []
+		if extra:
+			money["eski_ovqat_puli"] = flt(money.get("eski_ovqat_puli")) + sum(flt(r["summa"]) for r in extra)
+		money.setdefault("valyuta", "USD")
+		if "sugurta_summa" in money:
+			money.setdefault("sugurta_valyutasi", money["valyuta"])
+		data = {"doctype": "KZ Transit", "sana": today(), "order": self.order.name, "kz_truck": kz}
 		data.update(kw)
-		return frappe.get_doc(data).insert(ignore_permissions=True)
+		kzt = frappe.get_doc(data).insert(ignore_permissions=True)
+		krx = self._krx(kzt)
+		krx.update(money)
+		krx.save(ignore_permissions=True)
+		return kzt.reload()
+
+	def _krx(self, kzt):
+		return frappe.get_doc("KZ Reys Xarajati", {"kz_transit": kzt.name})
 
 	def _arrive(self, od, plates=(PLATE,)):
 		"""Fura omborga keldi — sug'urta va konteyner shundan keyin yoziladi (2026-12-04)."""
@@ -597,7 +616,8 @@ class TestTannarx(FrappeTestCase):
 		self.assertEqual(meta.get_field("xarajatlar").permlevel, 1)
 		perms = {(p.role, p.permlevel) for p in meta.permissions}
 		self.assertNotIn(("Tashqi broker", 1), perms)
-		self.assertIn(("Tashqi logistika bo'limi", 1), perms)
+		self.assertNotIn(("Tashqi logistika bo'limi", 1), perms)  # 2026-12-06: pulni Tashqi ko'rmaydi
+		self.assertIn(("Buxgalter yordamchisi", 1), perms)
 
 	def _kassa(self, amount, account=None, order=True, submit=True):
 		from logistika.erp_for_logistics.tests.utils import TEST_COMPANY, _abbr

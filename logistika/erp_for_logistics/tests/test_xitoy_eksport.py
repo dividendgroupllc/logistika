@@ -267,7 +267,8 @@ class TestXitoyEksport(FrappeTestCase):
 			return {f: bool(d.get(f)) for f in fields}
 
 		self.assertFalse(any(self.as_(self.broker, seen).values()))
-		self.assertTrue(all(self.as_(self.log, seen).values()))
+		# 2026-12-06: Ichki logistika to'lovchini tanlaydi, lekin pulni ko'rmaydi
+		self.assertEqual(self.as_(self.log, seen), {"kim_tolaydi": True, "tolovchi": True, "summa": False, "valyuta": False, "sales_invoice": False})
 		self.assertTrue(all(self.as_(self.bux, seen).values()))
 
 	def test_accountant_sees_only_header_export_and_payment(self):
@@ -325,9 +326,12 @@ class TestXitoyEksport(FrappeTestCase):
 			d.set(field, value)
 			d.save()
 
-		for field, value in (("order", other), ("sales_invoice", "SINV-SOXTA"), ("eksport_hujjat_natija", "/files/x.pdf")):
+		for field, value in (("order", other), ("eksport_hujjat_natija", "/files/x.pdf")):
 			with self.assertRaises(frappe.ValidationError, msg=field):
 				self.as_(self.log, change, field, value)
+		# sales_invoice — Ichki logistikaga yopiq daraja (2): Frappe qiymatni jimgina tiklaydi
+		self.as_(self.log, change, "sales_invoice", "SINV-SOXTA")
+		self.assertFalse(frappe.db.get_value("Xitoy Eksport Hujjati", doc.name, "sales_invoice"))
 		with self.assertRaises(frappe.ValidationError):
 			self.as_(self.log, frappe.delete_doc, "Xitoy Eksport Hujjati", doc.name)
 

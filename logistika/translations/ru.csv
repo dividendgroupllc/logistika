@@ -2074,3 +2074,49 @@ Ortishga keladigan KZ furalar,"Фуры КЗ, ожидаемые под погр
 Ortishga KZ fura kutilmoqda,Ожидается фур КЗ под погрузку
 Kirish sanasi,Дата заезда
 Belgilansa — bu fura turi tanlash ro'yxatida chiqmaydi (eski hujjatlarda qoladi),Если отмечено — этот тип фуры не показывается при выборе (в старых документах остаётся)
+"Har yangi KZ reysga (KZ Reys Xarajati) shu sug'urta summasi nusxa bo'lib yoziladi — keyin bu yerda o'zgarsa, eski reyslar o'zgarmaydi.","В каждый новый рейс KZ (Расход рейса KZ) записывается копия этой суммы страховки — если потом изменить её здесь, старые рейсы не меняются."
+KZ reys,Рейс KZ
+KZ sug'urta — bitta fura uchun,Страховка KZ — за одну фуру
+KZ sug'urta valyutasi,Валюта страховки KZ
+KZ reys xarajatini kirituvchi,Кто вводит расходы рейса KZ
+"Haydovchi bilan kelishilgan summani shu xodim kiritadi (""Mening ishim""da navbat)","Сумму, согласованную с водителем, вводит этот сотрудник (очередь в «Моя работа»)"
+KZ Reys Xarajati,Расход рейса KZ
+Haydovchi (Supplier),Водитель (поставщик)
+Truck Dispatch'dan (KZ fura haydovchisi),Из Truck Dispatch (водитель фуры KZ)
+Reys holati,Статус рейса
+Yetib borgan,Доставлено
+Haydovchi puli,Оплата водителю
+Kontragent topilmasa xarajat shu hisobga yoziladi,"Если контрагент не найден, расход записывается на этот счёт"
+Sug'urta (Settings'dan),Страховка (из настроек)
+Yaratilganda Logistika Settings'dan nusxa. Settings o'zgarsa bu o'zgarmaydi.,"Копия из Logistika Settings при создании. Если настройки изменятся, это значение не меняется."
+Sug'urta valyutasi,Валюта страховки
+Kunlik ovqat (eski),Суточные на питание (старые)
+Faqat eski reyslarda,Только в старых рейсах
+Jami va hisob,Итого и учёт
+Jami reys xarajati,Итого расход рейса
+Xarajatlar JE,Проводка расходов (JE)
+Yuk yetib borganda yoziladi,Записывается при доставке груза
+Sotuv (Sales Invoice),Продажа (Sales Invoice)
+KZ sug'urta hujjati,Документ страховки KZ
+Hujjatni Ichki logistika bo'limi yuklaydi,Документ загружает отдел внутренней логистики
+Haydovchi bilan kelishilgan summani kiriting — xarajat yuk yetib borganda yoziladi,"Введите сумму, согласованную с водителем — расход записывается при доставке груза"
+Haydovchi summasi kiritilmagan,Сумма водителя не введена
+Kiritilgan,Введено
+KZ Transit topilmadi: {0},KZ Transit не найден: {0}
+KZ reys: haydovchi bilan kelishilgan summani kiriting,"Рейс KZ: введите сумму, согласованную с водителем"
+KZ reys xarajatlari hali tannarxga yozilmadi: shu KZ furaga submit qilingan yuklash topilmadi.,Расходы рейса KZ ещё не записаны в себестоимость: не найдена проведённая загрузка на эту фуру KZ.
+"Kontragent topilmadi: {0} — xarajat to'lov hisobiga yozildi (Logistika Settings / Truck Dispatch'ni to'ldirib, KZ Reys Xarajati'ni qayta saqlang).",Контрагент не найден: {0} — расход записан на счёт оплаты (заполните Logistika Settings / Truck Dispatch и пересохраните Расход рейса KZ).
+Buxgalteriyada,В бухгалтерии
+KZ reys xarajatlari,Расходы рейсов KZ
+"Yo'lga chiqqan, haydovchi summasi kiritilmagan reyslar",Рейсы в пути без введённой суммы водителя
+Kiritilmagan,Не введено
+Yo'lga chiqqan,Выехал
+Faqat o'qish uchun. Bu rol formada faqat sug'urta hujjatini yuklay oladi.,Только для чтения. Эта роль может только загрузить документ страховки.
+Sug'urta hujjatini yuklash,Загрузить документ страховки
+Sug'urta hujjati yuklandi,Документ страховки загружен
+Sug'urta hujjatini faqat logistika bo'limi yuklaydi,Документ страховки загружает только отдел логистики
+Faylni tanlang,Выберите файл
+Fayl topilmadi,Файл не найден
+"KZ Transit ""Boshqa harajatlar""da summa bor ({0}) — avval qo'lda ko'chiring",В «Прочих расходах» KZ Transit есть суммы ({0}) — сначала перенесите вручную
+KZ reys xarajatlarini ko'chirish tannarxni o'zgartirdi — patch to'xtatildi,Перенос расходов рейсов KZ изменил себестоимость — патч остановлен
+Faylni shu tugma orqali qayta yuklang,Загрузите файл заново через эту кнопку

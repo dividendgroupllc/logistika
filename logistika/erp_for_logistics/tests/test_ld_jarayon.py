@@ -40,7 +40,7 @@ class TestLdSxema(FrappeTestCase):
 		self.assertEqual(holder.get_field("hujjat").options, "Logistic Documentation")
 		self.assertNotIn(TL, [p.role for p in holder.permissions])
 		# Ichki logistika bo'limi — Settings'dagi Peregruz xodimi (Li Jee Mee) shu rolda.
-		self.assertEqual({p.role for p in meta.permissions}, {"System Manager", TL, TB, "Ichki logistika bo'limi"})
+		self.assertEqual({p.role for p in meta.permissions}, {"System Manager", TL, TB, "Ichki logistika bo'limi", "Buxgalter yordamchisi"})
 
 	def test_client_sees_only_peregruz_and_invoice(self):
 		from logistika.mini_app.documents import VISIBLE

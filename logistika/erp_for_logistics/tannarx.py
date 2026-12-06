@@ -912,16 +912,18 @@ def kz_driver(doc):
 
 
 def sync_kz_transit_costs(doc):
-	"""KZ Transit xarajatlari yuk YETIB BORGANDA qarz bo'lib yoziladi (2026-12-04): haydovchi bilan
-	kelishilgan summa — KZ haydovchiga, sug'urta — sug'urta kompaniyasiga, ovqat va boshqa —
-	KZ kontragentiga. Sana o'chirilsa — teskari. Kontragent topilmasa — to'lov hisobiga."""
+	"""KZ reys xarajatlari (manba — KZ Reys Xarajati, 2026-12-06) yuk YETIB BORGANDA qarz bo'lib
+	yoziladi: haydovchi bilan kelishilgan summa — KZ haydovchiga, sug'urta — sug'urta kompaniyasiga
+	(o'z valyutasida), eski ovqat puli — KZ kontragentiga. Sana o'chirilsa — teskari. Kontragent
+	topilmasa — to'lov hisobiga."""
 	settings = frappe.get_single("Logistika Settings")
+	currency = doc.valyuta or company_currency()
 	parts = []
 	if doc.fakt_yetib_borgan:
 		parts = [
-			(flt(doc.oldindan_tolov), kz_driver(doc), _("KZ haydovchi (Truck Dispatch)")),
-			(flt(doc.sugurta_summa), settings.get("sugurta_kontragenti"), _("Sug'urta kompaniyasi")),
-			(flt(doc.kunlik_ovqat_puli) + sum(flt(r.summa) for r in doc.boshqa_harajatlar), settings.get("kz_kontragenti"), _("KZ kontragenti")),
+			(flt(doc.haydovchi_summasi), currency, kz_driver(doc), _("KZ haydovchi (Truck Dispatch)")),
+			(flt(doc.sugurta_summa), doc.sugurta_valyutasi or currency, settings.get("sugurta_kontragenti"), _("Sug'urta kompaniyasi")),
+			(flt(doc.eski_ovqat_puli), currency, settings.get("kz_kontragenti"), _("KZ kontragenti")),
 		]
 		parts = [p for p in parts if p[0] > EPSILON]
 	if not parts and not _source_rows(doc.doctype, doc.name):
@@ -930,15 +932,15 @@ def sync_kz_transit_costs(doc):
 	weights = allocation_weights(measures)
 	if parts and not any(flt(w) > 0 for w in weights.values()):
 		frappe.msgprint(
-			_("KZ Transit xarajatlari hali tannarxga yozilmadi: shu KZ furaga submit qilingan yuklash topilmadi."),
+			_("KZ reys xarajatlari hali tannarxga yozilmadi: shu KZ furaga submit qilingan yuklash topilmadi."),
 			indicator="orange",
 			alert=True,
 		)
 		return
-	missing = [label for amount, supplier, label in parts if not supplier]
+	missing = [label for _amount, _currency, supplier, label in parts if not supplier]
 	if missing:
 		frappe.msgprint(
-			_("Kontragent topilmadi: {0} — xarajat to'lov hisobiga yozildi (Logistika Settings / Truck Dispatch'ni to'ldirib, KZ Transit'ni qayta saqlang).").format(", ".join(missing)),
+			_("Kontragent topilmadi: {0} — xarajat to'lov hisobiga yozildi (Logistika Settings / Truck Dispatch'ni to'ldirib, KZ Reys Xarajati'ni qayta saqlang).").format(", ".join(missing)),
 			indicator="orange",
 			alert=True,
 		)
@@ -951,25 +953,36 @@ def sync_kz_transit_costs(doc):
 			"wip_account": wip,
 			"expense_account": expense,
 			"amount": amount,
+			"currency": line_currency,
 			"kz_fura": doc.kz_truck,
 			"supplier": supplier,
 		}
-		for total, supplier, _label in parts
+		for total, line_currency, supplier, _label in parts
 		for od, amount in allocate_by_tonnage(total, weights).items()
 	]
-	je = sync_source_costs(doc, lines, doc.valyuta or company_currency(), doc.tolov_hisobi, posting_date=_first_posting_date(doc.doctype, doc.name, doc.fakt_yetib_borgan))
+	je = sync_source_costs(doc, lines, currency, doc.tolov_hisobi, posting_date=_first_posting_date(doc.doctype, doc.name, doc.fakt_yetib_borgan))
 	if je != doc.tannarx_je:
 		doc.db_set("tannarx_je", je, update_modified=False)
 
 
-def resync_kz_transits(names=None):
-	for name in names or frappe.get_all("KZ Transit", pluck="name"):
+def resync_kz_transits(names=None, fill_insurance=False):
+	"""KZ reys xarajatlari qayta yoziladi (kontragent almashdi). fill_insurance — Settings'da KZ
+	sug'urta summasi berildi: hali yetib bormagan, sug'urtasi 0 reyslar shu summani oladi."""
+	from logistika.erp_for_logistics.doctype.kz_reys_xarajati.kz_reys_xarajati import DOCTYPE
+
+	for name in names or frappe.get_all(DOCTYPE, pluck="name"):
 		frappe.db.savepoint("kzt_resync")
 		try:
-			sync_kz_transit_costs(frappe.get_doc("KZ Transit", name))
+			doc = frappe.get_doc(DOCTYPE, name)
+			if not fill_insurance:
+				sync_kz_transit_costs(doc)
+			elif not flt(doc.sugurta_summa) and not doc.fakt_yetib_borgan:
+				doc.save(ignore_permissions=True)
+			# fill_insurance'da qolganlariga tegilmaydi: migratsiya qilingan eski reyslarda (yetib bormagan,
+			# lekin xarajati yozilgan) sinxron yozilgan xarajatni teskari qilib yuborardi.
 		except Exception:
 			frappe.db.rollback(save_point="kzt_resync")
-			frappe.log_error(title=f"KZ Transit xarajati qayta yozilmadi: {name}")
+			frappe.log_error(title=f"KZ reys xarajati qayta yozilmadi: {name}")
 
 
 QARZ_SETTINGS = ("sugurta_kontragenti", "kz_kontragenti")
@@ -978,11 +991,14 @@ QARZ_SETTINGS = ("sugurta_kontragenti", "kz_kontragenti")
 def on_settings_update(settings):
 	"""Sug'urta / KZ kontragenti tanlandi yoki almashdi — yozilgan xarajatlar yangi kontragentga."""
 	before = settings.get_doc_before_save()
-	if not before or all(before.get(f) == settings.get(f) for f in QARZ_SETTINGS):
+	if not before:
 		return
 	frappe.clear_document_cache("Logistika Settings", "Logistika Settings")
-	resync_order_details()
-	resync_kz_transits()
+	if any(before.get(f) != settings.get(f) for f in QARZ_SETTINGS):
+		resync_order_details()
+		resync_kz_transits()
+	elif flt(settings.get("kz_sugurta_summasi")) and flt(before.get("kz_sugurta_summasi")) != flt(settings.get("kz_sugurta_summasi")):
+		resync_kz_transits(fill_insurance=True)
 
 
 # ---------------------------------------------------------------- Kassa (Kutilmagan) ----
@@ -1189,12 +1205,13 @@ def _cost_breakdown(doc, ledger):
 		by_group[row["kategoriya"]] = by_group.get(row["kategoriya"], 0) + flt(row["summa"])
 	tashqi = by_group.get(xg.kategoriya("tashqi"), 0)
 	driver = kz_driver(doc)
+	krx = frappe.db.get_value("KZ Reys Xarajati", {"kz_transit": doc.name})
 	haydovchi = 0
-	if driver and tashqi:
+	if driver and tashqi and krx:
 		posted = frappe.db.sql(
-			f"""select sum(summa) from `tab{LEDGER}` where manba_doctype = %s and manba_name = %s
+			f"""select sum(summa) from `tab{LEDGER}` where manba_doctype = 'KZ Reys Xarajati' and manba_name = %s
 			and kontragent = %s and turi = 'Kirim' and kz_fura = %s""",
-			(doc.doctype, doc.name, driver, doc.kz_truck),
+			(krx, driver, doc.kz_truck),
 		)[0][0]
 		haydovchi = min(flt(posted), tashqi)
 	result = []
@@ -1260,6 +1277,7 @@ def create_sale(doc, summa, posting_date=None):
 			)
 	si = _make_sales_invoice(doc, si_rows, posting_date, summa)
 	doc.db_set({"yetkazish_je": je, "sales_invoice": si})  # modified yangilanadi — eski forma saqlanmaydi
+	_mirror_sale(doc, si)
 	return si
 
 
@@ -1362,6 +1380,15 @@ def undo_delivery(doc):
 	for name in frappe.get_all(LEDGER, filters={"manba_doctype": doc.doctype, "manba_name": doc.name, "turi": "Chiqim"}, pluck="name"):
 		frappe.delete_doc(LEDGER, name, ignore_permissions=True, force=True)
 	doc.db_set({"yetkazish_je": None, "sales_invoice": None})
+	_mirror_sale(doc, None)
+
+
+def _mirror_sale(doc, sales_invoice):
+	"""Sotuv KZ Reys Xarajati formasida ham ko'rinsin (ko'zgu)."""
+	if doc.doctype == "KZ Transit":
+		from logistika.erp_for_logistics.doctype.kz_reys_xarajati import kz_reys_xarajati
+
+		kz_reys_xarajati.set_sales_invoice(doc.name, sales_invoice)
 
 
 def on_sales_invoice_before_submit(doc, method=None):
@@ -1384,6 +1411,8 @@ def on_sales_invoice_cancel(doc, method=None):
 def on_kz_transit_update(doc):
 	"""KZ xarajatlari yetib borganda kontragentlarga qarz bo'lib aktivga; tannarx "Sotuv" tugmasida
 	(create_sale) xarajatga o'tadi; sana o'chirilsa — sotuv bo'lsa ruxsat yo'q."""
+	from logistika.erp_for_logistics.doctype.kz_reys_xarajati import kz_reys_xarajati
+
 	if not doc.fakt_yetib_borgan and (doc.yetkazish_je or doc.sales_invoice):
 		undo_delivery(doc)
-	sync_kz_transit_costs(doc)
+	kz_reys_xarajati.on_transit_update(doc)

@@ -24,13 +24,14 @@
   "sec_eksport",
   "eksport_hujjat",
   "eksport_hujjat_natija",
-  "sec_tolov",
+  "sec_tolovchi",
   "kim_tolaydi",
   "tolovchi",
+  "rad_izohi",
+  "sec_tolov",
   "chek",
   "summa",
   "valyuta",
-  "rad_izohi",
   "cb_tolov",
   "tolov_hisobi",
   "sales_invoice",
@@ -159,6 +160,12 @@
    "read_only": 1
   },
   {
+   "fieldname": "sec_tolovchi",
+   "fieldtype": "Section Break",
+   "label": "To'lovchi",
+   "permlevel": 4
+  },
+  {
    "fieldname": "sec_tolov",
    "fieldtype": "Section Break",
    "label": "To'lov",
@@ -196,7 +203,7 @@
    "fieldname": "rad_izohi",
    "fieldtype": "Small Text",
    "label": "Buxgalter izohi (rad etilgan)",
-   "permlevel": 2,
+   "permlevel": 4,
    "read_only": 1
   },
   {
@@ -239,7 +246,7 @@
    "in_list_view": 1,
    "label": "Kim to'laydi",
    "options": "\nZavod\nMijoz",
-   "permlevel": 2,
+   "permlevel": 4,
    "read_only": 1
   },
   {
@@ -248,7 +255,7 @@
    "label": "To'lovchi",
    "no_copy": 1,
    "options": "Customer",
-   "permlevel": 2,
+   "permlevel": 4,
    "read_only": 1
   },
   {
@@ -262,17 +269,17 @@
    "search_index": 1
   },
   {
+   "fetch_from": "ichki_deklaratsiya.pekin_raqami",
    "fieldname": "pekin_raqami",
    "fieldtype": "Data",
-   "label": "Pekin list / invoice raqami",
-   "read_only": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "fetch_from": "ichki_deklaratsiya.pekin_raqami"
+   "label": "Pekin list / invoice raqami",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-02 16:00:00.000000",
+ "modified": "2026-12-06 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Xitoy Eksport Hujjati",
@@ -340,12 +347,6 @@
   {
    "permlevel": 2,
    "read": 1,
-   "role": "Ichki logistika bo'limi",
-   "write": 1
-  },
-  {
-   "permlevel": 2,
-   "read": 1,
    "role": "Buxgalter yordamchisi"
   },
   {
@@ -364,6 +365,23 @@
    "permlevel": 3,
    "read": 1,
    "role": "Broker"
+  },
+  {
+   "permlevel": 4,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 4,
+   "read": 1,
+   "role": "Ichki logistika bo'limi",
+   "write": 1
+  },
+  {
+   "permlevel": 4,
+   "read": 1,
+   "role": "Buxgalter yordamchisi"
   }
  ],
  "show_title_field_in_link": 0,

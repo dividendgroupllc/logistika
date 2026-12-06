@@ -16,23 +16,12 @@
   "holati",
   "yolga_chiqqan_vaqt",
   "gps_offline",
-  "sec_sug",
-  "valyuta",
-  "tolov_hisobi",
-  "sugurta_summa",
+  "sec_sugurta_hujjat",
   "sugurta_hujjat",
-  "cb_sug",
-  "oldindan_tolov",
-  "sec_boshqa",
-  "boshqa_harajatlar",
-  "jami_boshqa",
-  "sec_ovqat",
-  "kunlik_ovqat_puli",
   "sec_slij",
   "slijeniya",
   "sec_yakun",
   "fakt_yetib_borgan",
-  "tannarx_je",
   "yetkazish_je",
   "sales_invoice",
   "kliyent_oldi_hujjat",
@@ -99,76 +88,15 @@
    "read_only": 1
   },
   {
-   "fieldname": "sec_sug",
+   "fieldname": "sec_sugurta_hujjat",
    "fieldtype": "Section Break",
-   "label": "Sug'urta va to'lov"
-  },
-  {
-   "default": "USD",
-   "fieldname": "valyuta",
-   "fieldtype": "Link",
-   "label": "Xarajatlar valyutasi",
-   "options": "Currency",
-   "reqd": 1
-  },
-  {
-   "description": "Bo'sh bo'lsa — Logistika Settings'dagi standart hisob",
-   "fieldname": "tolov_hisobi",
-   "fieldtype": "Link",
-   "label": "To'lov hisobi",
-   "options": "Account",
-   "hidden": 1
-  },
-  {
-   "fieldname": "sugurta_summa",
-   "fieldtype": "Currency",
-   "label": "Sug'urta harajati",
-   "options": "valyuta"
+   "label": "KZ sug'urta hujjati",
+   "description": "Hujjatni Ichki logistika bo'limi yuklaydi"
   },
   {
    "fieldname": "sugurta_hujjat",
    "fieldtype": "Attach",
    "label": "Sug'urta hujjati"
-  },
-  {
-   "fieldname": "cb_sug",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "oldindan_tolov",
-   "fieldtype": "Currency",
-   "label": "Haydovchi bilan kelishilgan summa",
-   "options": "valyuta",
-   "description": "Yuk yetib borganda KZ haydovchiga (Truck Dispatch) qarz bo'lib yoziladi"
-  },
-  {
-   "fieldname": "sec_boshqa",
-   "fieldtype": "Section Break",
-   "label": "Boshqa harajatlar"
-  },
-  {
-   "fieldname": "boshqa_harajatlar",
-   "fieldtype": "Table",
-   "label": "Boshqa harajatlar",
-   "options": "KZ Other Expense"
-  },
-  {
-   "fieldname": "jami_boshqa",
-   "fieldtype": "Currency",
-   "label": "Jami boshqa harajat",
-   "options": "valyuta",
-   "read_only": 1
-  },
-  {
-   "fieldname": "sec_ovqat",
-   "fieldtype": "Section Break",
-   "label": "Haydovchi kunlik"
-  },
-  {
-   "fieldname": "kunlik_ovqat_puli",
-   "fieldtype": "Currency",
-   "label": "Kunlik oziq-ovqat puli (jami)",
-   "options": "valyuta"
   },
   {
    "fieldname": "sec_slij",
@@ -193,20 +121,14 @@
    "label": "Fakt yetib borgan sana"
   },
   {
-   "fieldname": "tannarx_je",
-   "fieldtype": "Link",
-   "label": "Xarajatlar Journal Entry",
-   "no_copy": 1,
-   "options": "Journal Entry",
-   "read_only": 1
-  },
-  {
    "fieldname": "yetkazish_je",
    "fieldtype": "Link",
    "label": "Tannarx (COGS) Journal Entry",
    "no_copy": 1,
    "options": "Journal Entry",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sales_invoice",
@@ -214,7 +136,9 @@
    "label": "Sales Invoice",
    "no_copy": 1,
    "options": "Sales Invoice",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "kliyent_oldi_hujjat",
@@ -243,7 +167,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 20:00:00.000000",
+ "modified": "2026-12-06 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Transit",
@@ -283,6 +207,34 @@
    "read": 1,
    "report": 1,
    "role": "Xitoy Ichki Logistikasi",
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "export": 1,
+   "role": "Buxgalter yordamchisi"
+  },
+  {
+   "role": "Buxgalter yordamchisi",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Ichki logistika bo'limi",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
    "share": 1
   }
  ],

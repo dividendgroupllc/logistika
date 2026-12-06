@@ -2057,3 +2057,49 @@ Ortishga keladigan KZ furalar,预计来装货的哈方货车
 Ortishga KZ fura kutilmoqda,待装货哈方货车
 Kirish sanasi,进仓日期
 Belgilansa — bu fura turi tanlash ro'yxatida chiqmaydi (eski hujjatlarda qoladi),勾选后，此车型不再出现在选择列表中（旧单据中保留）
+"Har yangi KZ reysga (KZ Reys Xarajati) shu sug'urta summasi nusxa bo'lib yoziladi — keyin bu yerda o'zgarsa, eski reyslar o'zgarmaydi.",每个新的KZ车次（KZ车次费用）都会复制此保险金额——之后在此修改，旧车次不变。
+KZ reys,KZ车次
+KZ sug'urta — bitta fura uchun,KZ保险——每辆车
+KZ sug'urta valyutasi,KZ保险币种
+KZ reys xarajatini kirituvchi,KZ车次费用录入人
+"Haydovchi bilan kelishilgan summani shu xodim kiritadi (""Mening ishim""da navbat)",与司机商定的金额由该员工录入（“我的工作”中的队列）
+KZ Reys Xarajati,KZ车次费用
+Haydovchi (Supplier),司机（供应商）
+Truck Dispatch'dan (KZ fura haydovchisi),来自派车单（KZ车辆司机）
+Reys holati,车次状态
+Yetib borgan,已到达
+Haydovchi puli,司机费用
+Kontragent topilmasa xarajat shu hisobga yoziladi,找不到往来单位时，费用记入此账户
+Sug'urta (Settings'dan),保险（来自设置）
+Yaratilganda Logistika Settings'dan nusxa. Settings o'zgarsa bu o'zgarmaydi.,创建时从物流设置复制。设置更改后此值不变。
+Sug'urta valyutasi,保险币种
+Kunlik ovqat (eski),每日餐费（旧）
+Faqat eski reyslarda,仅限旧车次
+Jami va hisob,合计与核算
+Jami reys xarajati,车次费用合计
+Xarajatlar JE,费用凭证（JE）
+Yuk yetib borganda yoziladi,货物到达时记账
+Sotuv (Sales Invoice),销售（销售发票）
+KZ sug'urta hujjati,KZ保险单据
+Hujjatni Ichki logistika bo'limi yuklaydi,单据由内部物流部门上传
+Haydovchi bilan kelishilgan summani kiriting — xarajat yuk yetib borganda yoziladi,请输入与司机商定的金额——费用在货物到达时记账
+Haydovchi summasi kiritilmagan,未录入司机金额
+Kiritilgan,已录入
+KZ Transit topilmadi: {0},未找到KZ运输：{0}
+KZ reys: haydovchi bilan kelishilgan summani kiriting,KZ车次：请录入与司机商定的金额
+KZ reys xarajatlari hali tannarxga yozilmadi: shu KZ furaga submit qilingan yuklash topilmadi.,KZ车次费用尚未计入成本：未找到该KZ车辆已提交的装车单。
+"Kontragent topilmadi: {0} — xarajat to'lov hisobiga yozildi (Logistika Settings / Truck Dispatch'ni to'ldirib, KZ Reys Xarajati'ni qayta saqlang).",未找到往来单位：{0}——费用已记入付款账户（请填写物流设置/派车单后重新保存KZ车次费用）。
+Buxgalteriyada,在财务处
+KZ reys xarajatlari,KZ车次费用
+"Yo'lga chiqqan, haydovchi summasi kiritilmagan reyslar",已出发但未录入司机金额的车次
+Kiritilmagan,未录入
+Yo'lga chiqqan,已出发
+Faqat o'qish uchun. Bu rol formada faqat sug'urta hujjatini yuklay oladi.,只读。此角色在表单中只能上传保险单据。
+Sug'urta hujjatini yuklash,上传保险单据
+Sug'urta hujjati yuklandi,保险单据已上传
+Sug'urta hujjatini faqat logistika bo'limi yuklaydi,保险单据只能由物流部门上传
+Faylni tanlang,请选择文件
+Fayl topilmadi,未找到文件
+"KZ Transit ""Boshqa harajatlar""da summa bor ({0}) — avval qo'lda ko'chiring",KZ运输的“其他费用”中有金额（{0}）——请先手动迁移
+KZ reys xarajatlarini ko'chirish tannarxni o'zgartirdi — patch to'xtatildi,迁移KZ车次费用改变了成本——补丁已停止
+Faylni shu tugma orqali qayta yuklang,请通过此按钮重新上传文件

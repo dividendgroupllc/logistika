@@ -226,7 +226,7 @@ class TestQarzKontragent(base.TestTannarx):
 		kzt.save()
 		stale = frappe.get_doc("KZ Transit", kzt.name)
 		si = tannarx.create_sale(frappe.get_doc("KZ Transit", kzt.name), 900)
-		stale.kunlik_ovqat_puli = 25
+		stale.gps_offline = 1
 		try:
 			stale.save()
 		except frappe.TimestampMismatchError:
@@ -254,11 +254,11 @@ class TestQarzKontragent(base.TestTannarx):
 		kzt.reload()
 		kzt.fakt_yetib_borgan = add_days(today(), -5)
 		kzt.save()
-		first = kzt.reload().tannarx_je
-		self.assertEqual(str(frappe.db.get_value("Journal Entry", first, "posting_date")), add_days(today(), -5))
-		kzt.kunlik_ovqat_puli = 40
-		kzt.save()
-		self.assertEqual(str(frappe.db.get_value("Journal Entry", kzt.reload().tannarx_je, "posting_date")), today())
+		krx = self._krx(kzt)
+		self.assertEqual(str(frappe.db.get_value("Journal Entry", krx.tannarx_je, "posting_date")), add_days(today(), -5))
+		krx.haydovchi_summasi = 600
+		krx.save()
+		self.assertEqual(str(frappe.db.get_value("Journal Entry", krx.reload().tannarx_je, "posting_date")), today())
 
 	def test_kz_driver_only_from_own_order(self):
 		other = base.make_order(kliyent="_T Boshqa Mijoz Q")
@@ -300,3 +300,141 @@ class TestQarzKontragent(base.TestTannarx):
 		info = tannarx.sale_preview(kzt)
 		self.assertEqual([x["name"] for x in info["eksport_hujjati"]], ["_T XEH M"])
 		self.assertAlmostEqual(info["eksport_hujjati"][0]["summa_sotuv"], flt(600 * CNY_RATE, 2))
+
+	# --- KZ Reys Xarajati: pul KZ Transit'dan ajratildi (2026-12-06) ---
+	def test_krx_created_with_transit_and_settings_snapshot(self):
+		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="CNY")
+		_od, kzt = self._kz(sugurta_summa=None)
+		krx = self._krx(kzt)
+		self.assertEqual((krx.order, krx.kz_truck, krx.haydovchi), (self.order.name, KZ_A, self.kz_driver))
+		self.assertEqual((krx.sugurta_summa, krx.sugurta_valyutasi), (50, "CNY"))
+
+	def test_settings_change_keeps_snapshot_of_arrived_trip(self):
+		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="USD")
+		_od, kzt = self._kz(sugurta_summa=None)
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		self.settings(kz_sugurta_summasi=70)
+		krx = self._krx(kzt)
+		krx.save()
+		self.assertEqual(krx.reload().sugurta_summa, 50)
+
+	def test_settings_filled_later_reaches_not_arrived_trip(self):
+		_od, kzt = self._kz(sugurta_summa=None)
+		self.assertEqual(self._krx(kzt).sugurta_summa, 0)
+		settings = frappe.get_single("Logistika Settings")
+		settings.kz_sugurta_summasi = 70
+		settings.kz_sugurta_valyutasi = "USD"
+		settings.save(ignore_permissions=True)
+		self.assertEqual(self._krx(kzt).sugurta_summa, 70)
+
+	def test_krx_costs_have_krx_as_source(self):
+		od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		krx = self._krx(kzt)
+		self.assertAlmostEqual(self._summa_for(od.name, manba_doctype="KZ Reys Xarajati", manba_name=krx.name, turi="Kirim"), 600)
+		self.assertEqual(self._summa_for(od.name, manba_doctype="KZ Transit", turi="Kirim"), 0)
+		self.assertTrue(krx.tannarx_je)
+		self.assertAlmostEqual(krx.jami, 600)
+
+	def test_driver_amount_entered_in_krx_after_arrival(self):
+		_od, kzt = self._kz(oldindan_tolov=None)
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		self.assertEqual(gl_party(self.kz_driver), 0)
+		krx = self._krx(kzt)
+		krx.haydovchi_summasi = 700
+		krx.save()
+		self.assertEqual(gl_party(self.kz_driver), 700)
+
+	def test_insurance_posted_in_its_own_currency(self):
+		_od, kzt = self._kz()
+		frappe.db.set_value("KZ Reys Xarajati", self._krx(kzt).name, {"sugurta_valyutasi": "CNY", "sugurta_summa": 100})
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		self.assertAlmostEqual(gl_party(self.insurer), flt(100 * CNY_RATE, 2))
+		self.assertEqual(gl_party(self.kz_driver), 500)
+
+	def test_sale_from_krx_mirrors_invoice_and_cancel(self):
+		from logistika.erp_for_logistics.doctype.kz_reys_xarajati import kz_reys_xarajati as krx_api
+
+		_od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		krx = self._krx(kzt)
+		self.assertIn("xarajatlar", krx_api.sotuv_malumoti(krx.name))
+		si = krx_api.sotuv_yaratish(krx.name, 900)
+		self.assertEqual((kzt.reload().sales_invoice, krx.reload().sales_invoice), (si, si))
+		frappe.get_doc("Sales Invoice", si).cancel()
+		self.assertEqual((kzt.reload().sales_invoice, krx.reload().sales_invoice), (None, None))
+
+	def test_kz_transit_has_no_money_fields(self):
+		meta = frappe.get_meta("KZ Transit")
+		for field in ("oldindan_tolov", "sugurta_summa", "kunlik_ovqat_puli", "boshqa_harajatlar", "jami_boshqa", "valyuta", "tolov_hisobi", "tannarx_je"):
+			self.assertFalse(meta.has_field(field), field)
+
+	def test_transit_delete_removes_krx_and_its_costs(self):
+		_od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		krx = self._krx(kzt).name
+		frappe.delete_doc("KZ Transit", kzt.name, ignore_permissions=True)
+		self.assertFalse(frappe.db.exists("KZ Reys Xarajati", krx))
+		self.assertEqual(gl_party(self.kz_driver), 0)
+
+	def _as_old_transit(self, kzt, **old):
+		"""2026-12-06 dan oldingi holat: pul KZ Transit ustunlarida, xarajat manbasi — KZ Transit, KRX yo'q."""
+		krx = self._krx(kzt)
+		frappe.db.sql(
+			"update `tabTannarx Harakati` set manba_doctype = 'KZ Transit', manba_name = %s where manba_doctype = 'KZ Reys Xarajati' and manba_name = %s",
+			(kzt.name, krx.name),
+		)
+		sets = ", ".join(f"`{k}` = %s" for k in old)
+		frappe.db.sql(f"update `tabKZ Transit` set {sets}, tannarx_je = %s where name = %s", (*old.values(), krx.tannarx_je, kzt.name))
+		frappe.db.delete("KZ Reys Xarajati", {"name": krx.name})
+		return krx.tannarx_je
+
+	def test_patch_moves_money_to_krx_without_gl_change(self):
+		from logistika.patches.v1_1 import kz_reys_xarajati_ajratish
+
+		od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		je = self._as_old_transit(kzt, oldindan_tolov=500, sugurta_summa=50, kunlik_ovqat_puli=50, valyuta="USD")
+		gl_rows = frappe.db.count("GL Entry")
+		kz_reys_xarajati_ajratish.execute()
+		krx = self._krx(kzt)
+		self.assertEqual((krx.haydovchi_summasi, krx.sugurta_summa, krx.eski_ovqat_puli, krx.tannarx_je), (500, 50, 50, je))
+		self.assertAlmostEqual(self._summa_for(od.name, manba_doctype="KZ Reys Xarajati", manba_name=krx.name, turi="Kirim"), 600)
+		self.assertEqual(frappe.db.count("GL Entry"), gl_rows)
+		krx.save()  # keyingi saqlash — farq yo'q, yangi yozuv yo'q
+		self.assertEqual(frappe.db.count("GL Entry"), gl_rows)
+		kz_reys_xarajati_ajratish.execute()  # qayta — o'zgarish yo'q
+		self.assertEqual(frappe.db.count("KZ Reys Xarajati", {"kz_transit": kzt.name}), 1)
+
+	def test_patch_keeps_old_posting_of_not_arrived_trip(self):  # prod: KZT-00011/13/14/15
+		from logistika.patches.v1_1 import kz_reys_xarajati_ajratish
+
+		od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		self._as_old_transit(kzt, oldindan_tolov=500, sugurta_summa=50, kunlik_ovqat_puli=50, valyuta="USD")
+		frappe.db.set_value("KZ Transit", kzt.name, {"fakt_yetib_borgan": None, "holati": "Yo'lda"})
+		kz_reys_xarajati_ajratish.execute()
+		self.assertAlmostEqual(self._summa_for(od.name, manba_doctype="KZ Reys Xarajati", turi="Kirim"), 600)
+
+	def test_settings_insurance_save_keeps_legacy_posting(self):  # tekshiruv: KZT-00011/13/14/15 teskari yozilmasin
+		od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		krx = self._krx(kzt)
+		frappe.db.set_value("KZ Transit", kzt.name, {"fakt_yetib_borgan": None, "holati": "Yo'lda"})
+		frappe.db.set_value("KZ Reys Xarajati", krx.name, "fakt_yetib_borgan", None)
+		gl_rows = frappe.db.count("GL Entry")
+		settings = frappe.get_single("Logistika Settings")
+		settings.kz_sugurta_summasi = 70
+		settings.kz_sugurta_valyutasi = "USD"
+		settings.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.count("GL Entry"), gl_rows)
+		self.assertAlmostEqual(self._summa_for(od.name, manba_doctype="KZ Reys Xarajati", manba_name=krx.name, turi="Kirim"), 600)

@@ -50,8 +50,11 @@ def _dispatches(od, plates):
 
 
 def info(name):
+	from logistika.erp_for_logistics import pul
+
 	od = frappe.get_doc("Order Detail", name)
 	od.check_permission("read")
+	show_costs = pul.korinadimi("Order Detail")
 	rows = od.furalar
 	summary = furalar.holat_summary(od.name, rows)
 	pekin = _pekin(od.name)
@@ -124,8 +127,9 @@ def info(name):
 		},
 		"warnings": warnings,
 		"trucks": trucks,
-		"costs": costs,
-		"costs_total": sum(c["jami"] for c in costs),
+		# Xarajatlar — faqat Order Detail pul darajasini ko'radiganlarga (2026-12-06).
+		"costs": costs if show_costs else [],
+		"costs_total": sum(c["jami"] for c in costs) if show_costs else 0,
 		"valyuta": od.valyuta or "CNY",
 		"indicator": _indicator(summary, warnings),
 	}

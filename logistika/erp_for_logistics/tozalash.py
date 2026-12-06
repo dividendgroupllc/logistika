@@ -18,6 +18,7 @@ TRANSACTION_DOCTYPES = [
 	"Xitoy Eksport Yopiq Fayl",
 	"LD Yopiq Fayl",
 	"Logistic Documentation",
+	"KZ Reys Xarajati",
 	"KZ Transit",
 	"Peregruz",
 	"KZ Truck Loading",

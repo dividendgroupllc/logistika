@@ -1,0 +1,238 @@
+{
+ "actions": [],
+ "autoname": "KRX-.YYYY.-.#####",
+ "creation": "2026-12-06 20:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sec_reys",
+  "kz_transit",
+  "haydovchi",
+  "cb_reys",
+  "order",
+  "holati",
+  "cb_reys2",
+  "kz_truck",
+  "fakt_yetib_borgan",
+  "sec_haydovchi",
+  "valyuta",
+  "cb_hayd",
+  "tolov_hisobi",
+  "cb_hayd2",
+  "haydovchi_summasi",
+  "sec_sugurta",
+  "sugurta_summa",
+  "sugurta_valyutasi",
+  "cb_sug",
+  "eski_ovqat_puli",
+  "sec_jami",
+  "jami",
+  "cb_jami",
+  "tannarx_je",
+  "cb_jami2",
+  "sales_invoice"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_reys",
+   "fieldtype": "Section Break",
+   "label": "Reys"
+  },
+  {
+   "fieldname": "kz_transit",
+   "fieldtype": "Link",
+   "label": "KZ Transit",
+   "options": "KZ Transit",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "haydovchi",
+   "fieldtype": "Link",
+   "label": "Haydovchi (Supplier)",
+   "options": "Supplier",
+   "read_only": 1,
+   "description": "Truck Dispatch'dan (KZ fura haydovchisi)"
+  },
+  {
+   "fieldname": "cb_reys",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "label": "Order",
+   "options": "Order",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "holati",
+   "fieldtype": "Data",
+   "label": "Reys holati",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_reys2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "kz_truck",
+   "fieldtype": "Data",
+   "label": "KZ fura",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fakt_yetib_borgan",
+   "fieldtype": "Date",
+   "label": "Yetib borgan",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_haydovchi",
+   "fieldtype": "Section Break",
+   "label": "Haydovchi puli"
+  },
+  {
+   "fieldname": "valyuta",
+   "fieldtype": "Link",
+   "label": "Valyuta",
+   "options": "Currency"
+  },
+  {
+   "fieldname": "cb_hayd",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tolov_hisobi",
+   "fieldtype": "Link",
+   "label": "To'lov hisobi",
+   "options": "Account",
+   "description": "Kontragent topilmasa xarajat shu hisobga yoziladi"
+  },
+  {
+   "fieldname": "cb_hayd2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "haydovchi_summasi",
+   "fieldtype": "Currency",
+   "label": "Haydovchi bilan kelishilgan summa",
+   "options": "valyuta",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sec_sugurta",
+   "fieldtype": "Section Break",
+   "label": "Sug'urta"
+  },
+  {
+   "fieldname": "sugurta_summa",
+   "fieldtype": "Currency",
+   "label": "Sug'urta (Settings'dan)",
+   "options": "sugurta_valyutasi",
+   "read_only": 1,
+   "description": "Yaratilganda Logistika Settings'dan nusxa. Settings o'zgarsa bu o'zgarmaydi."
+  },
+  {
+   "fieldname": "sugurta_valyutasi",
+   "fieldtype": "Link",
+   "label": "Sug'urta valyutasi",
+   "options": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_sug",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "eski_ovqat_puli",
+   "fieldtype": "Currency",
+   "label": "Kunlik ovqat (eski)",
+   "options": "valyuta",
+   "read_only": 1,
+   "depends_on": "eval:doc.eski_ovqat_puli",
+   "description": "Faqat eski reyslarda"
+  },
+  {
+   "fieldname": "sec_jami",
+   "fieldtype": "Section Break",
+   "label": "Jami va hisob"
+  },
+  {
+   "fieldname": "jami",
+   "fieldtype": "Currency",
+   "label": "Jami reys xarajati",
+   "options": "valyuta",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_jami",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tannarx_je",
+   "fieldtype": "Link",
+   "label": "Xarajatlar JE",
+   "options": "Journal Entry",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Yuk yetib borganda yoziladi"
+  },
+  {
+   "fieldname": "cb_jami2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Sotuv (Sales Invoice)",
+   "options": "Sales Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-06 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "KZ Reys Xarajati",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "delete": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Buxgalter yordamchisi"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "kz_transit",
+ "track_changes": 1
+}

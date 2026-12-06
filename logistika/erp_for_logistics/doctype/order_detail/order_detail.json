@@ -342,17 +342,20 @@
   {
    "fieldname": "tab_xarajat",
    "fieldtype": "Tab Break",
-   "label": "Xarajatlar"
+   "label": "Xarajatlar",
+   "permlevel": 1
   },
   {
    "fieldname": "xarajat_html",
    "fieldtype": "HTML",
-   "label": "Furalar xarajati"
+   "label": "Furalar xarajati",
+   "permlevel": 1
   },
   {
    "fieldname": "sec_xarajat",
    "fieldtype": "Section Break",
-   "label": "Xarajatlar (CNY)"
+   "label": "Xarajatlar (CNY)",
+   "permlevel": 1
   },
   {
    "default": "CNY",
@@ -360,7 +363,8 @@
    "fieldtype": "Link",
    "label": "Valyuta",
    "options": "Currency",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "tannarx_je",
@@ -368,7 +372,8 @@
    "label": "Xarajatlar Journal Entry",
    "no_copy": 1,
    "options": "Journal Entry",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "tab_hujjatlar",
@@ -428,7 +433,7 @@
    "link_fieldname": "order_detail"
   }
  ],
- "modified": "2026-12-06 18:30:00.000000",
+ "modified": "2026-12-06 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail",
@@ -507,6 +512,23 @@
    "report": 1,
    "role": "Zakaz oluvchi",
    "share": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Xitoy Ichki Logistikasi",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Buxgalter yordamchisi",
+   "permlevel": 1,
+   "read": 1
   }
  ],
  "search_fields": "order,kliyent,brand,mahsulot_nomi,fura_raqamlari",

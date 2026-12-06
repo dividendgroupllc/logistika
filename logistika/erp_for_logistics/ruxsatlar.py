@@ -28,6 +28,14 @@ MATRIX = {
 	"Journal Entry": {BX: "rwcdsx"},
 }
 
+# Ilova doctype'lari ruxsati JSON'da, lekin saytda Custom DocPerm bo'lsa (Role Permission Manager'da
+# o'zgartirilgan) JSON umuman ishlatilmaydi. Pul darajasi (permlevel 1) qatorlari shunday saytda ham
+# bo'lsin (2026-12-06): faqat shu (doctype, daraja, rol) qatorlari qo'shiladi/yangilanadi — boshqasiga
+# tegilmaydi. Custom DocPerm yo'q bo'lsa — hech narsa qilinmaydi (JSON ishlaydi).
+LEVEL_MATRIX = {
+	"Order": {1: {"System Manager": "rw", ZO: "rw"}},
+}
+
 _FLAGS = {"w": ("write",), "c": ("create",), "d": ("delete",), "s": ("submit",), "x": ("cancel", "amend")}
 _ALL = ("read", "write", "create", "delete", "submit", "cancel", "amend", "report", "export", "print", "email", "share")
 
@@ -42,6 +50,7 @@ def _values(flags):
 
 
 def apply():
+	apply_levels()
 	for doctype, roles in MATRIX.items():
 		if not frappe.db.exists("DocType", doctype):
 			continue
@@ -59,4 +68,28 @@ def apply():
 				continue
 			row.update(values)
 			row.save(ignore_permissions=True)
+		frappe.clear_cache(doctype=doctype)
+
+
+def _level_values(flags):
+	return {"read": 1, "write": int("w" in flags)}
+
+
+def apply_levels():
+	for doctype, levels in LEVEL_MATRIX.items():
+		if not frappe.db.exists("Custom DocPerm", {"parent": doctype}):
+			continue
+		for level, roles in levels.items():
+			for role, flags in roles.items():
+				if not frappe.db.exists("Role", role):
+					continue
+				name = frappe.db.get_value("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": level, "if_owner": 0})
+				row = frappe.get_doc("Custom DocPerm", name) if name else frappe.new_doc("Custom DocPerm")
+				if not name:
+					row.update({"parent": doctype, "parenttype": "DocType", "parentfield": "permissions", "role": role, "permlevel": level})
+				values = _level_values(flags)
+				if name and all(row.get(k) == v for k, v in values.items()):
+					continue
+				row.update(values)
+				row.save(ignore_permissions=True)
 		frappe.clear_cache(doctype=doctype)
