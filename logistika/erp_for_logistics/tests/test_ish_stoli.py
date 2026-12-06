@@ -2,7 +2,7 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import add_days, today
+from frappe.utils import add_days, fmt_money, today
 
 from logistika.erp_for_logistics import ish_stoli
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
@@ -136,6 +136,30 @@ class TestIshStoli(FrappeTestCase):
 
 
 # ---------------------------------------------------------------- 2026-12-04: qayta qurish ----
+
+
+	def test_china_logistics_columns(self):
+		"""2026-12-06: Yuk o'rniga mijoz; fura summasi, sug'urta, zavoddan chiqqan va kelish sanasi;
+		oxirgi ustun — oxirgi kuzatuv (slijeniya) joyi va sanasi."""
+		self.od.reload()
+		row = next(f for f in self.od.furalar if f.xitoy_mashina_nomeri == "_T IS1")
+		row.xitoy_fura_summasi, row.sugurta = 25000, 140
+		self.od.append("kunlik_kuzatuv", {"fura": "_T IS1", "sana": add_days(today(), -2), "vaqt": "09:00:00", "qayerdaligi": "Lanzhou"})
+		self.od.append("kunlik_kuzatuv", {"fura": "_T IS1", "sana": add_days(today(), -1), "vaqt": "10:30:00", "qayerdaligi": "Urumqi"})
+		self.od.save(ignore_permissions=True)
+		frappe.db.set_value(row.doctype, row.name, "zavoddan_chiqish_sanasi", add_days(today(), -6))
+		lst = self.sections("xil")["xil"]["lists"][0]
+		self.assertEqual(
+			lst["columns"],
+			["Fura", "Mijoz", "Fura summasi", "Sug'urta", "Zavoddan chiqqan", "Kelish sanasi", "Kechikish", "Pekin list", "Nima qilish kerak", "Oxirgi slijeniya"],
+		)
+		cells = dict(zip(lst["columns"], next(r["cells"] for r in lst["rows"] if r["cells"][0] == "_T IS1")))
+		self.assertEqual(cells["Mijoz"], "_T ISH Mijoz")
+		self.assertEqual(cells["Fura summasi"], fmt_money(25000, currency="CNY"))  # Order Detail valyutasi — CNY
+		self.assertEqual(cells["Sug'urta"], fmt_money(140, currency="CNY"))
+		self.assertIn(str(add_days(today(), -6)), cells["Zavoddan chiqqan"])
+		self.assertEqual(cells["Kelish sanasi"], str(add_days(today(), -3)))
+		self.assertEqual(cells["Oxirgi slijeniya"], f"Urumqi · {add_days(today(), -1)} 10:30")
 
 
 class TestIshStoliOmbor(TestIshStoli):

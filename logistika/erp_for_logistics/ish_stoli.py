@@ -9,7 +9,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, date_diff, flt, getdate, today
+from frappe.utils import add_days, date_diff, flt, fmt_money, getdate, today
 
 from logistika.erp_for_logistics import hujjat_belgisi
 
@@ -56,7 +56,8 @@ def _open_trucks():
 	"""Hali omborga kelmagan Xitoy furalari (submit qilingan Order'larda)."""
 	return frappe.db.sql(
 		"""select f.xitoy_mashina_nomeri as plate, f.parent as od, od.`order`, od.kliyent, f.kelish_sanasi,
-			f.taxminiy_tonna, f.fakt_tonna, f.omborga_korinsin, od.ombor
+			f.taxminiy_tonna, f.fakt_tonna, f.omborga_korinsin, od.ombor, od.valyuta, f.xitoy_fura_summasi,
+			f.sugurta, f.zavoddan_chiqish_sanasi, f.fakt_chiqish_sanasi
 		from `tabOrder Detail Fura` f
 		inner join `tabOrder Detail` od on od.name = f.parent
 		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1
@@ -64,6 +65,30 @@ def _open_trucks():
 		order by f.kelish_sanasi""",
 		as_dict=True,
 	)
+
+
+def _money(amount, currency):
+	return fmt_money(amount, currency=currency or "CNY") if flt(amount) else ""
+
+
+def _last_tracking(order_details):
+	"""{(order_detail, fura): "joy · sana vaqt"} — har fura bo'yicha oxirgi kunlik kuzatuv (slijeniya)."""
+	result = {}
+	if not order_details:
+		return result
+	rows = frappe.db.sql(
+		"""select parent, fura, sana, vaqt, qayerdaligi from `tabInternal Logistics Tracking`
+		where parenttype = 'Order Detail' and parent in %(ods)s and ifnull(fura, '') != ''
+		order by sana desc, vaqt desc, idx desc""",
+		{"ods": tuple(set(order_details))},
+		as_dict=True,
+	)
+	for r in rows:
+		key = (r.parent, r.fura)
+		if key not in result:
+			when = " ".join(p for p in (_d(r.sana), str(r.vaqt or "")[:5]) if p)
+			result[key] = " · ".join(p for p in ((r.qayerdaligi or "").strip(), when) if p)
+	return result
 
 
 def _late(r):
@@ -100,9 +125,21 @@ def _xil():
 	no_date = [t for t in trucks if not t.kelish_sanasi]
 	soon = [t for t in trucks if t.kelish_sanasi and 0 <= date_diff(t.kelish_sanasi, today()) <= 2]
 	rows = []
+	tracking = _last_tracking([t.od for t in trucks])
 	for t in trucks:
 		tone, action = _truck_action(t)
-		cells = [t.plate, t.od, t.kliyent, _d(t.kelish_sanasi), _("+{0} kun").format(_late(t)) if _late(t) else "", _("bor") if flt(t.fakt_tonna) else _("yo'q"), action]
+		cells = [
+			t.plate,
+			t.kliyent,
+			_money(t.xitoy_fura_summasi, t.valyuta),
+			_money(t.sugurta, t.valyuta),
+			_d(t.fakt_chiqish_sanasi) or (_("{0} (reja)").format(t.zavoddan_chiqish_sanasi) if t.zavoddan_chiqish_sanasi else ""),
+			_d(t.kelish_sanasi),
+			_("+{0} kun").format(_late(t)) if _late(t) else "",
+			_("bor") if flt(t.fakt_tonna) else _("yo'q"),
+			action,
+			tracking.get((t.od, t.plate), ""),
+		]
 		rows.append(row(cells, ["Form", "Order Detail", t.od], tone))
 	rows.sort(key=lambda r: TONE_RANK[r["tone"]])
 	return section(
@@ -114,7 +151,13 @@ def _xil():
 			kpi("no_pekin", _("Pekin listsiz"), len(no_pekin), "amber" if no_pekin else ""),
 			kpi("no_date", _("Kelish sanasi yo'q"), len(no_date), "amber" if no_date else ""),
 		],
-		[table(_("Yo'ldagi furalar"), [_("Fura"), _("Yuk"), _("Mijoz"), _("Kutilgan"), _("Kechikish"), _("Pekin list"), _("Nima qilish kerak")], rows)],
+		[
+			table(
+				_("Yo'ldagi furalar"),
+				[_("Fura"), _("Mijoz"), _("Fura summasi"), _("Sug'urta"), _("Zavoddan chiqqan"), _("Kelish sanasi"), _("Kechikish"), _("Pekin list"), _("Nima qilish kerak"), _("Oxirgi slijeniya")],
+				rows,
+			)
+		],
 		[_new("Order"), _new("Order Detail")],
 	)
 
