@@ -6,7 +6,7 @@ Dizayn maketi: `2026-12-06-order-detail-forma/rasmlar/` papkasidagi 10 ta rasm (
 Maket faqat ko'rinish uchun: undagi `[SUMMA]`, `[TURI]`, `[SANA]` kabi joylar haqiqiy ma'lumot bilan to'ldiriladi.
 
 > **2026-12-06 tuzatishlar** (kod bilan solishtirish va foydalanuvchi qarorlari) — 9-bo'limda. 4.4 "Xitoy Mashina"
-> alohida doctype emas: mavjud haydovchi kartasi (Supplier) kengaytiriladi.
+> qilinmaydi: haydovchi kartasi (Supplier) o'zgarmaydi (3-bosqich qarori).
 
 ---
 
@@ -111,7 +111,8 @@ Boshqa hujjatdan chaqirilganda `frappe.db.set_value` bilan yoziladi (Order Detai
 | `yolda_soni`, `omborda_soni`, `ortilgan_soni` | Int | Holat bo'yicha soni |
 | `reja_tonna`, `fakt_tonna`, `reja_kub`, `fakt_kub` | Float | Furalar yig'indisi (`taxminiy_*` va `fakt_*`) |
 | `jami_joy` | Float | Pekin listlardagi joy yig'indisi |
-| `holat_xulosa` | Data, `in_list_view` | Masalan `"0 yo'lda · 3 omborda · 0 KZ'ga ortilgan"` |
+| `reja_soni` | Int | "Reja" holatidagi furalar (2026-12-06 qo'shimcha) |
+| `holat_xulosa` | Data, `in_list_view` | `"0 reja · 0 yo'lda · 3 omborda · 0 KZ'ga ortilgan"` (2026-12-06: reja soni ham) |
 
 Patch `fura_holati_hisoblash`: barcha mavjud Order Detail'lar uchun bir marta hisoblaydi.
 
@@ -189,7 +190,7 @@ Jadvalda ko'rinadigan ustunlar (`in_list_view`, kenglik jami 10 dan oshmasin):
 | Reja kelish | `kelish_sanasi` | 1 |
 | Fakt kelish | `fakt_kelish_sanasi` | 1 |
 | Holat | `fura_holati` | 1 |
-| Tonna | `fakt_tonna` (yo'q bo'lsa `taxminiy_tonna`) | 1 |
+| Tonna | `tonna` — hisoblangan RO maydon: `fakt_tonna` (yo'q bo'lsa `taxminiy_tonna`) | 1 |
 | Fura haqi | `xitoy_fura_summasi` | 2 |
 
 Qator formasi (`Order Detail Fura` JSON'ida Section Break'lar):
@@ -201,27 +202,9 @@ Qator formasi (`Order Detail Fura` JSON'ida Section Break'lar):
 
 **Qulflash:** `fakt_kelish_sanasi` bor qatorda raqam, tonna, kub, sanalar va pekin list `read_only_depends_on: eval:doc.fakt_kelish_sanasi`. Serverda (`validate_furalar`): System Manager bo'lmagan foydalanuvchi bu maydonlarni o'zgartirsa — `frappe.throw`.
 
-### 4.4 Xitoy mashina kartasi — haydovchi Supplier'ni kengaytirish (2026-12-06 qaror)
+### 4.4 Xitoy mashina — haydovchi kartasi o'zgarmaydi (2026-12-06 qaror)
 
-Alohida `Xitoy Mashina` doctype **yaratilmaydi**. Mavjud haydovchi kartasi — "Ichki logistika" guruhidagi Supplier (`Logistika Settings.haydovchi_supplier_group`) — mashina kartasi vazifasini bajaradi. U allaqachon raqam (`xitoy_mashina_nomeri`) va telefonni (`xitoy_telefon`) saqlaydi, fura qatoriga `fetch_from` bilan beradi, raqam o'zgarsa `fura_raqam.rename_plate` uni hamma jadvalga tarqatadi, fura Purchase Invoice'lari ham shu Supplier'ga yoziladi.
-
-Supplier'ga qo'shiladigan maxsus maydonlar (`fixtures/custom_field.json`):
-
-| Maydon | Turi | Izoh |
-|---|---|---|
-| `xitoy_viloyat` | Data, RO | Raqamning birinchi xitoycha belgisi (agar bo'lsa) — `validate`'da |
-| `xitoy_truck_type` | Link Truck Type | Uzunlik shu yerda |
-| `xitoy_haydovchi_ismi` | Data | Haydovchi ismi (nom raqam bo'lsa) |
-| `xitoy_kompaniya` | Link Supplier | Ichki logistika kompaniyasi |
-| `traccar_id` | Data | GPS |
-
-`xitoy_mashina_nomeri` — haydovchi guruhida `normalize_plate`'dan o'tadi va guruh ichida **takrorlanmaydi** (Bosqich 1). "Faol" — Supplier'ning standart `disabled` maydoni.
-
-`Order Detail Fura`: `xitoy_haydovchi` tanlanganda `fetch_from` orqali `xitoy_mashina_nomeri`, `xitoy_fura_telefon` (bor) va `truck_type` (bo'sh bo'lsa, `xitoy_truck_type`dan) to'ldiriladi.
-
-Patch `xitoy_mashina_kartasi`: har haydovchi kartasiga `xitoy_viloyat`ni va oxirgi fura qatoridan `xitoy_truck_type`ni yozadi.
-
-"Yangi haydovchi" tugmasi (`order_detail.js`, `__("Fura")` guruhi) dialogi yangi maydonlar bilan kengaytiriladi (`08-yangi-2-furalar.png`, pastki blok).
+Alohida "Xitoy Mashina" doctype yaratilmaydi va haydovchi kartasiga (Supplier) yangi maydon qo'shilmaydi: "Haydovchi kartasida hech narsa shart emas, o'zgartirma". Raqam tozalash va takrorni rad etish (Bosqich 1) qoladi. "Yangi haydovchi" dialogi o'zgarmaydi.
 
 ### 4.5 Qabul mezonlari
 - Forma rasmlardagi kabi 6 tabga bo'lingan. Umumiy tabda 4 karta, ogohlantirishlar va fura kartalari chiqadi.
@@ -277,7 +260,7 @@ bench restart
 ## 9. Kod bilan solishtirish va qarorlar (2026-12-06)
 
 **Foydalanuvchi qarorlari:**
-- 4.4: "Xitoy Mashina" doctype o'rniga mavjud haydovchi Supplier kengaytiriladi.
+- 4.4: ~~Supplier kengaytiriladi~~ → bekor: haydovchi kartasi o'zgarmaydi (3-bosqich qarori, quyida).
 - 3.1: "Bekor" belgisi hozircha qo'shilmaydi; Select qiymati ro'yxatda qoladi.
 
 **Kodda topilgan va TZ'ga ta'sir qiladigan narsalar:**
@@ -288,3 +271,9 @@ bench restart
 - `Order Detail.order` va `Order Detail Fura.xitoy_mashina_nomeri` indeksi bor; faqat `fakt_kelish_sanasi` qo'shiladi.
 - Raqamni o'zgartirishni qulflash (Ichki Deklaratsiya / PI / kelish sanasi bor qatorda) va jadvalda takror raqam tekshiruvi `validate_furalar`'da bor — 4.3 qulflash ular ustiga qo'shiladi.
 - Supplier hujjat nomi (`name`) o'zgartirilmaydi (`rename_doc` — GL/PI'lar bilan og'ir): raqam tozalanadi, `supplier_name` raqamga teng bo'lsa u ham yangilanadi. Haydovchi havolasida eski nom ko'rinishi mumkin.
+
+**Bosqich 3 qarorlari (2026-12-06):**
+- 4.4: haydovchi kartasi o'zgarmaydi, "Xitoy Mashina" yo'q (foydalanuvchi).
+- `holat_xulosa` reja sonini ham ko'rsatadi; Bagdan-1-1 → `"0 reja · 0 yo'lda · 3 omborda · 0 KZ'ga ortilgan"` (foydalanuvchi).
+- Hujjatlar tabi — `Tab Break` `show_dashboard: 1` (Frappe Connections shu tabda; mavjud `links` guruhlari).
+- Qulflash serverda: yetib kelgan qatorda System Manager bo'lmagan foydalanuvchi raqam/haydovchi, reja tonna/kub, sanalarni o'zgartira olmaydi. Tizim yozadigan maydonlar (`fakt_kelish_sanasi`, `fakt_tonna`, `fakt_kub`, `ichki_deklaratsiya`, `fura_pi`, `tannarx_je`, `jonatish_xabari_yuborildi`) saqlashda DB'dagi qiymatdan olinadi — eski ochiq forma ularni o'chirib yubormaydi (2-bosqich review'dagi eski xato).

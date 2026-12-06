@@ -127,7 +127,9 @@ class TestOrderDetail(FrappeTestCase):
 		self.assertEqual(meta.get_field("shartnoma").fieldtype, "Attach")
 
 	def test_product_name_first_and_from_order(self):  # 2026-12-01
-		self.assertEqual(frappe.get_meta("Order Detail").fields[1].fieldname, "mahsulot_nomi")
+		# 2026-12-06: forma tablarga bo'lingan — birinchi ma'lumot maydoni (tab/bo'lim/HTML'dan keyin).
+		first = next(f for f in frappe.get_meta("Order Detail").fields if f.fieldtype not in ("Tab Break", "Section Break", "Column Break", "HTML"))
+		self.assertEqual(first.fieldname, "mahsulot_nomi")
 		frappe.db.set_value("Order", self.order.name, "mahsulot_nomi", "Radiator")
 		self.assertEqual(make_order_detail(self.order.name).mahsulot_nomi, "Radiator")
 		self.assertEqual(make_order_detail(self.order.name, mahsulot_nomi="Kabel", xitoy_mashina_nomeri="粤B777").mahsulot_nomi, "Kabel")

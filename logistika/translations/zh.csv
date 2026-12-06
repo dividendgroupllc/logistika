@@ -1993,3 +1993,25 @@ Bekor,已取消
 Reja tonna,计划吨数
 Reja kub,计划立方
 Jami joy,总件数
+Biriktirilmagan,未分配
+Chiqdi,已出发
+Fura haqi,运费
+Fura kartalari,货车卡片
+Fura qo'shilmagan,未添加货车
+Furalar xarajati,货车费用
+Keldi,已到达
+Kuzatuv,跟踪
+Mashina,车辆
+Ochish,打开
+"Pekin list (fakt) bo'lsa fakt, bo'lmasa reja tonna",有装箱单（实际）时为实际吨数，否则为计划吨数
+Pekin listda joy 0,装箱单件数为0
+Sanalar,日期
+Tonna (fakt),吨数（实际）
+Tonna (fakt/reja),吨数（实际/计划）
+Umumiy,概览
+qator,行
+{0} / {1} omborda,{0} / {1} 在仓库
+{0} fura KZ furaga biriktirilmagan,{0} 辆货车未分配到哈萨克斯坦货车
+{0} fura kechikyapti,{0} 辆货车延误
+{0} furaga pekin list yuklanmagan,{0} 辆货车未上传装箱单
+"{0}: ""{1}"" omborga kelgan — ""{2}""ni faqat System Manager o'zgartira oladi","{0}：""{1}"" 已到仓库 — 只有 System Manager 可以修改 ""{2}"""

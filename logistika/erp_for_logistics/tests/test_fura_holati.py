@@ -46,12 +46,16 @@ class TestFuraHolati(LdQatorBase):
 	def test_status_flow(self):
 		self._setup()
 		self.assertEqual(self.holat(), "Reja")
+		self.od.reload()
+		self.od.save(ignore_permissions=True)
+		self.assertEqual(self.summary("reja_soni"), 1)
 		self._dispatch()
+		self.assertEqual(self.summary("reja_soni"), 0)
 		self.assertEqual(self.holat(), "Yo'lda")
 		self.assertEqual(self.summary("yolda_soni"), 1)
 		self._arrive()
 		self.assertEqual(self.holat(), "Omborda")
-		self.assertEqual(self.summary("holat_xulosa"), "0 yo'lda · 1 omborda · 0 KZ'ga ortilgan")
+		self.assertEqual(self.summary("holat_xulosa"), "0 reja · 0 yo'lda · 1 omborda · 0 KZ'ga ortilgan")
 		loading = self._load_kz()
 		self.assertEqual(self.holat(), "KZ'ga ortildi")
 		self.assertEqual(self.summary("ortilgan_soni"), 1)
@@ -79,7 +83,7 @@ class TestFuraHolati(LdQatorBase):
 		self.assertEqual(flt(self.summary("jami_joy")), flt(joy))
 		self.assertEqual(self.summary("fura_soni"), 1)
 		self.assertEqual(flt(self.summary("reja_tonna")), flt(sum(flt(r.taxminiy_tonna) for r in self.od.furalar)))
-		self.assertEqual(self.summary("holat_xulosa"), "0 yo'lda · 0 omborda · 0 KZ'ga ortilgan")
+		self.assertEqual(self.summary("holat_xulosa"), "1 reja · 0 yo'lda · 0 omborda · 0 KZ'ga ortilgan")
 
 	def test_patch_recomputes(self):
 		from logistika.patches.v1_1 import fura_holati_hisoblash
@@ -90,7 +94,7 @@ class TestFuraHolati(LdQatorBase):
 		frappe.db.set_value("Order Detail", self.od.name, "holat_xulosa", None)
 		fura_holati_hisoblash.execute()
 		self.assertEqual(self.holat(), "Omborda")
-		self.assertEqual(self.summary("holat_xulosa"), "0 yo'lda · 1 omborda · 0 KZ'ga ortilgan")
+		self.assertEqual(self.summary("holat_xulosa"), "0 reja · 0 yo'lda · 1 omborda · 0 KZ'ga ortilgan")
 
 	def test_pekin_list_change_refreshes_summary(self):  # review: Ichki Deklaratsiya → xulosa
 		self._setup()
@@ -104,3 +108,15 @@ class TestFuraHolati(LdQatorBase):
 		frappe.delete_doc("Ichki Deklaratsiya", decl, ignore_permissions=True)
 		self.assertEqual(flt(self.summary("jami_joy")), total())
 
+
+	def test_row_tonna(self):  # 3-bosqich: "Tonna" ustuni — fakt, bo'lmasa reja
+		self._setup()
+		row = lambda: frappe.db.get_value(  # noqa: E731
+			"Order Detail Fura", {"parent": self.od.name, "xitoy_mashina_nomeri": tz.PLATE}, ["tonna", "taxminiy_tonna", "fakt_tonna"], as_dict=True
+		)
+		self.assertTrue(flt(row().fakt_tonna) > 0)
+		self.assertEqual(flt(row().tonna), flt(row().fakt_tonna))
+		for decl in frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": self.od.name}, pluck="name"):
+			frappe.delete_doc("Ichki Deklaratsiya", decl, ignore_permissions=True)
+		self.assertEqual(flt(row().fakt_tonna), 0)
+		self.assertEqual(flt(row().tonna), flt(row().taxminiy_tonna))

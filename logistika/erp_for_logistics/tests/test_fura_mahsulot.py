@@ -18,10 +18,17 @@ class TestFuraMahsulot(FrappeTestCase):
 	def tearDown(self):
 		frappe.db.rollback(save_point="fura_mahsulot")
 
-	def test_product_is_first_column_of_truck_row(self):
+	def test_product_is_in_truck_row(self):
+		# 2026-12-06 (spec 4.3): jadval ustunlari TZ bo'yicha; mahsulot qator formasining "Mashina" bo'limida.
 		meta = frappe.get_meta("Order Detail Fura")
-		self.assertEqual(meta.fields[0].fieldname, "mahsulot_nomi")
-		self.assertTrue(meta.fields[0].in_list_view)
+		names = [f.fieldname for f in meta.fields]
+		self.assertLess(names.index("mahsulot_nomi"), names.index("sec_sana"))
+		grid = [(f.fieldname, f.columns) for f in meta.fields if f.in_list_view]
+		self.assertEqual(
+			grid,
+			[("xitoy_haydovchi", 2), ("truck_type", 1), ("zavoddan_chiqish_sanasi", 1), ("kelish_sanasi", 1), ("fakt_kelish_sanasi", 1),
+			 ("fura_holati", 1), ("tonna", 1), ("xitoy_fura_summasi", 2)],
+		)
 		self.assertTrue(frappe.get_meta("Order Detail").get_field("mahsulot_nomi").read_only)
 
 	def test_header_collects_row_products(self):

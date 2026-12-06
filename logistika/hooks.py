@@ -69,7 +69,7 @@ def _asset(path):
 	return f"/assets/logistika/{path}?v={version}"
 
 
-app_include_css = [_asset("css/internal_logistics.css"), _asset("css/boshqaruv.css")]
+app_include_css = [_asset("css/internal_logistics.css"), _asset("css/boshqaruv.css"), _asset("css/order_detail.css")]
 # Xarita fon manbai (Esri) — Order'dagi xarita Xitoydan ham ochilsin.
 extend_bootinfo = "logistika.boot.extend_bootinfo"
 

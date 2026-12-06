@@ -136,9 +136,25 @@ class OrderDetail(Document):
 					)
 				)
 		group = frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group")
+		manager = "System Manager" in frappe.get_roles()
 		seen = set()
 		for row in self.furalar:
 			old = old_rows.get(row.name)
+			if old:
+				# Tizim yozadigan maydonlar formadan kelmaydi — eski ochiq forma ularni o'chirmasin.
+				for field in SYSTEM_FIELDS:
+					row.set(field, old.get(field))
+				# "Zavoddan chiqdi" yozgan sana eski ochiq formadan bo'sh kelsa — o'chmaydi (review).
+				if old.fakt_chiqish_sanasi and not row.fakt_chiqish_sanasi:
+					row.fakt_chiqish_sanasi = old.fakt_chiqish_sanasi
+				if old.fakt_kelish_sanasi and not manager:
+					for field in LOCKED_ON_ARRIVAL:
+						if not _same(old.get(field), row.get(field)):
+							frappe.throw(
+								_('{0}: "{1}" omborga kelgan — "{2}"ni faqat System Manager o\'zgartira oladi').format(
+									_("{0}-qator").format(row.idx), old.xitoy_mashina_nomeri, _(row.meta.get_label(field))
+								)
+							)
 
 			def changed(field, row=row, old=old):
 				return row.get(field) and (old is None or old.get(field) != row.get(field))
@@ -186,12 +202,35 @@ class OrderDetail(Document):
 				frappe.throw(_('{0}: "Fakt kelgan sana" "Fakt chiqqan sana"dan oldin bo\'lishi mumkin emas').format(label))
 
 
+# 2026-12-06 (spec 4.3): yetib kelgan fura qatorida faqat System Manager o'zgartiradi.
+LOCKED_ON_ARRIVAL = (
+	"xitoy_haydovchi",
+	"xitoy_mashina_nomeri",
+	"truck_type",
+	"taxminiy_tonna",
+	"taxminiy_kub",
+	"zavoddan_chiqish_sanasi",
+	"kelish_sanasi",
+	"fakt_chiqish_sanasi",
+)
+# Boshqa hujjatlar `db.set_value` bilan yozadi — Order Detail saqlanganda DB'dagi qiymat qoladi.
+def _same(a, b):
+	"""Formadan kelgan qiymat (20, "2026-12-06") va DB'dagi (20.0, date) bir xilmi."""
+	if isinstance(a, (int, float)) or isinstance(b, (int, float)):
+		return flt(a) == flt(b)
+	return str(a or "") == str(b or "")
+
+
+SYSTEM_FIELDS = ("fakt_kelish_sanasi", "fakt_tonna", "fakt_kub", "ichki_deklaratsiya", "fura_pi", "tannarx_je", "jonatish_xabari_yuborildi")
+
+
 def set_holat(doc):
 	"""Har fura qatorining holati va Order Detail xulosasi (2026-12-06)."""
 	name = None if doc.is_new() else doc.name
 	rows = doc.get("furalar") or []
 	for row in rows:
 		row.fura_holati = furalar.fura_holati(row, name)
+		row.tonna = furalar.row_load(row)[0]
 	doc.update(furalar.holat_summary(name, rows))
 
 
@@ -499,3 +538,11 @@ def _dispatch_row(doc, row):
 			update_modified=False,
 		)
 	return sent
+
+
+@frappe.whitelist()
+def umumiy_info(order_detail):
+	""""Umumiy" va "Xarajatlar" tablari: kartalar, ogohlantirishlar, furalar, xarajatlar (spec 4.2)."""
+	from logistika.erp_for_logistics import order_detail_umumiy
+
+	return order_detail_umumiy.info(order_detail)

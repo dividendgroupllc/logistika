@@ -239,9 +239,16 @@ def uploaded(order_detail):
 		fields=["name", "xitoy_mashina_nomeri as fura", "xitoy_postavshik as zavod", "pekin_raqami", "jami_tonna", "jami_kub"],
 		order_by="creation asc",
 	)
+	holat = dict(
+		frappe.get_all(furalar.CHILD, filters={"parent": order_detail, "parenttype": "Order Detail"}, fields=["xitoy_mashina_nomeri", "fura_holati"], as_list=True)
+	)
 	for d in docs:
 		d["qatorlar"] = _row_count(d.name)
 		d["jami_tonna"], d["jami_kub"] = flt(d.jami_tonna, 3), flt(d.jami_kub, 3)
+		joy, dona = frappe.db.sql(
+			f"select sum(total_boxes), sum(quantity) from `tab{ITEM}` where parent = %s and parenttype = %s", (d.name, ID)
+		)[0]
+		d["joy"], d["dona"], d["holat"] = flt(joy), flt(dona), holat.get(d.fura)  # 2026-12-06: Pekin list tabi
 	return docs
 
 

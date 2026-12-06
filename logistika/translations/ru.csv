@@ -2020,3 +2020,25 @@ Bekor,Отменено
 Reja tonna,Тонн по плану
 Reja kub,Куб по плану
 Jami joy,Всего мест
+Biriktirilmagan,Не назначено
+Chiqdi,Выехал
+Fura haqi,Стоимость фуры
+Fura kartalari,Карточки фур
+Fura qo'shilmagan,Фуры не добавлены
+Furalar xarajati,Расходы по фурам
+Keldi,Прибыл
+Kuzatuv,Отслеживание
+Mashina,Машина
+Ochish,Открыть
+"Pekin list (fakt) bo'lsa fakt, bo'lmasa reja tonna","Факт по пекин-листу, иначе плановый тоннаж"
+Pekin listda joy 0,В пекин-листе 0 мест
+Sanalar,Даты
+Tonna (fakt),Тонны (факт)
+Tonna (fakt/reja),Тонны (факт/план)
+Umumiy,Общее
+qator,строк
+{0} / {1} omborda,{0} / {1} на складе
+{0} fura KZ furaga biriktirilmagan,{0} фур не назначены на KZ фуру
+{0} fura kechikyapti,{0} фур опаздывают
+{0} furaga pekin list yuklanmagan,Для {0} фур не загружен пекин-лист
+"{0}: ""{1}"" omborga kelgan — ""{2}""ni faqat System Manager o'zgartira oladi","{0}: ""{1}"" прибыла на склад — ""{2}"" может изменить только System Manager"

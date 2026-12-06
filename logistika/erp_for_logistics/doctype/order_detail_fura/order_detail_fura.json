@@ -5,33 +5,38 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "mahsulot_nomi",
+  "sec_mashina",
   "xitoy_haydovchi",
   "xitoy_mashina_nomeri",
-  "xitoy_fura_telefon",
-  "ichki_logistika_kompaniyasi",
-  "shartnoma",
   "truck_type",
   "truck_kub",
   "truck_tonna",
+  "cb_mashina",
+  "xitoy_fura_telefon",
+  "ichki_logistika_kompaniyasi",
+  "mahsulot_nomi",
   "taxminiy_tonna",
   "taxminiy_kub",
-  "cb_sana",
+  "sec_sana",
   "zavoddan_chiqish_sanasi",
   "kelish_sanasi",
+  "cb_sana",
   "fakt_chiqish_sanasi",
   "fakt_kelish_sanasi",
   "fura_holati",
+  "tonna",
   "jonatish_xabari_yuborildi",
-  "nakladnoy",
-  "cb_xarajat",
+  "sec_xarajat",
   "xitoy_fura_summasi",
   "sugurta",
   "sugurta_hujjat",
+  "container",
+  "cb_xarajat",
+  "shartnoma",
+  "nakladnoy",
   "fura_pi",
   "tannarx_je",
   "sec_container",
-  "container",
   "container_raqami",
   "container_zavodi",
   "cb_container",
@@ -47,60 +52,40 @@
  ],
  "fields": [
   {
-   "fieldname": "mahsulot_nomi",
-   "fieldtype": "Data",
-   "label": "Mahsulot nomi",
-   "in_list_view": 1,
-   "columns": 1,
-   "description": "Shu furadagi mahsulot. Bo'sh qoldirilsa — Order'dan olinadi."
+   "fieldname": "sec_mashina",
+   "fieldtype": "Section Break",
+   "label": "Mashina"
   },
   {
-   "columns": 2,
    "fieldname": "xitoy_haydovchi",
    "fieldtype": "Link",
-   "in_list_view": 1,
    "label": "Xitoy haydovchi (mashina raqami)",
    "options": "Supplier",
-   "description": "Mashina raqamini yozib tanlang yoki yangi yarating (raqam + telefon)."
+   "description": "Mashina raqamini yozib tanlang yoki yangi yarating (raqam + telefon).",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')",
+   "in_list_view": 1,
+   "columns": 2
   },
   {
-   "columns": 1,
    "fetch_from": "xitoy_haydovchi.xitoy_mashina_nomeri",
    "fetch_if_empty": 1,
    "fieldname": "xitoy_mashina_nomeri",
    "fieldtype": "Data",
-   "in_list_view": 1,
    "label": "Xitoy mashina nomeri",
    "reqd": 0,
    "search_index": 1,
    "read_only": 1,
-   "description": "Haydovchidan o'zi olinadi (haydovchi nomi — mashina raqami)."
+   "description": "Haydovchidan o'zi olinadi (haydovchi nomi — mashina raqami).",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')"
   },
   {
-   "fetch_from": "xitoy_haydovchi.xitoy_telefon",
-   "fetch_if_empty": 1,
-   "fieldname": "xitoy_fura_telefon",
-   "fieldtype": "Data",
-   "label": "Xitoy fura telefon"
-  },
-  {
-   "description": "Fura qaysi kompaniya orqali (matn, ma'lumot uchun). Fura puli (Purchase Invoice) haydovchiga yoziladi.",
-   "fieldname": "ichki_logistika_kompaniyasi",
-   "fieldtype": "Data",
-   "label": "Ichki logistika kompaniyasi"
-  },
-  {
-   "fieldname": "shartnoma",
-   "fieldtype": "Attach",
-   "label": "Shartnoma"
-  },
-  {
-   "columns": 1,
    "fieldname": "truck_type",
    "fieldtype": "Link",
-   "in_list_view": 1,
    "label": "Truck Type",
-   "options": "Truck Type"
+   "options": "Truck Type",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fetch_from": "truck_type.kub",
@@ -117,14 +102,36 @@
    "read_only": 1
   },
   {
-   "columns": 1,
+   "fieldname": "cb_mashina",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "xitoy_haydovchi.xitoy_telefon",
+   "fetch_if_empty": 1,
+   "fieldname": "xitoy_fura_telefon",
+   "fieldtype": "Data",
+   "label": "Xitoy fura telefon"
+  },
+  {
+   "description": "Fura qaysi kompaniya orqali (matn, ma'lumot uchun). Fura puli (Purchase Invoice) haydovchiga yoziladi.",
+   "fieldname": "ichki_logistika_kompaniyasi",
+   "fieldtype": "Data",
+   "label": "Ichki logistika kompaniyasi"
+  },
+  {
+   "fieldname": "mahsulot_nomi",
+   "fieldtype": "Data",
+   "label": "Mahsulot nomi",
+   "description": "Shu furadagi mahsulot. Bo'sh qoldirilsa — Order'dan olinadi."
+  },
+  {
    "description": "Pekin list kelguncha fura sig'imini tekshirish uchun",
    "fieldname": "taxminiy_tonna",
    "fieldtype": "Float",
-   "in_list_view": 1,
    "label": "Tonna",
    "non_negative": 1,
-   "precision": "3"
+   "precision": "3",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')"
   },
   {
    "description": "Pekin list kelguncha fura sig'imini tekshirish uchun",
@@ -132,38 +139,49 @@
    "fieldtype": "Float",
    "label": "Kub",
    "non_negative": 1,
-   "precision": "3"
+   "precision": "3",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')"
+  },
+  {
+   "fieldname": "sec_sana",
+   "fieldtype": "Section Break",
+   "label": "Sanalar"
+  },
+  {
+   "fieldname": "zavoddan_chiqish_sanasi",
+   "fieldtype": "Date",
+   "label": "Zavoddan chiqish sanasi (reja)",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "kelish_sanasi",
+   "fieldtype": "Date",
+   "label": "Kelish sanasi (reja)",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "cb_sana",
    "fieldtype": "Column Break"
   },
   {
-   "columns": 1,
-   "fieldname": "zavoddan_chiqish_sanasi",
-   "fieldtype": "Date",
-   "in_list_view": 1,
-   "label": "Zavoddan chiqish sanasi (reja)"
-  },
-  {
-   "fieldname": "kelish_sanasi",
-   "fieldtype": "Date",
-   "label": "Kelish sanasi (reja)"
-  },
-  {
    "fieldname": "fakt_chiqish_sanasi",
    "fieldtype": "Date",
-   "label": "Fakt chiqqan sana"
+   "label": "Fakt chiqqan sana",
+   "read_only_depends_on": "eval:doc.fakt_kelish_sanasi && !frappe.user.has_role('System Manager')"
   },
   {
-   "columns": 1,
    "description": "Omborga qabul (Warehouse Intake) yoki Peregruz submit bo'lganda avtomatik",
    "fieldname": "fakt_kelish_sanasi",
    "fieldtype": "Date",
-   "in_list_view": 1,
    "label": "Fakt kelgan sana",
    "read_only": 1,
-   "search_index": 1
+   "search_index": 1,
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "fura_holati",
@@ -172,9 +190,19 @@
    "options": "Reja\nYo'lda\nOmborda\nKZ'ga ortildi\nBekor",
    "default": "Reja",
    "read_only": 1,
+   "no_copy": 1,
    "in_list_view": 1,
-   "columns": 1,
-   "no_copy": 1
+   "columns": 1
+  },
+  {
+   "fieldname": "tonna",
+   "fieldtype": "Float",
+   "label": "Tonna (fakt/reja)",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Pekin list (fakt) bo'lsa fakt, bo'lmasa reja tonna",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "jonatish_xabari_yuborildi",
@@ -184,25 +212,19 @@
    "read_only": 1
   },
   {
-   "allow_on_submit": 1,
-   "description": "Rasm yoki PDF — \"Zavoddan chiqdi\" xabari bilan mijozga yuboriladi",
-   "fieldname": "nakladnoy",
-   "fieldtype": "Attach",
-   "label": "Nakladnoy"
+   "fieldname": "sec_xarajat",
+   "fieldtype": "Section Break",
+   "label": "Xarajat"
   },
   {
-   "fieldname": "cb_xarajat",
-   "fieldtype": "Column Break"
-  },
-  {
-   "columns": 1,
    "description": "Butun fura uchun. Furada bir nechta mijoz yuki bo'lsa — hammasida bir xil; tannarxga pekin list (tonna yoki kub) ulushi bo'yicha bo'linadi.",
    "fieldname": "xitoy_fura_summasi",
    "fieldtype": "Currency",
-   "in_list_view": 1,
    "label": "Fura olib kelish summasi",
    "non_negative": 1,
-   "options": "valyuta"
+   "options": "valyuta",
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "description": "Butun fura uchun — fura summasi kabi ulush bo'yicha bo'linadi.",
@@ -216,6 +238,28 @@
    "fieldname": "sugurta_hujjat",
    "fieldtype": "Attach",
    "label": "Sug'urta hujjati"
+  },
+  {
+   "fieldname": "container",
+   "fieldtype": "Check",
+   "label": "Container",
+   "description": "Shu fura konteynerda kelyapti — umumiy furada boshqa mijozlar qatoriga ham o'tadi"
+  },
+  {
+   "fieldname": "cb_xarajat",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "shartnoma",
+   "fieldtype": "Attach",
+   "label": "Shartnoma"
+  },
+  {
+   "allow_on_submit": 1,
+   "description": "Rasm yoki PDF — \"Zavoddan chiqdi\" xabari bilan mijozga yuboriladi",
+   "fieldname": "nakladnoy",
+   "fieldtype": "Attach",
+   "label": "Nakladnoy"
   },
   {
    "fieldname": "fura_pi",
@@ -238,13 +282,8 @@
    "fieldtype": "Section Break",
    "label": "Konteyner",
    "collapsible": 1,
-   "collapsible_depends_on": "container"
-  },
-  {
-   "fieldname": "container",
-   "fieldtype": "Check",
-   "label": "Container",
-   "description": "Shu fura konteynerda kelyapti — umumiy furada boshqa mijozlar qatoriga ham o'tadi"
+   "collapsible_depends_on": "container",
+   "depends_on": "container"
   },
   {
    "depends_on": "container",
@@ -313,12 +352,10 @@
    "read_only": 1
   },
   {
-   "columns": 1,
    "default": "0",
    "description": "Belgi qo'yilgandan keyin fura raqami omborchiga (Warehouse Intake'da) ko'rinadi",
    "fieldname": "omborga_korinsin",
    "fieldtype": "Check",
-   "in_list_view": 1,
    "label": "Omborchiga ko'rinsin"
   },
   {
@@ -334,7 +371,7 @@
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-06 14:00:00.000000",
+ "modified": "2026-12-06 18:40:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail Fura",

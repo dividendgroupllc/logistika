@@ -37,6 +37,7 @@ frappe.ui.form.on("Order Detail", {
 			frm.add_custom_button(__("📦 Pekin list yuklash"), () => open_pekin_dialog(frm, saved_rows));
 		}
 		render_pekin_lists(frm);
+		render_umumiy(frm);
 		apply_tracking_row_states(frm);
 		setTimeout(() => apply_tracking_row_states(frm), 200);
 		bind_tracking_row_clicks();
@@ -501,6 +502,139 @@ function joy_summary(rows) {
 }
 
 // Furalar ostida: yuklangan pekin listlar (fura, zavod, qatorlar, tonna, kub) — bosilsa ochiladi.
+// "Umumiy" va "Xarajatlar" tablari (2026-12-06, spec 4.2): bitta so'rov — kartalar, ogohlantirishlar,
+// fura kartalari, har fura xarajati va sarlavha yonidagi belgi.
+const HOLAT_RANG = { Reja: "gray", "Yo'lda": "orange", Omborda: "green", "KZ'ga ortildi": "blue", Bekor: "red" };
+
+function render_umumiy(frm) {
+	const targets = ["umumiy_html", "fura_kartalari_html", "xarajat_html"].map((f) => frm.fields_dict[f]).filter(Boolean);
+	clear_umumiy_badges(frm);
+	if (frm.is_new()) {
+		targets.forEach((f) => f.$wrapper.html(""));
+		return;
+	}
+	const name = frm.doc.name;
+	frappe.call({ method: `${OD_METHOD}.umumiy_info`, args: { order_detail: name } }).then((r) => {
+		const d = r.message;
+		// Javob kechiksa: forma boshqa hujjatga o'tgan bo'lishi mumkin — eski ma'lumot chizilmaydi (review).
+		if (!d || frm.is_new() || frm.doc.name !== name) return;
+		frm.fields_dict.umumiy_html && frm.fields_dict.umumiy_html.$wrapper.html(umumiy_top_html(d));
+		frm.fields_dict.fura_kartalari_html && frm.fields_dict.fura_kartalari_html.$wrapper.html(truck_cards_html(d));
+		frm.fields_dict.xarajat_html && frm.fields_dict.xarajat_html.$wrapper.html(costs_html(d));
+		set_umumiy_badges(frm, d);
+		bind_umumiy_clicks(frm);
+	});
+}
+
+function clear_umumiy_badges(frm) {
+	frm.page.wrapper && frm.page.wrapper.find(".odu-badge").remove();
+}
+
+function set_umumiy_badges(frm, d) {
+	clear_umumiy_badges(frm);
+	if (!frm.page.indicator) return;
+	const esc = frappe.utils.escape_html;
+	const badges = [];
+	if (d.indicator) badges.push(`<span class="indicator-pill ${d.indicator.color} odu-badge">${esc(d.indicator.text)}</span>`);
+	const unassigned = (d.warnings || []).find((w) => w.key === "unassigned");
+	if (unassigned) badges.push(`<span class="indicator-pill orange odu-badge">${esc(unassigned.text)}</span>`);
+	frm.page.indicator.after(badges.join(""));
+}
+
+function umumiy_top_html(d) {
+	const esc = frappe.utils.escape_html;
+	const c = d.cards;
+	const kz = c.kz_furalar || [];
+	const card = (label, value, note) =>
+		`<div class="odu-card"><span>${label}</span><b>${value}</b><small>${note}</small></div>`;
+	const cards = [
+		card(__("Furalar"), c.fura_soni, esc(c.holat_xulosa || "")),
+		card(__("Tonna (fakt)"), `${flt(c.fakt_tonna, 2)} t`, `${__("Reja")}: ${flt(c.reja_tonna, 2)} t`),
+		card(__("Pekin list"), `${c.pekin_yuklangan} / ${c.fura_soni}`, `${c.pekin_qator} ${__("qator")} · ${format_number(c.jami_joy, null, 0)} ${__("joy")}`),
+		card(
+			__("KZ fura"),
+			kz.length ? esc(kz.map((t) => t.mashina_raqami || t.name).join(", ")) : "—",
+			kz.length ? `Truck Dispatch ${kz.map((t) => `<a href="/app/truck-dispatch/${encodeURIComponent(t.name)}">${esc(t.name)}</a>`).join(", ")}` : __("Biriktirilmagan")
+		),
+	].join("");
+	const warnings = (d.warnings || [])
+		.map((w) => {
+			let link = "";
+			if (w.doctype && w.name) {
+				link = `<a href="/app/${frappe.router.slug(w.doctype)}/${encodeURIComponent(w.name)}">${__("Ochish")}</a>`;
+			} else if (w.action === "pekin") {
+				link = `<a href="#" data-odu-action="pekin">${__("Pekin list yuklash")}</a>`;
+			} else if (w.action === "furalar") {
+				link = `<a href="#" data-odu-action="furalar">${__("Furalar")}</a>`;
+			}
+			return `<div class="odu-warn ${w.level}"><span><b>${esc(w.text)}.</b> ${esc((w.plates || []).join(", "))}</span>${link}</div>`;
+		})
+		.join("");
+	return `<div class="odu"><div class="odu-cards">${cards}</div>${warnings}</div>`;
+}
+
+function truck_cards_html(d) {
+	const esc = frappe.utils.escape_html;
+	if (!(d.trucks || []).length) return `<div class="text-muted small">${__("Fura qo'shilmagan")}</div>`;
+	const cards = d.trucks
+		.map(
+			(t) => `<div class="odu-truck" data-odu-row="${esc(t.name)}">
+				<div class="odu-row"><b>${esc(t.plate || "")}</b><span class="indicator-pill ${HOLAT_RANG[t.holat] || "gray"}">${esc(__(t.holat || ""))}</span></div>
+				<small>${esc(t.turi || "—")}</small>
+				<div class="odu-progress"><i style="width:${cint(t.progress)}%"></i></div>
+				<div class="odu-row"><small>${__("Chiqdi")} ${esc(t.chiqdi || "—")}</small><small>${__("Keldi")} ${esc(t.keldi || "—")}</small></div>
+				<div class="odu-row"><span>${flt(t.tonna, 2)} t</span><span>${format_number(t.joy, null, 0)} ${__("joy")}</span></div>
+			</div>`
+		)
+		.join("");
+	return `<div class="odu"><div class="odu-trucks">${cards}</div></div>`;
+}
+
+function costs_html(d) {
+	const esc = frappe.utils.escape_html;
+	const money = (v) => (flt(v) ? format_currency(v, d.valyuta) : "—");
+	const rows = (d.costs || [])
+		.map(
+			(c) => `<tr>
+				<td><b>${esc(c.plate || "")}</b></td>
+				<td class="text-right">${money(c.fura_haqi)}</td>
+				<td class="text-right">${money(c.sugurta)}</td>
+				<td class="text-right">${money(c.konteyner)}</td>
+				<td class="text-right"><b>${money(c.jami)}</b></td>
+				<td>${c.fura_pi ? `<a href="/app/purchase-invoice/${encodeURIComponent(c.fura_pi)}">${esc(c.fura_pi)}</a>` : "—"}</td>
+				<td>${c.pi_holat ? esc(__(c.pi_holat)) : "—"}</td>
+			</tr>`
+		)
+		.join("");
+	return `<table class="table table-bordered table-sm small odu-costs">
+		<thead><tr><th>${__("Fura")}</th><th class="text-right">${__("Fura haqi")}</th><th class="text-right">${__("Sug'urta")}</th>
+			<th class="text-right">${__("Konteyner")}</th><th class="text-right">${__("Jami")}</th><th>Purchase Invoice</th><th>${__("To'lov")}</th></tr></thead>
+		<tbody>${rows}</tbody>
+		<tfoot><tr><th colspan="4">${__("Jami")}</th><th class="text-right">${money(d.costs_total)}</th><th colspan="2"></th></tr></tfoot>
+	</table>`;
+}
+
+function open_fura_row(frm, name) {
+	frm.scroll_to_field("furalar");
+	const row = name && frm.fields_dict.furalar.grid.grid_rows_by_docname[name];
+	row && row.show_form();
+}
+
+function bind_umumiy_clicks(frm) {
+	const $root = frm.$wrapper;
+	$root.off("click.odu");
+	$root.on("click.odu", "[data-odu-row]", (e) => open_fura_row(frm, $(e.currentTarget).attr("data-odu-row")));
+	$root.on("click.odu", "[data-odu-action]", (e) => {
+		e.preventDefault();
+		const action = $(e.currentTarget).attr("data-odu-action");
+		if (action === "furalar") open_fura_row(frm, null);
+		if (action === "pekin") {
+			const saved_rows = (frm.doc.furalar || []).filter((r) => !r.__islocal);
+			saved_rows.length && open_pekin_dialog(frm, saved_rows);
+		}
+	});
+}
+
 function render_pekin_lists(frm) {
 	const field = frm.fields_dict.pekin_listlar_html;
 	if (!field) return;
@@ -522,17 +656,23 @@ function render_pekin_lists(frm) {
 					<td>${esc(d.zavod || "")}</td>
 					<td>${esc(d.pekin_raqami || "—")}</td>
 					<td class="text-right">${d.qatorlar}</td>
+					<td class="text-right">${format_number(d.joy, null, 0)}</td>
+					<td class="text-right">${format_number(d.dona, null, 0)}</td>
 					<td class="text-right">${flt(d.jami_tonna, 3)}</td>
 					<td class="text-right">${flt(d.jami_kub, 3)}</td>
+					<td>${d.holat ? `<span class="indicator-pill ${HOLAT_RANG[d.holat] || "gray"}">${esc(__(d.holat))}</span>` : ""}</td>
 				</tr>`
 			)
 			.join("");
 		const sum = (f) => flt(docs.reduce((s, d) => s + flt(d[f]), 0), 3);
 		field.$wrapper.html(`<table class="table table-bordered table-sm small" style="margin:0">
 			<thead><tr><th>${__("Fura")}</th><th>${__("Zavod")}</th><th>${__("Raqam")}</th><th class="text-right">${__("Qatorlar")}</th>
-				<th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th></tr></thead>
+				<th class="text-right">${__("Joy")}</th><th class="text-right">${__("Dona")}</th>
+				<th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th><th>${__("Holat")}</th></tr></thead>
 			<tbody>${body}</tbody>
-			<tfoot><tr><th colspan="4">${__("Jami")}</th><th class="text-right">${sum("jami_tonna")}</th><th class="text-right">${sum("jami_kub")}</th></tr></tfoot>
+			<tfoot><tr><th colspan="4">${__("Jami")}</th><th class="text-right">${format_number(sum("joy"), null, 0)}</th>
+				<th class="text-right">${format_number(sum("dona"), null, 0)}</th><th class="text-right">${sum("jami_tonna")}</th>
+				<th class="text-right">${sum("jami_kub")}</th><th></th></tr></tfoot>
 		</table>`);
 	});
 }

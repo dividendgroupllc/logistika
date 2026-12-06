@@ -5,6 +5,8 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "tab_umumiy",
+  "umumiy_html",
   "sec_asosiy",
   "mahsulot_nomi",
   "title",
@@ -25,6 +27,7 @@
   "sec_holat",
   "holat_xulosa",
   "fura_soni",
+  "reja_soni",
   "yolda_soni",
   "omborda_soni",
   "ortilgan_soni",
@@ -34,16 +37,34 @@
   "reja_kub",
   "fakt_kub",
   "jami_joy",
+  "sec_fura_kartalari",
+  "fura_kartalari_html",
+  "tab_furalar",
   "sec_fura",
   "furalar",
+  "tab_pekin",
   "pekin_listlar_html",
+  "tab_kuzatuv",
   "sec_kuzatuv",
   "kunlik_kuzatuv",
+  "tab_xarajat",
+  "xarajat_html",
   "sec_xarajat",
   "valyuta",
-  "tannarx_je"
+  "tannarx_je",
+  "tab_hujjatlar"
  ],
  "fields": [
+  {
+   "fieldname": "tab_umumiy",
+   "fieldtype": "Tab Break",
+   "label": "Umumiy"
+  },
+  {
+   "fieldname": "umumiy_html",
+   "fieldtype": "HTML",
+   "label": "Umumiy"
+  },
   {
    "fieldname": "sec_asosiy",
    "fieldtype": "Section Break",
@@ -122,6 +143,14 @@
    "read_only": 1
   },
   {
+   "description": "Yuklangan pekin listlardan o'zi to'ladi (\"📦 Pekin list yuklash\").",
+   "fieldname": "zavodlar",
+   "fieldtype": "Table MultiSelect",
+   "label": "Zavodlar (shu yukda)",
+   "options": "Order Detail Zavod",
+   "read_only": 1
+  },
+  {
    "fetch_from": "order.xitoy_zavod_raqami",
    "fieldname": "xitoy_zavod_raqami",
    "fieldtype": "Data",
@@ -163,6 +192,14 @@
    "no_copy": 1
   },
   {
+   "default": "1",
+   "description": "Ombor Holati sahifasida (mijoz bo'yicha) belgilanadi. Ruxsat yo'q bo'lsa — yuk uchun KZ fura qidirilmaydi.",
+   "fieldname": "ortishga_ruxsat",
+   "fieldtype": "Check",
+   "label": "Ortishga ruxsat",
+   "read_only": 1
+  },
+  {
    "fieldname": "sec_holat",
    "fieldtype": "Section Break",
    "label": "Furalar holati",
@@ -180,6 +217,13 @@
    "fieldname": "fura_soni",
    "fieldtype": "Int",
    "label": "Furalar soni",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reja_soni",
+   "fieldtype": "Int",
+   "label": "Reja",
    "read_only": 1,
    "no_copy": 1
   },
@@ -244,6 +288,21 @@
    "no_copy": 1
   },
   {
+   "fieldname": "sec_fura_kartalari",
+   "fieldtype": "Section Break",
+   "label": "Furalar"
+  },
+  {
+   "fieldname": "fura_kartalari_html",
+   "fieldtype": "HTML",
+   "label": "Fura kartalari"
+  },
+  {
+   "fieldname": "tab_furalar",
+   "fieldtype": "Tab Break",
+   "label": "Furalar"
+  },
+  {
    "fieldname": "sec_fura",
    "fieldtype": "Section Break",
    "label": "Furalar"
@@ -255,12 +314,21 @@
    "options": "Order Detail Fura"
   },
   {
+   "fieldname": "tab_pekin",
+   "fieldtype": "Tab Break",
+   "label": "Pekin list"
+  },
+  {
    "fieldname": "pekin_listlar_html",
    "fieldtype": "HTML",
    "label": "Pekin listlar"
   },
   {
-   "collapsible": 1,
+   "fieldname": "tab_kuzatuv",
+   "fieldtype": "Tab Break",
+   "label": "Kuzatuv"
+  },
+  {
    "fieldname": "sec_kuzatuv",
    "fieldtype": "Section Break",
    "label": "Kunlik kuzatuv (omborga yetib kelguncha)"
@@ -270,6 +338,16 @@
    "fieldtype": "Table",
    "label": "Kunlik kuzatuv",
    "options": "Internal Logistics Tracking"
+  },
+  {
+   "fieldname": "tab_xarajat",
+   "fieldtype": "Tab Break",
+   "label": "Xarajatlar"
+  },
+  {
+   "fieldname": "xarajat_html",
+   "fieldtype": "HTML",
+   "label": "Furalar xarajati"
   },
   {
    "fieldname": "sec_xarajat",
@@ -293,20 +371,10 @@
    "read_only": 1
   },
   {
-   "default": "1",
-   "description": "Ombor Holati sahifasida (mijoz bo'yicha) belgilanadi. Ruxsat yo'q bo'lsa — yuk uchun KZ fura qidirilmaydi.",
-   "fieldname": "ortishga_ruxsat",
-   "fieldtype": "Check",
-   "label": "Ortishga ruxsat",
-   "read_only": 1
-  },
-  {
-   "description": "Yuklangan pekin listlardan o'zi to'ladi (\"📦 Pekin list yuklash\").",
-   "fieldname": "zavodlar",
-   "fieldtype": "Table MultiSelect",
-   "label": "Zavodlar (shu yukda)",
-   "options": "Order Detail Zavod",
-   "read_only": 1
+   "fieldname": "tab_hujjatlar",
+   "fieldtype": "Tab Break",
+   "label": "Hujjatlar",
+   "show_dashboard": 1
   }
  ],
  "links": [
@@ -360,7 +428,7 @@
    "link_fieldname": "order_detail"
   }
  ],
- "modified": "2026-12-06 14:00:00.000000",
+ "modified": "2026-12-06 18:30:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order Detail",

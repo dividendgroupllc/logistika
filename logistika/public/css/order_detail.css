@@ -1,0 +1,25 @@
+/* Order Detail "Umumiy" / "Xarajatlar" tablari (2026-12-06) — Frappe o'zgaruvchilari, yorug'/qorong'i rejim. */
+.odu { display: flex; flex-direction: column; gap: 12px; }
+.odu-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.odu-card { display: flex; flex-direction: column; gap: 4px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px; }
+.odu-card span, .odu-card small { color: var(--text-muted); font-size: 12px; }
+.odu-card b { font-size: 24px; font-weight: 700; color: var(--text-color); line-height: 1.2; }
+.odu-warn { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid; font-size: 13px; }
+.odu-warn.orange { background: var(--bg-orange); border-color: var(--orange-200); color: var(--orange-800, var(--text-color)); }
+.odu-warn.red { background: var(--bg-red); border-color: var(--red-200); color: var(--red-800, var(--text-color)); }
+.odu-warn a { white-space: nowrap; text-decoration: underline; font-weight: 600; color: inherit; }
+.odu-trucks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.odu-truck { display: flex; flex-direction: column; gap: 6px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.odu-truck:hover { border-color: var(--gray-500); }
+.odu-truck small { color: var(--text-muted); font-size: 12px; }
+.odu-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.odu-progress { height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
+.odu-progress i { display: block; height: 100%; background: var(--green-500); }
+.odu-costs { margin: 0; }
+@media (max-width: 991px) {
+	.odu-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.odu-trucks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575px) {
+	.odu-cards, .odu-trucks { grid-template-columns: minmax(0, 1fr); }
+}

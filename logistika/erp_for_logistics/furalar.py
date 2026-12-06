@@ -198,7 +198,7 @@ def fura_holati(row, order_detail):
 def holat_summary(order_detail, rows):
 	"""Order Detail xulosasi — saqlanadigan matn tarjima qilinmaydi."""
 	count = lambda holat: sum(1 for r in rows if r.fura_holati == holat)  # noqa: E731
-	yolda, omborda, ortilgan = count(YOLDA), count(OMBORDA), count(ORTILDI)
+	reja, yolda, omborda, ortilgan = count(REJA), count(YOLDA), count(OMBORDA), count(ORTILDI)
 	joy = frappe.db.sql(
 		"""select sum(i.total_boxes) from `tabInternal Logistics Item` i inner join `tabIchki Deklaratsiya` d on d.name = i.parent
 		where d.order_detail = %s""",
@@ -206,6 +206,7 @@ def holat_summary(order_detail, rows):
 	)[0][0] if order_detail else 0
 	return {
 		"fura_soni": len(rows),
+		"reja_soni": reja,
 		"yolda_soni": yolda,
 		"omborda_soni": omborda,
 		"ortilgan_soni": ortilgan,
@@ -214,7 +215,7 @@ def holat_summary(order_detail, rows):
 		"reja_kub": sum(flt(r.taxminiy_kub) for r in rows),
 		"fakt_kub": sum(flt(r.fakt_kub) for r in rows),
 		"jami_joy": flt(joy),
-		"holat_xulosa": f"{yolda} yo'lda · {omborda} omborda · {ortilgan} KZ'ga ortilgan",
+		"holat_xulosa": f"{reja} reja · {yolda} yo'lda · {omborda} omborda · {ortilgan} KZ'ga ortilgan",
 	}
 
 
@@ -224,11 +225,12 @@ def refresh_holat(order_details):
 		rows = frappe.get_all(
 			CHILD,
 			filters={"parent": od, "parenttype": "Order Detail"},
-			fields=["name", "xitoy_mashina_nomeri", "fakt_kelish_sanasi", "fakt_chiqish_sanasi", "fura_holati", "taxminiy_tonna", "fakt_tonna", "taxminiy_kub", "fakt_kub"],
+			fields=["name", "xitoy_mashina_nomeri", "fakt_kelish_sanasi", "fakt_chiqish_sanasi", "fura_holati", "tonna", "taxminiy_tonna", "fakt_tonna", "taxminiy_kub", "fakt_kub"],
 		)
 		for row in rows:
-			holat = fura_holati(row, od)
-			if holat != row.fura_holati:
-				frappe.db.set_value(CHILD, row.name, "fura_holati", holat, update_modified=False)
-				row.fura_holati = holat
+			values = {"fura_holati": fura_holati(row, od), "tonna": row_load(row)[0]}
+			changed = {k: v for k, v in values.items() if v != row.get(k)}
+			if changed:
+				frappe.db.set_value(CHILD, row.name, changed, update_modified=False)
+				row.update(changed)
 		frappe.db.set_value("Order Detail", od, holat_summary(od, rows), update_modified=False)
