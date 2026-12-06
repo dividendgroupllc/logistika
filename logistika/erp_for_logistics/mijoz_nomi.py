@@ -11,7 +11,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.model.naming import make_autoname
+from frappe.model.naming import getseries
 from frappe.utils import cint
 
 METHOD = "logistika.erp_for_logistics.mijoz_nomi.rename_customer"
@@ -108,7 +108,8 @@ def fix_customer_orders(customer):
 	renamed = []
 	for name in frappe.get_all("Order", filters={"kliyent": customer}, pluck="name", order_by="creation asc"):
 		m = _SUFFIX.match(name)
-		if not m or m.group(1) == customer:
+		# "{mijoz}-1-1" — amend qilingan Order (Frappe nomi), o'z mijozi nomida — tegilmaydi.
+		if not m or name.startswith(f"{customer}-"):
 			continue
 		new = _free_name("Order", f"{customer}-", m.group(2))
 		rename_order(name, new)
@@ -121,7 +122,7 @@ def rename_order(old, new):
 	_replace_order_in_text(old, new)
 	for od in frappe.get_all("Order Detail", filters={"order": new}, pluck="name", order_by="creation asc"):
 		m = _SUFFIX.match(od)
-		if not m or m.group(1) == new:
+		if not m or od.startswith(f"{new}-"):
 			continue
 		rename_order_detail(od, _free_name("Order Detail", f"{new}-", m.group(2)))
 
@@ -142,7 +143,9 @@ def _free_name(doctype, prefix, suffix):
 		_bump_series(prefix, cint(suffix))
 		return candidate
 	while True:
-		candidate = make_autoname(f"{prefix}.#", doctype)
+		# getseries — make_autoname emas: u qo'shtirnoqli mijoz nomini ('"AURUM ..." FE LLC-') seriya
+		# sifatida rad etadi (2026-12-06 prod deploy shu yerda yiqildi). Order autoname'i ham shu kalitni oladi.
+		candidate = f"{prefix}{getseries(prefix, 1)}"
 		if not frappe.db.exists(doctype, candidate):
 			return candidate
 

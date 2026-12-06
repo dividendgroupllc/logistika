@@ -144,3 +144,17 @@ class TestMijozNomi(FrappeTestCase):
 		for c in (own_contact, person, old_contact):  # mijozning o'z kontakti bor — boshqalariga tegilmaydi
 			self.assertTrue(frappe.db.exists("Contact", c.name))
 		self.assertEqual(frappe.db.get_value("Contact", person.name, "first_name"), "_T Ali Menejer")
+
+	def test_amended_order_not_renamed(self):  # prod: '"AURUM GLOBAL GROUP" FE LLC-1-1' — amend qilingan Order
+		mijoz_nomi._rename("Order", self.order.name, f"{OLD}-1-1", force=True, ignore_permissions=True, show_alert=False)
+		self.assertEqual(mijoz_nomi.fix_customer_orders(OLD), [])
+		self.assertTrue(frappe.db.exists("Order", f"{OLD}-1-1"))
+
+	def test_quoted_customer_name_gets_next_number(self):  # prod: deploy shu yerda yiqildi (seriya validatsiyasi)
+		quoted = '"_T MN Q" LLC'
+		ensure_customer(quoted)
+		make_order(kliyent=quoted)  # quoted-1 band
+		frappe.db.set_value("Order", self.order.name, "kliyent", quoted)
+		frappe.db.set_value("Order Detail", self.od.name, "kliyent", quoted)
+		self.assertEqual(mijoz_nomi.fix_customer_orders(quoted), [(self.order.name, f"{quoted}-2")])
+		self.assertTrue(frappe.db.exists("Order Detail", f"{quoted}-2-1"))
