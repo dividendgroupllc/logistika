@@ -19,10 +19,21 @@ def execute():
 	for customer in frappe.get_all("Order", pluck="kliyent", distinct=True):
 		if not customer or not frappe.db.exists("Customer", customer):
 			continue
-		for old, new in mijoz_nomi.fix_customer_orders(customer):
+		renamed = mijoz_nomi.fix_customer_orders(customer)
+		for old, new in renamed:
 			done.append(f"Order {old} -> {new}")
-		mijoz_nomi.sync_contacts(customer)
+		# Order eski mijoz nomida bo'lgan ("Bagdan-1"): o'sha nomdagi kontakt mijozniki bo'ladi — faqat
+		# mijozning o'z nomidagi kontakti hali yo'q bo'lsa (qo'shib yuborilgan mijozda — "Simon" → "Akfalight" — tegilmaydi).
+		if renamed and not _has_own_contact(customer):
+			for prefix in dict.fromkeys(old.rsplit("-", 1)[0] for old, _new in renamed):
+				mijoz_nomi.sync_contacts(customer, prefix)
 		mijoz_nomi.refresh_titles(customer)
 	for line in done:
 		log.info(f"mijoz_nomlari_moslash: {line}")
 		print(f"mijoz_nomlari_moslash: {line}")
+
+
+def _has_own_contact(customer):
+	customer_name = frappe.db.get_value("Customer", customer, "customer_name") or customer
+	contacts = frappe.get_all("Dynamic Link", filters={"parenttype": "Contact", "link_doctype": "Customer", "link_name": customer}, pluck="parent")
+	return bool(contacts) and frappe.db.exists("Contact", {"name": ["in", contacts], "full_name": customer_name})

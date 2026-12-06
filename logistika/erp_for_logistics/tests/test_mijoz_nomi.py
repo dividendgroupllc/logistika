@@ -118,3 +118,29 @@ class TestMijozNomi(FrappeTestCase):
 		mijoz_nomlari_moslash.execute()
 		self.assertTrue(frappe.db.exists("Order", f"{NEW}-1"))
 		self.assertEqual(frappe.db.get_value("Order", f"{NEW}-1", "kliyent"), NEW)
+
+	def test_unrelated_contact_untouched(self):
+		person = contact_for(OLD, name="_T Ali Menejer")
+		mijoz_nomi.sync_contacts(OLD)
+		self.assertEqual(frappe.db.get_value("Contact", person.name, "first_name"), "_T Ali Menejer")
+
+	def test_patch_merged_customer_order_gets_next_number(self):  # Simon-1 → Akfalight-4 holati
+		from logistika.patches.v1_1 import mijoz_nomlari_moslash
+
+		ensure_customer(NEW)
+		own_contact = contact_for(NEW)
+		person = contact_for(NEW, name="_T Ali Menejer")
+		old_contact = contact_for(OLD)
+		frappe.db.delete("Dynamic Link", {"parent": old_contact.name, "parenttype": "Contact"})
+		frappe.get_doc("Contact", old_contact.name).append("links", {"link_doctype": "Customer", "link_name": NEW}).db_insert()
+		for _i in range(3):
+			make_order(kliyent=NEW)  # NEW-1..3 (NEW-3 — bo'sh Order)
+		frappe.db.set_value("Order", self.order.name, "kliyent", NEW)  # mijoz qo'shib yuborilgan, Order nomi eski
+		frappe.db.set_value("Order Detail", self.od.name, "kliyent", NEW)
+		mijoz_nomlari_moslash.execute()
+		self.assertEqual(frappe.db.get_value("Order Detail", f"{NEW}-4-1", "order"), f"{NEW}-4")
+		self.assertTrue(frappe.db.exists("Order", f"{NEW}-3"))
+		self.assertTrue(frappe.db.exists("Ichki Deklaratsiya", self.decl.name.replace(f"ID-{OLD}-1-1-", f"ID-{NEW}-4-1-")))
+		for c in (own_contact, person, old_contact):  # mijozning o'z kontakti bor — boshqalariga tegilmaydi
+			self.assertTrue(frappe.db.exists("Contact", c.name))
+		self.assertEqual(frappe.db.get_value("Contact", person.name, "first_name"), "_T Ali Menejer")

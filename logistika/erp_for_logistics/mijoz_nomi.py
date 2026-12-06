@@ -177,8 +177,9 @@ def sync_contacts(customer, old=None):
 		old_full = contact.full_name
 		if old_full == customer_name:
 			continue
-		if old and old_full not in (old, customer) and contact.name != f"{old_full}-{old}":
-			continue  # mijoz nomidan boshqa ismli kontakt (alohida odam) — tegilmaydi
+		# Faqat mijozning eski nomidagi kontakti; boshqa ismli kontakt (alohida odam) — tegilmaydi.
+		if old_full not in {customer, old} - {None} and not (old and contact.name == f"{old_full}-{old}"):
+			continue
 		contact.flags.mijoz_nomi = True
 		contact.first_name, contact.middle_name, contact.last_name = customer_name, None, None
 		contact.save(ignore_permissions=True)
