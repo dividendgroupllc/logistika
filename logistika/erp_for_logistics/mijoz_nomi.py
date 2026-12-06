@@ -60,10 +60,11 @@ def on_customer_update(doc, method=None):
 
 
 def after_customer_rename(doc, method=None, old=None, new=None, merge=False):
-	if merge:
-		return
+	# Birlashtirish (merge, masalan "Simon" → "Akfalight"): eski mijoz Order'lari ham yangi nomga —
+	# keyingi bo'sh raqam bilan; kontaktlarga tegilmaydi (mijozning o'z kontakti bor).
 	fix_customer_orders(new)
-	sync_contacts(new, old)
+	if not merge:
+		sync_contacts(new, old)
 	refresh_titles(new)
 
 

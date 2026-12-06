@@ -158,3 +158,13 @@ class TestMijozNomi(FrappeTestCase):
 		frappe.db.set_value("Order Detail", self.od.name, "kliyent", quoted)
 		self.assertEqual(mijoz_nomi.fix_customer_orders(quoted), [(self.order.name, f"{quoted}-2")])
 		self.assertTrue(frappe.db.exists("Order Detail", f"{quoted}-2-1"))
+
+	def test_merge_renames_orders_of_merged_customer(self):  # prod: "Khan/Speed way" → "ROUTESTAR ..." (merge)
+		ensure_customer(NEW)
+		make_order(kliyent=NEW)  # NEW-1
+		person = contact_for(NEW, name="_T Ali Menejer")
+		mijoz_nomi._rename("Customer", OLD, NEW, merge=True, force=True, ignore_permissions=True, show_alert=False)
+		self.assertFalse(frappe.db.exists("Order", self.order.name))
+		self.assertEqual(frappe.db.get_value("Order", f"{NEW}-2", "kliyent"), NEW)
+		self.assertEqual(frappe.db.get_value("Order Detail", f"{NEW}-2-1", "order"), f"{NEW}-2")
+		self.assertEqual(frappe.db.get_value("Contact", person.name, "first_name"), "_T Ali Menejer")
