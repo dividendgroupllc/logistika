@@ -287,12 +287,19 @@ function open_sale_dialog(frm) {
 			fields: [
 				{
 					fieldtype: "HTML",
-					options: `<table class="table table-bordered table-sm" style="margin-bottom:8px">${rows}</table>
-						<div class="text-muted">${__("Tannarx (aktivdan xarajatga o'tadi)")}: <b>${format_currency(info.tannarx || 0, info.kompaniya_valyutasi)}</b></div>`,
+					options: `<table class="table table-bordered table-sm" style="margin-bottom:8px">${rows}</table>${sale_costs_html(info)}`,
 				},
 				{ fieldname: "sana", fieldtype: "Date", label: __("Sana"), default: frappe.datetime.get_today(), reqd: 1 },
-				{ fieldname: "summa", fieldtype: "Currency", label: __("Sotuv summasi") + ` (${info.valyuta})`, options: "valyuta", reqd: 1 },
+				{
+					fieldname: "summa",
+					fieldtype: "Currency",
+					label: __("Sotuv summasi") + ` (${info.valyuta})`,
+					options: "valyuta",
+					reqd: 1,
+					onchange: () => show_sale_profit(d, info),
+				},
 				{ fieldname: "valyuta", fieldtype: "Link", options: "Currency", default: info.valyuta, hidden: 1 },
+				{ fieldname: "foyda_html", fieldtype: "HTML" },
 			],
 			primary_action_label: __("Tasdiqlash"),
 			primary_action(values) {
@@ -312,5 +319,53 @@ function open_sale_dialog(frm) {
 			},
 		});
 		d.show();
+		show_sale_profit(d, info);
 	});
+}
+
+// Sotuv oynasi (2026-12-06): tannarx guruhlar bo'yicha, mijoz to'laydigan eksport hujjati va
+// kiritilgan summadan qolayotgan foyda.
+function sale_costs_html(info) {
+	const money = (v) => format_currency(v || 0, info.kompaniya_valyutasi);
+	const lines = (info.xarajatlar || [])
+		.map((x) => `<tr><td>${frappe.utils.escape_html(x.label)}</td><td class="text-right">${money(x.summa)}</td></tr>`)
+		.join("");
+	const exports = (info.eksport_hujjati || [])
+		.map(
+			(x) => `<tr><td>${__("Xitoy eksport hujjati (mijoz to'laydi)")}: ${frappe.utils.escape_html(x.name)}</td>
+				<td class="text-right">${format_currency(x.summa, x.valyuta)}</td></tr>`
+		)
+		.join("");
+	return `<div class="text-muted small" style="margin-bottom:4px">${__("Tannarx (aktivdan xarajatga o'tadi)")}</div>
+		<table class="table table-sm" style="margin-bottom:8px">
+			${lines || `<tr><td colspan="2" class="text-muted">${__("Xarajat yozilmagan")}</td></tr>`}
+			<tr style="font-weight:600"><td>${__("Jami tannarx")}</td><td class="text-right">${money(info.tannarx)}</td></tr>
+			${exports}
+		</table>`;
+}
+
+function show_sale_profit(d, info) {
+	const field = d.get_field("foyda_html");
+	if (!field) return;
+	const summa = flt(d.get_value("summa"));
+	if (!summa) {
+		field.$wrapper.html("");
+		return;
+	}
+	if (!info.kurs) {
+		field.$wrapper.html(
+			`<div class="text-warning">${__("{0} → {1} kursi topilmadi — foyda hisoblanmadi", [info.kompaniya_valyutasi, info.valyuta])}</div>`
+		);
+		return;
+	}
+	const money = (v) => format_currency(v, info.valyuta);
+	const profit = summa - flt(info.tannarx) * flt(info.kurs);
+	const color = (v) => (v >= 0 ? "var(--green-600)" : "var(--red-600)");
+	let html = `<div style="font-size:15px;font-weight:600;color:${color(profit)}">${__("Qolayotgan foyda")}: ${money(profit)}</div>`;
+	const extra = (info.eksport_hujjati || []).reduce((sum, x) => sum + flt(x.summa_sotuv), 0);
+	if (extra) {
+		const total = profit + extra;
+		html += `<div style="color:${color(total)}">${__("Eksport hujjati bilan")}: ${money(total)}</div>`;
+	}
+	field.$wrapper.html(html);
 }

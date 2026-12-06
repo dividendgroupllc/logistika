@@ -1165,14 +1165,65 @@ def sale_preview(doc):
 	o'tadigan tannarx (kompaniya valyutasida) va sotuv valyutasi."""
 	_je_rows, ledger, si_rows = _delivery_entries(doc, today())
 	order = frappe.db.get_value("Order", doc.order, ["kliyent", "xizmat_olchovi"], as_dict=True)
+	valyuta, kompaniya = _sale_currency(order.kliyent), company_currency()
 	return {
 		"rows": [{"order_detail": od, "tonna": flt(t, 3), "kub": flt(k, 3)} for od, t, k in si_rows],
 		"tannarx": flt(sum(r["summa"] for r in ledger), 2),
-		"kompaniya_valyutasi": company_currency(),
-		"valyuta": _sale_currency(order.kliyent),
+		"xarajatlar": _cost_breakdown(doc, ledger),
+		"eksport_hujjati": _customer_export_docs([od for od, _t, _k in si_rows], valyuta),
+		# Kompaniya valyutasidagi tannarxni sotuv valyutasiga o'tkazish (foyda uchun); kurs yo'q — None.
+		"kurs": 1 if valyuta == kompaniya else (flt(get_exchange_rate(kompaniya, valyuta, today())) or None),
+		"kompaniya_valyutasi": kompaniya,
+		"valyuta": valyuta,
 		"olchov": order.xizmat_olchovi,
 		"mijoz": order.kliyent,
 	}
+
+
+def _cost_breakdown(doc, ledger):
+	"""Sotuvda xarajatga o'tadigan tannarx guruhlar bo'yicha (2026-12-06): Ichki logistika, Yuk
+	tushirib olish, Yuk ortish, Haydovchi (kelishilgan), Tashqi logistika (sug'urta, ovqat, boshqa),
+	Dokument, Kutilmagan. Kompaniya valyutasida; bo'sh guruh chiqmaydi."""
+	by_group = {}
+	for row in ledger:
+		by_group[row["kategoriya"]] = by_group.get(row["kategoriya"], 0) + flt(row["summa"])
+	tashqi = by_group.get(xg.kategoriya("tashqi"), 0)
+	driver = kz_driver(doc)
+	haydovchi = 0
+	if driver and tashqi:
+		posted = frappe.db.sql(
+			f"""select sum(summa) from `tab{LEDGER}` where manba_doctype = %s and manba_name = %s
+			and kontragent = %s and turi = 'Kirim' and kz_fura = %s""",
+			(doc.doctype, doc.name, driver, doc.kz_truck),
+		)[0][0]
+		haydovchi = min(flt(posted), tashqi)
+	result = []
+	for group in xg.GROUPS:
+		amount = by_group.get(group.kategoriya, 0)
+		if group.key == "tashqi":
+			if haydovchi:
+				result.append({"key": "haydovchi", "label": _("Haydovchi (kelishilgan)"), "summa": flt(haydovchi, 2)})
+			amount -= haydovchi
+		if abs(amount) >= 0.005:
+			result.append({"key": group.key, "label": _(group.kategoriya), "summa": flt(amount, 2)})
+	return result
+
+
+def _customer_export_docs(order_details, valyuta):
+	"""Shu sotuvdagi pekin listlarning mijoz to'laydigan Xitoy eksport hujjatlari (alohida "Broker
+	xizmati" Sales Invoice bilan) — sotuv oynasida qo'shimcha daromad sifatida ko'rsatiladi."""
+	declarations = frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": ["in", order_details or [""]]}, pluck="name")
+	docs = frappe.get_all(
+		"Xitoy Eksport Hujjati",
+		filters={"ichki_deklaratsiya": ["in", declarations or [""]], "kim_tolaydi": "Mijoz", "status": "Yakunlandi"},
+		fields=["name", "summa", "valyuta"],
+		order_by="creation asc",
+	)
+	result = []
+	for x in docs:
+		rate = 1 if (x.valyuta or valyuta) == valyuta else flt(get_exchange_rate(x.valyuta, valyuta, today()))
+		result.append({"name": x.name, "summa": flt(x.summa), "valyuta": x.valyuta, "summa_sotuv": flt(flt(x.summa) * rate, 2) if rate else None})
+	return result
 
 
 def create_sale(doc, summa, posting_date=None):

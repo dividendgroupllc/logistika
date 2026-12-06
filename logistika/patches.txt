@@ -40,3 +40,5 @@ logistika.patches.v1_1.normalize_fura_raqamlari
 logistika.patches.v1_1.order_detail_sarlavha
 logistika.patches.v1_1.fura_holati_hisoblash
 logistika.patches.v1_1.fura_holati_hisoblash #2026-12-06 reja soni, tonna
+logistika.patches.v1_1.mijoz_nomlari_moslash
+logistika.patches.v1_1.order_detail_cny

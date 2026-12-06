@@ -22,11 +22,15 @@ from logistika.telegram.sender import send_file, send_message
 # Yuk hali Xitoy furasida (omborga kirmagan) bo'lgan bosqichlar.
 ON_CHINA_TRUCK_STAGES = PIPELINE_STAGES[: PIPELINE_STAGES.index("Таможния склад")]
 DIMENSION_MISMATCH_TOLERANCE = 0.15
+CNY = "CNY"  # Xitoy fura summalari valyutasi
 
 
 class OrderDetail(Document):
 	def validate(self):
 		self.validate_order_submitted()
+		# Xitoy fura summalari har doim CNY (2026-12-06): forma defaulti foydalanuvchi ruxsatlari
+		# tufayli boshqa valyuta qo'yib yuborgan holatlar bo'ldi (prod: USD — "$ 25,000").
+		self.valyuta = CNY
 		self.set_mahsulot_nomi()
 		self.set_plates()
 		set_title(self)

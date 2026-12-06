@@ -271,3 +271,32 @@ class TestQarzKontragent(base.TestTannarx):
 		amounts = tannarx._sale_amounts(900, [("A", 20, 10), ("B", 10, 0)], kub=True)
 		self.assertAlmostEqual(amounts["A"], 600)
 		self.assertAlmostEqual(amounts["B"], 300)
+
+	# --- Sotuv oynasi: tannarx tafsiloti va foyda (2026-12-06) ---
+	def _preview_after_arrival(self):
+		od, kzt = self._kz()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		return od, tannarx.sale_preview(kzt.reload())
+
+	def test_sale_preview_breaks_down_costs(self):
+		_od, info = self._preview_after_arrival()
+		costs = {r["key"]: r["summa"] for r in info["xarajatlar"]}
+		self.assertAlmostEqual(costs["haydovchi"], 500)  # haydovchi bilan kelishilgan — alohida qator
+		self.assertAlmostEqual(costs["tashqi"], 100)  # sug'urta 50 + ovqat 20 + boshqa 30
+		self.assertAlmostEqual(sum(costs.values()), info["tannarx"])
+		self.assertEqual(info["kurs"], 1)  # kompaniya va sotuv valyutasi bir xil (USD)
+		self.assertEqual(info["eksport_hujjati"], [])
+
+	def test_sale_preview_lists_export_doc_paid_by_customer(self):
+		od, _info = self._preview_after_arrival()
+		decl = fura(od).ichki_deklaratsiya
+		for name, payer in (("_T XEH M", "Mijoz"), ("_T XEH Z", "Zavod")):
+			frappe.get_doc(
+				{"doctype": "Xitoy Eksport Hujjati", "name": name, "order": self.order.name, "ichki_deklaratsiya": decl if payer == "Mijoz" else None,
+				 "status": "Yakunlandi", "kim_tolaydi": payer, "summa": 600, "valyuta": "CNY"}
+			).db_insert()
+		kzt = frappe.get_doc("KZ Transit", {"order": self.order.name, "kz_truck": "01A111AA"})
+		info = tannarx.sale_preview(kzt)
+		self.assertEqual([x["name"] for x in info["eksport_hujjati"]], ["_T XEH M"])
+		self.assertAlmostEqual(info["eksport_hujjati"][0]["summa_sotuv"], flt(600 * CNY_RATE, 2))

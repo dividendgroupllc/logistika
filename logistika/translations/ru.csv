@@ -2055,3 +2055,12 @@ Yo'ldagi hamma fura bugun kiritilgan (yoki yo'lda fura yo'q),Все фуры в 
 {0} ta fura qo'shildi — joyini yozib saqlang,Добавлено фур: {0} — укажите местоположение и сохраните
 Yangi mashina uchun shart,Обязательно для новой машины
 """{0}"" furasi yo'lda ({1}) — uni ""Yo'ldagi furaga qo'shish"" tugmasidan qo'shing","Фура ""{0}"" в пути ({1}) — добавьте её кнопкой ""Yo'ldagi furaga qo'shish"""
+"""{0}"" nomli mijoz allaqachon bor","Клиент с именем ""{0}"" уже существует"
+"Mijoz nomi o'zgardi — kartasi, Order'lari va hujjatlari yangi nomga o'tkazilmoqda","Имя клиента изменено — карточка, заказы и документы переводятся на новое имя"
+"Mijoz ""{0}"" → ""{1}"": Order va hujjatlar yangi nomga o'tkazildi","Клиент ""{0}"" → ""{1}"": заказы и документы переведены на новое имя"
+Haydovchi (kelishilgan),Водитель (согласованная сумма)
+Xitoy eksport hujjati (mijoz to'laydi),Экспортная декларация Китая (платит клиент)
+Xarajat yozilmagan,Расходы не записаны
+{0} → {1} kursi topilmadi — foyda hisoblanmadi,Курс {0} → {1} не найден — прибыль не рассчитана
+Qolayotgan foyda,Остаточная прибыль
+Eksport hujjati bilan,С экспортной декларацией

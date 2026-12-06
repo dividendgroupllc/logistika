@@ -2038,3 +2038,12 @@ Yo'ldagi hamma fura bugun kiritilgan (yoki yo'lda fura yo'q),今天在途货车�
 {0} ta fura qo'shildi — joyini yozib saqlang,已添加 {0} 辆货车 — 请填写位置并保存
 Yangi mashina uchun shart,新车辆必填
 """{0}"" furasi yo'lda ({1}) — uni ""Yo'ldagi furaga qo'shish"" tugmasidan qo'shing","货车 ""{0}"" 正在途中（{1}）— 请使用""添加到在途货车""按钮添加"
+"""{0}"" nomli mijoz allaqachon bor","名为 ""{0}"" 的客户已存在"
+"Mijoz nomi o'zgardi — kartasi, Order'lari va hujjatlari yangi nomga o'tkazilmoqda",客户名称已更改 — 正在将客户卡片、订单和单据更新为新名称
+"Mijoz ""{0}"" → ""{1}"": Order va hujjatlar yangi nomga o'tkazildi","客户 ""{0}"" → ""{1}""：订单和单据已更新为新名称"
+Haydovchi (kelishilgan),司机（约定金额）
+Xitoy eksport hujjati (mijoz to'laydi),中国出口报关（客户支付）
+Xarajat yozilmagan,未记录费用
+{0} → {1} kursi topilmadi — foyda hisoblanmadi,未找到 {0} → {1} 汇率 — 未计算利润
+Qolayotgan foyda,剩余利润
+Eksport hujjati bilan,含出口报关

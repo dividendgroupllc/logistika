@@ -228,6 +228,16 @@ doc_events = {
 		"before_submit": "logistika.erp_for_logistics.tannarx.on_sales_invoice_before_submit",
 		"on_cancel": "logistika.erp_for_logistics.tannarx.on_sales_invoice_cancel",
 	},
+	# Mijoz nomi (yoki uning kontakti) o'zgarsa — kartasi ID, Order / Order Detail / Ichki
+	# Deklaratsiya nomlari, kontakt va sarlavhalar yangi nomga o'tadi (2026-12-06, mijoz_nomi.py).
+	"Customer": {
+		"validate": "logistika.erp_for_logistics.mijoz_nomi.validate_customer",
+		"on_update": "logistika.erp_for_logistics.mijoz_nomi.on_customer_update",
+		"after_rename": "logistika.erp_for_logistics.mijoz_nomi.after_customer_rename",
+	},
+	"Contact": {
+		"on_update": "logistika.erp_for_logistics.mijoz_nomi.on_contact_update",
+	},
 	"Supplier": {
 		"validate": [
 			"logistika.erp_for_logistics.quick_create.validate_supplier",

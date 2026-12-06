@@ -113,12 +113,13 @@ class TestUmumiyFura(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			od2.save()
 
-	def test_other_currency_rejected(self):
+	def test_other_currency_cannot_appear(self):
+		# 2026-12-06: Xitoy fura summalari har doim CNY — umumiy furada valyuta farqi bo'lmaydi.
 		od1, od2 = self._shared(sugurta=600)
 		od2.valyuta = "USD"
 		fura(od2).sugurta = 700
-		with self.assertRaises(frappe.ValidationError):
-			od2.save()
+		od2.save()
+		self.assertEqual({od1.reload().valyuta, od2.reload().valyuta}, {"CNY"})
 
 	def test_open_truck_offers_costs_and_products(self):
 		od1 = self._od(10, xitoy_fura_summasi=1500, sugurta=600, mahsulot_nomi="Radiator", truck_type=self._truck_type())

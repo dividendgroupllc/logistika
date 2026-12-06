@@ -388,3 +388,19 @@ class TestOnRoadTruck(FrappeTestCase):
 				od_module.driver_query("Supplier", "", "name", 0, 20, {})
 		finally:
 			frappe.set_user("Administrator")
+
+	def test_chinese_truck_costs_always_cny(self):  # 2026-12-06: $ belgisi chiqib qolgan (prod: valyuta USD)
+		od = make_order_detail(self.order.name, valyuta="USD")
+		self.assertEqual(od.valyuta, "CNY")
+		frappe.db.set_value("Order Detail", od.name, "valyuta", "USD")
+		od.reload()
+		od.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Order Detail", od.name, "valyuta"), "CNY")
+
+	def test_patch_moves_existing_od_to_cny(self):
+		from logistika.patches.v1_1 import order_detail_cny
+
+		od = make_order_detail(self.order.name)
+		frappe.db.set_value("Order Detail", od.name, "valyuta", "USD")
+		order_detail_cny.execute()
+		self.assertEqual(frappe.db.get_value("Order Detail", od.name, "valyuta"), "CNY")
