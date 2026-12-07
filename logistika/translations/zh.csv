@@ -2109,3 +2109,14 @@ Buxgalteriya hisoblari,会计科目
 Kontragentlar va to'lov,往来单位与付款
 "Hujjatlar (broker, LD)",单证（报关行、LD）
 Mijozlar va chat,客户与聊天
+Prisep (tirkama) — ikkinchi yuk bo'linmasi,挂车——第二货厢
+Fura orqasida prisep bo'lsa — uning ichki o'lchamlari alohida; 3D yuklashda asosiy kuzovdan keyin to'ldiriladi,如有挂车——单独填写其内部尺寸；3D装载时在主车厢之后装填
+Prisepi bor,带挂车
+Prisep tonnaji — tonna,挂车载重——吨
+"Bo'sh qolsa — prisepga og'irlik chegarasi qo'yilmaydi. Yuqoridagi ""Tonnaji"" — asosiy kuzovniki",留空则不限制挂车重量。上方“载重”为主车厢的载重
+Prisep ichki uzunligi — sm,挂车内长——厘米
+Prisep ichki eni — sm,挂车内宽——厘米
+Prisep ichki balandligi — sm,挂车内高——厘米
+"ichki_uzunlik × ichki_kenglik × ichki_balandlik (+ prisep) asosida avtomatik hisoblanadi — yuqoridagi ""Kubi"" maydoni bilan solishtirish uchun",根据内部尺寸（含挂车）自动计算——用于与上方“立方”字段对比
+"""{0}"" (Truck Type) uchun prisep o'lchamlari to'ldirilmagan — Truck Type yozuvida prisepning ichki uzunligi, eni va balandligini kiriting.",“{0}”（车型）未填写挂车尺寸——请在车型中填写挂车的内长、内宽和内高。
+Prisep: {0}×{1}×{2} sm,挂车：{0}×{1}×{2} 厘米

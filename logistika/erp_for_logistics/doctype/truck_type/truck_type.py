@@ -24,6 +24,8 @@ class TruckType(Document):
 			return
 
 		self.ichki_hajm = uzunlik * kenglik * balandlik / 1_000_000
+		if self.get("prisep"):  # prisep (2026-12-07) — ikkinchi yuk bo'linmasi, hajmga qo'shiladi
+			self.ichki_hajm += flt(self.prisep_uzunlik) * flt(self.prisep_kenglik) * flt(self.prisep_balandlik) / 1_000_000
 
 		if self.kub and abs(self.ichki_hajm - flt(self.kub)) > flt(self.kub) * 0.15:
 			frappe.msgprint(

@@ -18,7 +18,14 @@
   "ichki_kenglik",
   "cb_ichki",
   "ichki_balandlik",
-  "ichki_hajm"
+  "ichki_hajm",
+  "sec_prisep",
+  "prisep",
+  "prisep_tonna",
+  "cb_prisep",
+  "prisep_uzunlik",
+  "prisep_kenglik",
+  "prisep_balandlik"
  ],
  "fields": [
   {
@@ -89,18 +96,63 @@
    "label": "Ichki balandligi — sm"
   },
   {
-   "description": "ichki_uzunlik × ichki_kenglik × ichki_balandlik asosida avtomatik hisoblanadi — yuqoridagi \"Kubi\" maydoni bilan solishtirish uchun",
+   "description": "ichki_uzunlik × ichki_kenglik × ichki_balandlik (+ prisep) asosida avtomatik hisoblanadi — yuqoridagi \"Kubi\" maydoni bilan solishtirish uchun",
    "fieldname": "ichki_hajm",
    "fieldtype": "Float",
    "label": "Hisoblangan hajm — m³",
    "precision": "3",
    "read_only": 1
+  },
+  {
+   "fieldname": "sec_prisep",
+   "fieldtype": "Section Break",
+   "label": "Prisep (tirkama) — ikkinchi yuk bo'linmasi",
+   "description": "Fura orqasida prisep bo'lsa — uning ichki o'lchamlari alohida; 3D yuklashda asosiy kuzovdan keyin to'ldiriladi",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "prisep",
+   "fieldtype": "Check",
+   "label": "Prisepi bor",
+   "default": "0"
+  },
+  {
+   "fieldname": "prisep_tonna",
+   "fieldtype": "Float",
+   "label": "Prisep tonnaji — tonna",
+   "depends_on": "eval:doc.prisep",
+   "description": "Bo'sh qolsa — prisepga og'irlik chegarasi qo'yilmaydi. Yuqoridagi \"Tonnaji\" — asosiy kuzovniki"
+  },
+  {
+   "fieldname": "cb_prisep",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "prisep_uzunlik",
+   "fieldtype": "Float",
+   "label": "Prisep ichki uzunligi — sm",
+   "depends_on": "eval:doc.prisep",
+   "mandatory_depends_on": "eval:doc.prisep"
+  },
+  {
+   "fieldname": "prisep_kenglik",
+   "fieldtype": "Float",
+   "label": "Prisep ichki eni — sm",
+   "depends_on": "eval:doc.prisep",
+   "mandatory_depends_on": "eval:doc.prisep"
+  },
+  {
+   "fieldname": "prisep_balandlik",
+   "fieldtype": "Float",
+   "label": "Prisep ichki balandligi — sm",
+   "depends_on": "eval:doc.prisep",
+   "mandatory_depends_on": "eval:doc.prisep"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-06 21:00:00.000000",
+ "modified": "2026-12-07 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Type",

@@ -2126,3 +2126,14 @@ Buxgalteriya hisoblari,Бухгалтерские счета
 Kontragentlar va to'lov,Контрагенты и оплата
 "Hujjatlar (broker, LD)","Документы (брокер, LD)"
 Mijozlar va chat,Клиенты и чат
+Prisep (tirkama) — ikkinchi yuk bo'linmasi,Прицеп — второй грузовой отсек
+Fura orqasida prisep bo'lsa — uning ichki o'lchamlari alohida; 3D yuklashda asosiy kuzovdan keyin to'ldiriladi,Если у машины есть прицеп — его внутренние размеры указываются отдельно; при 3D-загрузке заполняется после основного кузова
+Prisepi bor,Есть прицеп
+Prisep tonnaji — tonna,Грузоподъёмность прицепа — т
+"Bo'sh qolsa — prisepga og'irlik chegarasi qo'yilmaydi. Yuqoridagi ""Tonnaji"" — asosiy kuzovniki",Если пусто — ограничение веса для прицепа не ставится. «Тоннаж» выше — для основного кузова
+Prisep ichki uzunligi — sm,Внутренняя длина прицепа — см
+Prisep ichki eni — sm,Внутренняя ширина прицепа — см
+Prisep ichki balandligi — sm,Внутренняя высота прицепа — см
+"ichki_uzunlik × ichki_kenglik × ichki_balandlik (+ prisep) asosida avtomatik hisoblanadi — yuqoridagi ""Kubi"" maydoni bilan solishtirish uchun",Рассчитывается автоматически по внутренним размерам (+ прицеп) — для сравнения с полем «Куб» выше
+"""{0}"" (Truck Type) uchun prisep o'lchamlari to'ldirilmagan — Truck Type yozuvida prisepning ichki uzunligi, eni va balandligini kiriting.","Для «{0}» (Truck Type) не заполнены размеры прицепа — укажите внутреннюю длину, ширину и высоту прицепа в Truck Type."
+Prisep: {0}×{1}×{2} sm,Прицеп: {0}×{1}×{2} см

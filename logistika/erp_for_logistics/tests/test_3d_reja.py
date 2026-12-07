@@ -226,3 +226,62 @@ class TestPackingSpeed(FrappeTestCase):
 		for i, a in enumerate(placed):
 			for b in placed[i + 1 :]:
 				self.assertFalse(overlap(a, b), (a["id"], b["id"]))
+
+
+class TestPrisep3D(FrappeTestCase):
+	"""Prisepli fura (2026-12-07): asosiy kuzov + orqasida prisep — ikkinchi yuk bo'linmasi o'z ichki
+	o'lchamlari bilan. 3D sxemada prisep asosiy kuzovdan keyin (x o'qi bo'ylab, oraliq bilan) turadi."""
+
+	def boxes(self, n):
+		return [
+			{"id": f"r-{i + 1}", "order": "OD", "part_name": "P", "length_cm": 100, "width_cm": 100, "height_cm": 100, "weight_kg": 10, "color_key": "OD"}
+			for i in range(n)
+		]
+
+	def truck(self, **trailer):
+		return frappe._dict(name="T", ichki_uzunlik=200, ichki_kenglik=200, ichki_balandlik=100, tonna=20, **trailer)
+
+	def test_boxes_overflow_into_trailer(self):
+		tt = self.truck(prisep=1, prisep_uzunlik=300, prisep_kenglik=200, prisep_balandlik=100, prisep_tonna=10)
+		result = load_optimizer._run_py3dbp(tt, self.boxes(10))
+		self.assertEqual(result["summary"]["boxes_placed"], 10)  # kuzovga 4, prisepga 6
+		self.assertEqual(sorted(p["bin"] for p in result["placed"]).count("prisep"), 6)
+		trailer = result["truck"]["trailer"]
+		self.assertEqual((trailer["length_cm"], trailer["width_cm"], trailer["height_cm"]), (300, 200, 100))
+		self.assertGreater(trailer["offset_cm"], 200)
+		for p in result["placed"]:
+			if p["bin"] == "prisep":
+				self.assertGreaterEqual(p["x_cm"], trailer["offset_cm"] - 1e-6)
+				self.assertLessEqual(p["x_cm"] + p["length_cm"], trailer["offset_cm"] + 300 + 1e-6)
+			else:
+				self.assertLessEqual(p["x_cm"] + p["length_cm"], 200 + 1e-6)
+		self.assertEqual(result["summary"]["volume_used_pct"], 100.0)
+		self.assertEqual(result["truck"]["max_weight_kg"], 30000)
+
+	def test_no_trailer_unchanged(self):
+		result = load_optimizer._run_py3dbp(self.truck(), self.boxes(10))
+		self.assertIsNone(result["truck"]["trailer"])
+		self.assertEqual(result["summary"]["boxes_placed"], 4)
+		self.assertEqual({p["bin"] for p in result["placed"]}, {"fura"})
+
+	def test_trailer_needs_dimensions(self):
+		with self.assertRaises(frappe.ValidationError):
+			load_optimizer._validate_bay_dimensions(self.truck(prisep=1, prisep_uzunlik=300))
+
+	def setUp(self):
+		frappe.db.savepoint("prisep3d")
+
+	def tearDown(self):
+		frappe.db.rollback(save_point="prisep3d")
+
+	def test_truck_type_volume_includes_trailer(self):
+		name = "_T KZ prisepli"
+		doc = frappe.get_doc(
+			{
+				"doctype": "Truck Type", "davlat": "KZ", "turi": name, "tonna": 20, "kub": 10,
+				"ichki_uzunlik": 200, "ichki_kenglik": 200, "ichki_balandlik": 100,
+				"prisep": 1, "prisep_uzunlik": 300, "prisep_kenglik": 200, "prisep_balandlik": 100,
+			}
+		)
+		doc.insert(ignore_permissions=True, set_name=name)
+		self.assertAlmostEqual(doc.ichki_hajm, 10)

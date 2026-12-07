@@ -200,7 +200,7 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 				d.truck ? d.truck.width_cm : "",
 				d.truck ? d.truck.height_cm : "",
 				__("har joy — bitta quti, o'lchami pekin listdan; rang — mijoz"),
-			])
+			]) + trailer_text(d.truck)
 		);
 
 		this.render_tiles();
@@ -322,22 +322,26 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 		if (!this.data || !this.data.truck) return;
 		const truck = this.data.truck;
 		const placed = this.data.placed || [];
+		const bays = truck_bays(truck);
+		const total_length = Math.max(...bays.map((b) => b.x + b.length));
 
 		draw_projection(this.$canvasTop[0], placed, truck, {
 			xKey: "x_cm",
 			yKey: "y_cm",
 			wKey: "length_cm",
 			hKey: "width_cm",
-			boundW: truck.length_cm,
-			boundH: truck.width_cm,
+			boundW: total_length,
+			boundH: Math.max(...bays.map((b) => b.width)),
+			outlines: bays.map((b) => ({ x: b.x, w: b.length, h: b.width })),
 		});
 		draw_projection(this.$canvasSide[0], placed, truck, {
 			xKey: "x_cm",
 			yKey: "z_cm",
 			wKey: "length_cm",
 			hKey: "height_cm",
-			boundW: truck.length_cm,
-			boundH: truck.height_cm,
+			boundW: total_length,
+			boundH: Math.max(...bays.map((b) => b.height)),
+			outlines: bays.map((b) => ({ x: b.x, w: b.length, h: b.height })),
 		});
 	}
 
@@ -353,6 +357,19 @@ logistika.ui.LoadOptimizerPage = class LoadOptimizerPage {
 
 // ---------- yordamchi funksiyalar ----------
 
+// Yuk bo'linmalari (2026-12-07): asosiy kuzov va prisep bo'lsa — prisep (x o'qi bo'ylab, offset_cm dan).
+function truck_bays(truck) {
+	const bays = [{ x: 0, length: truck.length_cm, width: truck.width_cm, height: truck.height_cm }];
+	const t = truck.trailer;
+	if (t) bays.push({ x: t.offset_cm, length: t.length_cm, width: t.width_cm, height: t.height_cm });
+	return bays;
+}
+
+function trailer_text(truck) {
+	const t = truck && truck.trailer;
+	return t ? " — " + __("Prisep: {0}×{1}×{2} sm", [t.length_cm, t.width_cm, t.height_cm]) : "";
+}
+
 function color_for_key(key) {
 	const str = String(key || "");
 	let hash = 0;
@@ -364,6 +381,7 @@ function color_for_key(key) {
 
 function draw_projection(canvas, placed, truck, opts) {
 	const { xKey, yKey, wKey, hKey, boundW, boundH } = opts;
+	const outlines = opts.outlines || [{ x: 0, w: boundW, h: boundH }];
 	const ctx = canvas.getContext("2d");
 	const padding = 24;
 	const scale = Math.min(
@@ -376,7 +394,8 @@ function draw_projection(canvas, placed, truck, opts) {
 	// truck bay outline
 	ctx.strokeStyle = "#8a8a86";
 	ctx.lineWidth = 2;
-	ctx.strokeRect(padding, padding, boundW * scale, boundH * scale);
+	// har bo'linma (kuzov, prisep) — pol (pastki chiziq) bir xil darajada
+	outlines.forEach((o) => ctx.strokeRect(padding + o.x * scale, padding + (boundH - o.h) * scale, o.w * scale, o.h * scale));
 
 	placed.forEach((box) => {
 		const w = box[wKey] * scale;
@@ -425,33 +444,36 @@ function render_three_scene(container, data, modules, existingState) {
 	const scene = new THREE.Scene();
 	scene.background = new THREE.Color(0xf2f2ef);
 
-	const maxDim = Math.max(truck.length_cm, truck.width_cm, truck.height_cm);
+	const bays = truck_bays(truck);
+	const total_length = Math.max(...bays.map((b) => b.x + b.length));
+	const maxDim = Math.max(total_length, truck.width_cm, truck.height_cm);
 	const camera = new THREE.PerspectiveCamera(45, width / height, 1, maxDim * 10);
-	camera.position.set(truck.length_cm * 1.3, truck.height_cm * 2, truck.width_cm * 2.2);
+	camera.position.set(total_length * 1.3, truck.height_cm * 2, truck.width_cm * 2.2);
 
 	const renderer = new THREE.WebGLRenderer({ antialias: true });
 	renderer.setSize(width, height);
 	container.appendChild(renderer.domElement);
 
 	const controls = new OrbitControls(camera, renderer.domElement);
-	const center = new THREE.Vector3(truck.length_cm / 2, truck.height_cm / 2, truck.width_cm / 2);
+	const center = new THREE.Vector3(total_length / 2, truck.height_cm / 2, truck.width_cm / 2);
 	controls.target.copy(center);
 	controls.enableDamping = true;
 	camera.lookAt(center);
 
 	scene.add(new THREE.AmbientLight(0xffffff, 0.7));
 	const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
-	dirLight.position.set(truck.length_cm, truck.height_cm * 3, truck.width_cm);
+	dirLight.position.set(total_length, truck.height_cm * 3, truck.width_cm);
 	scene.add(dirLight);
 
-	// truck bay wireframe (world: X=uzunlik, Y=balandlik, Z=kenglik)
-	const truckGeom = new THREE.BoxGeometry(truck.length_cm, truck.height_cm, truck.width_cm);
-	const truckEdges = new THREE.LineSegments(
-		new THREE.EdgesGeometry(truckGeom),
-		new THREE.LineBasicMaterial({ color: 0x555550 })
-	);
-	truckEdges.position.copy(center);
-	scene.add(truckEdges);
+	// bo'linmalar (kuzov, prisep) wireframe (world: X=uzunlik, Y=balandlik, Z=kenglik)
+	bays.forEach((b) => {
+		const bayEdges = new THREE.LineSegments(
+			new THREE.EdgesGeometry(new THREE.BoxGeometry(b.length, b.height, b.width)),
+			new THREE.LineBasicMaterial({ color: 0x555550 })
+		);
+		bayEdges.position.set(b.x + b.length / 2, b.height / 2, b.width / 2);
+		scene.add(bayEdges);
+	});
 
 	placed.forEach((box) => {
 		const geom = new THREE.BoxGeometry(box.length_cm, box.height_cm, box.width_cm);

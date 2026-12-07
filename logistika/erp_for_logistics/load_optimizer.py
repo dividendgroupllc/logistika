@@ -159,6 +159,8 @@ def _validate_bay_dimensions(truck_type):
 				truck_type.name
 			)
 		)
+	if truck_type.get("prisep") and not (truck_type.get("prisep_uzunlik") and truck_type.get("prisep_kenglik") and truck_type.get("prisep_balandlik")):
+		frappe.throw(_('"{0}" (Truck Type) uchun prisep o\'lchamlari to\'ldirilmagan — Truck Type yozuvida prisepning ichki uzunligi, eni va balandligini kiriting.').format(truck_type.name))
 
 
 def _resolve_box_dimensions(part_name, order_detail=None, ichki_deklaratsiya=None):
@@ -256,54 +258,72 @@ def _finalize_result(truck_type, boxes, skipped):
 	return result
 
 
-def _run_py3dbp(truck_type, boxes):
-	max_weight_kg = flt(truck_type.tonna) * 1000
+# Prisep (2026-12-07): sxemada asosiy kuzovdan keyin, shu oraliq bilan (x o'qi bo'ylab) chiziladi.
+TRAILER_GAP_CM = 80
 
-	bin_ = Bin(
-		truck_type.name,
-		flt(truck_type.ichki_uzunlik),
-		flt(truck_type.ichki_kenglik),
-		flt(truck_type.ichki_balandlik),
-		max_weight_kg or float("inf"),
-	)
+
+def _bays(truck_type):
+	"""Yuk bo'linmalari: asosiy kuzov ("fura") va prisep bo'lsa — "prisep". (nom, uzunlik, eni,
+	balandlik, max og'irlik kg)."""
+	bays = [("fura", flt(truck_type.ichki_uzunlik), flt(truck_type.ichki_kenglik), flt(truck_type.ichki_balandlik), flt(truck_type.tonna) * 1000)]
+	if truck_type.get("prisep"):
+		bays.append(
+			("prisep", flt(truck_type.prisep_uzunlik), flt(truck_type.prisep_kenglik), flt(truck_type.prisep_balandlik), flt(truck_type.get("prisep_tonna")) * 1000)
+		)
+	return bays
+
+
+def _run_py3dbp(truck_type, boxes):
+	bays = _bays(truck_type)
+	max_weight_kg = sum(b[4] for b in bays)
+	offsets = {"fura": 0, "prisep": bays[0][1] + TRAILER_GAP_CM}
+
 	packer = Packer()
-	packer.add_bin(bin_)
-	columns = _columns(boxes, flt(truck_type.ichki_balandlik))
+	bins = {}
+	for name, length, width, height, weight in bays:
+		bins[name] = Bin(name, length, width, height, weight or float("inf"))
+		packer.add_bin(bins[name])
+	# Ustun (bir xil qutilar to'dasi) eng past bo'linmaga ham sig'sin.
+	columns = _columns(boxes, min(b[3] for b in bays))
 	for name, group in columns.items():
 		first = group[0]
 		packer.add_item(Item(name, first["length_cm"], first["width_cm"], first["height_cm"] * len(group), sum(flt(b["weight_kg"]) for b in group)))
-	packer.pack(bigger_first=True, distribute_items=False, number_of_decimals=2)
+	# Bitta quti faqat bitta bo'linmaga: avval kattasi (odatda kuzov), sig'maganlari — keyingisiga.
+	packer.pack(bigger_first=True, distribute_items=True, number_of_decimals=2)
 
 	placed = []
-	for item in bin_.items:
-		group = columns[item.name]
-		dims = [float(v) for v in item.get_dimension()]
-		axis = _STACK_AXIS[item.rotation_type]
-		step = dims[axis] / len(group)
-		dims[axis] = step
-		for j, box in enumerate(group):
-			position = [float(v) for v in item.position]
-			position[axis] += j * step
-			placed.append(
-				{
-					"id": box["id"],
-					"order": box["order"],
-					"part_name": box["part_name"],
-					"x_cm": position[0],
-					"y_cm": position[1],
-					"z_cm": position[2],
-					"length_cm": dims[0],
-					"width_cm": dims[1],
-					"height_cm": dims[2],
-					"rotation_type": item.rotation_type,
-					"weight_kg": flt(box["weight_kg"]),
-					"color_key": box.get("color_key") or box["part_name"],
-				}
-			)
+	for bay, bin_ in bins.items():
+		for item in bin_.items:
+			group = columns[item.name]
+			dims = [float(v) for v in item.get_dimension()]
+			axis = _STACK_AXIS[item.rotation_type]
+			step = dims[axis] / len(group)
+			dims[axis] = step
+			for j, box in enumerate(group):
+				position = [float(v) for v in item.position]
+				position[axis] += j * step
+				placed.append(
+					{
+						"id": box["id"],
+						"order": box["order"],
+						"part_name": box["part_name"],
+						"bin": bay,
+						"x_cm": position[0] + offsets[bay],
+						"y_cm": position[1],
+						"z_cm": position[2],
+						"length_cm": dims[0],
+						"width_cm": dims[1],
+						"height_cm": dims[2],
+						"rotation_type": item.rotation_type,
+						"weight_kg": flt(box["weight_kg"]),
+						"color_key": box.get("color_key") or box["part_name"],
+					}
+				)
 
+	placed_names = {item.name for bin_ in bins.values() for item in bin_.items}
 	unfitted = []
-	for item in bin_.unfitted_items:
-		for box in columns[item.name]:
+	for name in (n for n in columns if n not in placed_names):
+		for box in columns[name]:
 			unfitted.append(
 				{
 					"id": box["id"],
@@ -316,7 +336,12 @@ def _run_py3dbp(truck_type, boxes):
 				}
 			)
 
-	truck_volume = flt(truck_type.ichki_uzunlik) * flt(truck_type.ichki_kenglik) * flt(truck_type.ichki_balandlik)
+	truck_volume = sum(b[1] * b[2] * b[3] for b in bays)
+	trailer = (
+		{"length_cm": bays[1][1], "width_cm": bays[1][2], "height_cm": bays[1][3], "max_weight_kg": bays[1][4], "offset_cm": offsets["prisep"]}
+		if len(bays) > 1
+		else None
+	)
 	used_volume = sum(p["length_cm"] * p["width_cm"] * p["height_cm"] for p in placed)
 	used_weight = sum(p["weight_kg"] for p in placed)
 
@@ -327,6 +352,7 @@ def _run_py3dbp(truck_type, boxes):
 			"width_cm": flt(truck_type.ichki_kenglik),
 			"height_cm": flt(truck_type.ichki_balandlik),
 			"max_weight_kg": max_weight_kg,
+			"trailer": trailer,
 		},
 		"summary": {
 			"boxes_total": len(boxes),
