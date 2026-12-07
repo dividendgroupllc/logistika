@@ -699,8 +699,11 @@ def _visible_text(page):
 		line.sort(key=lambda p: p.tx)
 		text = line[0].text
 		for prev, p in zip(line, line[1:], strict=False):
-			gap = p.tx - prev.displaced_tx
-			text += ("" if gap < 0.15 * p.font_size else " " if gap < 1.5 * p.font_size else "   ") + p.text
+			# Chegaralar — ko'rinadigan balandlik bo'yicha (font_height); font_size — Tf'dagi son, matritsa bilan
+			# kichraytirilgan bo'lishi mumkin (2026-12-07, Ilhom aka PL: Tf 201, ko'rinishi 5 pt — bo'shliqlar
+			# yo'qolib "11 946 891" → "11946891" bo'lardi).
+			gap, size = p.tx - prev.displaced_tx, p.font_height or p.font_size
+			text += ("" if gap < 0.15 * size else " " if gap < 1.5 * size else "   ") + p.text
 		out.append(text)
 	return "\n".join(out)
 
@@ -713,6 +716,25 @@ def _page_text(page):
 	return visible if visible is not None else page.extract_text() or ""
 
 
+# Bitta PDF'da invoys + pekin list (2026-12-07, Ilhom aka PL): sahifalar alohida bo'lakda o'qilib, har
+# mahsulot ikki marta kelardi (invoysdagisi — vaznsiz). Pekin list sahifasi bo'lsa, faqat invoys bo'lgan
+# sahifa (pekin list belgisi yo'q) tashlanadi. Belgilar bo'shliqsiz katta harfda qidiriladi.
+PACKING_MARKS = ("PACKINGLIST", "УПАКОВОЧН", "装箱", "БРУТТО", "GROSSWEIGHT", "G.W", "毛重")
+INVOICE_MARKS = ("INVOICE", "ИНВОЙС", "ИНВОИС", "发票", "СЧЕТ-ФАКТУРА", "СЧЁТ-ФАКТУРА")
+
+
+def _marks(text, marks):
+	compact = "".join(text.split()).upper()
+	return any(mark in compact for mark in marks)
+
+
+def _without_invoice_pages(pages):
+	packing = [_marks(page, PACKING_MARKS) for page in pages]
+	if not any(packing):
+		return pages
+	return [page for page, is_packing in zip(pages, packing, strict=True) if is_packing or not _marks(page, INVOICE_MARKS)]
+
+
 def _pdf_content(file_bytes):
 	"""PDF matni; matn qatlami bo'lmasa (skanerlangan) — sahifa rasmlari ro'yxati.
 	PDF'dan chiqarilgan matn ko'pincha buzilgan/tartibsiz bo'ladi (ustunlar uzilib, boshqa
@@ -720,7 +742,11 @@ def _pdf_content(file_bytes):
 	tartib bo'yicha mosla" ko'rsatmasi buni hisobga oladi."""
 	try:
 		reader = PdfReader(BytesIO(file_bytes))
-		text = PAGE_BREAK.join(_page_text(page) for page in reader.pages)
+		pages = [_page_text(page) for page in reader.pages]
+		kept = _without_invoice_pages(pages)
+		text = PAGE_BREAK.join(kept)
+		if len(kept) < len(pages):  # sahifa bo'yicha bo'laklash qolsin (bitta sahifa qolsa ham — bo'linmaydi)
+			text += PAGE_BREAK
 	except Exception:
 		frappe.throw("PDF faylini o'qib bo'lmadi — fayl buzilgan yoki himoyalangan bo'lishi mumkin")
 	if text.strip():

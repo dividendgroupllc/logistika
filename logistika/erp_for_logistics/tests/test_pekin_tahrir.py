@@ -97,3 +97,63 @@ class TestPekinTahrirlanganPdf(FrappeTestCase):
 		finally:
 			pli._visible_text = real
 		self.assertIn("31.5MT", text)  # oddiy matn — xato bilan to'xtamaydi
+
+
+
+def scaled(x, y, text, size=200, scale=0.025):
+	"""Katta Tf + kichik Tm (2026-12-07, Ilhom aka PL: Tf 201, ko'rinishi ~5 pt)."""
+	return f"BT /F1 {size} Tf {scale} 0 0 {scale} {x} {y} Tm ({text}) Tj ET\n"
+
+
+class TestKattaShriftKichikMatritsa(FrappeTestCase):
+	"""Shrift o'lchami Tf'da katta, matritsada kichraytirilgan PDF'da yopilgan matn bo'lsa, so'zlar
+	orasidagi bo'shliqlar yo'qolardi — "11 946 891" → "11946891", Kimi brutto/nettoni ajrata olmasdi."""
+
+	def test_columns_keep_spaces(self):
+		# Ustunlar orasi ~10 pt (ko'rinadigan 5 pt shriftda — keng bo'shliq), lekin Tf'dagi 200 dan juda kichik.
+		cells = scaled(100, 300, "Kompressor") + scaled(140, 300, "11") + scaled(155, 300, "946") + scaled(172, 300, "891")
+		text = pli._pdf_content(make_pdf(EDITED + cells))
+		self.assertNotIn("20.7MT", text)  # yopilgan matn — _visible_text yo'li ishladi
+		line = next(line for line in text.splitlines() if "Kompressor" in line)
+		self.assertRegex(line, r"Kompressor\s+11\s+946\s+891")
+
+
+def make_pages(*pages):
+	w = PdfWriter()
+	for ops in pages:
+		w.add_page(PdfReader(BytesIO(make_pdf(ops))).pages[0])
+	out = BytesIO()
+	w.write(out)
+	return out.getvalue()
+
+
+INVOICE = row(500, [(100, "INVOICE")]) + row(470, [(100, "Kompressor BR5G"), (300, "11"), (360, "311"), (420, "3421")])
+PACKING = (
+	row(500, [(100, "PACKING LIST")])
+	+ row(485, [(100, "Invoice No: 03112026")])
+	+ row(470, [(100, "Kompressor BR5G"), (300, "11"), (360, "946"), (420, "891")])
+)
+
+
+class TestInvoysVaPekinList(FrappeTestCase):
+	"""Bitta PDF'da invoys + upakovochniy list (2026-12-07, Ilhom aka PL): sahifalar alohida bo'lakda
+	o'qilib, mahsulot ikki marta (invoysdan vaznsiz) kelardi. Pekin list bo'lsa — faqat invoys sahifasi
+	tashlanadi."""
+
+	def test_invoice_page_dropped_when_packing_list_present(self):
+		text = pli._pdf_content(make_pages(INVOICE, PACKING))
+		self.assertNotIn("3421", text)
+		self.assertIn("946", text)
+		self.assertEqual(len(pli.split_chunks(text)), 1)
+
+	def test_invoice_only_pdf_kept(self):
+		self.assertIn("3421", pli._pdf_content(make_pages(INVOICE)))
+
+	def test_packing_list_mentioning_invoice_number_kept(self):
+		self.assertIn("891", pli._pdf_content(make_pages(PACKING, PACKING)))
+
+	def test_long_packing_page_stays_one_chunk(self):  # ilgari ham sahifa bitta bo'lak edi — sarlavha qatorlardan ajralmasin
+		rows = "".join(row(470 - i * 7, [(100, f"Kompressor BR{i:03d} ochiq korinishda ehtiyot qismlar bilan"), (420, "946")], size=5) for i in range(60))
+		text = pli._pdf_content(make_pages(INVOICE, row(500, [(100, "PACKING LIST")]) + rows))
+		self.assertGreater(len(text), pli.CHUNK_CHARS)
+		self.assertEqual(len(pli.split_chunks(text)), 1)
