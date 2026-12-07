@@ -317,6 +317,8 @@ on_session_creation = ["logistika.erp_for_logistics.ombor_kirish.on_session_crea
 # Token (API key / OAuth) bilan himoyalangan omborchi — rad (before_request token'dan oldin ishlaydi).
 auth_hooks = ["logistika.erp_for_logistics.ombor_kirish.auth_hook"]
 # after_request = ["logistika.utils.after_request"]
+# Web Telegram Mini App'ni iframe'da ochadi — /tg uchun CSP frame-ancestors (mini_app/iframe.py).
+after_request = ["logistika.mini_app.iframe.allow_telegram_web"]
 
 # Job Events
 # ----------
