@@ -2120,3 +2120,4 @@ Fayl topilmadi,Файл не найден
 "KZ Transit ""Boshqa harajatlar""da summa bor ({0}) — avval qo'lda ko'chiring",В «Прочих расходах» KZ Transit есть суммы ({0}) — сначала перенесите вручную
 KZ reys xarajatlarini ko'chirish tannarxni o'zgartirdi — patch to'xtatildi,Перенос расходов рейсов KZ изменил себестоимость — патч остановлен
 Faylni shu tugma orqali qayta yuklang,Загрузите файл заново через эту кнопку
+"Truck type ""{0}"" KZ furasi emas — KZ turini tanlang","Тип машины ""{0}"" не казахстанский — выберите тип KZ"

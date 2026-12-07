@@ -23,12 +23,20 @@ class TruckDispatch(Document):
 		if self.mashina_raqami:
 			assert_no_duplicate_document(self, ["order", "mashina_raqami"], "Bu Order va KZ fura uchun Truck Dispatch")
 		sana_tartibi.truck_dispatch(self)
+		self.validate_truck_type()
 		self.set_assigned_trucks()
 		self.set_china_truck()
 		if self.haydovchi_ismi and (self.is_new() or self.has_value_changed("haydovchi_ismi")):
 			group = frappe.db.get_single_value("Logistika Settings", "kz_haydovchi_supplier_group")
 			if group and frappe.db.get_value("Supplier", self.haydovchi_ismi, "supplier_group") != group:
 				frappe.throw(_('"Haydovchi" "{0}" guruhidan bo\'lishi kerak').format(group))
+
+	def validate_truck_type(self):
+		"""KZ fura turi faqat KZ Truck Type'laridan (2026-12-07). Eski hujjatlardagi tur o'zgarmasa — tegilmaydi."""
+		if not self.truck_type or not (self.is_new() or self.has_value_changed("truck_type")):
+			return
+		if frappe.db.get_value("Truck Type", self.truck_type, "davlat") != "KZ":
+			frappe.throw(_("Truck type \"{0}\" KZ furasi emas — KZ turini tanlang").format(self.truck_type))
 
 	def _order_details(self):
 		return frappe.get_all("Order Detail", filters={"order": self.order}, pluck="name", order_by="name asc") if self.order else []

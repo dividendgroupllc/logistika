@@ -10,6 +10,8 @@ const TD_DUPLICATE_LABEL = "Bu Order va KZ fura uchun Truck Dispatch";
 frappe.ui.form.on("Truck Dispatch", {
 	setup(frm) {
 		frm.set_query("order", () => ({ filters: { docstatus: 1 } }));
+		// KZ fura — faqat KZ turlari (Xitoy turlari Order Detail'da tanlanadi).
+		frm.set_query("truck_type", () => ({ filters: { davlat: "KZ" } }));
 		frm.set_query("haydovchi_ismi", () => {
 			const group = frm._kz_driver_group;
 			return group ? { filters: { supplier_group: group } } : {};
