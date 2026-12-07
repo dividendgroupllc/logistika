@@ -1,7 +1,7 @@
 // Copyright (c) 2026, sardorbek qamchibekov and contributors
 // For license information, please see license.txt
 
-// KZ reys puli (2026-12-06): haydovchi bilan kelishilgan summa, sug'urta (Settings'dan nusxa) va
+// KZ reys puli (2026-12-06): haydovchi bilan kelishilgan summa, sug'urta (har reysda qo'lda, 2026-12-07) va
 // "Sotuv" — KZ Transit'dan shu yerga ko'chgan.
 
 frappe.ui.form.on("KZ Reys Xarajati", {
@@ -14,6 +14,9 @@ frappe.ui.form.on("KZ Reys Xarajati", {
 		if (frm.is_new()) return;
 		if (frm.doc.fakt_yetib_borgan && !frm.doc.sales_invoice && !frm.is_dirty()) {
 			frm.add_custom_button(__("Sotuv"), () => open_sale_dialog(frm), __("Create"));
+		}
+		if (!flt(frm.doc.sugurta_summa) && !frm.doc.fakt_yetib_borgan) {
+			frm.set_intro(__("Bu reysning sug'urta summasini kiriting (sug'urta bo'lmasa — 0 qoldiring)"), "blue");
 		}
 		if (!flt(frm.doc.haydovchi_summasi)) {
 			frm.set_intro(__("Haydovchi bilan kelishilgan summani kiriting — xarajat yuk yetib borganda yoziladi"), "orange");

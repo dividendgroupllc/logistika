@@ -2,8 +2,9 @@
 # For license information, please see license.txt
 
 # Ombor xizmatlari — tushirish (Warehouse Intake) va ortish (KZ Truck Loading) xarajati
-# (2026-11-30). Xarajat Logistika Settings'dagi kontragentga (Supplier) qarz bo'lib yoziladi va
-# Order tannarxiga o'tadi. Xarajat maydonlari permlevel 1 — omborchi ko'rmaydi; ularni Xitoy ichki
+# (2026-11-30). Xarajat kontragentga (Supplier) qarz bo'lib yoziladi va Order tannarxiga o'tadi:
+# qatordagi kontragentga (har xizmat — o'z kontragenti, 2026-12-07), bo'sh bo'lsa — hujjatniki
+# (u ham bo'sh bo'lsa — Logistika Settings'dagi). Xarajat maydonlari permlevel 1 — omborchi ko'rmaydi; ularni Xitoy ichki
 # logistikasi (submitdan keyin ham) kiritadi. Settings'da narx berilsa — hujjatga o'zi qo'shiladi.
 # Hujjatni yaratgan foydalanuvchi "foydalanuvchi" maydoniga yoziladi (Yuklar kuzatuvida ko'rinadi).
 
@@ -49,7 +50,14 @@ def save_costs(doctype, name, xarajatlar, kontragent=None, valyuta=None):
 		raise frappe.PermissionError(_("Xarajatlarni kiritish huquqingiz yo'q"))
 	_key, table = KEYS[doctype]
 	rows = frappe.parse_json(xarajatlar) if isinstance(xarajatlar, str) else xarajatlar or []
-	doc.set(table, [{"harajat_turi": r.get("harajat_turi"), "summa": flt(r.get("summa")), "izoh": r.get("izoh")} for r in rows if flt(r.get("summa")) > 0])
+	doc.set(
+		table,
+		[
+			{"harajat_turi": r.get("harajat_turi"), "summa": flt(r.get("summa")), "kontragent": r.get("kontragent") or None, "izoh": r.get("izoh")}
+			for r in rows
+			if flt(r.get("summa")) > 0
+		],
+	)
 	if kontragent:
 		doc.kontragent = kontragent
 	if valyuta:

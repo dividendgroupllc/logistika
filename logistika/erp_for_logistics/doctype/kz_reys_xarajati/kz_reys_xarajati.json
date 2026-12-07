@@ -136,17 +136,15 @@
   {
    "fieldname": "sugurta_summa",
    "fieldtype": "Currency",
-   "label": "Sug'urta (Settings'dan)",
+   "label": "Sug'urta summasi",
    "options": "sugurta_valyutasi",
-   "read_only": 1,
-   "description": "Yaratilganda Logistika Settings'dan nusxa. Settings o'zgarsa bu o'zgarmaydi."
+   "description": "Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi."
   },
   {
    "fieldname": "sugurta_valyutasi",
    "fieldtype": "Link",
    "label": "Sug'urta valyutasi",
-   "options": "Currency",
-   "read_only": 1
+   "options": "Currency"
   },
   {
    "fieldname": "cb_sug",
@@ -201,7 +199,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-06 20:00:00.000000",
+ "modified": "2026-12-07 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Reys Xarajati",

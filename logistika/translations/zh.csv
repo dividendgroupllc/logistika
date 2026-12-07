@@ -2120,3 +2120,10 @@ Prisep ichki balandligi — sm,挂车内高——厘米
 "ichki_uzunlik × ichki_kenglik × ichki_balandlik (+ prisep) asosida avtomatik hisoblanadi — yuqoridagi ""Kubi"" maydoni bilan solishtirish uchun",根据内部尺寸（含挂车）自动计算——用于与上方“立方”字段对比
 """{0}"" (Truck Type) uchun prisep o'lchamlari to'ldirilmagan — Truck Type yozuvida prisepning ichki uzunligi, eni va balandligini kiriting.",“{0}”（车型）未填写挂车尺寸——请在车型中填写挂车的内长、内宽和内高。
 Prisep: {0}×{1}×{2} sm,挂车：{0}×{1}×{2} 厘米
+Sug'urta summasi,保险金额
+Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi.,每个行程单独填写。如果 Logistika Settings 中设置了金额，开启行程时作为初始值填入。
+Sug'urta summasi har reysda (KZ Reys Xarajati) alohida kiritiladi. Bu yerdagi summa — yangi reys ochilganda qo'yiladigan boshlang'ich qiymat (ixtiyoriy).,保险金额在每个行程（KZ 行程费用）中单独填写。此处金额为新行程的初始值（可选）。
+KZ sug'urta — boshlang'ich summa,KZ 保险 — 初始金额
+Bu reysning sug'urta summasini kiriting (sug'urta bo'lmasa — 0 qoldiring),请填写本行程的保险金额（无保险则保留 0）
+Shu xizmat kimdan (qarz kimga yoziladi). Bo'sh bo'lsa — hujjatdagi kontragent,该服务由谁提供（欠款记给谁）。为空时使用单据上的往来单位
+Qatorda kontragent bo'lmasa — shu,行内未填往来单位时使用此项

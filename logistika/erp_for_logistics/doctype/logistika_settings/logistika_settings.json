@@ -348,13 +348,13 @@
    "fieldname": "kz_reys_section",
    "fieldtype": "Section Break",
    "label": "KZ reys",
-   "description": "Har yangi KZ reysga (KZ Reys Xarajati) shu sug'urta summasi nusxa bo'lib yoziladi — keyin bu yerda o'zgarsa, eski reyslar o'zgarmaydi."
+   "description": "Sug'urta summasi har reysda (KZ Reys Xarajati) alohida kiritiladi. Bu yerdagi summa — yangi reys ochilganda qo'yiladigan boshlang'ich qiymat (ixtiyoriy)."
   },
   {
    "fieldname": "kz_sugurta_summasi",
    "fieldtype": "Currency",
    "options": "kz_sugurta_valyutasi",
-   "label": "KZ sug'urta — bitta fura uchun"
+   "label": "KZ sug'urta — boshlang'ich summa"
   },
   {
    "fieldname": "kz_sugurta_valyutasi",
@@ -651,7 +651,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-07 10:00:00.000000",
+ "modified": "2026-12-07 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

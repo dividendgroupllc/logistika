@@ -702,6 +702,8 @@ def _loading_cost_lines(doc, measures_by_od, key, kz_fura=None, table="yuklash_x
 					"expense_account": cost.harajat_turi,
 					"amount": amount,
 					"kz_fura": kz_fura,
+					# Har xizmat qatorida o'z kontragenti bo'lishi mumkin (2026-12-07) — bo'sh bo'lsa hujjatniki.
+					"supplier": cost.get("kontragent"),
 				}
 			)
 	return lines
@@ -977,6 +979,7 @@ def resync_kz_transits(names=None, fill_insurance=False):
 			if not fill_insurance:
 				sync_kz_transit_costs(doc)
 			elif not flt(doc.sugurta_summa) and not doc.fakt_yetib_borgan:
+				doc.flags.fill_insurance = True
 				doc.save(ignore_permissions=True)
 			# fill_insurance'da qolganlariga tegilmaydi: migratsiya qilingan eski reyslarda (yetib bormagan,
 			# lekin xarajati yozilgan) sinxron yozilgan xarajatni teskari qilib yuborardi.

@@ -1,6 +1,7 @@
 // Ombor xizmatlari xarajati (2026-11-30): submit qilingan Warehouse Intake / KZ Truck Loading'ga
 // xarajatni Xitoy ichki logistikasi kiritadi (omborchi bu maydonlarni ko'rmaydi). Xarajat
-// kontragentga (Supplier) qarz bo'lib, Order tannarxiga o'tadi.
+// kontragentga (Supplier) qarz bo'lib, Order tannarxiga o'tadi. Har xizmat qatorida o'z kontragenti
+// bo'lishi mumkin (2026-12-07); bo'sh qatorlar — yuqoridagi kontragentga.
 
 frappe.provide("logistika.ombor_xizmat");
 
@@ -11,7 +12,7 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 			title: __("Xarajatlar — {0}", [frm.doc.name]),
 			size: "large",
 			fields: [
-				{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent (kimdan qarz)"), default: frm.doc.kontragent },
+				{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent (kimdan qarz)"), default: frm.doc.kontragent, description: __("Qatorda kontragent bo'lmasa — shu") },
 				{ fieldname: "cb", fieldtype: "Column Break" },
 				{ fieldname: "valyuta", fieldtype: "Link", options: "Currency", label: __("Xarajatlar valyutasi"), default: frm.doc.valyuta },
 				{ fieldname: "sb", fieldtype: "Section Break" },
@@ -20,7 +21,7 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 					fieldtype: "Table",
 					label: __("Xarajatlar"),
 					in_place_edit: true,
-					data: (frm.doc[table] || []).map((r) => ({ harajat_turi: r.harajat_turi, summa: r.summa, izoh: r.izoh })),
+					data: (frm.doc[table] || []).map((r) => ({ harajat_turi: r.harajat_turi, summa: r.summa, kontragent: r.kontragent, izoh: r.izoh })),
 					fields: [
 						{
 							fieldname: "harajat_turi",
@@ -31,6 +32,7 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 							get_query: () => ({ query: "logistika.erp_for_logistics.xarajat_guruhlari.xarajat_hisoblari", filters: { guruh: guruh } }),
 						},
 						{ fieldname: "summa", fieldtype: "Float", label: __("Summa"), in_list_view: 1 },
+						{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent"), in_list_view: 1 },
 						{ fieldname: "izoh", fieldtype: "Data", label: __("Izoh"), in_list_view: 1 },
 					],
 				},

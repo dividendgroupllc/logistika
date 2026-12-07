@@ -2,7 +2,8 @@
 # For license information, please see license.txt
 
 # KZ reys puli (2026-12-06, docs/superpowers/specs/2026-12-06-kz-transit-pul-ajratish-design.md):
-# KZ Transit faqat operativ hujjat — haydovchi bilan kelishilgan summa, sug'urta (Settings'dan nusxa),
+# KZ Transit faqat operativ hujjat — haydovchi bilan kelishilgan summa, sug'urta (har reysda qo'lda;
+# Settings'dagi summa — boshlang'ich qiymat, 2026-12-07),
 # eski ovqat puli va "Sotuv" shu yerda. Har KZ Transit'ga bittadan; KZ Transit yaratilganda o'zi ochiladi.
 # Tannarx manbasi — shu hujjat; xarajat yuk yetib borganda yoziladi (tannarx.sync_kz_transit_costs).
 
@@ -24,7 +25,8 @@ class KZReysXarajati(Document):
 		if not self.is_new():
 			self.update(frappe.db.get_value(DOCTYPE, self.name, SERVER_FIELDS, as_dict=True) or {})
 		self.pull_from_transit()
-		self.snapshot_insurance()
+		if self.is_new() or self.flags.fill_insurance:
+			self.snapshot_insurance()
 		self.valyuta = self.valyuta or self.sugurta_valyutasi or tannarx.company_currency()
 		self.sugurta_valyutasi = self.sugurta_valyutasi or self.valyuta
 		self.jami = self.total()
@@ -45,8 +47,9 @@ class KZReysXarajati(Document):
 		self.haydovchi = tannarx.kz_driver(self)
 
 	def snapshot_insurance(self):
-		"""Sug'urta — Settings'dan nusxa: faqat hali yozilmagan (0) va yuk yetib bormagan bo'lsa.
-		Keyin Settings o'zgarsa, nusxa o'zgarmaydi."""
+		"""Sug'urta boshlang'ich qiymati — Settings'dan: faqat reys ochilganda yoki Settings'da summa
+		keyin berilganda (fill_insurance), hali 0 va yuk yetib bormagan bo'lsa. Summa har reysda qo'lda
+		o'zgaradi (2026-12-07) — qo'lda qo'yilgan qiymat (0 ham) qayta yozilmaydi."""
 		if flt(self.sugurta_summa) or self.fakt_yetib_borgan:
 			return
 		settings = frappe.get_cached_doc("Logistika Settings")
@@ -98,10 +101,8 @@ def on_transit_update(transit):
 	changed = {f: v for f, v in values.items() if str(doc.get(f) or "") != str(v or "")}
 	if changed:
 		doc.db_set(changed, update_modified=False)
-	old_insurance = flt(doc.sugurta_summa)
-	doc.snapshot_insurance()
-	if flt(doc.sugurta_summa) != old_insurance or flt(doc.jami) != doc.total():
-		doc.db_set({"sugurta_summa": doc.sugurta_summa, "sugurta_valyutasi": doc.sugurta_valyutasi, "jami": doc.total()}, update_modified=False)
+	if flt(doc.jami) != doc.total():
+		doc.db_set("jami", doc.total(), update_modified=False)
 	tannarx.sync_kz_transit_costs(doc)
 
 

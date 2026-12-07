@@ -130,6 +130,69 @@ class TestQarzKontragent(base.TestTannarx):
 		apply_default_kontragent(doc)
 		self.assertEqual(doc.kontragent, self.insurer)  # qo'lda tanlangani qoladi
 
+	# ---------- Ombor xizmati: har xarajat qatorida o'z kontragenti (2026-12-07) ----------
+	def _intake_split(self):
+		"""Tushirish: kran — sug'urtachiga (qatorda), gruzchik — qatorda bo'sh (hujjat kontragenti)."""
+		self.settings(tushirish_kontragenti=self.kz_party, tushirish_narxi=0)
+		od = self._od(20)
+		doc = self._intake([(od, 100)], submit=False)
+		doc.set(
+			"tushirish_xarajatlari",
+			[{"harajat_turi": self.acc.tushirish_leaf, "summa": 100, "kontragent": self.container_party}, {"harajat_turi": self.acc.tushirish_leaf, "summa": 60}],
+		)
+		doc.save(ignore_permissions=True)
+		doc.submit()
+		return doc
+
+	def test_row_kontragent_field(self):
+		field = frappe.get_meta("Ombor Xarajati Item").get_field("kontragent")
+		self.assertEqual((field.fieldtype, field.options, field.allow_on_submit, field.in_list_view), ("Link", "Supplier", 1, 1))
+
+	def test_intake_costs_owed_per_row_kontragent(self):
+		self._intake_split()
+		self.assertEqual([gl_party(p) for p in (self.container_party, self.kz_party)], [100, 60])
+
+	def test_row_kontragent_change_after_submit_moves_debt(self):
+		from logistika.erp_for_logistics import ombor_xizmat
+
+		doc = self._intake_split()
+		ombor_xizmat.save_costs(
+			"Warehouse Intake",
+			doc.name,
+			[{"harajat_turi": self.acc.tushirish_leaf, "summa": 100, "kontragent": self.insurer}, {"harajat_turi": self.acc.tushirish_leaf, "summa": 60}],
+		)
+		self.assertEqual([gl_party(p) for p in (self.container_party, self.insurer, self.kz_party)], [0, 100, 60])
+		self.assertEqual(frappe.get_doc("Warehouse Intake", doc.name).tushirish_xarajatlari[0].kontragent, self.insurer)
+
+	def test_loading_costs_owed_per_row_kontragent(self):
+		from logistika.erp_for_logistics import ombor_xizmat
+
+		self.settings(ortish_kontragenti=self.kz_party, ortish_narxi=0)
+		od = self._od(20)
+		self._intake([(od, 100)])
+		doc = self._loading(od, 100, KZ_A)
+		ombor_xizmat.save_costs(
+			"KZ Truck Loading",
+			doc.name,
+			[{"harajat_turi": self.acc.ombor_leaf, "summa": 40}, {"harajat_turi": self.acc.ombor_leaf, "summa": 25, "kontragent": self.container_party}],
+			valyuta="USD",
+		)
+		self.assertEqual([gl_party(p) for p in (self.kz_party, self.container_party)], [40, 25])
+
+	def test_ombor_payer_sees_row_kontragent_debts(self):
+		from logistika.erp_for_logistics import ish_stoli
+
+		self._intake_split()
+		self.settings(tolovchi_ombor_xizmat="Administrator")
+		parties = [r["cells"][0] for r in ish_stoli._tolov("Administrator")["lists"][0]["rows"]]
+		self.assertIn(self.container_party, parties)
+		self.assertIn(self.kz_party, parties)
+
+	def test_cost_dialog_has_row_kontragent(self):
+		js = open(frappe.get_app_path("logistika", "public", "js", "ombor_xizmat.js")).read()
+		self.assertIn('fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent"), in_list_view: 1', js)
+		self.assertIn("kontragent: r.kontragent", js)
+
 	# ---------- Mening ishim ----------
 	def test_payer_sees_debts_with_kassa_button(self):
 		from logistika.erp_for_logistics import ish_stoli
@@ -327,6 +390,30 @@ class TestQarzKontragent(base.TestTannarx):
 		settings.kz_sugurta_valyutasi = "USD"
 		settings.save(ignore_permissions=True)
 		self.assertEqual(self._krx(kzt).sugurta_summa, 70)
+
+	# --- KZ sug'urta o'zgaruvchan (2026-12-07): har reysda qo'lda, Settings — boshlang'ich qiymat ---
+	def test_insurance_editable_per_trip(self):
+		meta = frappe.get_meta("KZ Reys Xarajati")
+		self.assertFalse(meta.get_field("sugurta_summa").read_only)
+		self.assertFalse(meta.get_field("sugurta_valyutasi").read_only)
+		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="USD")
+		_od, kzt = self._kz(sugurta_summa=None)
+		krx = self._krx(kzt)
+		krx.sugurta_summa = 90
+		krx.save()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		self.assertEqual(krx.reload().sugurta_summa, 90)
+		self.assertAlmostEqual(gl_party(self.insurer), 90)
+
+	def test_trip_without_insurance_stays_zero(self):
+		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="USD")
+		_od, kzt = self._kz(sugurta_summa=None)
+		krx = self._krx(kzt)
+		krx.sugurta_summa = 0
+		krx.save()
+		kzt.save()  # KZ Transit saqlanishi (on_transit_update) qaytadan 50 qo'ymasin
+		self.assertEqual(krx.reload().sugurta_summa, 0)
 
 	def test_krx_costs_have_krx_as_source(self):
 		od, kzt = self._kz()

@@ -604,7 +604,26 @@ def _payables(user):
 			continue
 		groups |= {settings.get(f) for f in group_fields if settings.get(f)}
 		suppliers |= {settings.get(f) for f in supplier_fields if settings.get(f)}
+		if payer == "tolovchi_ombor_xizmat":
+			suppliers |= _ombor_xizmat_suppliers()
 	return suppliers, groups
+
+
+def _ombor_xizmat_suppliers():
+	"""Tushirish/ortish hujjatlarida ishlatilgan kontragentlar — hujjat va har xizmat qatoridagi
+	(2026-12-07: bitta hujjatda kran, kara, gruzchik — har biri boshqa kontragent bo'lishi mumkin)."""
+	names = set()
+	for doctype in ("Warehouse Intake", "KZ Truck Loading"):
+		names |= set(frappe.get_all(doctype, filters={"docstatus": 1, "kontragent": ["is", "set"]}, pluck="kontragent", distinct=True))
+	names |= set(
+		frappe.get_all(
+			"Ombor Xarajati Item",
+			filters={"parenttype": ["in", ["Warehouse Intake", "KZ Truck Loading"]], "kontragent": ["is", "set"]},
+			pluck="kontragent",
+			distinct=True,
+		)
+	)
+	return names
 
 
 def _tolov(user=None):
