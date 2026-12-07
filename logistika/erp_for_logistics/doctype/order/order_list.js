@@ -2,7 +2,8 @@ frappe.listview_settings["Order"] = {
 	add_fields: ["javob_kutilmoqda", "kliyent"],
 	has_indicator_for_draft: false,
 	get_indicator(doc) {
-		if (doc.javob_kutilmoqda) return [__("Javob kutilmoqda"), "red", "javob_kutilmoqda,=,1"];
+		// "Javob kutilmoqda" — to'q sariq, "Bekor qilingan" — qizil (2026-12-07: ikkalasi qizil edi)
+		if (doc.javob_kutilmoqda) return [__("Javob kutilmoqda"), "orange", "javob_kutilmoqda,=,1"];
 		if (doc.docstatus === 2) return [__("Bekor qilingan"), "red", "docstatus,=,2"];
 		if (doc.docstatus === 1) return [__("Tasdiqlangan"), "green", "docstatus,=,1"];
 		return [__("Qoralama"), "yellow", "docstatus,=,0"];
@@ -14,4 +15,13 @@ frappe.listview_settings["Order"] = {
 		action: (doc) => logistika.order_chat.open_dialog(doc.name),
 	},
 };
-logistika.rangli.list("Order", { keep_indicator: true }); // qator foni — indikator rangida
+// qator foni — indikator rangida; tepada ranglar izohi
+logistika.rangli.list("Order", {
+	keep_indicator: true,
+	legend: [
+		["Qoralama", "yellow"],
+		["Tasdiqlangan", "green"],
+		["Javob kutilmoqda", "orange"],
+		["Bekor qilingan", "red"],
+	],
+});
