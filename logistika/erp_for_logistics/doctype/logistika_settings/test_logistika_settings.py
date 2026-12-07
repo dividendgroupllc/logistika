@@ -219,3 +219,28 @@ class TestFixtureFilter(FrappeTestCase):
 		names = {row["name"] for row in json.load(open(path))}
 		exported = set(hooks.fixtures[0]["filters"][0][2])
 		self.assertEqual(names - exported, set())
+
+
+TABS = {
+	"tab_hisoblar": ["xarajatlar_section", "sugurta_section", "cogs_section"],
+	"tab_kontragentlar": ["qarz_section", "tolovchi_section", "kz_reys_section"],
+	"tab_ombor": ["omborchi_section", "ombor_xizmat_section", "ombor_section"],
+	"tab_hujjatlar": ["broker_section", "ld_section"],
+	"tab_mijozlar": ["guruhlar_section", "chat_section", "xarita_section"],
+}
+
+
+class TestSettingsTabs(FrappeTestCase):
+	"""2026-12-07: Settings uzun va tartibsiz edi — Order Detail kabi tablarga ajratildi."""
+
+	def test_sections_grouped_into_tabs(self):
+		meta = frappe.get_meta("Logistika Settings")
+		self.assertEqual(meta.fields[0].fieldtype, "Tab Break")
+		tab, seen = None, {}
+		for field in meta.fields:
+			if field.fieldtype == "Tab Break":
+				tab = field.fieldname
+				seen[tab] = []
+			elif field.fieldtype == "Section Break":
+				seen[tab].append(field.fieldname)
+		self.assertEqual(seen, TABS)

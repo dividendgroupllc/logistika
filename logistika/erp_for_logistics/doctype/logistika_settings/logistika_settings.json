@@ -4,6 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "tab_hisoblar",
   "xarajatlar_section",
   "ichki_logistika_xarajat_guruhi",
   "tushirish_xarajat_guruhi",
@@ -22,17 +23,20 @@
   "sugurta_xarajat_hisobi",
   "column_break_sugurta",
   "sugurta_tolov_hisobi",
+  "cogs_section",
+  "fura_xarajat_hisobi",
+  "kz_xarajat_hisobi",
+  "cb_cogs",
+  "daromad_hisobi",
+  "fura_xizmat_item",
+  "logistika_xizmat_item",
+  "tab_kontragentlar",
   "qarz_section",
   "sugurta_kontragenti",
   "konteyner_supplier_group",
   "cb_qarz",
   "kz_kontragenti",
   "tashqi_broker_kontragenti",
-  "kz_reys_section",
-  "kz_sugurta_summasi",
-  "kz_sugurta_valyutasi",
-  "cb_kz_reys",
-  "kz_xarajat_xodimi",
   "tolovchi_section",
   "tolovchi_xitoy_haydovchi",
   "tolovchi_sugurta",
@@ -41,40 +45,12 @@
   "tolovchi_ombor_xizmat",
   "tolovchi_tashqi_broker",
   "tolovchi_kz",
-  "guruhlar_section",
-  "mijoz_customer_group",
-  "mijoz_aloqa_telefoni",
-  "postavshik_customer_group",
-  "haydovchi_supplier_group",
-  "column_break_guruh",
-  "kz_haydovchi_supplier_group",
-  "ombor_section",
-  "cb_ombor",
-  "eski_malumot_rejimi",
-  "xarita_section",
-  "xarita_plitkalari",
-  "broker_section",
-  "broker_xizmat_item",
-  "broker_xizmat_summa",
-  "broker_xizmat_valyuta",
-  "broker_xizmat_daromad_hisobi",
-  "broker_qaytarish_sabablari",
-  "ld_section",
-  "ld_peregruz_xodimi",
-  "ld_ed_cmr_xodimi",
-  "cb_ld",
-  "ld_co_xodimi",
-  "ld_tashqi_broker",
-  "ld_qaytarish_sabablari",
-  "chat_section",
-  "tayyor_javoblar",
-  "cogs_section",
-  "fura_xarajat_hisobi",
-  "kz_xarajat_hisobi",
-  "cb_cogs",
-  "daromad_hisobi",
-  "fura_xizmat_item",
-  "logistika_xizmat_item",
+  "kz_reys_section",
+  "kz_sugurta_summasi",
+  "kz_sugurta_valyutasi",
+  "cb_kz_reys",
+  "kz_xarajat_xodimi",
+  "tab_ombor",
   "omborchi_section",
   "omborchi_kirish_himoyasi",
   "ombor_tarozi_majburiy",
@@ -89,9 +65,43 @@
   "ortish_kontragenti",
   "ortish_narxi",
   "ortish_harajat_turi",
-  "ombor_xizmat_valyuta"
+  "ombor_xizmat_valyuta",
+  "ombor_section",
+  "cb_ombor",
+  "eski_malumot_rejimi",
+  "tab_hujjatlar",
+  "broker_section",
+  "broker_xizmat_item",
+  "broker_xizmat_summa",
+  "broker_xizmat_valyuta",
+  "broker_xizmat_daromad_hisobi",
+  "broker_qaytarish_sabablari",
+  "ld_section",
+  "ld_peregruz_xodimi",
+  "ld_ed_cmr_xodimi",
+  "cb_ld",
+  "ld_co_xodimi",
+  "ld_tashqi_broker",
+  "ld_qaytarish_sabablari",
+  "tab_mijozlar",
+  "guruhlar_section",
+  "mijoz_customer_group",
+  "mijoz_aloqa_telefoni",
+  "postavshik_customer_group",
+  "haydovchi_supplier_group",
+  "column_break_guruh",
+  "kz_haydovchi_supplier_group",
+  "chat_section",
+  "tayyor_javoblar",
+  "xarita_section",
+  "xarita_plitkalari"
  ],
  "fields": [
+  {
+   "fieldname": "tab_hisoblar",
+   "fieldtype": "Tab Break",
+   "label": "Buxgalteriya hisoblari"
+  },
   {
    "description": "Har bir guruh: xarajat papkasi (jadvallardagi \"Harajat turi\" shu papka ichidan) va yo'ldagi (aktiv) hisob — xarajat yuk mijozga yetib borguncha shu aktivda turadi",
    "fieldname": "xarajatlar_section",
@@ -204,6 +214,53 @@
    "options": "Account"
   },
   {
+   "description": "Qo'shimcha rasxod va yuklash xarajatlari o'z qatoridagi \"Harajat turi\" hisobiga o'tadi",
+   "fieldname": "cogs_section",
+   "fieldtype": "Section Break",
+   "label": "Yetkazilganda — xarajat va daromad"
+  },
+  {
+   "fieldname": "fura_xarajat_hisobi",
+   "fieldtype": "Link",
+   "label": "Fura olib kelish xarajati (Expense)",
+   "options": "Account"
+  },
+  {
+   "fieldname": "kz_xarajat_hisobi",
+   "fieldtype": "Link",
+   "label": "KZ tashish xarajati (Expense)",
+   "options": "Account"
+  },
+  {
+   "fieldname": "cb_cogs",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "daromad_hisobi",
+   "fieldtype": "Link",
+   "label": "Logistika xizmati daromadi (Income)",
+   "options": "Account"
+  },
+  {
+   "description": "Haydovchidan Purchase Invoice qatori uchun",
+   "fieldname": "fura_xizmat_item",
+   "fieldtype": "Link",
+   "label": "Fura olib kelish xizmati (Item)",
+   "options": "Item"
+  },
+  {
+   "description": "Mijozga Sales Invoice qatori uchun",
+   "fieldname": "logistika_xizmat_item",
+   "fieldtype": "Link",
+   "label": "Logistika xizmati (Item)",
+   "options": "Item"
+  },
+  {
+   "fieldname": "tab_kontragentlar",
+   "fieldtype": "Tab Break",
+   "label": "Kontragentlar va to'lov"
+  },
+  {
    "fieldname": "qarz_section",
    "fieldtype": "Section Break",
    "label": "Kontragentlar — qarz (nachisleniya)",
@@ -240,35 +297,6 @@
    "options": "Supplier",
    "label": "Tashqi broker (Supplier)",
    "description": "Logistic Documentation'ga kontragent bo'lib o'zi qo'yiladi"
-  },
-  {
-   "fieldname": "kz_reys_section",
-   "fieldtype": "Section Break",
-   "label": "KZ reys",
-   "description": "Har yangi KZ reysga (KZ Reys Xarajati) shu sug'urta summasi nusxa bo'lib yoziladi — keyin bu yerda o'zgarsa, eski reyslar o'zgarmaydi."
-  },
-  {
-   "fieldname": "kz_sugurta_summasi",
-   "fieldtype": "Currency",
-   "options": "kz_sugurta_valyutasi",
-   "label": "KZ sug'urta — bitta fura uchun"
-  },
-  {
-   "fieldname": "kz_sugurta_valyutasi",
-   "fieldtype": "Link",
-   "options": "Currency",
-   "label": "KZ sug'urta valyutasi"
-  },
-  {
-   "fieldname": "cb_kz_reys",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "kz_xarajat_xodimi",
-   "fieldtype": "Link",
-   "options": "User",
-   "label": "KZ reys xarajatini kirituvchi",
-   "description": "Haydovchi bilan kelishilgan summani shu xodim kiritadi (\"Mening ishim\"da navbat)"
   },
   {
    "fieldname": "tolovchi_section",
@@ -317,48 +345,130 @@
    "label": "KZ haydovchilar va KZ kontragenti"
   },
   {
-   "fieldname": "guruhlar_section",
+   "fieldname": "kz_reys_section",
    "fieldtype": "Section Break",
-   "label": "Guruhlar"
+   "label": "KZ reys",
+   "description": "Har yangi KZ reysga (KZ Reys Xarajati) shu sug'urta summasi nusxa bo'lib yoziladi — keyin bu yerda o'zgarsa, eski reyslar o'zgarmaydi."
   },
   {
-   "description": "Order'dagi \"Kliyent\" shu guruhdan tanlanadi va yangi mijoz shu guruhda yaratiladi",
-   "fieldname": "mijoz_customer_group",
+   "fieldname": "kz_sugurta_summasi",
+   "fieldtype": "Currency",
+   "options": "kz_sugurta_valyutasi",
+   "label": "KZ sug'urta — bitta fura uchun"
+  },
+  {
+   "fieldname": "kz_sugurta_valyutasi",
    "fieldtype": "Link",
-   "label": "Mijozlar guruhi",
-   "options": "Customer Group"
+   "options": "Currency",
+   "label": "KZ sug'urta valyutasi"
   },
   {
-   "description": "Telegram kabinetida \"Bog'lanish\" bo'limida ko'rinadi",
-   "fieldname": "mijoz_aloqa_telefoni",
-   "fieldtype": "Data",
-   "label": "Mijoz aloqa telefoni",
-   "options": "Phone"
-  },
-  {
-   "description": "Order'dagi \"Xitoy postavshik\" (Customer) shu guruhdan tanlanadi va yangisi shu guruhda yaratiladi",
-   "fieldname": "postavshik_customer_group",
-   "fieldtype": "Link",
-   "label": "Xitoy postavshiklar guruhi",
-   "options": "Customer Group"
-  },
-  {
-   "description": "Order Detail'dagi \"Xitoy haydovchi\" shu guruhdan tanlanadi va yangisi shu guruhda yaratiladi",
-   "fieldname": "haydovchi_supplier_group",
-   "fieldtype": "Link",
-   "label": "Xitoy haydovchilar guruhi",
-   "options": "Supplier Group"
-  },
-  {
-   "fieldname": "column_break_guruh",
+   "fieldname": "cb_kz_reys",
    "fieldtype": "Column Break"
   },
   {
-   "description": "Truck Dispatch'dagi \"Haydovchi\" shu guruhdagi supplier'lardan tanlanadi",
-   "fieldname": "kz_haydovchi_supplier_group",
+   "fieldname": "kz_xarajat_xodimi",
    "fieldtype": "Link",
-   "label": "KZ haydovchilar guruhi",
-   "options": "Supplier Group"
+   "options": "User",
+   "label": "KZ reys xarajatini kirituvchi",
+   "description": "Haydovchi bilan kelishilgan summani shu xodim kiritadi (\"Mening ishim\"da navbat)"
+  },
+  {
+   "fieldname": "tab_ombor",
+   "fieldtype": "Tab Break",
+   "label": "Ombor"
+  },
+  {
+   "fieldname": "omborchi_section",
+   "fieldtype": "Section Break",
+   "label": "Omborchi"
+  },
+  {
+   "default": "0",
+   "description": "Yoqilsa Omborchi roli bor foydalanuvchilar parol bilan kirgach joylashuv, selfi va Face ID (passkey) bilan tasdiqlaydi.",
+   "fieldname": "omborchi_kirish_himoyasi",
+   "fieldtype": "Check",
+   "label": "Omborchi kirish himoyasi (GPS + selfi + Face ID)"
+  },
+  {
+   "default": "0",
+   "description": "Yoqilsa tushirish va ortishni tasdiqlash uchun tarozi vazni va rasmlar shart.",
+   "fieldname": "ombor_tarozi_majburiy",
+   "fieldtype": "Check",
+   "label": "Ombor: tarozi va rasmlar majburiy"
+  },
+  {
+   "description": "Ombor Holati sahifasida mijoz yukiga \"Ortishga ruxsat\" belgisini shu foydalanuvchi qo'yadi.",
+   "fieldname": "ortish_ruxsat_foydalanuvchi",
+   "fieldtype": "Link",
+   "label": "Ortishga ruxsat beruvchi",
+   "options": "User"
+  },
+  {
+   "fieldname": "tushirish_xarajat_xodimi",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Tushirish xarajatini kirituvchi",
+   "description": "\"Mening ishim\"da xarajati kiritilmagan tushirish hujjatlari"
+  },
+  {
+   "fieldname": "ortish_xarajat_xodimi",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Ortish xarajatini kirituvchi",
+   "description": "\"Mening ishim\"da xarajati kiritilmagan ortish hujjatlari"
+  },
+  {
+   "description": "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx berilsa — har bir tushirish/ortish hujjatiga o'zi qo'shiladi",
+   "fieldname": "ombor_xizmat_section",
+   "fieldtype": "Section Break",
+   "label": "Ombor xizmatlari — tushirish va ortish"
+  },
+  {
+   "fieldname": "tushirish_kontragenti",
+   "fieldtype": "Link",
+   "label": "Tushirib olish — kontragent (Supplier)",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "tushirish_narxi",
+   "fieldtype": "Currency",
+   "label": "Tushirib olish narxi (bir fura)",
+   "options": "ombor_xizmat_valyuta"
+  },
+  {
+   "fieldname": "tushirish_harajat_turi",
+   "fieldtype": "Link",
+   "label": "Tushirib olish — harajat turi",
+   "options": "Account"
+  },
+  {
+   "fieldname": "cb_ombor_xizmat",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ortish_kontragenti",
+   "fieldtype": "Link",
+   "label": "Ortish — kontragent (Supplier)",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "ortish_narxi",
+   "fieldtype": "Currency",
+   "label": "Ortish narxi (bir KZ fura)",
+   "options": "ombor_xizmat_valyuta"
+  },
+  {
+   "fieldname": "ortish_harajat_turi",
+   "fieldtype": "Link",
+   "label": "Ortish — harajat turi",
+   "options": "Account"
+  },
+  {
+   "fieldname": "ombor_xizmat_valyuta",
+   "fieldtype": "Link",
+   "label": "Ombor xizmatlari valyutasi",
+   "options": "Currency"
   },
   {
    "fieldname": "ombor_section",
@@ -375,6 +485,11 @@
    "fieldname": "eski_malumot_rejimi",
    "fieldtype": "Check",
    "label": "Eski ma'lumot kiritish rejimi"
+  },
+  {
+   "fieldname": "tab_hujjatlar",
+   "fieldtype": "Tab Break",
+   "label": "Hujjatlar (broker, LD)"
   },
   {
    "fieldname": "broker_section",
@@ -461,6 +576,55 @@
    "options": "Broker Qaytarish Sababi"
   },
   {
+   "fieldname": "tab_mijozlar",
+   "fieldtype": "Tab Break",
+   "label": "Mijozlar va chat"
+  },
+  {
+   "fieldname": "guruhlar_section",
+   "fieldtype": "Section Break",
+   "label": "Guruhlar"
+  },
+  {
+   "description": "Order'dagi \"Kliyent\" shu guruhdan tanlanadi va yangi mijoz shu guruhda yaratiladi",
+   "fieldname": "mijoz_customer_group",
+   "fieldtype": "Link",
+   "label": "Mijozlar guruhi",
+   "options": "Customer Group"
+  },
+  {
+   "description": "Telegram kabinetida \"Bog'lanish\" bo'limida ko'rinadi",
+   "fieldname": "mijoz_aloqa_telefoni",
+   "fieldtype": "Data",
+   "label": "Mijoz aloqa telefoni",
+   "options": "Phone"
+  },
+  {
+   "description": "Order'dagi \"Xitoy postavshik\" (Customer) shu guruhdan tanlanadi va yangisi shu guruhda yaratiladi",
+   "fieldname": "postavshik_customer_group",
+   "fieldtype": "Link",
+   "label": "Xitoy postavshiklar guruhi",
+   "options": "Customer Group"
+  },
+  {
+   "description": "Order Detail'dagi \"Xitoy haydovchi\" shu guruhdan tanlanadi va yangisi shu guruhda yaratiladi",
+   "fieldname": "haydovchi_supplier_group",
+   "fieldtype": "Link",
+   "label": "Xitoy haydovchilar guruhi",
+   "options": "Supplier Group"
+  },
+  {
+   "fieldname": "column_break_guruh",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Truck Dispatch'dagi \"Haydovchi\" shu guruhdagi supplier'lardan tanlanadi",
+   "fieldname": "kz_haydovchi_supplier_group",
+   "fieldtype": "Link",
+   "label": "KZ haydovchilar guruhi",
+   "options": "Supplier Group"
+  },
+  {
    "fieldname": "chat_section",
    "fieldtype": "Section Break",
    "label": "Chat"
@@ -473,48 +637,6 @@
    "options": "Tayyor Javob"
   },
   {
-   "description": "Qo'shimcha rasxod va yuklash xarajatlari o'z qatoridagi \"Harajat turi\" hisobiga o'tadi",
-   "fieldname": "cogs_section",
-   "fieldtype": "Section Break",
-   "label": "Yetkazilganda — xarajat va daromad"
-  },
-  {
-   "fieldname": "fura_xarajat_hisobi",
-   "fieldtype": "Link",
-   "label": "Fura olib kelish xarajati (Expense)",
-   "options": "Account"
-  },
-  {
-   "fieldname": "kz_xarajat_hisobi",
-   "fieldtype": "Link",
-   "label": "KZ tashish xarajati (Expense)",
-   "options": "Account"
-  },
-  {
-   "fieldname": "cb_cogs",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "daromad_hisobi",
-   "fieldtype": "Link",
-   "label": "Logistika xizmati daromadi (Income)",
-   "options": "Account"
-  },
-  {
-   "description": "Haydovchidan Purchase Invoice qatori uchun",
-   "fieldname": "fura_xizmat_item",
-   "fieldtype": "Link",
-   "label": "Fura olib kelish xizmati (Item)",
-   "options": "Item"
-  },
-  {
-   "description": "Mijozga Sales Invoice qatori uchun",
-   "fieldname": "logistika_xizmat_item",
-   "fieldtype": "Link",
-   "label": "Logistika xizmati (Item)",
-   "options": "Item"
-  },
-  {
    "fieldname": "xarita_section",
    "fieldtype": "Section Break",
    "label": "Xarita"
@@ -525,103 +647,11 @@
    "fieldname": "xarita_plitkalari",
    "fieldtype": "Data",
    "label": "Xarita plitkalari manzili"
-  },
-  {
-   "fieldname": "omborchi_section",
-   "fieldtype": "Section Break",
-   "label": "Omborchi"
-  },
-  {
-   "default": "0",
-   "description": "Yoqilsa Omborchi roli bor foydalanuvchilar parol bilan kirgach joylashuv, selfi va Face ID (passkey) bilan tasdiqlaydi.",
-   "fieldname": "omborchi_kirish_himoyasi",
-   "fieldtype": "Check",
-   "label": "Omborchi kirish himoyasi (GPS + selfi + Face ID)"
-  },
-  {
-   "default": "0",
-   "description": "Yoqilsa tushirish va ortishni tasdiqlash uchun tarozi vazni va rasmlar shart.",
-   "fieldname": "ombor_tarozi_majburiy",
-   "fieldtype": "Check",
-   "label": "Ombor: tarozi va rasmlar majburiy"
-  },
-  {
-   "description": "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx berilsa — har bir tushirish/ortish hujjatiga o'zi qo'shiladi",
-   "fieldname": "ombor_xizmat_section",
-   "fieldtype": "Section Break",
-   "label": "Ombor xizmatlari — tushirish va ortish"
-  },
-  {
-   "fieldname": "tushirish_kontragenti",
-   "fieldtype": "Link",
-   "label": "Tushirib olish — kontragent (Supplier)",
-   "options": "Supplier"
-  },
-  {
-   "fieldname": "tushirish_narxi",
-   "fieldtype": "Currency",
-   "label": "Tushirib olish narxi (bir fura)",
-   "options": "ombor_xizmat_valyuta"
-  },
-  {
-   "fieldname": "tushirish_harajat_turi",
-   "fieldtype": "Link",
-   "label": "Tushirib olish — harajat turi",
-   "options": "Account"
-  },
-  {
-   "fieldname": "cb_ombor_xizmat",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "ortish_kontragenti",
-   "fieldtype": "Link",
-   "label": "Ortish — kontragent (Supplier)",
-   "options": "Supplier"
-  },
-  {
-   "fieldname": "ortish_narxi",
-   "fieldtype": "Currency",
-   "label": "Ortish narxi (bir KZ fura)",
-   "options": "ombor_xizmat_valyuta"
-  },
-  {
-   "fieldname": "ortish_harajat_turi",
-   "fieldtype": "Link",
-   "label": "Ortish — harajat turi",
-   "options": "Account"
-  },
-  {
-   "fieldname": "ombor_xizmat_valyuta",
-   "fieldtype": "Link",
-   "label": "Ombor xizmatlari valyutasi",
-   "options": "Currency"
-  },
-  {
-   "description": "Ombor Holati sahifasida mijoz yukiga \"Ortishga ruxsat\" belgisini shu foydalanuvchi qo'yadi.",
-   "fieldname": "ortish_ruxsat_foydalanuvchi",
-   "fieldtype": "Link",
-   "label": "Ortishga ruxsat beruvchi",
-   "options": "User"
-  },
-  {
-   "fieldname": "tushirish_xarajat_xodimi",
-   "fieldtype": "Link",
-   "options": "User",
-   "label": "Tushirish xarajatini kirituvchi",
-   "description": "\"Mening ishim\"da xarajati kiritilmagan tushirish hujjatlari"
-  },
-  {
-   "fieldname": "ortish_xarajat_xodimi",
-   "fieldtype": "Link",
-   "options": "User",
-   "label": "Ortish xarajatini kirituvchi",
-   "description": "\"Mening ishim\"da xarajati kiritilmagan ortish hujjatlari"
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-06 20:00:00.000000",
+ "modified": "2026-12-07 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",
