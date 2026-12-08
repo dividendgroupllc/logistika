@@ -2150,3 +2150,15 @@ Haydovchining ovqat puli — Logistika Settings'dagi KZ kontragentiga qarz (nach
 2026-12-08 dan yashirin: xarajatlar kontragentlarga qarz bo'lib yoziladi. Faqat eski yozuvlar va kontragentsiz xarajat uchun zaxira (Cash/Bank),Скрыто с 2026-12-08: расходы записываются как долг контрагентам. Резерв (Cash/Bank) только для старых записей и расходов без контрагента
 """{0}"" xarajati kimga qarz ekanligi noma'lum: kontragent tanlanmagan (Logistika Settings → Kontragentlar yoki hujjatning o'zida)","Неизвестно, кому долг по расходу ""{0}"": контрагент не выбран (Logistika Settings → Контрагенты или в самом документе)"
 Kompaniya aniqlanmadi: Global Defaults'da standart kompaniyani tanlang,Компания не определена: выберите компанию по умолчанию в Global Defaults
+Order foydasi,Прибыль по заказам
+Order foydasi (sodda ko'rinish),Прибыль по заказам (простой вид)
+Order foydasini ko'rish huquqingiz yo'q,У вас нет прав просматривать прибыль по заказам
+Sotilgan,Продано
+Hali sotilmagan,Ещё не продано
+Batafsil hisobot,Подробный отчёт
+Yuklanmoqda...,Загрузка...
+Orderlar,Заказы
+Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi. Summalar {0}da. Qatorni bosing — tafsilot ochiladi.,Расход — общая себестоимость по заказу. Прибыль = продажа − себестоимость проданного груза. Суммы в {0}. Нажмите на строку — откроются детали.
+Ma'lumot yo'q,Нет данных
+CN fura,CN фура
+Hali sotilmagan yuk tannarxi (aktivda),Себестоимость ещё не проданного груза (в активе)

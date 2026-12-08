@@ -11,6 +11,10 @@ frappe.query_reports["Order Tannarxi"] = {
 		{ fieldname: "batafsil", label: __("Hujjatlar bo'yicha"), fieldtype: "Check", default: 1 },
 	],
 	initial_depth: 1,
+	onload(report) {
+		// Sodda ko'rinish (2026-12-08): har Order — bitta qator, CN va KZ furalar bilan.
+		report.page.add_inner_button(__("Order foydasi (sodda ko'rinish)"), () => frappe.set_route("order-foydasi"));
+	},
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);
 		if (!data) return value;

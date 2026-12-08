@@ -2133,3 +2133,15 @@ Haydovchining ovqat puli — Logistika Settings'dagi KZ kontragentiga qarz (nach
 2026-12-08 dan yashirin: xarajatlar kontragentlarga qarz bo'lib yoziladi. Faqat eski yozuvlar va kontragentsiz xarajat uchun zaxira (Cash/Bank),自 2026-12-08 起隐藏：费用记为对往来单位的欠款。仅作为旧记录及无往来单位费用的备用账户（现金/银行）
 """{0}"" xarajati kimga qarz ekanligi noma'lum: kontragent tanlanmagan (Logistika Settings → Kontragentlar yoki hujjatning o'zida)",费用“{0}”的欠款对象未知：未选择往来单位（Logistika Settings → 往来单位，或在单据中选择）
 Kompaniya aniqlanmadi: Global Defaults'da standart kompaniyani tanlang,无法确定公司：请在 Global Defaults 中选择默认公司
+Order foydasi,订单利润
+Order foydasi (sodda ko'rinish),订单利润（简洁视图）
+Order foydasini ko'rish huquqingiz yo'q,您无权查看订单利润
+Sotilgan,已售
+Hali sotilmagan,尚未销售
+Batafsil hisobot,详细报表
+Yuklanmoqda...,加载中...
+Orderlar,订单
+Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi. Summalar {0}da. Qatorni bosing — tafsilot ochiladi.,费用 — 订单的总成本。利润 = 销售额 − 已售货物成本。金额单位：{0}。点击行查看详情。
+Ma'lumot yo'q,暂无数据
+CN fura,中国货车
+Hali sotilmagan yuk tannarxi (aktivda),尚未销售货物成本（资产中）
