@@ -2144,3 +2144,9 @@ KZ sug'urta — boshlang'ich summa,Страховка KZ — начальная 
 Bu reysning sug'urta summasini kiriting (sug'urta bo'lmasa — 0 qoldiring),Введите сумму страховки этого рейса (если страховки нет — оставьте 0)
 Shu xizmat kimdan (qarz kimga yoziladi). Bo'sh bo'lsa — hujjatdagi kontragent,От кого эта услуга (кому записывается долг). Если пусто — контрагент документа
 Qatorda kontragent bo'lmasa — shu,Если в строке контрагент не указан — этот
+Order sizga yopiq,Order для вас закрыт
+Ovqat puli,Деньги на питание
+Haydovchining ovqat puli — Logistika Settings'dagi KZ kontragentiga qarz (nachisleniye) va reys xarajati bo'lib yoziladi (yuk yetib borganda),Деньги на питание водителя — начисляются как долг KZ контрагенту из Logistika Settings и записываются в расходы рейса (когда груз прибыл)
+2026-12-08 dan yashirin: xarajatlar kontragentlarga qarz bo'lib yoziladi. Faqat eski yozuvlar va kontragentsiz xarajat uchun zaxira (Cash/Bank),Скрыто с 2026-12-08: расходы записываются как долг контрагентам. Резерв (Cash/Bank) только для старых записей и расходов без контрагента
+"""{0}"" xarajati kimga qarz ekanligi noma'lum: kontragent tanlanmagan (Logistika Settings → Kontragentlar yoki hujjatning o'zida)","Неизвестно, кому долг по расходу ""{0}"": контрагент не выбран (Logistika Settings → Контрагенты или в самом документе)"
+Kompaniya aniqlanmadi: Global Defaults'da standart kompaniyani tanlang,Компания не определена: выберите компанию по умолчанию в Global Defaults

@@ -2127,3 +2127,9 @@ KZ sug'urta — boshlang'ich summa,KZ 保险 — 初始金额
 Bu reysning sug'urta summasini kiriting (sug'urta bo'lmasa — 0 qoldiring),请填写本行程的保险金额（无保险则保留 0）
 Shu xizmat kimdan (qarz kimga yoziladi). Bo'sh bo'lsa — hujjatdagi kontragent,该服务由谁提供（欠款记给谁）。为空时使用单据上的往来单位
 Qatorda kontragent bo'lmasa — shu,行内未填往来单位时使用此项
+Order sizga yopiq,您无权打开订单
+Ovqat puli,餐费
+Haydovchining ovqat puli — Logistika Settings'dagi KZ kontragentiga qarz (nachisleniye) va reys xarajati bo'lib yoziladi (yuk yetib borganda),司机餐费 — 记为对 Logistika Settings 中 KZ 往来单位的欠款，并计入行程费用（货物到达时）
+2026-12-08 dan yashirin: xarajatlar kontragentlarga qarz bo'lib yoziladi. Faqat eski yozuvlar va kontragentsiz xarajat uchun zaxira (Cash/Bank),自 2026-12-08 起隐藏：费用记为对往来单位的欠款。仅作为旧记录及无往来单位费用的备用账户（现金/银行）
+"""{0}"" xarajati kimga qarz ekanligi noma'lum: kontragent tanlanmagan (Logistika Settings → Kontragentlar yoki hujjatning o'zida)",费用“{0}”的欠款对象未知：未选择往来单位（Logistika Settings → 往来单位，或在单据中选择）
+Kompaniya aniqlanmadi: Global Defaults'da standart kompaniyani tanlang,无法确定公司：请在 Global Defaults 中选择默认公司

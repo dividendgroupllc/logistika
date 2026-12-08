@@ -38,7 +38,13 @@ EPSILON = 1e-6
 
 
 def get_company():
-	return frappe.db.get_value("Account", get_required_setting("sugurta_tolov_hisobi"), "company")
+	"""Kompaniya: eski "Xarajatlar to'lanadigan hisob"ning kompaniyasi (2026-12-08 dan bu maydon yashirin,
+	bo'sh bo'lishi mumkin) — bo'lmasa Global Defaults'dagi standart kompaniya."""
+	payment = frappe.db.get_single_value("Logistika Settings", "sugurta_tolov_hisobi")
+	company = (payment and frappe.db.get_value("Account", payment, "company")) or frappe.db.get_single_value("Global Defaults", "default_company")
+	if not company:
+		frappe.throw(_("Kompaniya aniqlanmadi: Global Defaults'da standart kompaniyani tanlang"))
+	return company
 
 
 def company_currency():
@@ -256,7 +262,8 @@ def sync_source_costs(doc, lines, currency, credit_account=None, posting_date=No
 	qilib yetkazilgan (COGS'ga o'tgan) qism hech qachon qaytadan buzilmaydi. Oxirgi JE
 	nomini (yoki mavjudini) qaytaradi."""
 	posting_date = posting_date or today()
-	credit_account = credit_account or get_required_setting("sugurta_tolov_hisobi")
+	# Zaxira kredit — kontragentsiz qator uchun (2026-12-08: maydon yashirin, bo'sh bo'lishi mumkin).
+	credit_account = credit_account or frappe.db.get_single_value("Logistika Settings", "sugurta_tolov_hisobi")
 	wanted = {}
 	for line in lines:
 		if flt(line["amount"]) <= EPSILON:
@@ -264,6 +271,8 @@ def sync_source_costs(doc, lines, currency, credit_account=None, posting_date=No
 		if not line.get("expense_account"):
 			frappe.throw(_('"{0}" xarajati uchun xarajat hisobi (Harajat turi) tanlanmagan').format(line["kategoriya"]))
 		credit, supplier = _line_credit(line, credit_account, party)
+		if not credit:
+			frappe.throw(_('"{0}" xarajati kimga qarz ekanligi noma\'lum: kontragent tanlanmagan (Logistika Settings → Kontragentlar yoki hujjatning o\'zida)').format(line["kategoriya"]))
 		row = {
 			"order_detail": line["order_detail"],
 			"kategoriya": line["kategoriya"],
@@ -916,7 +925,7 @@ def kz_driver(doc):
 def sync_kz_transit_costs(doc):
 	"""KZ reys xarajatlari (manba — KZ Reys Xarajati, 2026-12-06) yuk YETIB BORGANDA qarz bo'lib
 	yoziladi: haydovchi bilan kelishilgan summa — KZ haydovchiga, sug'urta — sug'urta kompaniyasiga
-	(o'z valyutasida), eski ovqat puli — KZ kontragentiga. Sana o'chirilsa — teskari. Kontragent
+	(o'z valyutasida), ovqat puli — KZ kontragentiga. Sana o'chirilsa — teskari. Kontragent
 	topilmasa — to'lov hisobiga."""
 	settings = frappe.get_single("Logistika Settings")
 	currency = doc.valyuta or company_currency()

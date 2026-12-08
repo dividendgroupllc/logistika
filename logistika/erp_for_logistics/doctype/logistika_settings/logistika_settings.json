@@ -207,9 +207,10 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "Order Detail xarajatlari (sug'urta, qo'shimcha rasxod, konteyner) va boshqa hujjatlar uchun standart Cash/Bank hisobi (JE krediti)",
+   "description": "2026-12-08 dan yashirin: xarajatlar kontragentlarga qarz bo'lib yoziladi. Faqat eski yozuvlar va kontragentsiz xarajat uchun zaxira (Cash/Bank)",
    "fieldname": "sugurta_tolov_hisobi",
    "fieldtype": "Link",
+   "hidden": 1,
    "label": "Xarajatlar to'lanadigan hisob",
    "options": "Account"
   },
@@ -651,7 +652,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-07 13:00:00.000000",
+ "modified": "2026-12-08 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

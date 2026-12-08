@@ -391,6 +391,36 @@ class TestQarzKontragent(base.TestTannarx):
 		settings.save(ignore_permissions=True)
 		self.assertEqual(self._krx(kzt).sugurta_summa, 70)
 
+	# --- 2026-12-08: KZ reysda ovqat puli; Settings'da "Xarajatlar to'lanadigan hisob" kerak emas ---
+	def test_krx_food_money_editable_and_owed_to_kz_kontragent(self):
+		field = frappe.get_meta("KZ Reys Xarajati").get_field("eski_ovqat_puli")
+		self.assertFalse(field.read_only)
+		self.assertFalse(field.depends_on)
+		_od, kzt = self._kz(kunlik_ovqat_puli=None, boshqa_harajatlar=[])
+		krx = self._krx(kzt)
+		krx.eski_ovqat_puli = 45
+		krx.save()
+		kzt.fakt_yetib_borgan = today()
+		kzt.save()
+		self.assertEqual(gl_party(self.kz_party), 45)
+		self.assertAlmostEqual(krx.reload().jami, 500 + 50 + 45)
+
+	def test_payment_account_hidden_in_settings(self):
+		self.assertTrue(frappe.get_meta("Logistika Settings").get_field("sugurta_tolov_hisobi").hidden)
+
+	def test_costs_with_kontragent_need_no_payment_account(self):
+		self.settings(sugurta_kontragenti=self.insurer, sugurta_tolov_hisobi=None)
+		self.assertTrue(tannarx.get_company())
+		od = self._od(20, sugurta=1000)
+		self._intake([(od, 100)])
+		self.assertAlmostEqual(gl_party(self.insurer), flt(1000 * CNY_RATE, 2))
+
+	def test_cost_without_kontragent_and_payment_account_names_the_gap(self):
+		self.settings(sugurta_kontragenti=None, sugurta_tolov_hisobi=None)
+		od = self._od(20, sugurta=1000)
+		with self.assertRaisesRegex(frappe.ValidationError, "kontragent"):
+			self._intake([(od, 100)])
+
 	# --- KZ sug'urta o'zgaruvchan (2026-12-07): har reysda qo'lda, Settings — boshlang'ich qiymat ---
 	def test_insurance_editable_per_trip(self):
 		meta = frappe.get_meta("KZ Reys Xarajati")

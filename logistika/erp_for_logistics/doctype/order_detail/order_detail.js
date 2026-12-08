@@ -24,6 +24,18 @@ frappe.ui.form.on("Order Detail", {
 		if (holat) holat.df.formatter = (value) => logistika.order_detail.holat_text(value);
 		if (frm.doc.title) frm.page.set_title(logistika.order_detail.title_text(frm.doc.title));
 		set_tracking_plate_options(frm);
+		// Rol cheklovlari (2026-12-08, rol_cheklov.py): Ichki logistika (Peregruz danniy xodimi) — faqat
+		// "Umumiy" va "Pekin list yuklash"; pekin list tugmasi Order Detail kirituvchida chiqmaydi.
+		const rol = frappe.boot.logistika_rol || {};
+		const saved_rows = (frm.doc.furalar || []).filter((r) => !r.__islocal);
+		if (rol.pekin_yuklash && !frm.is_new() && saved_rows.length) {
+			frm.add_custom_button(__("📦 Pekin list yuklash"), () => open_pekin_dialog(frm, saved_rows));
+		}
+		if (rol.od_faqat_umumiy) {
+			["tab_furalar", "tab_pekin", "tab_kuzatuv", "tab_hujjatlar"].forEach((tab) => frm.set_df_property(tab, "hidden", 1));
+			render_umumiy(frm);
+			return;
+		}
 		frm.add_custom_button(__("Yo'ldagi furaga qo'shish"), () => add_open_truck(frm), __("Fura"));
 		frm.add_custom_button(
 			__("Yangi haydovchi"),
@@ -35,11 +47,7 @@ frappe.ui.form.on("Order Detail", {
 				}),
 			__("Fura")
 		);
-		const saved_rows = (frm.doc.furalar || []).filter((r) => !r.__islocal);
-		// Pekin list bitta oynada (2026-12-02): fura + zavod + fayl → Kimi o'qiydi → saqlanadi.
-		if (!frm.is_new() && saved_rows.length) {
-			frm.add_custom_button(__("📦 Pekin list yuklash"), () => open_pekin_dialog(frm, saved_rows));
-		}
+		// Pekin list bitta oynada (2026-12-02): fura + zavod + fayl → Kimi o'qiydi → saqlanadi (tugma yuqorida).
 		render_pekin_lists(frm);
 		render_umumiy(frm);
 		const tracking_grid = frm.fields_dict.kunlik_kuzatuv && frm.fields_dict.kunlik_kuzatuv.grid;

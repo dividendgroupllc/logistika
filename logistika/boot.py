@@ -13,3 +13,7 @@ def extend_bootinfo(bootinfo):
 	from logistika.erp_for_logistics.ombor_kirish import boot
 
 	boot(bootinfo)
+	# Rol cheklovlari (2026-12-08): Order yopiq, Order Detail'da faqat "Umumiy", pekin list tugmasi.
+	from logistika.erp_for_logistics.rol_cheklov import flags
+
+	bootinfo.logistika_rol = flags()

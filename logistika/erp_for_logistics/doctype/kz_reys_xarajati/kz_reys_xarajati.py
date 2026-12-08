@@ -4,7 +4,7 @@
 # KZ reys puli (2026-12-06, docs/superpowers/specs/2026-12-06-kz-transit-pul-ajratish-design.md):
 # KZ Transit faqat operativ hujjat — haydovchi bilan kelishilgan summa, sug'urta (har reysda qo'lda;
 # Settings'dagi summa — boshlang'ich qiymat, 2026-12-07),
-# eski ovqat puli va "Sotuv" shu yerda. Har KZ Transit'ga bittadan; KZ Transit yaratilganda o'zi ochiladi.
+# ovqat puli (2026-12-08 dan qo'lda) va "Sotuv" shu yerda. Har KZ Transit'ga bittadan; KZ Transit yaratilganda o'zi ochiladi.
 # Tannarx manbasi — shu hujjat; xarajat yuk yetib borganda yoziladi (tannarx.sync_kz_transit_costs).
 
 import frappe
@@ -58,7 +58,7 @@ class KZReysXarajati(Document):
 			self.sugurta_valyutasi = settings.get("kz_sugurta_valyutasi") or self.sugurta_valyutasi
 
 	def total(self):
-		"""Jami — `valyuta`da: haydovchi + eski ovqat + sug'urta (boshqa valyutada bo'lsa kurs bilan)."""
+		"""Jami — `valyuta`da: haydovchi + ovqat puli + sug'urta (boshqa valyutada bo'lsa kurs bilan)."""
 		insurance = flt(self.sugurta_summa)
 		if insurance and self.sugurta_valyutasi and self.sugurta_valyutasi != self.valyuta:
 			from erpnext.setup.utils import get_exchange_rate
