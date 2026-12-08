@@ -1,0 +1,105 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-08 17:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "xitoy_eksport_hujjati",
+  "order",
+  "tomon",
+  "kim",
+  "oqildi",
+  "matn",
+  "fayl"
+ ],
+ "fields": [
+  {
+   "fieldname": "xitoy_eksport_hujjati",
+   "fieldtype": "Link",
+   "label": "Xitoy eksport hujjati",
+   "options": "Xitoy Eksport Hujjati",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "label": "Order",
+   "options": "Order",
+   "fetch_from": "xitoy_eksport_hujjati.order",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tomon",
+   "fieldtype": "Select",
+   "label": "Tomon",
+   "options": "Broker\nIchki logistika",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "kim",
+   "fieldtype": "Link",
+   "label": "Kim",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "oqildi",
+   "fieldtype": "Check",
+   "label": "O'qildi",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "matn",
+   "fieldtype": "Small Text",
+   "label": "Matn",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "fayl",
+   "fieldtype": "Attach",
+   "label": "Fayl",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-08 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Xitoy Eksport Xabar",
+ "owner": "Administrator",
+ "description": "Eksport hujjati bo'yicha broker va ichki logistika yozishmasi (paket jadvalida 💬)",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "delete": 1,
+   "export": 1
+  },
+  {
+   "role": "Ichki logistika bo'limi",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Broker",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0
+}

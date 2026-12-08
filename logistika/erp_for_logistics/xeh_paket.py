@@ -68,7 +68,10 @@ def _paket(name, ptype="read"):
 def board(name):
 	"""Forma jadvali: har qator — XEH holati, litsenziyalar, broker qaytarishi, to'lovchi va
 	(Yakunlandi bo'lsa) ichki eksport hujjati. Foydalanuvchi ko'ra olmaydigan XEH maydonlari bo'sh."""
+	from logistika.erp_for_logistics import xeh_xabar
+
 	doc = _paket(name)
+	chat = xeh_xabar.counts([r.xitoy_eksport_hujjati for r in doc.get("qatorlar") or []], xeh_xabar.my_side())
 	result = []
 	for r in doc.get("qatorlar") or []:
 		if not frappe.db.exists(XEH, r.xitoy_eksport_hujjati):
@@ -91,6 +94,7 @@ def board(name):
 				"tolovchi": x.get("tolovchi"),
 				"natija": x.eksport_hujjat_natija if x.status == _xm().YAKUN else None,
 				"hujjatlar": _files(x),
+				"xabar": chat.get(x.name, {"jami": 0, "yangi": 0}),
 			}
 		)
 	return result

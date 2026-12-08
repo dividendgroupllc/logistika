@@ -7,6 +7,7 @@
 
 const XEP = "logistika.erp_for_logistics.xeh_paket";
 const XEHM = "logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati.xitoy_eksport_hujjati";
+const XABAR = "logistika.erp_for_logistics.xeh_xabar";
 const XROLES = { log: "Ichki logistika bo'limi", broker: "Broker" };
 const ST = { q: "Qoralama", b: "Brokerda", k: "Qo'shimcha hujjat kerak", t: "To'lovchi tanlanmoqda", y: "Yakunlandi" };
 
@@ -21,7 +22,16 @@ function xesc(v) {
 frappe.ui.form.on("Xitoy Eksport Paketi", {
 	refresh(frm) {
 		frm.disable_save();
-		if (!frm.is_new()) render_board(frm);
+		if (frm.is_new()) return;
+		render_board(frm);
+		// Boshqa tomon yozsa (2026-12-08): ochiq yozishma va qatordagi sanoq yangilanadi.
+		frappe.realtime.off("xeh_xabar");
+		frappe.realtime.on("xeh_xabar", (d) => {
+			if (!cur_frm || cur_frm.doctype !== frm.doctype || cur_frm.doc.name !== frm.doc.name) return;
+			const $open = $(".xep-chat");
+			if ($open.length && $open.attr("data-xeh") === d.xeh) $open.trigger("xep-reload");
+			render_board(frm);
+		});
 	},
 });
 
@@ -36,6 +46,7 @@ function render_board(frm) {
 			const act = $b.attr("data-act");
 			const picked = $w.find("input.xep-pick:checked").map((i, el) => el.value).get();
 			const row = rows.find((x) => x.xeh === $b.attr("data-xeh"));
+			if (act === "chat") return open_chat(frm, row);
 			board_action(frm, act, row, picked);
 		});
 		$w.off("change.xep").on("change.xep", "input.xep-all", (e) => $w.find("input.xep-pick").prop("checked", e.currentTarget.checked));
@@ -75,13 +86,123 @@ function board_html(frm, rows) {
 					<div class="small"><a href="/app/xitoy-eksport-hujjati/${encodeURIComponent(x.xeh)}" target="_blank">${xesc(x.xeh)}</a></div></td>
 				<td>${files(x.hujjatlar)}</td>
 				<td>${xesc(__(x.status))}${reason}</td>
-				<td>${natija}</td><td>${payer}</td><td>${acts.join("")}</td></tr>`;
+				<td>${natija}</td><td>${payer}</td><td>${chat_cell(x)}</td><td>${acts.join("")}</td></tr>`;
 		})
 		.join("");
 	return `${head}<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size: var(--text-sm)">
 		<thead><tr><th><input type="checkbox" class="xep-all"></th><th>№</th><th>${__("Zavod")}</th><th>${__("Pekin list")}</th><th>${__("Yuklangan hujjatlar")}</th>
-		<th>${__("Holat")}</th><th>${__("Ichki eksport hujjati")}</th><th>${__("Kim to'laydi")}</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+		<th>${__("Holat")}</th><th>${__("Ichki eksport hujjati")}</th><th>${__("Kim to'laydi")}</th><th>💬 ${__("Yozishma")}</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
+
+// Yozishma (2026-12-08, WeChat o'rniga): broker va ichki logistika har zavod qatori bo'yicha izoh va fayl.
+function can_chat() {
+	return xhas(XROLES.log) || xhas(XROLES.broker);
+}
+
+function chat_cell(x) {
+	const c = x.xabar || { jami: 0, yangi: 0 };
+	const fresh = c.yangi ? ` <span class="badge badge-danger">${__("{0} yangi", [c.yangi])}</span>` : "";
+	if (!can_chat()) return c.jami ? `💬 ${c.jami}` : `<span class="text-muted">—</span>`;
+	return `<button class="btn btn-xs ${c.yangi ? "btn-warning" : "btn-default"}" data-act="chat" data-xeh="${xesc(x.xeh)}">💬 ${c.jami}${fresh}</button>`;
+}
+
+function open_chat(frm, row) {
+	$(".xep-chat").remove();
+	const $p = $(`<div class="xep-chat" data-xeh="${xesc(row.xeh)}">
+		<div class="xep-chat-head">
+			<div><b>${xesc(row.zavod || row.xeh)}</b><div class="small text-muted">${xesc(row.xeh)} · ${xesc(__(row.status))}</div></div>
+			<button class="btn btn-xs btn-default xep-chat-close" title="${__("Yopish")}">✕</button>
+		</div>
+		<div class="xep-chat-body"></div>
+		<div class="xep-chat-foot">
+			<div class="xep-chat-file small"></div>
+			<textarea class="form-control" rows="2" placeholder="${__("Izoh yozing...")}"></textarea>
+			<div class="xep-chat-btns">
+				<button class="btn btn-xs btn-default xep-chat-attach">📎 ${__("Fayl")}</button>
+				<button class="btn btn-xs btn-primary xep-chat-send">${__("Yuborish")}</button>
+			</div>
+		</div>
+	</div>`).appendTo("body");
+	let fayl = null;
+	const $body = $p.find(".xep-chat-body");
+	const show_file = (name) =>
+		$p.find(".xep-chat-file").html(name ? `📎 ${xesc(name)} <a href="#" class="xep-chat-unfile">✕</a>` : "");
+	const load = () =>
+		frappe.call(`${XABAR}.messages`, { xeh: row.xeh }).then((r) => {
+			const list = r.message || [];
+			$body.html(
+				list.length
+					? list.map(chat_message).join("")
+					: `<div class="text-muted text-center small" style="padding:24px">${__("Hali xabar yo'q — birinchi bo'lib yozing")}</div>`
+			);
+			$body.scrollTop($body[0].scrollHeight);
+		});
+	const send = () => {
+		const matn = $p.find("textarea").val().trim();
+		if (!matn && !fayl) return;
+		const $btn = $p.find(".xep-chat-send").prop("disabled", true);
+		frappe
+			.call({ method: `${XABAR}.send`, args: { xeh: row.xeh, matn, fayl } })
+			.then(() => {
+				$p.find("textarea").val("");
+				fayl = null;
+				show_file(null);
+				load();
+				render_board(frm);
+			})
+			.always(() => $btn.prop("disabled", false));
+	};
+	$p.on("xep-reload", load);
+	$p.on("click", ".xep-chat-close", () => {
+		$p.remove();
+		render_board(frm);
+	});
+	$p.on("click", ".xep-chat-send", send);
+	$p.on("keydown", "textarea", (e) => {
+		if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send();
+	});
+	$p.on("click", ".xep-chat-unfile", (e) => {
+		e.preventDefault();
+		fayl = null;
+		show_file(null);
+	});
+	$p.on("click", ".xep-chat-attach", () => {
+		new frappe.ui.FileUploader({
+			doctype: "Xitoy Eksport Hujjati",
+			docname: row.xeh,
+			allow_toggle_private: false,
+			make_attachments_public: false,
+			on_success: (file) => {
+				fayl = file.file_url;
+				show_file(file.file_name);
+			},
+		});
+	});
+	frappe.router.once("change", () => $p.remove());
+	load().then(() => render_board(frm));
+}
+
+function chat_message(m) {
+	const text = m.matn ? `<div class="xep-msg-text">${xesc(m.matn).replace(/\n/g, "<br>")}</div>` : "";
+	const file = m.fayl ? `<a href="${xesc(m.fayl)}" target="_blank">📎 ${xesc(m.fayl_nomi)}</a>` : "";
+	return `<div class="xep-msg ${m.meniki ? "me" : ""}">
+		<div class="xep-msg-meta">${xesc(m.kim_nomi)} · ${xesc(__(m.tomon))} · ${frappe.datetime.comment_when(m.vaqt)}</div>
+		${text}${file}</div>`;
+}
+
+frappe.dom.set_style(`
+.xep-chat { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 100vw; z-index: 1030; display: flex; flex-direction: column;
+	background: var(--card-bg); border-left: 1px solid var(--border-color); box-shadow: -8px 0 24px rgba(0,0,0,.08); }
+.xep-chat-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
+.xep-chat-body { flex: 1; overflow-y: auto; padding: 12px 16px; background: var(--subtle-fg); }
+.xep-chat-foot { padding: 10px 16px 14px; border-top: 1px solid var(--border-color); }
+.xep-chat-file:not(:empty) { margin-bottom: 6px; }
+.xep-chat-btns { display: flex; justify-content: space-between; margin-top: 8px; }
+.xep-msg { max-width: 85%; margin-bottom: 10px; padding: 8px 10px; border-radius: 10px; background: var(--card-bg); border: 1px solid var(--border-color); font-size: 13px; }
+.xep-msg.me { margin-left: auto; background: var(--bg-blue); border-color: var(--blue-200); }
+.xep-msg-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+.xep-msg-text { white-space: normal; word-break: break-word; }
+`);
 
 // Litsenziya va qo'shimcha hujjat fayllari — bosilsa yuklab olinadi (broker ham ko'radi).
 function files(list) {

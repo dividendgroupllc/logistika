@@ -303,6 +303,25 @@ def _packages(status, tone=""):
 
 
 PAKET_COLUMNS = (_("Paket"), _("Order"), _("KZ fura"), _("Zavodlar"), _("Kutmoqda"))
+MESSAGE_COLUMNS = (_("Paket"), _("Zavod"), _("Order"), _("Oxirgi xabar"), _("Yangi"), _("Kutmoqda"))
+
+
+def _message_rows(side):
+	"""Qarshi tomondan kelgan o'qilmagan yozishma (2026-12-08) — har zavod (XEH) bitta qator, paket ochiladi."""
+	from logistika.erp_for_logistics import xeh_xabar
+
+	new = xeh_xabar.unread(side)
+	if not new:
+		return []
+	info = {x.name: x for x in frappe.get_all(XEH, filters={"name": ["in", list(new)]}, fields=["name", "order", "xitoy_postavshik"])}
+	out = []
+	for name, m in sorted(new.items(), key=lambda kv: kv[1]["since"]):
+		if name not in info:
+			continue
+		paket = xeh_xabar.paket_of(name)
+		waiting, tone = _wait(m["since"])
+		out.append(row([paket or name, info[name].xitoy_postavshik, info[name].order, m["oxirgi"], m["soni"], waiting], ["Form", PAKET, paket] if paket else ["Form", XEH, name], tone or "blue"))
+	return out
 
 
 def _returned_rows():
@@ -340,9 +359,11 @@ def _ilb():
 	send, returned, payer = _packages(QORALAMA), _packages(QOSHIMCHA, "red"), _packages(TOLOVCHI)
 	at_broker = frappe.db.count(XEH, {"status": BROKERDA})
 	pekin, plan = _pekin_rows(), _no_plan_rows()
+	messages = _message_rows("Ichki logistika")
 	return section(
 		"ilb", _("Xitoy eksport hujjati"), _("Qaysi hujjat menda turibdi?"),
 		[
+			kpi("messages", _("Brokerdan yangi xabar"), len(messages), "blue" if messages else "", target="messages"),
 			kpi("send", _("Brokerga yuborish kerak"), len(send), "blue" if send else "", target="send"),
 			kpi("returned", _("Broker qaytardi"), len(returned), "red" if returned else "", target="returned"),
 			kpi("payment", _("To'lovchi tanlanmoqda"), len(payer), "amber" if payer else "", target="payer"),
@@ -351,6 +372,8 @@ def _ilb():
 			kpi("broker", _("Brokerda (kutilmoqda)"), at_broker),
 		],
 		[
+			table(_("Brokerdan yangi xabarlar"), MESSAGE_COLUMNS, messages, _("Yangi xabar yo'q"), key="messages",
+				hint=_("Paketni oching va zavod qatoridagi 💬 tugmasini bosing — javob yozing yoki fayl biriktiring.")),
 			table(_("Broker qo'shimcha hujjat so'radi"), PAKET_COLUMNS, returned, _("Qaytarilgan hujjat yo'q"), key="returned",
 				hint=_("Paketni oching, so'ralgan hujjatni yuklang va \"Brokerga qayta yuborish\"ni bosing.")),
 			table(_("Brokerga yuborish kerak"), PAKET_COLUMNS, send, _("Hammasi brokerga yuborilgan"), key="send",
@@ -459,15 +482,19 @@ def _br():
 	"""Broker — Xitoy eksport hujjati (2026-12-08): navbat paket (Order + KZ fura) bo'yicha; qo'shimcha
 	hujjat so'ralganlar — ichki logistikada (sabab bilan)."""
 	queue, returned = _packages(BROKERDA), _returned_rows()
+	messages = _message_rows("Broker")
 	done = frappe.db.count(XEH, {"status": ["in", [TOLOVCHI, YAKUN]], "modified": [">=", add_days(today(), -30)]})
 	return section(
 		"br", _("Broker"), _("Nimani rasmiylashtirishim kerak?"),
 		[
 			kpi("queue", _("Rasmiylashtirish kerak"), len(queue), "blue" if queue else "", target="queue"),
+			kpi("messages", _("Ichki logistikadan yangi xabar"), len(messages), "blue" if messages else "", target="messages"),
 			kpi("returned", _("Qo'shimcha hujjat kutilmoqda"), len(returned), "", target="returned"),
 			kpi("done", _("30 kunda topshirilgan"), done),
 		],
 		[
+			table(_("Ichki logistikadan yangi xabarlar"), MESSAGE_COLUMNS, messages, _("Yangi xabar yo'q"), key="messages",
+				hint=_("Paketni oching va zavod qatoridagi 💬 tugmasini bosing — javob yozing yoki fayl biriktiring.")),
 			table(_("Rasmiylashtirish kerak (eng eskisi tepada)"), PAKET_COLUMNS, queue, _("Navbat bo'sh — hammasi topshirilgan"), key="queue",
 				hint=_("Paketni oching: har zavod uchun ichki eksport hujjatini yuklang yoki qo'shimcha hujjat so'rang.")),
 			table(_("Qo'shimcha hujjat so'ralgan — ichki logistikada"), [_("Hujjat"), _("Zavod"), _("Order"), _("Sabab"), _("Kutmoqda")],

@@ -26,6 +26,7 @@ BY_ORDER = (
 	"Truck Dispatch",
 	"Logistic Documentation",
 	"Xitoy Eksport Hujjati",
+	"Xitoy Eksport Xabar",
 	"Xitoy Eksport Paketi",  # 2026-12-08: o'chirilmay yetim qolardi (paket formasi bo'sh)
 	"KZ Ortish Rejasi",
 	"KZ Reys Xarajati",
