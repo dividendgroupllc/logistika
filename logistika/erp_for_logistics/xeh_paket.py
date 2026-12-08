@@ -90,9 +90,19 @@ def board(name):
 				"kim_tolaydi": x.get("kim_tolaydi"),
 				"tolovchi": x.get("tolovchi"),
 				"natija": x.eksport_hujjat_natija if x.status == _xm().YAKUN else None,
+				"hujjatlar": _files(x),
 			}
 		)
 	return result
+
+
+def _files(x):
+	"""Yuklangan litsenziya va qo'shimcha hujjatlar — jadvalda havola bo'lib ko'rinadi (2026-12-08)."""
+	pairs = [("Litsenziya", f.fayl) for f in x.get("litsenziyalar") or []] + [("Qo'shimcha hujjat", f.fayl) for f in x.get("qoshimcha_hujjatlar") or []]
+	names = {}
+	for url, fname in frappe.get_all("File", filters={"file_url": ["in", [u for _t, u in pairs if u] or [""]]}, fields=["file_url", "file_name"], order_by="creation asc", as_list=True):
+		names.setdefault(url, fname)  # birinchi yozuv — foydalanuvchi yuklagan asl nom
+	return [{"tur": tur, "url": url, "nomi": names.get(url) or url.rsplit("/", 1)[-1]} for tur, url in pairs if url]
 
 
 def _require_file(fayl, xeh_name):

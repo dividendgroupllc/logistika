@@ -73,14 +73,22 @@ function board_html(frm, rows) {
 				<td><b>${xesc(x.zavod || "—")}</b></td>
 				<td><a href="/app/ichki-deklaratsiya/${encodeURIComponent(x.ichki_deklaratsiya || "")}" target="_blank">${xesc(x.pekin_raqami || x.ichki_deklaratsiya || "")}</a>
 					<div class="small"><a href="/app/xitoy-eksport-hujjati/${encodeURIComponent(x.xeh)}" target="_blank">${xesc(x.xeh)}</a></div></td>
-				<td>${x.litsenziyalar}</td>
+				<td>${files(x.hujjatlar)}</td>
 				<td>${xesc(__(x.status))}${reason}</td>
 				<td>${natija}</td><td>${payer}</td><td>${acts.join("")}</td></tr>`;
 		})
 		.join("");
 	return `${head}<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size: var(--text-sm)">
-		<thead><tr><th><input type="checkbox" class="xep-all"></th><th>№</th><th>${__("Zavod")}</th><th>${__("Pekin list")}</th><th>${__("Litsenziya")}</th>
+		<thead><tr><th><input type="checkbox" class="xep-all"></th><th>№</th><th>${__("Zavod")}</th><th>${__("Pekin list")}</th><th>${__("Yuklangan hujjatlar")}</th>
 		<th>${__("Holat")}</th><th>${__("Ichki eksport hujjati")}</th><th>${__("Kim to'laydi")}</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+// Litsenziya va qo'shimcha hujjat fayllari — bosilsa yuklab olinadi (broker ham ko'radi).
+function files(list) {
+	if (!(list || []).length) return `<span class="text-muted">—</span>`;
+	return list
+		.map((f) => `<div class="small"><span class="text-muted">${xesc(__(f.tur))}:</span> <a href="${xesc(f.url)}" target="_blank">📎 ${xesc(f.nomi)}</a></div>`)
+		.join("");
 }
 
 function board_action(frm, act, row, picked) {

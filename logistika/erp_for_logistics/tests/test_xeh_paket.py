@@ -75,6 +75,27 @@ class TestXehPaket(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			xeh_paket.bulk(paket.name, "send", frappe.as_json(["XEH-begona"]))  # paketda yo'q
 
+	def test_board_lists_uploaded_files(self):  # 2026-12-08: broker faqat "1" ko'rardi, fayl yo'q
+		from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksport_hujjati as xm
+
+		paket = self._load_all()
+		lic = self.file(PAKET, paket.name, "458lit.xlsx")
+		xeh_paket.add_license(self.x1, lic)
+		xm.send_to_broker(self.x1)
+		with patch.object(xm, "_reasons", return_value=["Dosmotr"]):
+			xm.request_documents(self.x1, "Dosmotr")
+		extra = self.file(PAKET, paket.name, "invoice.txt")
+		xeh_paket.add_extra(self.x1, extra)
+		row = next(b for b in xeh_paket.board(paket.name) if b["xeh"] == self.x1)
+		name = lambda url: frappe.db.get_value("File", {"file_url": url}, "file_name")  # noqa: E731
+		self.assertEqual(row["hujjatlar"], [
+			{"tur": "Litsenziya", "url": lic, "nomi": name(lic)},
+			{"tur": "Qo'shimcha hujjat", "url": extra, "nomi": name(extra)},
+		])
+		self.assertTrue(row["hujjatlar"][0]["nomi"].startswith("458lit"))
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "xitoy_eksport_paketi", "xitoy_eksport_paketi.js")).read()
+		self.assertIn("x.hujjatlar", js)
+
 	def test_license_file_must_belong_here(self):
 		self._load_all()
 		with self.assertRaises(frappe.ValidationError):
