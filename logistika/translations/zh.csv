@@ -2207,3 +2207,103 @@ Yangi xabar yo'q,没有新消息
 Yozishma,沟通
 Yozishma faqat broker va ichki logistika uchun,仅经纪人和内部物流可沟通
 {0} yangi,{0} 条新
+Faqat kamera bilan hozir olingan rasm qabul qilinadi,只接受现在用相机拍摄的照片
+Omborchi KZ furaga ortishda kiritadi — shu yerga avtomatik ko'chiriladi (KZ Transit joylashuvni shu qurilmadan oladi).,仓库管理员在装载KZ货车时填写——自动复制到此处（KZ Transit 从该设备获取位置）。
+"""Zavod omborgacha o'zi yetkazadi"" belgili Order yo'q",没有标记“工厂自行送到仓库”的订单
+"""📷 Rasm olish"" tugmasi bilan — faqat kamera",使用“📷 拍照”按钮——仅限相机
+Almashtirish uchun bitta fayl tanlang (zip emas),替换时请选择单个文件（非 zip）
+Aniqlagan,确认人
+Aniqlangan vaqt,确认时间
+Avval ED faylini yuklang,请先上传 ED 文件
+"Avval yuk qatorini qo'shing (mahsulot, soni, tonna)",请先添加货物行（产品、数量、吨数）
+Avval yuklarni jamlang — jami tonna va kubga qarab KZ furani (Truck Dispatch) biriktiring,请先汇总货物——根据总吨数和立方数分配哈萨克斯坦卡车（Truck Dispatch）
+Belgilash,标记
+Biz qilmaymiz,我们不办理
+Biz qilmaymiz — izoh,我们不办理——备注
+Bo'sh bo'lsa — Logistika Settings'dagi broker xizmati valyutasi,为空时——使用 Logistika Settings 中的报关服务币种
+"Bu Order'da ""Zavod omborgacha o'zi yetkazadi"" belgisi yo'q",此订单没有“工厂自行送到仓库”标记
+Bu hujjat paket qatorlarida topilmadi,在包裹行中未找到此文件
+Bu zavod hujjatini biz qilmaymiz: {0},此工厂的文件不由我们办理：{0}
+Chiqish joyi (xitoycha),发货地点（中文）
+ED almashtirish,替换 ED
+ED tayyor,ED 已就绪
+ED tayyor — ichki logistikaga yuborilsinmi?,ED 已就绪——发送给内部物流吗？
+"ED yuklandi. Tekshirib, ""ED tayyor""ni bosing — shundan keyin ichki logistika kim to'lashini tanlaydi.",ED 已上传。检查后点击“ED 已就绪”——之后内部物流选择付款方。
+ED yuklash,上传 ED
+Egasi (zakaz oluvchi / logistika belgilaydi),货主（由接单员/物流填写）
+Egasi aniqlandi,货主已确认
+Egasi aniqlanmagan,货主未确认
+Egasiz Yuk,无主货物
+Egasiz Yuk Qator,无主货物行
+Egasiz yuk,无主货物
+Egasiz yuk yo'q,没有无主货物
+Egasiz yuk — mijozini belgilang,无主货物——请指定客户
+Eksport hujjat turlari,出口文件类型
+Fayl tanlash,选择文件
+Faylni shu paketning o'ziga yuklang,请将文件上传到此包裹
+Fura raqami,卡车车牌
+Fura raqamini yozing,请输入卡车车牌
+Har qatorda bitta tur — eksport paketida hujjat yuklashda shu ro'yxatdan tanlanadi,每行一种类型——在出口包裹上传文件时从此列表选择
+"Hujjat ""{0}"" holatida — hujjat qo'shib bo'lmaydi",文件处于“{0}”状态——无法添加文件
+"Hujjat ""{0}"" holatida — olib tashlab bo'lmaydi",文件处于“{0}”状态——无法删除
+Hujjat almashtirildi: {0} → {1},文件已替换：{0} → {1}
+Hujjat biriktirilgan qatorlar to'lov bosqichida — almashtirib bo'lmaydi,关联此文件的行处于付款阶段——无法替换
+Hujjat hamma zavod qatorlaridan olib tashlansinmi?,从所有工厂行中删除此文件吗？
+Hujjat qo'shiladigan qator yo'q (qoralama yoki qo'shimcha hujjat so'ralgan qatorlar),没有可添加文件的行（草稿或要求补充文件的行）
+Hujjat turini ro'yxatdan tanlang,请从列表中选择文件类型
+Hujjat yuklash,上传文件
+"Ichki eksport hujjati tayyor. ""Kim to'laydi?"" — zavod, mijoz yoki ikkalasi va summani yozing: broker xizmati o'shalarga sotiladi va hujjat darhol ochiladi.",内部出口文件已就绪。“谁付款？”——工厂、客户或双方，并填写金额：报关服务将开票给他们，文件立即开放。
+Ikkalasi,双方
+Jami soni,总数量
+Jamlash,汇总
+Kamida bitta zavodni belgilang,请至少选择一个工厂
+"Kim to'lashini tanlang: Zavod, Mijoz yoki ikkalasi",请选择付款方：工厂、客户或双方
+Kim to'laydi? (har belgilangan qatorga),谁付款？（每个选中的行）
+Mijoz to'laydi (summa),客户支付（金额）
+Nega biz qilmaymiz?,为什么我们不办理？
+Nega qilmasligimiz izohini yozing,请填写我们不办理的原因
+Olib tashlash,删除
+"Omborchi egasi noma'lum yukni rasm bilan yozgan. Ochib, qaysi mijozniki (va Order) ekanini belgilang.",仓库管理员已用照片记录无主货物。请打开并指定所属客户（及订单）。
+"Omborga egasi noma'lum yuk keldi: {0}, {1} t",仓库到达无主货物：{0}，{1} 吨
+"Omborga kelgan, egasi noma'lum yuk: omborchi yozadi, mijozni zakaz oluvchi yoki logistika belgilaydi",到达仓库的无主货物：仓库管理员记录，客户由接单员或物流指定
+Omborni tanlang,请选择仓库
+Order Detail'siz,无 Order Detail
+Ortiladigan yuk topilmadi,未找到可装载的货物
+Paket hujjatlari,包裹文件
+Qabul qilish,接收
+Qaysi Order yuki keldi?,哪个订单的货物到了？
+Qaysi Order'lar yukini jamlaymiz?,汇总哪些订单的货物？
+Qaysi fura keldi (raqami),哪辆卡车到了（车牌）
+Qaysi omborga keldi,到达哪个仓库
+Qaysi zavodlarga,适用于哪些工厂
+Rejani tasdiqlashdan oldin Truck Dispatch (KZ fura) biriktiring,确认计划前请分配 Truck Dispatch（哈萨克斯坦卡车）
+Sales Invoice (mijoz),Sales Invoice（客户）
+Settings → Yuk chiqish joylari,Settings → 货物发出地点
+Summa kiritilgan to'lovchi tanlanganiga mos emas,填写金额的付款方与所选不一致
+Summa manfiy bo'lishi mumkin emas,金额不能为负
+Tamojnya,海关
+Tamojnya joylari va omborlar — KZ ortish rejasida yuk qayerdan chiqishi shu ro'yxatdan tanlanadi (xitoycha nomi bilan),海关地点和仓库——在哈萨克斯坦装载计划中从此列表选择发货地点（含中文名称）
+To'lov bosqichidagi qatorlarda almashtirilmadi: {0},付款阶段的行未替换：{0}
+To'lov summasini kiriting,请输入付款金额
+Truck Dispatch biriktirilganda o'zi to'ladi,分配 Truck Dispatch 时自动填写
+Valyuta topilmadi: {0},未找到币种：{0}
+Xitoycha nomi,中文名称
+Yuk Chiqish Joyi,货物发出地点
+Yuk chiqish joyi Settings'dagi ro'yxatda yo'q: {0},发货地点不在 Settings 列表中：{0}
+Yuk chiqish joylari,货物发出地点
+Yuk chiqish joylari (KZ ortish rejasi),货物发出地点（哈萨克斯坦装载计划）
+Yuk qayerdan chiqadi,货物从哪里发出
+Zavod olib kelgan yuk,工厂送来的货物
+Zavod to'laydi (summa),工厂支付（金额）
+Zavod va mijoz,工厂和客户
+Zip ichida fayl yo'q,zip 中没有文件
+Zip yuklasangiz — ichidagi har fayl alohida hujjat bo'ladi,上传 zip 时——其中每个文件都成为单独的文件
+biz qilmaymiz,我们不办理
+broker ED'ni almashtirdi,报关员已替换 ED
+ichki logistika hujjatni almashtirdi,内部物流已替换文件
+📷 Rasm olish,📷 拍照
+Xavfli yuk (opasniy gruz),危险货物
+Zavod omborgacha o'zi yetkazadi,工厂自行送到仓库
+Belgilansa — KZ reysida sug'urta qilinmaydi (sug'urta summasi 0),勾选后——哈萨克斯坦行程不投保（保险金额为 0）
+"Belgilansa — Order Detail (Xitoy furasi) ochilmaydi: omborchi qaysi fura qachon kelganini rasm bilan qabul qiladi (""Zavod olib kelgan yuk"")",勾选后——不创建 Order Detail（中国卡车）：仓库管理员用照片记录哪辆卡车何时到达（“工厂送来的货物”）
+"Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi. Order'da ""Xavfli yuk"" belgilangan bo'lsa — sug'urta qilinmaydi (0).",每个行程单独填写。若 Logistika Settings 中有金额——行程开启时作为初始值。若订单标记为“危险货物”——不投保（0）。

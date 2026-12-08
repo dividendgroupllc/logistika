@@ -14,6 +14,7 @@
   "kliyent",
   "xitoy_postavshik",
   "status",
+  "qilinmaydi_izoh",
   "sec_furalar",
   "furalar",
   "sec_litsenziya",
@@ -27,6 +28,8 @@
   "sec_tolovchi",
   "kim_tolaydi",
   "tolovchi",
+  "zavod_summa",
+  "mijoz_summa",
   "rad_izohi",
   "sec_tolov",
   "chek",
@@ -35,6 +38,7 @@
   "cb_tolov",
   "tolov_hisobi",
   "sales_invoice",
+  "sales_invoice_mijoz",
   "payment_entry"
  ],
  "fields": [
@@ -85,7 +89,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Qoralama\nBrokerda\nQo'shimcha hujjat kerak\nTo'lovchi tanlanmoqda\nYakunlandi",
+   "options": "Qoralama\nBrokerda\nQo'shimcha hujjat kerak\nTo'lovchi tanlanmoqda\nYakunlandi\nBiz qilmaymiz",
    "read_only": 1
   },
   {
@@ -245,7 +249,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Kim to'laydi",
-   "options": "\nZavod\nMijoz",
+   "options": "\nZavod\nMijoz\nIkkalasi",
    "permlevel": 4,
    "read_only": 1
   },
@@ -276,10 +280,42 @@
    "in_standard_filter": 1,
    "label": "Pekin list / invoice raqami",
    "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.qilinmaydi_izoh",
+   "fieldname": "qilinmaydi_izoh",
+   "fieldtype": "Small Text",
+   "label": "Biz qilmaymiz — izoh",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.zavod_summa",
+   "fieldname": "zavod_summa",
+   "fieldtype": "Float",
+   "label": "Zavod to'laydi (summa)",
+   "permlevel": 4,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.mijoz_summa",
+   "fieldname": "mijoz_summa",
+   "fieldtype": "Float",
+   "label": "Mijoz to'laydi (summa)",
+   "permlevel": 4,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.sales_invoice_mijoz",
+   "fieldname": "sales_invoice_mijoz",
+   "fieldtype": "Link",
+   "label": "Sales Invoice (mijoz)",
+   "options": "Sales Invoice",
+   "permlevel": 2,
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-08 14:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Xitoy Eksport Hujjati",

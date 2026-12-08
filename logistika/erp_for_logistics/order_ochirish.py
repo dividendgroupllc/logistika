@@ -45,7 +45,7 @@ VOUCHER_FIELDS = {
 	"Logistic Documentation": ("tannarx_je",),
 	"KZ Reys Xarajati": ("tannarx_je",),
 	"KZ Transit": ("yetkazish_je", "sales_invoice"),
-	"Xitoy Eksport Hujjati": ("sales_invoice", "payment_entry"),
+	"Xitoy Eksport Hujjati": ("sales_invoice", "sales_invoice_mijoz", "payment_entry"),
 }
 RELATED = (
 	("Comment", "reference_doctype", "reference_name"),

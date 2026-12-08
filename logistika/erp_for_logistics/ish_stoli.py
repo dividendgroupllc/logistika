@@ -77,7 +77,7 @@ def _open_trucks():
 			f.sugurta, f.zavoddan_chiqish_sanasi, f.fakt_chiqish_sanasi, f.xitoy_fura_telefon
 		from `tabOrder Detail Fura` f
 		inner join `tabOrder Detail` od on od.name = f.parent
-		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1
+		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1 and ifnull(o.zavod_yetkazadi, 0) = 0
 		where f.parenttype = 'Order Detail' and f.fura_holati in ('Reja', 'Yo''lda') and ifnull(f.xitoy_mashina_nomeri, '') != ''
 		order by f.kelish_sanasi""",
 		as_dict=True,
@@ -344,6 +344,7 @@ def _pekin_rows():
 		where f.parenttype = 'Order Detail' and ifnull(f.xitoy_mashina_nomeri, '') != ''
 			and ifnull(f.fura_holati, '') not in ('KZ''ga ortildi', 'Bekor')
 			and not exists (select 1 from `tabIchki Deklaratsiya` d where d.order_detail = f.parent and d.xitoy_mashina_nomeri = f.xitoy_mashina_nomeri)
+			and not exists (select 1 from `tabOrder` o where o.name = od.`order` and o.zavod_yetkazadi = 1)
 		order by f.kelish_sanasi is null, f.kelish_sanasi asc, f.creation asc limit 100""",
 		as_dict=True,
 	)
@@ -564,7 +565,16 @@ def _bx():
 	)
 
 
+def _unknown_rows():
+	"""Egasiz yuk (2026-12-09) — omborga kelgan, mijozi hali belgilanmagan."""
+	return [
+		row([d.name, d.ombor, _d(d.sana), flt(d.jami_tonna, 3), _wait(d.creation)[0]], ["Form", "Egasiz Yuk", d.name], "amber")
+		for d in frappe.get_all("Egasiz Yuk", filters={"holat": "Egasi aniqlanmagan"}, fields=["name", "ombor", "sana", "jami_tonna", "creation"], order_by="creation asc")
+	]
+
+
 def _zo():
+	unknown = _unknown_rows()
 	waiting = frappe.get_all("Order", filters={"docstatus": 1, "javob_kutilmoqda": 1}, fields=["name", "kliyent", "modified"], order_by="modified asc")
 	orders = frappe.get_all("Order", filters={"docstatus": 1}, fields=["name", "kliyent", "yetkazish_sanasi"], order_by="creation desc", limit=30)
 	overdue = [o for o in orders if o.yetkazish_sanasi and getdate(o.yetkazish_sanasi) < getdate(today())]
@@ -574,8 +584,11 @@ def _zo():
 			kpi("waiting", _("Javobsiz xabarlar"), len(waiting), "blue" if waiting else ""),
 			kpi("orders", _("Faol buyurtmalar"), len(orders)),
 			kpi("overdue", _("Yetkazish sanasi o'tgan"), len(overdue), "red" if overdue else ""),
+			kpi("unknown", _("Egasiz yuk"), len(unknown), "amber" if unknown else "", target="unknown"),
 		],
 		[
+			table(_("Egasiz yuk — mijozini belgilang"), [_("Hujjat"), _("Ombor"), _("Sana"), _("Tonna"), _("Kutmoqda")], unknown, _("Egasiz yuk yo'q"), key="unknown",
+				hint=_("Omborchi egasi noma'lum yukni rasm bilan yozgan. Ochib, qaysi mijozniki (va Order) ekanini belgilang.")),
 			table(_("Javob kutayotgan chatlar"), [_("Order"), _("Mijoz")], [row([o.name, o.kliyent], ["Form", "Order", o.name]) for o in waiting]),
 			table(_("Buyurtmalar"), [_("Order"), _("Mijoz"), _("Yetkazish")],
 				[row([o.name, o.kliyent, _d(o.yetkazish_sanasi)], ["Form", "Order", o.name], "red" if o in overdue else "") for o in orders]),

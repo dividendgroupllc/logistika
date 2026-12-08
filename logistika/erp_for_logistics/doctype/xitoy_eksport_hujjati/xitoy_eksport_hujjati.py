@@ -5,9 +5,12 @@
 #   Qoralama (ichki logistika: Order, yo'ldagi furalar, eksport litsenziyalari)
 #   → Brokerda (broker: yuklab oladi, bojxonaga kiritadi)
 #       → Qo'shimcha hujjat kerak (sabab + izoh) → ichki logistika yuklaydi → Brokerda
-#       → broker ichki eksport hujjatini yuklaydi → To'lovchi tanlanmoqda (2026-12-08 gacha "To'lov kutilmoqda")
-#   → ichki logistika "Kim to'laydi" (Zavod / Mijoz) ni tanlaydi: o'shanga "Broker xizmati"
-#     sotuvi (Sales Invoice, qarz) → Yakunlandi — eksport hujjati darhol ochiladi.
+#       → broker ichki eksport hujjatini (ED) yuklaydi — almashtira oladi — va "ED tayyor"ni bosadi
+#         → To'lovchi tanlanmoqda (2026-12-09; 2026-12-08 gacha "To'lov kutilmoqda")
+#   → ichki logistika kim to'lashini tanlaydi va summani o'zi yozadi (2026-12-09, Settings'dan emas):
+#     zavod va/yoki mijoz — har biriga o'z summasiga "Broker xizmati" sotuvi (Sales Invoice, qarz)
+#     → Yakunlandi — eksport hujjati darhol ochiladi.
+#   Qoralamadagi zavod qatorini "Biz qilmaymiz" deb belgilash mumkin (izoh bilan; qaytarsa bo'ladi).
 #     (2026-12-01 gacha: to'lov cheki + buxgalter yordamchisi tasdig'i — olib tashlandi.)
 # Broker yuklagan hujjat "Yakunlandi"gacha ichki logistikaga ko'rinmaydi: fayl alohida
 # "Xitoy Eksport Yopiq Fayl" hujjatiga biriktiriladi (ichki logistika uni o'qiy olmaydi —
@@ -26,12 +29,17 @@ from logistika.erp_for_logistics import topshiriq
 
 DOCTYPE = "Xitoy Eksport Hujjati"
 HOLDER = "Xitoy Eksport Yopiq Fayl"
-SYSTEM_FIELDS = ("eksport_hujjat", "eksport_hujjat_natija", "tolov_hisobi", "sales_invoice", "payment_entry", "rad_izohi", "summa", "valyuta", "kim_tolaydi", "tolovchi", "chek")
+SYSTEM_FIELDS = (
+	"eksport_hujjat", "eksport_hujjat_natija", "tolov_hisobi", "sales_invoice", "sales_invoice_mijoz", "payment_entry", "rad_izohi",
+	"summa", "zavod_summa", "mijoz_summa", "valyuta", "kim_tolaydi", "tolovchi", "chek", "qilinmaydi_izoh",
+)
 DEFAULT_PRICE, DEFAULT_CURRENCY = 600, "CNY"
 LOGISTIKA, BROKER = "Ichki logistika bo'limi", "Broker"
 QORALAMA, BROKERDA, QOSHIMCHA = "Qoralama", "Brokerda", "Qo'shimcha hujjat kerak"
 TOLOV, YAKUN = "To'lovchi tanlanmoqda", "Yakunlandi"
+SKIP = "Biz qilmaymiz"
 PAYERS = {"Zavod": "xitoy_postavshik", "Mijoz": "kliyent"}
+BOTH = "Ikkalasi"
 
 
 class XitoyEksportHujjati(Document):
@@ -116,8 +124,8 @@ class XitoyEksportHujjati(Document):
 		if not before or self.flags.status_transition:
 			return
 		def differs(field):
-			if field == "summa":
-				return flt(self.summa) != flt(before.summa)
+			if field in ("summa", "zavod_summa", "mijoz_summa"):
+				return flt(self.get(field)) != flt(before.get(field))
 			return cstr(self.get(field)) != cstr(before.get(field))
 
 		if any(differs(f) for f in SYSTEM_FIELDS) or len(self.qaytarishlar) != len(before.qaytarishlar):
@@ -156,7 +164,8 @@ def _move(doc, status, notify_role, message, **values):
 	doc.flags.status_transition = True
 	doc.flags.ignore_permissions = True
 	doc.save()
-	notify(doc, notify_role, message)
+	if notify_role:
+		notify(doc, notify_role, message)
 	return {"status": status}
 
 
@@ -198,16 +207,20 @@ def resend_to_broker(name):
 @frappe.whitelist()
 def prepare_export_upload(name):
 	"""Broker faylni yuklashidan oldin — shu hujjatning yopiq saqlovi (yo'q bo'lsa yaratiladi)."""
-	doc = _load(name, (BROKERDA,), BROKER)
+	doc = _load(name, ED_STATUSES, BROKER)
 	holder = frappe.db.get_value(HOLDER, {"hujjat": doc.name})
 	if not holder:
 		holder = frappe.get_doc({"doctype": HOLDER, "hujjat": doc.name}).insert(ignore_permissions=True).name
 	return holder
 
 
+ED_STATUSES = (BROKERDA, TOLOV)  # ED kim to'lashi tanlanguncha almashtiriladi
+
+
 @frappe.whitelist()
 def upload_export_document(name, fayl):
-	doc = _load(name, (BROKERDA,), BROKER)
+	"""Broker ED'ni yuklaydi yoki almashtiradi (2026-12-09): holat o'zgarmaydi — "ED tayyor" alohida."""
+	doc = _load(name, ED_STATUSES, BROKER)
 	holder = frappe.db.get_value(HOLDER, {"hujjat": doc.name})
 	file = (
 		frappe.db.get_value(
@@ -221,35 +234,91 @@ def upload_export_document(name, fayl):
 	)
 	if not file:
 		frappe.throw(_("Ichki eksport hujjatini shu hujjatning \"Ichki eksport hujjatini yuklash\" tugmasi orqali yopiq (private) holda yuklang"))
+	replaced = bool(frappe.db.get_value(HOLDER, holder, "fayl"))
 	frappe.db.set_value(HOLDER, holder, "fayl", fayl, update_modified=False)
+	if doc.eksport_hujjat != holder:
+		doc.eksport_hujjat = holder
+		doc.flags.status_transition = True
+		doc.flags.ignore_permissions = True
+		doc.save()
+	if replaced and doc.status == TOLOV:
+		notify(doc, LOGISTIKA, _("broker ED'ni almashtirdi"))
+	return {"status": doc.status, "almashtirildi": replaced}
+
+
+@frappe.whitelist()
+def ed_ready(name):
+	"""Broker "ED tayyor"ni bosadi — ichki logistika kim to'lashini tanlaydi."""
+	doc = _load(name, (BROKERDA,), BROKER)
+	holder = frappe.db.get_value(HOLDER, {"hujjat": doc.name})
+	if not (holder and frappe.db.get_value(HOLDER, holder, "fayl")):
+		frappe.throw(_("Avval ED faylini yuklang"))
 	return _move(doc, TOLOV, LOGISTIKA, _("ichki eksport hujjati tayyor — kim to'lashini tanlang"), eksport_hujjat=holder)
 
 
 @frappe.whitelist()
-def set_payer(name, kim_tolaydi):
-	"""Ichki logistika kim to'lashini tanlaydi: broker xizmati zavodga yoki mijozga sotiladi
-	(Sales Invoice — qarz; summa Logistika Settings'dan) va eksport hujjati ochiladi."""
+def skip(name, izoh=None):
+	"""Ichki logistika: bu zavod qatorini biz qilmaymiz (izoh majburiy) — brokerga bormaydi."""
+	doc = _load(name, (QORALAMA,), LOGISTIKA)
+	izoh = (izoh or "").strip()
+	if not izoh:
+		frappe.throw(_("Nega qilmasligimiz izohini yozing"))
+	return _move(doc, SKIP, None, None, qilinmaydi_izoh=izoh)
+
+
+@frappe.whitelist()
+def unskip(name):
+	doc = _load(name, (SKIP,), LOGISTIKA)
+	return _move(doc, QORALAMA, None, None, qilinmaydi_izoh=None)
+
+
+def _payer_amounts(kim_tolaydi, zavod_summa, mijoz_summa):
+	"""Summalar qo'lda (2026-12-09): kim to'lashi — summasi yozilganlardan."""
+	amounts = {"Zavod": flt(zavod_summa), "Mijoz": flt(mijoz_summa)}
+	if any(v < 0 for v in amounts.values()):
+		frappe.throw(_("Summa manfiy bo'lishi mumkin emas"))
+	payers = [k for k, v in amounts.items() if v > 0]
+	if kim_tolaydi and kim_tolaydi not in (*PAYERS, BOTH):
+		frappe.throw(_("Kim to'lashini tanlang: Zavod, Mijoz yoki ikkalasi"))
+	if not payers:
+		frappe.throw(_("To'lov summasini kiriting"))
+	kim = BOTH if len(payers) == 2 else payers[0]
+	if kim_tolaydi and kim_tolaydi != kim:
+		frappe.throw(_("Summa kiritilgan to'lovchi tanlanganiga mos emas"))
+	return kim, amounts
+
+
+@frappe.whitelist()
+def set_payer(name, kim_tolaydi=None, zavod_summa=None, mijoz_summa=None, valyuta=None):
+	"""Ichki logistika kim to'lashini tanlaydi va summani o'zi yozadi: zavod va/yoki mijozga o'z
+	summasiga broker xizmati sotuvi (Sales Invoice — qarz) va eksport hujjati ochiladi."""
 	doc = _load(name, (TOLOV,), LOGISTIKA)
-	if kim_tolaydi not in PAYERS:
-		frappe.throw(_("Kim to'lashini tanlang: Zavod yoki Mijoz"))
-	customer = doc.get(PAYERS[kim_tolaydi])
-	if not customer:
-		frappe.throw(_("Hujjatda {0} ko'rsatilmagan").format(_("Xitoy postavshik (zavod)") if kim_tolaydi == "Zavod" else _("Kliyent")))
-	settings = frappe.get_cached_doc("Logistika Settings")
-	doc.summa = flt(settings.get("broker_xizmat_summa")) or DEFAULT_PRICE
-	doc.valyuta = settings.get("broker_xizmat_valyuta") or DEFAULT_CURRENCY
+	kim, amounts = _payer_amounts(kim_tolaydi, zavod_summa, mijoz_summa)
+	for payer, amount in amounts.items():
+		if amount > 0 and not doc.get(PAYERS[payer]):
+			frappe.throw(_("Hujjatda {0} ko'rsatilmagan").format(_("Xitoy postavshik (zavod)") if payer == "Zavod" else _("Kliyent")))
+	doc.valyuta = valyuta or frappe.db.get_single_value("Logistika Settings", "broker_xizmat_valyuta") or DEFAULT_CURRENCY
+	if not frappe.db.exists("Currency", doc.valyuta):
+		frappe.throw(_("Valyuta topilmadi: {0}").format(doc.valyuta))
+	doc.summa = amounts["Zavod"] + amounts["Mijoz"]
 	user = frappe.session.user
+	sales = {}
 	with _as_system():
-		si = _create_sale(doc, customer, user)
+		for payer, amount in amounts.items():
+			if amount > 0:
+				sales[payer] = _create_sale(doc, doc.get(PAYERS[payer]), user, amount)
 		natija = _release_export_file(doc)
 	return _move(
 		doc,
 		YAKUN,
 		LOGISTIKA,
-		_("to'lovchi tanlandi ({0}) — ichki eksport hujjati ochildi").format(_(kim_tolaydi)),
-		kim_tolaydi=kim_tolaydi,
-		tolovchi=customer,
-		sales_invoice=si,
+		_("to'lovchi tanlandi ({0}) — ichki eksport hujjati ochildi").format(_(kim)),
+		kim_tolaydi=kim,
+		tolovchi=doc.xitoy_postavshik if kim == BOTH else doc.get(PAYERS[kim]),
+		zavod_summa=amounts["Zavod"],
+		mijoz_summa=amounts["Mijoz"],
+		sales_invoice=sales.get("Zavod") or sales.get("Mijoz"),
+		sales_invoice_mijoz=sales.get("Mijoz") if kim == BOTH else None,
 		eksport_hujjat_natija=natija,
 		rad_izohi=None,
 	)
@@ -266,7 +335,7 @@ def _release_export_file(doc):
 	return topshiriq.release_file(source, HOLDER, DOCTYPE, doc.name, "eksport_hujjat_natija")
 
 
-def _create_sale(doc, customer, user):
+def _create_sale(doc, customer, user, amount=None):
 	from erpnext.accounts.party import get_party_account_currency
 	from erpnext.setup.utils import get_exchange_rate
 
@@ -274,15 +343,16 @@ def _create_sale(doc, customer, user):
 	from logistika.erp_for_logistics.tannarx import get_company
 
 	company = get_company()
+	amount = flt(doc.summa if amount is None else amount)
 	# Sotuv to'lovchining debitor hisobi valyutasida (ERPNext boshqasiga ruxsat bermaydi).
 	party_currency = get_party_account_currency("Customer", customer, company)
 	if doc.valyuta == party_currency:
-		rate = flt(doc.summa)
+		rate = amount
 	else:
 		kurs = get_exchange_rate(doc.valyuta, party_currency, today())
 		if not kurs:
 			frappe.throw(_("{0} → {1} kursi topilmadi — Currency Exchange'ga qo'shing").format(doc.valyuta, party_currency))
-		rate = flt(flt(doc.summa) * flt(kurs), 2)
+		rate = flt(amount * flt(kurs), 2)
 
 	si = frappe.get_doc(
 		{
@@ -293,7 +363,7 @@ def _create_sale(doc, customer, user):
 			"posting_date": today(),
 			"set_posting_time": 1,
 			"remarks": _("Broker xizmati — {0} ({1}), {2} {3}. Tanladi: {4}").format(
-				doc.name, doc.order, flt(doc.summa), doc.valyuta, user
+				doc.name, doc.order, amount, doc.valyuta, user
 			),
 			"items": [
 				{
@@ -304,7 +374,7 @@ def _create_sale(doc, customer, user):
 					"income_account": frappe.db.get_single_value("Logistika Settings", "broker_xizmat_daromad_hisobi") or None,
 				}
 			],
-			# Summa aynan Settings'dagidek bo'lishi uchun standart soliq shabloni qo'llanmaydi.
+			# Summa aynan kiritilgandek bo'lishi uchun standart soliq shabloni qo'llanmaydi.
 			"taxes_and_charges": None,
 			"taxes": [],
 		}

@@ -22,6 +22,8 @@
   "cb_yuk",
   "jami_kub",
   "yuk_fayli",
+  "xavfli_yuk",
+  "zavod_yetkazadi",
   "sec_xizmat",
   "xizmat_olchovi",
   "cb2",
@@ -173,8 +175,8 @@
    "fieldtype": "Link",
    "label": "Valyuta",
    "options": "Currency",
-   "read_only": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "read_only": 1
   },
   {
    "fieldname": "sec_narx",
@@ -273,26 +275,26 @@
   {
    "allow_on_submit": 1,
    "default": "1",
+   "description": "Belgi olib tashlansa — CO'ni mijoz qiladi, Logistic Documentation'da CO ko'rinmaydi",
    "fieldname": "co_bizda",
    "fieldtype": "Check",
-   "label": "CO'ni biz qilamiz",
-   "description": "Belgi olib tashlansa — CO'ni mijoz qiladi, Logistic Documentation'da CO ko'rinmaydi"
+   "label": "CO'ni biz qilamiz"
   },
   {
    "allow_on_submit": 1,
    "default": "1",
+   "description": "Belgi olib tashlansa — tashqi brokerga yuborilmaydi: CMR (va ED) tayyor bo'lgach Logistic Documentation yakunlanadi",
    "fieldname": "tranzit_bizda",
    "fieldtype": "Check",
-   "label": "Tranzit rasmiylashtiruvini biz qilamiz",
-   "description": "Belgi olib tashlansa — tashqi brokerga yuborilmaydi: CMR (va ED) tayyor bo'lgach Logistic Documentation yakunlanadi"
+   "label": "Tranzit rasmiylashtiruvini biz qilamiz"
   },
   {
    "allow_on_submit": 1,
    "default": "0",
+   "description": "Bitta Loading List'da bir nechta zavod yuki: pekin list yuklanganda har qatorga zavod (shu jadvaldagilardan) tanlanadi, tizim zavod + raqam bo'yicha alohida pekin listlarga bo'ladi",
    "fieldname": "mix_zakaz",
    "fieldtype": "Check",
-   "label": "Mix zakaz",
-   "description": "Bitta Loading List'da bir nechta zavod yuki: pekin list yuklanganda har qatorga zavod (shu jadvaldagilardan) tanlanadi, tizim zavod + raqam bo'yicha alohida pekin listlarga bo'ladi"
+   "label": "Mix zakaz"
   },
   {
    "allow_on_submit": 1,
@@ -301,6 +303,22 @@
    "fieldtype": "Table",
    "label": "Zavodlar",
    "options": "Order Zavod"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "description": "Belgilansa — KZ reysida sug'urta qilinmaydi (sug'urta summasi 0)",
+   "fieldname": "xavfli_yuk",
+   "fieldtype": "Check",
+   "label": "Xavfli yuk (opasniy gruz)"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "description": "Belgilansa — Order Detail (Xitoy furasi) ochilmaydi: omborchi qaysi fura qachon kelganini rasm bilan qabul qiladi (\"Zavod olib kelgan yuk\")",
+   "fieldname": "zavod_yetkazadi",
+   "fieldtype": "Check",
+   "label": "Zavod omborgacha o'zi yetkazadi"
   }
  ],
  "grid_page_length": 50,
@@ -332,7 +350,7 @@
    "link_fieldname": "order"
   }
  ],
- "modified": "2026-12-06 21:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order",
@@ -417,15 +435,15 @@
    "share": 1
   },
   {
-   "role": "System Manager",
    "permlevel": 1,
    "read": 1,
+   "role": "System Manager",
    "write": 1
   },
   {
-   "role": "Zakaz oluvchi",
    "permlevel": 1,
    "read": 1,
+   "role": "Zakaz oluvchi",
    "write": 1
   }
  ],

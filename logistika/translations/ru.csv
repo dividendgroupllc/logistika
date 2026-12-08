@@ -2224,3 +2224,103 @@ Yangi xabar yo'q,Новых сообщений нет
 Yozishma,Переписка
 Yozishma faqat broker va ichki logistika uchun,Переписка доступна только брокеру и внутренней логистике
 {0} yangi,{0} новых
+Faqat kamera bilan hozir olingan rasm qabul qilinadi,"Принимается только фото, сделанное камерой сейчас"
+Omborchi KZ furaga ortishda kiritadi — shu yerga avtomatik ko'chiriladi (KZ Transit joylashuvni shu qurilmadan oladi).,Вводит кладовщик при загрузке KZ фуры — копируется сюда автоматически (KZ Transit берёт местоположение с этого устройства).
+"""Zavod omborgacha o'zi yetkazadi"" belgili Order yo'q",Нет заказов с отметкой «Завод сам доставляет до склада»
+"""📷 Rasm olish"" tugmasi bilan — faqat kamera",Кнопкой «📷 Сделать фото» — только камера
+Almashtirish uchun bitta fayl tanlang (zip emas),Для замены выберите один файл (не zip)
+Aniqlagan,Определил
+Aniqlangan vaqt,Время определения
+Avval ED faylini yuklang,Сначала загрузите файл ЭД
+"Avval yuk qatorini qo'shing (mahsulot, soni, tonna)","Сначала добавьте строку груза (товар, количество, тонны)"
+Avval yuklarni jamlang — jami tonna va kubga qarab KZ furani (Truck Dispatch) biriktiring,Сначала соберите грузы — по общему тоннажу и кубам назначьте фуру KZ (Truck Dispatch)
+Belgilash,Отметить
+Biz qilmaymiz,Не мы делаем
+Biz qilmaymiz — izoh,Не мы делаем — комментарий
+Bo'sh bo'lsa — Logistika Settings'dagi broker xizmati valyutasi,Если пусто — валюта услуги брокера из Logistika Settings
+"Bu Order'da ""Zavod omborgacha o'zi yetkazadi"" belgisi yo'q",В этом заказе нет отметки «Завод сам доставляет до склада»
+Bu hujjat paket qatorlarida topilmadi,Этот документ не найден в строках пакета
+Bu zavod hujjatini biz qilmaymiz: {0},Документ этого завода делаем не мы: {0}
+Chiqish joyi (xitoycha),Место отправки (по-китайски)
+ED almashtirish,Заменить ЭД
+ED tayyor,ЭД готова
+ED tayyor — ichki logistikaga yuborilsinmi?,ЭД готова — отправить во внутреннюю логистику?
+"ED yuklandi. Tekshirib, ""ED tayyor""ni bosing — shundan keyin ichki logistika kim to'lashini tanlaydi.","ЭД загружена. Проверьте и нажмите «ЭД готова» — после этого внутренняя логистика выберет, кто платит."
+ED yuklash,Загрузить ЭД
+Egasi (zakaz oluvchi / logistika belgilaydi),Владелец (указывает приёмщик заказов / логистика)
+Egasi aniqlandi,Владелец определён
+Egasi aniqlanmagan,Владелец не определён
+Egasiz Yuk,Груз без владельца
+Egasiz Yuk Qator,Строка груза без владельца
+Egasiz yuk,Груз без владельца
+Egasiz yuk yo'q,Нет груза без владельца
+Egasiz yuk — mijozini belgilang,Груз без владельца — укажите клиента
+Eksport hujjat turlari,Типы экспортных документов
+Fayl tanlash,Выбрать файл
+Faylni shu paketning o'ziga yuklang,Загрузите файл в этот пакет
+Fura raqami,Номер фуры
+Fura raqamini yozing,Укажите номер фуры
+Har qatorda bitta tur — eksport paketida hujjat yuklashda shu ro'yxatdan tanlanadi,По одному типу в строке — при загрузке документа в экспортный пакет выбирается из этого списка
+"Hujjat ""{0}"" holatida — hujjat qo'shib bo'lmaydi",Документ в статусе «{0}» — добавить документ нельзя
+"Hujjat ""{0}"" holatida — olib tashlab bo'lmaydi",Документ в статусе «{0}» — удалить нельзя
+Hujjat almashtirildi: {0} → {1},Документ заменён: {0} → {1}
+Hujjat biriktirilgan qatorlar to'lov bosqichida — almashtirib bo'lmaydi,Строки с этим документом на этапе оплаты — заменить нельзя
+Hujjat hamma zavod qatorlaridan olib tashlansinmi?,Удалить документ из всех строк заводов?
+Hujjat qo'shiladigan qator yo'q (qoralama yoki qo'shimcha hujjat so'ralgan qatorlar),Нет строк для добавления документа (черновики или строки с запросом доп. документов)
+Hujjat turini ro'yxatdan tanlang,Выберите тип документа из списка
+Hujjat yuklash,Загрузить документ
+"Ichki eksport hujjati tayyor. ""Kim to'laydi?"" — zavod, mijoz yoki ikkalasi va summani yozing: broker xizmati o'shalarga sotiladi va hujjat darhol ochiladi.","Внутренний экспортный документ готов. «Кто платит?» — завод, клиент или оба, укажите сумму: услуга брокера продаётся им, и документ сразу открывается."
+Ikkalasi,Оба
+Jami soni,Всего количество
+Jamlash,Собрать
+Kamida bitta zavodni belgilang,Отметьте хотя бы один завод
+"Kim to'lashini tanlang: Zavod, Mijoz yoki ikkalasi","Выберите, кто платит: Завод, Клиент или оба"
+Kim to'laydi? (har belgilangan qatorga),Кто платит? (для каждой отмеченной строки)
+Mijoz to'laydi (summa),Платит клиент (сумма)
+Nega biz qilmaymiz?,Почему не мы делаем?
+Nega qilmasligimiz izohini yozing,"Напишите, почему мы не делаем"
+Olib tashlash,Удалить
+"Omborchi egasi noma'lum yukni rasm bilan yozgan. Ochib, qaysi mijozniki (va Order) ekanini belgilang.",Кладовщик записал груз без владельца с фото. Откройте и укажите клиента (и заказ).
+"Omborga egasi noma'lum yuk keldi: {0}, {1} t","На склад пришёл груз без владельца: {0}, {1} т"
+"Omborga kelgan, egasi noma'lum yuk: omborchi yozadi, mijozni zakaz oluvchi yoki logistika belgilaydi","Пришедший на склад груз без владельца: записывает кладовщик, клиента указывает приёмщик заказов или логистика"
+Omborni tanlang,Выберите склад
+Order Detail'siz,Без Order Detail
+Ortiladigan yuk topilmadi,Груз для погрузки не найден
+Paket hujjatlari,Документы пакета
+Qabul qilish,Принять
+Qaysi Order yuki keldi?,Груз какого заказа прибыл?
+Qaysi Order'lar yukini jamlaymiz?,Грузы каких заказов собираем?
+Qaysi fura keldi (raqami),Какая фура прибыла (номер)
+Qaysi omborga keldi,На какой склад прибыл
+Qaysi zavodlarga,Для каких заводов
+Rejani tasdiqlashdan oldin Truck Dispatch (KZ fura) biriktiring,Перед утверждением плана назначьте Truck Dispatch (фуру KZ)
+Sales Invoice (mijoz),Sales Invoice (клиент)
+Settings → Yuk chiqish joylari,Settings → Места отправки груза
+Summa kiritilgan to'lovchi tanlanganiga mos emas,Плательщик по суммам не совпадает с выбранным
+Summa manfiy bo'lishi mumkin emas,Сумма не может быть отрицательной
+Tamojnya,Таможня
+Tamojnya joylari va omborlar — KZ ortish rejasida yuk qayerdan chiqishi shu ro'yxatdan tanlanadi (xitoycha nomi bilan),Таможенные пункты и склады — в плане погрузки KZ место отправки выбирается из этого списка (с китайским названием)
+To'lov bosqichidagi qatorlarda almashtirilmadi: {0},Не заменено в строках на этапе оплаты: {0}
+To'lov summasini kiriting,Введите сумму оплаты
+Truck Dispatch biriktirilganda o'zi to'ladi,Заполняется автоматически при назначении Truck Dispatch
+Valyuta topilmadi: {0},Валюта не найдена: {0}
+Xitoycha nomi,Китайское название
+Yuk Chiqish Joyi,Место отправки груза
+Yuk chiqish joyi Settings'dagi ro'yxatda yo'q: {0},Места отправки нет в списке Settings: {0}
+Yuk chiqish joylari,Места отправки груза
+Yuk chiqish joylari (KZ ortish rejasi),Места отправки груза (план погрузки KZ)
+Yuk qayerdan chiqadi,Откуда отправляется груз
+Zavod olib kelgan yuk,"Груз, привезённый заводом"
+Zavod to'laydi (summa),Платит завод (сумма)
+Zavod va mijoz,Завод и клиент
+Zip ichida fayl yo'q,В zip нет файлов
+Zip yuklasangiz — ichidagi har fayl alohida hujjat bo'ladi,Если загрузить zip — каждый файл внутри станет отдельным документом
+biz qilmaymiz,не мы делаем
+broker ED'ni almashtirdi,брокер заменил ЭД
+ichki logistika hujjatni almashtirdi,внутренняя логистика заменила документ
+📷 Rasm olish,📷 Сделать фото
+Xavfli yuk (opasniy gruz),Опасный груз
+Zavod omborgacha o'zi yetkazadi,Завод сам доставляет до склада
+Belgilansa — KZ reysida sug'urta qilinmaydi (sug'urta summasi 0),Если отмечено — рейс KZ не страхуется (сумма страховки 0)
+"Belgilansa — Order Detail (Xitoy furasi) ochilmaydi: omborchi qaysi fura qachon kelganini rasm bilan qabul qiladi (""Zavod olib kelgan yuk"")","Если отмечено — Order Detail (китайская фура) не открывается: кладовщик принимает с фото, какая фура и когда пришла («Груз, привезённый заводом»)"
+"Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi. Order'da ""Xavfli yuk"" belgilangan bo'lsa — sug'urta qilinmaydi (0).",Вводится отдельно для каждого рейса. Если сумма есть в Logistika Settings — ставится как начальное значение при открытии рейса. Если в заказе отмечен «Опасный груз» — не страхуется (0).

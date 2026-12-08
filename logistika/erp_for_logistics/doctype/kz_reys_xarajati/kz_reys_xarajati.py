@@ -25,7 +25,9 @@ class KZReysXarajati(Document):
 		if not self.is_new():
 			self.update(frappe.db.get_value(DOCTYPE, self.name, SERVER_FIELDS, as_dict=True) or {})
 		self.pull_from_transit()
-		if self.is_new() or self.flags.fill_insurance:
+		if self.xavfli_yuk():
+			self.sugurta_summa = 0  # 2026-12-09: xavfli yuk sug'urta qilinmaydi
+		elif self.is_new() or self.flags.fill_insurance:
 			self.snapshot_insurance()
 		self.valyuta = self.valyuta or self.sugurta_valyutasi or tannarx.company_currency()
 		self.sugurta_valyutasi = self.sugurta_valyutasi or self.valyuta
@@ -45,6 +47,9 @@ class KZReysXarajati(Document):
 			frappe.throw(_("KZ Transit topilmadi: {0}").format(self.kz_transit))
 		self.update(transit)
 		self.haydovchi = tannarx.kz_driver(self)
+
+	def xavfli_yuk(self):
+		return bool(self.order and frappe.db.get_value("Order", self.order, "xavfli_yuk"))
 
 	def snapshot_insurance(self):
 		"""Sug'urta boshlang'ich qiymati — Settings'dan: faqat reys ochilganda yoki Settings'da summa

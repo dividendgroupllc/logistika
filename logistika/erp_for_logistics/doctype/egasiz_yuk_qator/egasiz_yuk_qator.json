@@ -1,0 +1,58 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 11:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "istable": 1,
+ "field_order": [
+  "mahsulot",
+  "soni",
+  "tonna",
+  "rasm"
+ ],
+ "fields": [
+  {
+   "fieldname": "mahsulot",
+   "fieldtype": "Data",
+   "label": "Mahsulot nomi",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "soni",
+   "fieldtype": "Float",
+   "label": "Soni",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "tonna",
+   "fieldtype": "Float",
+   "label": "Tonna",
+   "in_list_view": 1,
+   "columns": 2,
+   "precision": "3"
+  },
+  {
+   "fieldname": "rasm",
+   "fieldtype": "Attach Image",
+   "label": "Rasm",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "\"📷 Rasm olish\" tugmasi bilan — faqat kamera"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 11:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Egasiz Yuk Qator",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

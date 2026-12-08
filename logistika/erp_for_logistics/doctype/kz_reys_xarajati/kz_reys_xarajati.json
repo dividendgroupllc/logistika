@@ -138,7 +138,7 @@
    "fieldtype": "Currency",
    "label": "Sug'urta summasi",
    "options": "sugurta_valyutasi",
-   "description": "Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi."
+   "description": "Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi. Order'da \"Xavfli yuk\" belgilangan bo'lsa — sug'urta qilinmaydi (0)."
   },
   {
    "fieldname": "sugurta_valyutasi",
@@ -197,7 +197,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-08 10:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Reys Xarajati",

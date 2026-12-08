@@ -191,10 +191,12 @@
    "label": "Order yuklari (yo'lda / omborda)"
   },
   {
-   "description": "Haydovchi telefonidagi Traccar Client \"Device identifier\" — Traccar'dagi Identifier bilan bir xil. KZ Transit joylashuvni shu qurilmadan oladi.",
+   "description": "Omborchi KZ furaga ortishda kiritadi — shu yerga avtomatik ko'chiriladi (KZ Transit joylashuvni shu qurilmadan oladi).",
    "fieldname": "gps_device_id",
    "fieldtype": "Data",
-   "label": "GPS Device ID (Traccar)"
+   "label": "GPS Device ID (Traccar)",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "description": "Bitta KZ furada bir nechta mijoz: to'lish foizi hammasi bo'yicha.",
@@ -215,7 +217,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-06 21:00:00.000000",
+ "modified": "2026-12-09 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Dispatch",

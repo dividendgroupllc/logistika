@@ -82,6 +82,59 @@ def start_intake(fura):
 
 
 @frappe.whitelist()
+def factory_orders():
+	"""Zavod omborgacha o'zi yetkazadigan Order'lar (2026-12-09) — "Zavod olib kelgan yuk" uchun."""
+	_require_role()
+	return [
+		{"order": o.name, "kliyent": o.kliyent, "mahsulot": o.mahsulot_nomi}
+		for o in frappe.get_all(
+			"Order", filters={"zavod_yetkazadi": 1, "docstatus": 1}, fields=["name", "kliyent", "mahsulot_nomi"], order_by="modified desc", limit=100
+		)
+	]
+
+
+@frappe.whitelist()
+def omborlar():
+	_require_role()
+	return frappe.get_all("Ombor", pluck="name", order_by="name asc")
+
+
+@frappe.whitelist(methods=["POST"])
+def start_factory_intake(order, fura, ombor=None):
+	"""Zavod olib kelgan yuk (2026-12-09): Order Detail (yo'q bo'lsa — ochiladi) ga shu fura qatori
+	qo'shiladi va qabul qoralamasi beriladi. Pekin list yo'q — bitta qator: Order mahsuloti, joy
+	omborchi kiritadi, tonna tarozidan (Warehouse Intake.fill_factory_rows)."""
+	_require_role()
+	from logistika.erp_for_logistics import furalar
+
+	fura = (fura or "").strip()
+	if not fura:
+		frappe.throw(_("Fura raqamini yozing"))
+	o = frappe.db.get_value("Order", order, ["name", "zavod_yetkazadi", "docstatus", "mahsulot_nomi"], as_dict=True)
+	if not o or not o.zavod_yetkazadi or o.docstatus != 1:
+		frappe.throw(_("Bu Order'da \"Zavod omborgacha o'zi yetkazadi\" belgisi yo'q"))
+	existing = frappe.db.get_value(WI, {"fura": fura, "docstatus": 0}, "name")
+	if existing:
+		return existing
+	od_name = frappe.db.get_value("Order Detail", {"order": order}, "name", order_by="creation asc")
+	od = frappe.get_doc("Order Detail", od_name) if od_name else None
+	if not od:
+		if not ombor:
+			frappe.throw(_("Omborni tanlang"))
+		od = frappe.get_doc({"doctype": "Order Detail", "order": order, "ombor": ombor, "furalar": []})
+	today = frappe.utils.today()
+	if not (od_name and furalar.find_row(od.name, fura)):
+		od.append("furalar", {"xitoy_mashina_nomeri": fura, "omborga_korinsin": 1, "zavoddan_chiqish_sanasi": today, "fakt_chiqish_sanasi": today, "mahsulot_nomi": o.mahsulot_nomi})
+	od.flags.ignore_permissions = True
+	od.save()
+	doc = frappe.get_doc(
+		{"doctype": WI, "fura": fura, "sana": today, "items": [{"order": od.name, "part_name": o.mahsulot_nomi or order, "quantity": 0, "fakt_qty": 0}]}
+	)
+	doc.insert()
+	return doc.name
+
+
+@frappe.whitelist()
 def kz_options():
 	"""Ortishga tayyor KZ furalar: Truck Dispatch'da qo'yilgan, hali ortilmagan; yonida shu
 	furaga qo'yilgan mijozlar (2026-12-01: bitta KZ furada bir nechta mijoz)."""

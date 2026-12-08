@@ -8,6 +8,8 @@
  "field_order": [
   "sec_top",
   "sana",
+  "chiqish_joyi",
+  "chiqish_joyi_xitoycha",
   "order",
   "orderlar",
   "kz_truck",
@@ -53,6 +55,18 @@
    "reqd": 1
   },
   {
+   "fieldname": "chiqish_joyi",
+   "fieldtype": "Select",
+   "label": "Yuk qayerdan chiqadi",
+   "description": "Settings → Yuk chiqish joylari"
+  },
+  {
+   "fieldname": "chiqish_joyi_xitoycha",
+   "fieldtype": "Data",
+   "label": "Chiqish joyi (xitoycha)",
+   "read_only": 1
+  },
+  {
    "description": "Yuklar qatorlaridan avtomatik. Bitta KZ furada bir nechta mijoz bo'lsa — bo'sh, ro'yxati \"Order'lar\"da.",
    "fieldname": "order",
    "fieldtype": "Link",
@@ -64,20 +78,22 @@
    "reqd": 0
   },
   {
-   "description": "Truck Dispatch'da qo'yilgan, hali ortilmagan KZ fura — unga qo'yilgan hamma mijozlar yuki chiqadi.",
+   "description": "Truck Dispatch biriktirilganda o'zi to'ladi",
    "fieldname": "kz_truck",
    "fieldtype": "Select",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "KZ fura",
-   "reqd": 1
+   "reqd": 0,
+   "read_only": 1
   },
   {
    "fieldname": "truck_dispatch",
    "fieldtype": "Link",
    "label": "Truck Dispatch",
    "options": "Truck Dispatch",
-   "read_only": 1
+   "read_only": 0,
+   "description": "Avval yuklarni jamlang — jami tonna va kubga qarab KZ furani (Truck Dispatch) biriktiring"
   },
   {
    "fieldname": "cb_top",
@@ -266,7 +282,7 @@
   }
  ],
  "is_submittable": 1,
- "modified": "2026-12-05 18:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi",

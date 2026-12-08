@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 12:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "istable": 1,
+ "field_order": [
+  "nomi",
+  "nomi_xitoycha",
+  "turi"
+ ],
+ "fields": [
+  {
+   "fieldname": "nomi",
+   "fieldtype": "Data",
+   "label": "Nomi",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "nomi_xitoycha",
+   "fieldtype": "Data",
+   "label": "Xitoycha nomi",
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "turi",
+   "fieldtype": "Select",
+   "label": "Turi",
+   "options": "Tamojnya\nOmbor",
+   "default": "Tamojnya",
+   "in_list_view": 1,
+   "columns": 2
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Yuk Chiqish Joyi",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

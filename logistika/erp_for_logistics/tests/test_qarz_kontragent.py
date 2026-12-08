@@ -372,6 +372,17 @@ class TestQarzKontragent(base.TestTannarx):
 		self.assertEqual((krx.order, krx.kz_truck, krx.haydovchi), (self.order.name, KZ_A, self.kz_driver))
 		self.assertEqual((krx.sugurta_summa, krx.sugurta_valyutasi), (50, "CNY"))
 
+	def test_dangerous_cargo_not_insured(self):
+		"""2026-12-09: Order'da "Xavfli yuk" — KZ reysida sug'urta qilinmaydi (qo'lda yozilsa ham 0)."""
+		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="CNY")
+		frappe.db.set_value("Order", self.order.name, "xavfli_yuk", 1)
+		_od, kzt = self._kz(sugurta_summa=None)
+		krx = self._krx(kzt)
+		self.assertEqual(flt(krx.sugurta_summa), 0)
+		krx.sugurta_summa = 30
+		krx.save()
+		self.assertEqual(flt(krx.reload().sugurta_summa), 0)
+
 	def test_settings_change_keeps_snapshot_of_arrived_trip(self):
 		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="USD")
 		_od, kzt = self._kz(sugurta_summa=None)

@@ -60,7 +60,13 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 	bind() {
 		const on = (sel, fn) => this.$body.on("click", sel, (e) => (e.preventDefault(), fn($(e.currentTarget), e)));
 		on("[data-home]", () => this.home());
-		on("[data-new]", ($b) => ($b.data("new") === "intake" ? this.pick_truck() : this.pick_kz()));
+		on("[data-new]", ($b) => {
+			const kind = $b.data("new");
+			if (kind === "intake") this.pick_truck();
+			else if (kind === "factory") this.pick_factory();
+			else this.pick_kz();
+		});
+		on("[data-factory]", ($b) => this.factory_truck(String($b.data("factory"))));
 		on("[data-open]", ($b) => this.open($b.data("doctype"), $b.data("open")));
 		on("[data-fura]", ($b) => this.call("start_intake", { fura: String($b.data("fura")) }).then((n) => this.open(OMB_WI, n)));
 		on("[data-kz]", ($b) => this.call("start_loading", { kz_truck: String($b.data("kz")) }).then((n) => this.open(OMB_KZL, n)));
@@ -97,6 +103,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 				<div class="omb-big">
 					<button class="omb-btn" data-new="intake">📥 ${__("Yuk tushirish")}<small>${__("Xitoy fura")}</small></button>
 					<button class="omb-btn" data-new="loading">🚛 ${__("KZ furaga ortish")}</button>
+					<button class="omb-btn" data-new="factory">🏭 ${__("Zavod olib kelgan yuk")}<small>${__("Order Detail'siz")}</small></button>
 				</div>
 				${drafts ? `<h4 class="omb-h">${__("Davom etayotganlar")}</h4>${drafts}` : ""}
 				${(data.dosmotr || []).length ? `<h4 class="omb-h">🛃 ${__("Ortilgan — dosmotr kutilmoqda")}</h4>${data.dosmotr
@@ -111,6 +118,35 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			this.$body.html(`
 				${this.back()}<h4 class="omb-h">${__("Qaysi fura keldi?")}</h4>
 				${trucks.length ? trucks.map((t) => `<button class="omb-card" data-fura="${esc(t)}"><b>🚚 ${esc(t)}</b></button>`).join("") : `<div class="omb-empty">${__("Yo'ldagi fura yo'q")}</div>`}`);
+		});
+	}
+
+	// Zavod omborgacha o'zi yetkazadi (2026-12-09): Order → fura raqami → qabul (rasmlar bilan).
+	pick_factory() {
+		this.call("factory_orders").then((rows) => {
+			this.$body.html(`
+				${this.back()}<h4 class="omb-h">${__("Qaysi Order yuki keldi?")}</h4>
+				${(rows || []).length
+					? rows.map((r) => `<button class="omb-card" data-factory="${esc(r.order)}"><b>🏭 ${esc(r.kliyent || r.order)}</b><small>${esc(r.order)}${r.mahsulot ? " · " + esc(r.mahsulot) : ""}</small></button>`).join("")
+					: `<div class="omb-empty">${__("\"Zavod omborgacha o'zi yetkazadi\" belgili Order yo'q")}</div>`}`);
+		});
+	}
+
+	factory_truck(order) {
+		this.call("omborlar").then((omborlar) => {
+			const d = new frappe.ui.Dialog({
+				title: __("Fura raqami"),
+				fields: [
+					{ fieldname: "fura", fieldtype: "Data", label: __("Qaysi fura keldi (raqami)"), reqd: 1 },
+					{ fieldname: "ombor", fieldtype: "Select", label: __("Ombor"), options: omborlar || [], default: (omborlar || [])[0] },
+				],
+				primary_action_label: __("Qabul qilish"),
+				primary_action: (v) => {
+					d.hide();
+					this.call("start_factory_intake", { order, fura: v.fura, ombor: v.ombor }).then((n) => this.open(OMB_WI, n));
+				},
+			});
+			d.show();
 		});
 	}
 
@@ -168,7 +204,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 				${this.step > 0 ? `<button class="btn btn-default btn-lg" data-prev>← ${__("Orqaga")}</button>` : "<span></span>"}
 				${s.confirm ? "" : `<button class="btn btn-primary btn-lg" data-next>${__("Keyingi")} →</button>`}
 			</div>
-			<input type="file" class="omb-camera" accept="image/*" capture="environment" multiple hidden>`);
+			<input type="file" class="omb-camera" accept="image/*" capture="environment" hidden>`);
 	}
 
 	weight_html(s) {
@@ -258,6 +294,11 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 	upload(files) {
 		const bosqich = OMB_STEPS[this.doc.doctype][this.step].photo;
 		if (!files || !files.length || !bosqich) return;
+		// 2026-12-09: faqat kamera — hozir olingan rasm. Galereyadan tanlangan eski fayl rad etiladi.
+		const fresh = Array.from(files).filter((f) => !f.lastModified || Date.now() - f.lastModified < OMB_PHOTO_MAX_AGE);
+		if (fresh.length < files.length) frappe.msgprint(__("Faqat kamera bilan hozir olingan rasm qabul qilinadi"));
+		files = fresh;
+		if (!files.length) return;
 		frappe.dom.freeze(__("Rasm yuklanmoqda..."));
 		const tasks = Array.from(files).map((f) =>
 			Promise.all([omb_shrink(f), omb_position()]).then(([blob, pos]) =>
@@ -276,6 +317,8 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			.finally(() => frappe.dom.unfreeze());
 	}
 };
+
+const OMB_PHOTO_MAX_AGE = 10 * 60 * 1000; // 10 daqiqa
 
 function esc(v) {
 	return frappe.utils.escape_html(v == null ? "" : String(v));

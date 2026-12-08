@@ -1,0 +1,229 @@
+{
+ "actions": [],
+ "autoname": "EY-.YYYY.-.#####",
+ "naming_rule": "Expression (old style)",
+ "creation": "2026-12-09 11:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sec_asosiy",
+  "sana",
+  "ombor",
+  "cb_asosiy",
+  "holat",
+  "izoh",
+  "sec_yuklar",
+  "yuklar",
+  "jami_soni",
+  "cb_jami",
+  "jami_tonna",
+  "sec_egasi",
+  "kliyent",
+  "order",
+  "cb_egasi",
+  "aniqlagan",
+  "aniqlangan_vaqt"
+ ],
+ "fields": [
+  {
+   "fieldname": "sec_asosiy",
+   "fieldtype": "Section Break",
+   "label": "Omborchi"
+  },
+  {
+   "fieldname": "sana",
+   "fieldtype": "Date",
+   "label": "Sana",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ombor",
+   "fieldtype": "Link",
+   "label": "Qaysi omborga keldi",
+   "options": "Ombor",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_asosiy",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "holat",
+   "fieldtype": "Select",
+   "label": "Holat",
+   "options": "Egasi aniqlanmagan\nEgasi aniqlandi",
+   "default": "Egasi aniqlanmagan",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "izoh",
+   "fieldtype": "Small Text",
+   "label": "Izoh"
+  },
+  {
+   "fieldname": "sec_yuklar",
+   "fieldtype": "Section Break",
+   "label": "Yuklar"
+  },
+  {
+   "fieldname": "yuklar",
+   "fieldtype": "Table",
+   "label": "Yuklar",
+   "options": "Egasiz Yuk Qator",
+   "reqd": 1
+  },
+  {
+   "fieldname": "jami_soni",
+   "fieldtype": "Float",
+   "label": "Jami soni",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_jami",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jami_tonna",
+   "fieldtype": "Float",
+   "label": "Jami tonna",
+   "read_only": 1,
+   "precision": "3"
+  },
+  {
+   "fieldname": "sec_egasi",
+   "fieldtype": "Section Break",
+   "label": "Egasi (zakaz oluvchi / logistika belgilaydi)",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "kliyent",
+   "fieldtype": "Link",
+   "label": "Mijoz",
+   "options": "Customer",
+   "permlevel": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "label": "Order",
+   "options": "Order",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_egasi",
+   "fieldtype": "Column Break",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "aniqlagan",
+   "fieldtype": "Link",
+   "label": "Aniqlagan",
+   "options": "User",
+   "read_only": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "aniqlangan_vaqt",
+   "fieldtype": "Datetime",
+   "label": "Aniqlangan vaqt",
+   "read_only": 1,
+   "permlevel": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 11:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Egasiz Yuk",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "delete": 1,
+   "export": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Omborchi",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Omborchi",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Zakaz oluvchi",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1
+  },
+  {
+   "role": "Zakaz oluvchi",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Xitoy Ichki Logistikasi",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1
+  },
+  {
+   "role": "Xitoy Ichki Logistikasi",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Ichki logistika bo'limi",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1
+  },
+  {
+   "role": "Ichki logistika bo'limi",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "ombor",
+ "search_fields": "ombor,kliyent,holat",
+ "description": "Omborga kelgan, egasi noma'lum yuk: omborchi yozadi, mijozni zakaz oluvchi yoki logistika belgilaydi"
+}

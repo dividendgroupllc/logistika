@@ -385,10 +385,11 @@ def moliya():
 # ---------------------------------------------------------------- 6. Hujjatlar ----------
 
 
-def _status_board(doctype, statuses, fields):
+def _status_board(doctype, statuses, fields, closed=None):
 	counts = {s: frappe.db.count(doctype, {"status": s}) for s in statuses}
+	closed = closed or statuses[-1:]
 	open_docs = frappe.get_all(
-		doctype, filters={"status": ["in", statuses[:-1]]}, fields=["name", "order", "status", "modified", *fields], order_by="modified asc", limit=50
+		doctype, filters={"status": ["in", [s for s in statuses if s not in closed]]}, fields=["name", "order", "status", "modified", *fields], order_by="modified asc", limit=50
 	)
 	for d in open_docs:
 		d.days = date_diff(today(), d.modified)
@@ -401,7 +402,7 @@ def hujjatlar():
 	settings = frappe.get_single("Logistika Settings")
 	return {
 		"xeh": _status_board(
-			"Xitoy Eksport Hujjati", ["Qoralama", "Brokerda", "Qo'shimcha hujjat kerak", "To'lovchi tanlanmoqda", "Yakunlandi"], []
+			"Xitoy Eksport Hujjati", ["Qoralama", "Brokerda", "Qo'shimcha hujjat kerak", "To'lovchi tanlanmoqda", "Yakunlandi", "Biz qilmaymiz"], [], closed=["Yakunlandi", "Biz qilmaymiz"]
 		),
 		"ld": _status_board(
 			"Logistic Documentation", ["Qoralama", "Invoice kutilmoqda", "Hujjatlar tayyorlanmoqda", "Brokerda", "Hujjat yetishmaydi", "Yakunlandi"], ["kz_truck"]

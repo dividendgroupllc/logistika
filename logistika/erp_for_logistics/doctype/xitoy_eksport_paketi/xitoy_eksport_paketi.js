@@ -3,13 +3,16 @@
 
 // Xitoy Eksport Paketi (2026-12-03): Order + KZ fura — har zavod (pekin list) eksport hujjati bitta
 // qator. Tugmalar o'sha qatorning Xitoy Eksport Hujjati endpointlarini chaqiradi (holat va rol
-// tekshiruvi XEH'da); belgilangan qatorlarga ommaviy: litsenziya, brokerga, kim to'laydi.
+// tekshiruvi XEH'da); belgilangan qatorlarga ommaviy: hujjat, brokerga, biz qilmaymiz, kim to'laydi.
+// 2026-12-09: paket hujjatlari (turi bilan; bitta fayl — bir nechta zavodga; zip — har fayl alohida;
+// almashtirish / olib tashlash), "Biz qilmaymiz" (izoh, yashil qator), broker ED + "ED tayyor",
+// to'lov — zavod va/yoki mijoz, summa qo'lda.
 
 const XEP = "logistika.erp_for_logistics.xeh_paket";
 const XEHM = "logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati.xitoy_eksport_hujjati";
 const XABAR = "logistika.erp_for_logistics.xeh_xabar";
 const XROLES = { log: "Ichki logistika bo'limi", broker: "Broker" };
-const ST = { q: "Qoralama", b: "Brokerda", k: "Qo'shimcha hujjat kerak", t: "To'lovchi tanlanmoqda", y: "Yakunlandi" };
+const ST = { q: "Qoralama", b: "Brokerda", k: "Qo'shimcha hujjat kerak", t: "To'lovchi tanlanmoqda", y: "Yakunlandi", s: "Biz qilmaymiz" };
 
 function xhas(role) {
 	return frappe.user.has_role(role) || frappe.user.has_role("System Manager");
@@ -37,9 +40,9 @@ frappe.ui.form.on("Xitoy Eksport Paketi", {
 
 function render_board(frm) {
 	const $w = frm.fields_dict.board_html.$wrapper;
-	frappe.call(`${XEP}.board`, { name: frm.doc.name }).then((r) => {
+	Promise.all([frappe.call(`${XEP}.board`, { name: frm.doc.name }), frappe.call(`${XEP}.package_documents`, { name: frm.doc.name })]).then(([r, d]) => {
 		const rows = r.message || [];
-		$w.html(board_html(frm, rows));
+		$w.html(docs_html(d.message || []) + board_html(frm, rows));
 		$w.off("click.xep").on("click.xep", "[data-act]", (e) => {
 			e.preventDefault();
 			const $b = $(e.currentTarget);
@@ -47,7 +50,8 @@ function render_board(frm) {
 			const picked = $w.find("input.xep-pick:checked").map((i, el) => el.value).get();
 			const row = rows.find((x) => x.xeh === $b.attr("data-xeh"));
 			if (act === "chat") return open_chat(frm, row);
-			board_action(frm, act, row, picked);
+			if (act.startsWith("doc_")) return doc_action(frm, act, $b.attr("data-url"));
+			board_action(frm, act, row, picked, rows);
 		});
 		$w.off("change.xep").on("change.xep", "input.xep-all", (e) => $w.find("input.xep-pick").prop("checked", e.currentTarget.checked));
 	});
@@ -61,23 +65,39 @@ function board_html(frm, rows) {
 	const btn = (act, label, x, cls = "btn-default") =>
 		`<button class="btn btn-xs ${cls} mr-1 mb-1" data-act="${act}" data-xeh="${xesc(x ? x.xeh : "")}">${label}</button>`;
 	let head = `<div class="mb-2"><b>${__("{0} ta zavod", [rows.length])}</b> · ${__("yakunlandi")}: ${count(ST.y)} · ${__("brokerda")}: ${count(ST.b)}
-		· ${__("qo'shimcha hujjat")}: ${count(ST.k)} · ${__("to'lov")}: ${count(ST.t)} · ${__("qoralama")}: ${count(ST.q)}</div>`;
+		· ${__("qo'shimcha hujjat")}: ${count(ST.k)} · ${__("to'lov")}: ${count(ST.t)} · ${__("qoralama")}: ${count(ST.q)}
+		· ${__("biz qilmaymiz")}: ${count(ST.s)}</div>`;
 	if (log) {
-		head += `<div class="mb-2">${__("Belgilanganlarga")}: ${btn("bulk_license", "📎 " + __("Litsenziya"))}${btn("bulk_send", __("Brokerga yuborish"), null, "btn-primary")}${btn(
-			"bulk_payer",
-			__("Kim to'laydi?")
-		)}</div>`;
+		head += `<div class="mb-2">${__("Belgilanganlarga")}: ${btn("bulk_docs", "📎 " + __("Hujjat yuklash"))}${btn("bulk_send", __("Brokerga yuborish"), null, "btn-primary")}${btn(
+			"bulk_skip",
+			__("Biz qilmaymiz")
+		)}${btn("bulk_payer", __("Kim to'laydi?"))}</div>`;
 	}
 	const body = rows
 		.map((x, i) => {
 			const acts = [];
-			if (x.status === ST.q && log) acts.push(btn("license", "📎 " + __("Litsenziya"), x), btn("send", __("Brokerga"), x, "btn-primary"));
-			if (x.status === ST.b && broker) acts.push(btn("upload", __("Eksport hujjatini yuklash"), x, "btn-primary"), btn("request", __("Qo'shimcha hujjat so'rash"), x));
-			if (x.status === ST.k && log) acts.push(btn("extra", "📎 " + __("Qo'shimcha hujjat"), x), btn("resend", __("Qayta yuborish"), x, "btn-primary"));
+			if (x.status === ST.q && log) acts.push(btn("docs", "📎 " + __("Hujjat"), x), btn("send", __("Brokerga"), x, "btn-primary"), btn("skip", __("Biz qilmaymiz"), x));
+			if (x.status === ST.s && log) acts.push(btn("unskip", __("Qaytarish"), x));
+			if (x.status === ST.b && broker) {
+				acts.push(btn("upload", x.ed ? __("ED almashtirish") : __("ED yuklash"), x, x.ed ? "btn-default" : "btn-primary"));
+				if (x.ed) acts.push(btn("ed_ready", "✅ " + __("ED tayyor"), x, "btn-success"));
+				acts.push(btn("request", __("Qo'shimcha hujjat so'rash"), x));
+			}
+			if (x.status === ST.t && broker) acts.push(btn("upload", __("ED almashtirish"), x));
+			if (x.status === ST.k && log) acts.push(btn("docs", "📎 " + __("Hujjat"), x), btn("resend", __("Qayta yuborish"), x, "btn-primary"));
 			if (x.status === ST.t && log) acts.push(btn("payer", __("Kim to'laydi?"), x, "btn-primary"));
-			const cls = { [ST.y]: "table-success", [ST.k]: "table-warning", [ST.b]: "table-info", [ST.t]: "table-info" }[x.status] || "";
-			const reason = x.status === ST.k && x.qaytarish ? `<div class="small">${xesc(x.qaytarish.sabab)}${x.qaytarish.izoh ? " — " + xesc(x.qaytarish.izoh) : ""}</div>` : "";
-			const natija = x.natija ? `<a href="${xesc(x.natija)}" target="_blank">📄 ${__("Eksport hujjati")}</a>` : "—";
+			const cls = { [ST.y]: "table-success", [ST.s]: "xep-skip", [ST.k]: "table-warning", [ST.b]: "table-info", [ST.t]: "table-info" }[x.status] || "";
+			const reason =
+				x.status === ST.k && x.qaytarish
+					? `<div class="small">${xesc(x.qaytarish.sabab)}${x.qaytarish.izoh ? " — " + xesc(x.qaytarish.izoh) : ""}</div>`
+					: x.status === ST.s && x.qilinmaydi_izoh
+					? `<div class="small">${xesc(x.qilinmaydi_izoh)}</div>`
+					: "";
+			const natija = x.natija
+				? `<a href="${xesc(x.natija)}" target="_blank">📄 ${__("Eksport hujjati")}</a>`
+				: x.ed
+				? `<a href="${xesc(x.ed)}" target="_blank">📄 ED</a>`
+				: "—";
 			const payer = x.kim_tolaydi ? `${xesc(__(x.kim_tolaydi))}${x.tolovchi ? " — " + xesc(x.tolovchi) : ""}` : "—";
 			return `<tr class="${cls}">
 				<td><input type="checkbox" class="xep-pick" value="${xesc(x.xeh)}"></td><td>${i + 1}</td>
@@ -202,7 +222,117 @@ frappe.dom.set_style(`
 .xep-msg.me { margin-left: auto; background: var(--bg-blue); border-color: var(--blue-200); }
 .xep-msg-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
 .xep-msg-text { white-space: normal; word-break: break-word; }
+tr.xep-skip > td { background: var(--green-100, #dcfce7); }
 `);
+
+// Paket hujjatlari (2026-12-09): fayl — turi — qaysi zavodlarda; ichki logistika almashtiradi / olib tashlaydi.
+function docs_html(docs) {
+	if (!docs.length) return "";
+	const log = xhas(XROLES.log);
+	const body = docs
+		.map((d) => {
+			const acts = log
+				? `<button class="btn btn-xs btn-default mr-1" data-act="doc_replace" data-url="${xesc(d.url)}">${__("Almashtirish")}</button><button class="btn btn-xs btn-default" data-act="doc_remove" data-url="${xesc(d.url)}" title="${__("Olib tashlash")}">✕</button>`
+				: "";
+			return `<tr><td>${xesc(__(d.turi))}</td><td><a href="${xesc(d.url)}" target="_blank">📎 ${xesc(d.nomi)}</a></td><td class="small">${d.zavodlar.map(xesc).join(", ")}</td><td>${acts}</td></tr>`;
+		})
+		.join("");
+	return `<div class="mb-3"><b>${__("Paket hujjatlari")}</b> (${docs.length})<div class="table-responsive"><table class="table table-sm table-bordered mb-0" style="font-size: var(--text-sm)">
+		<thead><tr><th>${__("Hujjat turi")}</th><th>${__("Fayl")}</th><th>${__("Zavodlar")}</th><th></th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+}
+
+function upload_to(frm, cb) {
+	new frappe.ui.FileUploader({
+		doctype: frm.doctype,
+		docname: frm.doc.name,
+		allow_toggle_private: false,
+		make_attachments_public: false,
+		on_success: (file) => cb(file.file_url),
+	});
+}
+
+function show_result(res, done) {
+	res = res || { ok: [], xato: [] };
+	if (res.xato.length) {
+		frappe.msgprint({
+			title: __("Bajarildi: {0}, xato: {1}", [res.ok.length, res.xato.length]),
+			message: res.xato.map((e) => `<div><b>${xesc(e.xeh)}</b>: ${xesc(e.sabab)}</div>`).join(""),
+			indicator: "orange",
+		});
+	} else frappe.show_alert({ message: __("Bajarildi: {0}", [res.ok.length]), indicator: "green" });
+	done();
+}
+
+function doc_action(frm, act, url) {
+	const done = () => frm.reload_doc();
+	if (act === "doc_replace") {
+		return upload_to(frm, (new_url) =>
+			frappe.call({ method: `${XEP}.replace_document`, args: { name: frm.doc.name, old_url: url, new_url }, freeze: true }).then((r) => {
+				const res = r.message || {};
+				if ((res.skipped || []).length) frappe.msgprint(__("To'lov bosqichidagi qatorlarda almashtirilmadi: {0}", [res.skipped.join(", ")]));
+				done();
+			})
+		);
+	}
+	if (act === "doc_remove") {
+		return frappe.confirm(__("Hujjat hamma zavod qatorlaridan olib tashlansinmi?"), () =>
+			frappe.call({ method: `${XEP}.remove_document`, args: { name: frm.doc.name, url }, freeze: true }).then((r) => show_result(r.message, done))
+		);
+	}
+}
+
+// Hujjat yuklash: turi va qaysi zavodlarga (qoralama yoki qo'shimcha hujjat so'ralgan qatorlar).
+function ask_docs(frm, rows, preselected) {
+	const targets = rows.filter((x) => [ST.q, ST.k].includes(x.status));
+	if (!targets.length) {
+		frappe.msgprint(__("Hujjat qo'shiladigan qator yo'q (qoralama yoki qo'shimcha hujjat so'ralgan qatorlar)"));
+		return;
+	}
+	frappe.call(`${XEP}.doc_types`).then((r) => {
+		const d = new frappe.ui.Dialog({
+			title: __("Hujjat yuklash"),
+			fields: [
+				{ fieldname: "turi", fieldtype: "Select", label: __("Hujjat turi"), options: r.message || [], reqd: 1 },
+				{
+					fieldname: "qatorlar",
+					fieldtype: "MultiCheck",
+					label: __("Qaysi zavodlarga"),
+					columns: 2,
+					options: targets.map((x) => ({
+						label: `${x.zavod || x.xeh} (${x.pekin_raqami || x.xeh})`,
+						value: x.xeh,
+						checked: preselected.length ? preselected.includes(x.xeh) : 1,
+					})),
+				},
+				{ fieldtype: "HTML", options: `<div class="small text-muted">${__("Zip yuklasangiz — ichidagi har fayl alohida hujjat bo'ladi")}</div>` },
+			],
+			primary_action_label: __("Fayl tanlash"),
+			primary_action(v) {
+				const xehs = d.fields_dict.qatorlar.get_checked_options();
+				if (!xehs.length) {
+					frappe.msgprint(__("Kamida bitta zavodni belgilang"));
+					return;
+				}
+				d.hide();
+				upload_to(frm, (fayl) =>
+					frappe
+						.call({ method: `${XEP}.add_documents`, args: { name: frm.doc.name, fayl, turi: v.turi, xehs: JSON.stringify(xehs) }, freeze: true })
+						.then((res) => show_result(res.message, () => frm.reload_doc()))
+				);
+			},
+		});
+		d.show();
+	});
+}
+
+function ask_skip(cb) {
+	frappe.prompt(
+		{ fieldname: "izoh", fieldtype: "Small Text", label: __("Nega biz qilmaymiz?"), reqd: 1 },
+		(v) => cb(v.izoh),
+		__("Biz qilmaymiz"),
+		__("Belgilash")
+	);
+}
 
 // Litsenziya va qo'shimcha hujjat fayllari — bosilsa yuklab olinadi (broker ham ko'radi).
 function files(list) {
@@ -212,17 +342,9 @@ function files(list) {
 		.join("");
 }
 
-function board_action(frm, act, row, picked) {
+function board_action(frm, act, row, picked, rows) {
 	const done = () => frm.reload_doc();
 	const xcall = (method, args) => frappe.call({ method, args, freeze: true }).then(done);
-	const upload_to_paket = (cb) =>
-		new frappe.ui.FileUploader({
-			doctype: frm.doctype,
-			docname: frm.doc.name,
-			allow_toggle_private: false,
-			make_attachments_public: false,
-			on_success: (file) => cb(file.file_url),
-		});
 	const bulk = (action, extra = {}) => {
 		if (!picked.length) {
 			frappe.msgprint(__("Avval qatorlarni belgilang"));
@@ -230,23 +352,15 @@ function board_action(frm, act, row, picked) {
 		}
 		return frappe
 			.call({ method: `${XEP}.bulk`, args: { name: frm.doc.name, action, xehs: JSON.stringify(picked), ...extra }, freeze: true })
-			.then((r) => {
-				const res = r.message || { ok: [], xato: [] };
-				if (res.xato.length) {
-					frappe.msgprint({
-						title: __("Bajarildi: {0}, xato: {1}", [res.ok.length, res.xato.length]),
-						message: res.xato.map((e) => `<div><b>${xesc(e.xeh)}</b>: ${xesc(e.sabab)}</div>`).join(""),
-						indicator: "orange",
-					});
-				} else frappe.show_alert({ message: __("Bajarildi: {0}", [res.ok.length]), indicator: "green" });
-				done();
-			});
+			.then((r) => show_result(r.message, done));
 	};
-	if (act === "license") return upload_to_paket((fayl) => xcall(`${XEP}.add_license`, { xeh: row.xeh, fayl }));
-	if (act === "extra") return upload_to_paket((fayl) => xcall(`${XEP}.add_extra`, { xeh: row.xeh, fayl }));
+	if (act === "docs") return ask_docs(frm, [row], [row.xeh]);
 	if (act === "send") return xcall(`${XEHM}.send_to_broker`, { name: row.xeh });
+	if (act === "skip") return ask_skip((izoh) => xcall(`${XEHM}.skip`, { name: row.xeh, izoh }));
+	if (act === "unskip") return xcall(`${XEHM}.unskip`, { name: row.xeh });
 	if (act === "resend") return xcall(`${XEHM}.resend_to_broker`, { name: row.xeh });
-	if (act === "payer") return ask_payer(frm, [row], (kim) => xcall(`${XEHM}.set_payer`, { name: row.xeh, kim_tolaydi: kim }));
+	if (act === "ed_ready") return frappe.confirm(__("ED tayyor — ichki logistikaga yuborilsinmi?"), () => xcall(`${XEHM}.ed_ready`, { name: row.xeh }));
+	if (act === "payer") return ask_payer(frm, [row], (v) => xcall(`${XEHM}.set_payer`, { name: row.xeh, ...v }));
 	if (act === "request") return ask_reason((v) => xcall(`${XEHM}.request_documents`, { name: row.xeh, sabab: v.sabab, izoh: v.izoh || null }));
 	if (act === "upload") {
 		return frappe.call(`${XEHM}.prepare_export_upload`, { name: row.xeh }).then((r) => {
@@ -260,18 +374,42 @@ function board_action(frm, act, row, picked) {
 			});
 		});
 	}
-	if (act === "bulk_license") return picked.length ? upload_to_paket((fayl) => bulk("license", { fayl })) : bulk("license");
+	if (act === "bulk_docs") return ask_docs(frm, rows, picked);
 	if (act === "bulk_send") return bulk("send");
-	if (act === "bulk_payer") return picked.length ? ask_payer(frm, null, (kim) => bulk("payer", { kim_tolaydi: kim })) : bulk("payer");
+	if (act === "bulk_skip") return picked.length ? ask_skip((izoh) => bulk("skip", { izoh })) : bulk("skip");
+	if (act === "bulk_payer") return picked.length ? ask_payer(frm, null, (v) => bulk("payer", v)) : bulk("payer");
 }
 
+// Kim to'laydi (2026-12-09): zavod, mijoz yoki ikkalasi — summani ichki logistika yozadi (Settings'dan emas).
 function ask_payer(frm, rows, cb) {
 	const zavod = rows && rows.length === 1 && rows[0].zavod ? " — " + rows[0].zavod : "";
 	const options = [
 		{ value: "Zavod", label: `${__("Zavod")}${zavod}` },
 		{ value: "Mijoz", label: `${__("Mijoz")}${frm.doc.kliyent ? " — " + frm.doc.kliyent : ""}` },
+		{ value: "Ikkalasi", label: __("Zavod va mijoz") },
 	];
-	frappe.prompt({ fieldname: "kim", fieldtype: "Select", label: __("Kim to'laydi"), options, reqd: 1 }, (v) => cb(v.kim), __("Kim to'laydi?"), __("Tanlash"));
+	const d = new frappe.ui.Dialog({
+		title: rows ? __("Kim to'laydi?") : __("Kim to'laydi? (har belgilangan qatorga)"),
+		fields: [
+			{ fieldname: "kim_tolaydi", fieldtype: "Select", label: __("Kim to'laydi"), options, reqd: 1 },
+			{ fieldname: "zavod_summa", fieldtype: "Float", label: __("Zavod to'laydi (summa)"), depends_on: "eval:['Zavod','Ikkalasi'].includes(doc.kim_tolaydi)" },
+			{ fieldname: "mijoz_summa", fieldtype: "Float", label: __("Mijoz to'laydi (summa)"), depends_on: "eval:['Mijoz','Ikkalasi'].includes(doc.kim_tolaydi)" },
+			{ fieldname: "valyuta", fieldtype: "Link", options: "Currency", label: __("Valyuta"), description: __("Bo'sh bo'lsa — Logistika Settings'dagi broker xizmati valyutasi") },
+		],
+		primary_action_label: __("Tanlash"),
+		primary_action(v) {
+			const args = { kim_tolaydi: v.kim_tolaydi, valyuta: v.valyuta || null };
+			if (["Zavod", "Ikkalasi"].includes(v.kim_tolaydi)) args.zavod_summa = v.zavod_summa || 0;
+			if (["Mijoz", "Ikkalasi"].includes(v.kim_tolaydi)) args.mijoz_summa = v.mijoz_summa || 0;
+			if (!(args.zavod_summa > 0 || args.mijoz_summa > 0)) {
+				frappe.msgprint(__("To'lov summasini kiriting"));
+				return;
+			}
+			d.hide();
+			cb(args);
+		},
+	});
+	d.show();
 }
 
 function ask_reason(cb) {

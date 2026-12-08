@@ -1244,12 +1244,14 @@ def _customer_export_docs(order_details, valyuta):
 	declarations = frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": ["in", order_details or [""]]}, pluck="name")
 	docs = frappe.get_all(
 		"Xitoy Eksport Hujjati",
-		filters={"ichki_deklaratsiya": ["in", declarations or [""]], "kim_tolaydi": "Mijoz", "status": "Yakunlandi"},
-		fields=["name", "summa", "valyuta"],
+		# 2026-12-09: zavod va mijoz birga to'lashi mumkin — mijoz ulushi (mijoz_summa)
+		filters={"ichki_deklaratsiya": ["in", declarations or [""]], "kim_tolaydi": ["in", ["Mijoz", "Ikkalasi"]], "status": "Yakunlandi"},
+		fields=["name", "summa", "mijoz_summa", "kim_tolaydi", "valyuta"],
 		order_by="creation asc",
 	)
 	result = []
 	for x in docs:
+		x.summa = flt(x.mijoz_summa) if (x.kim_tolaydi == "Ikkalasi" or x.mijoz_summa) else flt(x.summa)
 		rate = 1 if (x.valyuta or valyuta) == valyuta else flt(get_exchange_rate(x.valyuta, valyuta, today()))
 		result.append({"name": x.name, "summa": flt(x.summa), "valyuta": x.valyuta, "summa_sotuv": flt(flt(x.summa) * rate, 2) if rate else None})
 	return result

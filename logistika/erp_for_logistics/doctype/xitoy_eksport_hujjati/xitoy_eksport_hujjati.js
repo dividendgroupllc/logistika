@@ -52,10 +52,23 @@ frappe.ui.form.on("Xitoy Eksport Hujjati", {
 		const s = frm.doc.status;
 		if (s === "Qoralama" && has(ROLES.log)) {
 			frm.add_custom_button(__("Brokerga yuborish"), () => run(frm, "send_to_broker")).addClass("btn-primary");
+			frm.add_custom_button(__("Biz qilmaymiz"), () =>
+				frappe.prompt({ fieldname: "izoh", fieldtype: "Small Text", label: __("Nega biz qilmaymiz?"), reqd: 1 }, (v) => run(frm, "skip", { izoh: v.izoh }), __("Biz qilmaymiz"), __("Belgilash"))
+			);
 		}
+		if (s === "Biz qilmaymiz" && has(ROLES.log)) {
+			frm.add_custom_button(__("Qaytarish"), () => run(frm, "unskip"));
+		}
+		// 2026-12-09: broker ED'ni yuklaydi (almashtira oladi), keyin "ED tayyor".
 		if (s === "Brokerda" && has(ROLES.broker)) {
-			frm.add_custom_button(__("Ichki eksport hujjatini yuklash"), () => upload_export(frm)).addClass("btn-primary");
+			frm.add_custom_button(frm.doc.eksport_hujjat ? __("ED almashtirish") : __("ED yuklash"), () => upload_export(frm)).addClass(frm.doc.eksport_hujjat ? "" : "btn-primary");
+			if (frm.doc.eksport_hujjat) {
+				frm.add_custom_button("✅ " + __("ED tayyor"), () => frappe.confirm(__("ED tayyor — ichki logistikaga yuborilsinmi?"), () => run(frm, "ed_ready"))).addClass("btn-success");
+			}
 			frm.add_custom_button(__("Qo'shimcha hujjat so'rash"), () => request_documents(frm));
+		}
+		if (s === "To'lovchi tanlanmoqda" && has(ROLES.broker)) {
+			frm.add_custom_button(__("ED almashtirish"), () => upload_export(frm));
 		}
 		if (s === "Qo'shimcha hujjat kerak" && has(ROLES.log)) {
 			frm.add_custom_button(__("Brokerga qayta yuborish"), () => run(frm, "resend_to_broker")).addClass("btn-primary");
@@ -111,10 +124,14 @@ function show_intro(frm) {
 			last.izoh ? " — " + frappe.utils.escape_html(last.izoh) : "",
 		]), "orange");
 	} else if (s === "To'lovchi tanlanmoqda" && has(ROLES.log)) {
-		frm.set_intro(__("Ichki eksport hujjati tayyor. \"Kim to'laydi?\" — Zavod yoki Mijoz: broker xizmati o'shanga sotiladi va hujjat darhol ochiladi."), "blue");
+		frm.set_intro(__("Ichki eksport hujjati tayyor. \"Kim to'laydi?\" — zavod, mijoz yoki ikkalasi va summani yozing: broker xizmati o'shalarga sotiladi va hujjat darhol ochiladi."), "blue");
 	} else if (s === "To'lovchi tanlanmoqda" && has(ROLES.broker)) {
 		// 2026-12-08: broker uchun — uning qismi tugagan, endi navbat ichki logistikada.
 		frm.set_intro(__("Sizning qismingiz tugadi — ichki logistika to'lovchini (Zavod yoki Mijoz) tanlashi kutilmoqda."), "green");
+	} else if (s === "Brokerda" && has(ROLES.broker) && frm.doc.eksport_hujjat) {
+		frm.set_intro(__("ED yuklandi. Tekshirib, \"ED tayyor\"ni bosing — shundan keyin ichki logistika kim to'lashini tanlaydi."), "blue");
+	} else if (s === "Biz qilmaymiz") {
+		frm.set_intro(__("Bu zavod hujjatini biz qilmaymiz: {0}", [frappe.utils.escape_html(frm.doc.qilinmaydi_izoh || "")]), "green");
 	} else if (s === "Yakunlandi") {
 		frm.set_intro(__("Ichki eksport hujjati quyida — yuklab olish mumkin."), "green");
 	}
@@ -158,15 +175,33 @@ function request_documents(frm) {
 	});
 }
 
+// 2026-12-09: zavod, mijoz yoki ikkalasi — summani ichki logistika yozadi (Settings'dan emas).
 function choose_payer(frm) {
 	const options = [
 		{ value: "Zavod", label: `${__("Zavod")}${frm.doc.xitoy_postavshik ? " — " + frm.doc.xitoy_postavshik : ""}` },
 		{ value: "Mijoz", label: `${__("Mijoz")}${frm.doc.kliyent ? " — " + frm.doc.kliyent : ""}` },
+		{ value: "Ikkalasi", label: __("Zavod va mijoz") },
 	];
-	frappe.prompt(
-		{ fieldname: "kim", fieldtype: "Select", label: __("Kim to'laydi"), options, reqd: 1 },
-		(v) => run(frm, "set_payer", { kim_tolaydi: v.kim }),
-		__("Kim to'laydi?"),
-		__("Tanlash")
-	);
+	const d = new frappe.ui.Dialog({
+		title: __("Kim to'laydi?"),
+		fields: [
+			{ fieldname: "kim_tolaydi", fieldtype: "Select", label: __("Kim to'laydi"), options, reqd: 1 },
+			{ fieldname: "zavod_summa", fieldtype: "Float", label: __("Zavod to'laydi (summa)"), depends_on: "eval:['Zavod','Ikkalasi'].includes(doc.kim_tolaydi)" },
+			{ fieldname: "mijoz_summa", fieldtype: "Float", label: __("Mijoz to'laydi (summa)"), depends_on: "eval:['Mijoz','Ikkalasi'].includes(doc.kim_tolaydi)" },
+			{ fieldname: "valyuta", fieldtype: "Link", options: "Currency", label: __("Valyuta"), description: __("Bo'sh bo'lsa — Logistika Settings'dagi broker xizmati valyutasi") },
+		],
+		primary_action_label: __("Tanlash"),
+		primary_action(v) {
+			const args = { kim_tolaydi: v.kim_tolaydi, valyuta: v.valyuta || null };
+			if (["Zavod", "Ikkalasi"].includes(v.kim_tolaydi)) args.zavod_summa = v.zavod_summa || 0;
+			if (["Mijoz", "Ikkalasi"].includes(v.kim_tolaydi)) args.mijoz_summa = v.mijoz_summa || 0;
+			if (!(args.zavod_summa > 0 || args.mijoz_summa > 0)) {
+				frappe.msgprint(__("To'lov summasini kiriting"));
+				return;
+			}
+			d.hide();
+			run(frm, "set_payer", args);
+		},
+	});
+	d.show();
 }

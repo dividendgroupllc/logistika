@@ -102,11 +102,13 @@ class TestXitoyEksport(FrappeTestCase):
 		self.as_(self.log, xeh.send_to_broker, doc.name)
 		url = self.broker_file(doc)
 		self.as_(self.broker, xeh.upload_export_document, doc.name, url)
+		self.as_(self.broker, xeh.ed_ready, doc.name)  # 2026-12-09: yuklash va "ED tayyor" alohida
 		return url
 
-	def pay(self, doc, kim="Zavod"):
-		"""2026-12-01: chek va buxgalter tasdig'i yo'q — ichki logistika kim to'lashini tanlaydi."""
-		self.as_(self.log, xeh.set_payer, doc.name, kim)
+	def pay(self, doc, kim="Zavod", summa=600):
+		"""2026-12-01: chek va buxgalter tasdig'i yo'q — ichki logistika kim to'lashini tanlaydi;
+		2026-12-09: summani o'zi yozadi."""
+		self.as_(self.log, xeh.set_payer, doc.name, kim, **{"zavod_summa" if kim == "Zavod" else "mijoz_summa": summa})
 
 	def test_sale_uses_income_account_from_settings(self):
 		"""2026-12-04: broker xizmati sotuvi Settings'dagi daromad hisobiga."""
@@ -224,16 +226,17 @@ class TestXitoyEksport(FrappeTestCase):
 
 		def choose():
 			frappe.local.session.data["csrf_token"] = "tok"
-			xeh.set_payer(doc.name, "Zavod")
+			xeh.set_payer(doc.name, "Zavod", zavod_summa=600)
 			return frappe.session.user, frappe.local.session.data.get("csrf_token")
 
 		self.assertEqual(self.as_(self.log, choose), (self.log, "tok"))
 
-	def test_price_from_settings(self):
-		frappe.db.set_single_value("Logistika Settings", "broker_xizmat_summa", 750)
+	def test_price_entered_by_logistics(self):
+		"""2026-12-09: summa Settings'dan emas — ichki logistika yozadi."""
+		frappe.db.set_single_value("Logistika Settings", "broker_xizmat_summa", 600)
 		doc = self.new_doc()
 		self.to_payment(doc)
-		self.pay(doc)
+		self.pay(doc, summa=750)
 		doc = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
 		self.assertEqual((doc.summa, doc.valyuta), (750, "CNY"))
 		self.assertFalse(doc.payment_entry)  # to'lov yozilmaydi — to'lovchiga qarz
@@ -284,6 +287,7 @@ class TestXitoyEksport(FrappeTestCase):
 		self.as_(self.log, add_extra)
 		self.as_(self.log, xeh.resend_to_broker, doc.name)
 		self.as_(self.broker, xeh.upload_export_document, doc.name, self.broker_file(doc))
+		self.as_(self.broker, xeh.ed_ready, doc.name)
 		self.pay(doc)
 		visible = ("sana", "order", "status", "eksport_hujjat_natija", "kim_tolaydi", "sales_invoice")
 		hidden = ("furalar", "litsenziyalar", "qoshimcha_hujjatlar", "qaytarishlar")
@@ -345,7 +349,7 @@ class TestXitoyEksport(FrappeTestCase):
 		self.pay(doc, "Zavod")
 		doc = frappe.get_doc("Xitoy Eksport Hujjati", doc.name)
 		self.assertEqual((doc.status, doc.kim_tolaydi, doc.tolovchi), ("Yakunlandi", "Zavod", self.order.xitoy_postavshik))
-		self.assertEqual((doc.summa, doc.valyuta), (600, "CNY"))  # Settings'dan
+		self.assertEqual((doc.summa, doc.valyuta), (600, "CNY"))  # kiritilgan summa; valyuta Settings'dan
 		si = frappe.get_doc("Sales Invoice", doc.sales_invoice)
 		self.assertEqual((si.docstatus, si.customer, si.company), (1, self.order.xitoy_postavshik, TEST_COMPANY))
 		self.assertEqual(si.items[0].item_code, "_T Broker xizmati")

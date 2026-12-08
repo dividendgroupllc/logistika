@@ -25,6 +25,7 @@ class WarehouseIntake(Document):
 				)
 			)
 		self.set_ombor()
+		self.fill_factory_rows()
 		self.compute_farq()
 		ombor_xizmat.apply_defaults(self)
 		ombor_tarozi.validate_intake(self)
@@ -71,6 +72,18 @@ class WarehouseIntake(Document):
 		if omborlar:
 			self.ombor = omborlar.pop()
 
+	def fill_factory_rows(self):
+		"""Zavod o'zi olib kelgan yuk (2026-12-09, Order "zavod_yetkazadi"): pekin list yo'q — reja =
+		fakt joy (kamomad yo'q), tonna — tarozidan (kirish − chiqish), joy ulushiga qarab."""
+		rows = [r for r in self.items if r.order and not r.ichki_deklaratsiya and _factory_delivered(r.order)]
+		if not rows:
+			return
+		weighed = flt(self.kirish_vazni) - flt(self.chiqish_vazni) if flt(self.kirish_vazni) > flt(self.chiqish_vazni) > 0 else 0
+		places = sum(flt(r.fakt_qty) for r in rows)
+		for r in rows:
+			r.quantity = r.total_boxes = flt(r.fakt_qty)
+			r.net_weight = flt(weighed * 1000 * flt(r.fakt_qty) / places, 3) if places else 0
+
 	def compute_farq(self):
 		"""Farq = fakt − reja; birorta qatorda kam kelgan bo'lsa holati "Nedostatka"."""
 		for row in self.items:
@@ -98,3 +111,8 @@ class WarehouseIntake(Document):
 	def on_trash(self):
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)
 		tannarx.release_source_ledger(self)
+
+
+def _factory_delivered(order_detail):
+	order = frappe.db.get_value("Order Detail", order_detail, "order")
+	return bool(order and frappe.db.get_value("Order", order, "zavod_yetkazadi"))

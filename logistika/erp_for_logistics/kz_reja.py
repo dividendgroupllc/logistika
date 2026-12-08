@@ -46,25 +46,54 @@ def _item(od, plate, part_name, manba, qty, tonna, kub, decl=None):
 
 
 @frappe.whitelist()
-def plan_rows(order=None, kz_truck=None):
-	"""Reja uchun yuklar — shu KZ furaga qo'yilgan (hali ortilmagan) hamma mijozlarniki:
-	omborda — qoldiq; hali kelmagan Xitoy fura — pekin list."""
+def plan_rows(order=None, kz_truck=None, orders=None):
+	"""Reja uchun yuklar: omborda — qoldiq; hali kelmagan Xitoy fura — pekin list.
+	KZ fura bilan — shu furaga qo'yilgan (hali ortilmagan) hamma mijozlarniki; KZ furasiz
+	(2026-12-09: avval reja, keyin Truck Dispatch) — tanlangan Order'larning hamma Xitoy furalari."""
 	frappe.has_permission(DOCTYPE, "read", throw=True)
+	if not kz_truck:
+		chosen = frappe.parse_json(orders) if isinstance(orders, str) else list(orders or ([order] if order else []))
+		return [row for one in chosen for row in _rows_for_pairs(_order_pairs(one))]
 	out = []
 	for one in [order] if order else kz_fura.active_orders(kz_truck):
 		out += _order_rows(one, kz_truck)
 	return out
 
 
+@frappe.whitelist()
+def departure_points():
+	"""Yuk chiqish joylari — Settings'dan (tamojnya / ombor, xitoycha nomi bilan)."""
+	return [
+		{"nomi": r.nomi, "nomi_xitoycha": r.nomi_xitoycha, "turi": r.turi}
+		for r in frappe.get_cached_doc("Logistika Settings").get("yuk_chiqish_joylari") or []
+	]
+
+
+def _order_pairs(order):
+	"""Order'ning hamma (Order Detail, Xitoy fura) juftlari."""
+	ods = frappe.get_all("Order Detail", filters={"order": order}, pluck="name")
+	return [
+		(r.parent, r.xitoy_mashina_nomeri)
+		for r in frappe.get_all(
+			furalar.CHILD, filters={"parent": ["in", ods or [""]], "parenttype": "Order Detail"}, fields=["parent", "xitoy_mashina_nomeri"], order_by="parent, idx"
+		)
+		if r.xitoy_mashina_nomeri
+	]
+
+
 def _order_rows(order, kz_truck):
-	from logistika.erp_for_logistics.doctype.ichki_deklaratsiya.ichki_deklaratsiya import get_pekin_rows
-	from logistika.erp_for_logistics.doctype.order_detail.order_detail import vazn_kg
 	from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import plates_for
-	from logistika.erp_for_logistics.ombor_ledger import stock_rows
 
 	if not dispatch_name(order, kz_truck):
 		return []
-	pairs = plates_for(order, kz_truck)
+	return _rows_for_pairs(plates_for(order, kz_truck))
+
+
+def _rows_for_pairs(pairs):
+	from logistika.erp_for_logistics.doctype.ichki_deklaratsiya.ichki_deklaratsiya import get_pekin_rows
+	from logistika.erp_for_logistics.doctype.order_detail.order_detail import vazn_kg
+	from logistika.erp_for_logistics.ombor_ledger import stock_rows
+
 	stock = defaultdict(list)
 	for r in stock_rows(list({od for od, _p in pairs})):
 		stock[(r.order, r.fura)].append(r)
@@ -132,9 +161,17 @@ def apply_plan(order, kz_truck, rows):
 
 def validate_plan(doc):
 	orders = kz_fura.set_header_order(doc)
-	kz_fura.assert_no_overlap(doc, _("Bu Order + KZ fura uchun ortish rejasi"))
 	if doc.is_new() and not doc.xodim:
 		doc.xodim = frappe.session.user
+	_set_departure(doc)
+	# 2026-12-09: avval reja (KZ furasiz), keyin Truck Dispatch biriktiriladi — KZ fura shundan.
+	if doc.truck_dispatch:
+		doc.kz_truck = frappe.db.get_value("Truck Dispatch", doc.truck_dispatch, "mashina_raqami") or doc.kz_truck
+	if not doc.kz_truck:
+		doc.truck_dispatch, doc.kz_tonna, doc.kz_kub = None, 0, 0
+		_validate_rows(doc)
+		return
+	kz_fura.assert_no_overlap(doc, _("Bu Order + KZ fura uchun ortish rejasi"))
 	dispatches = []
 	for order in orders:
 		td = dispatch_name(order, doc.kz_truck)
@@ -146,6 +183,25 @@ def validate_plan(doc):
 		frappe.throw(_('"{0}" KZ furasi Truck Dispatch\'da yo\'q').format(doc.kz_truck))
 	doc.truck_dispatch = td
 	doc.kz_tonna, doc.kz_kub = frappe.db.get_value("Truck Dispatch", td, ["tonna", "kub"])
+	_validate_rows(doc)
+
+
+def before_submit(doc):
+	if not doc.kz_truck:
+		frappe.throw(_("Rejani tasdiqlashdan oldin Truck Dispatch (KZ fura) biriktiring"))
+
+
+def _set_departure(doc):
+	if not doc.get("chiqish_joyi"):
+		doc.chiqish_joyi_xitoycha = None
+		return
+	point = next((p for p in departure_points() if p["nomi"] == doc.chiqish_joyi), None)
+	if not point:
+		frappe.throw(_("Yuk chiqish joyi Settings'dagi ro'yxatda yo'q: {0}").format(doc.chiqish_joyi))
+	doc.chiqish_joyi_xitoycha = point["nomi_xitoycha"]
+
+
+def _validate_rows(doc):
 	for row in doc.yuklar:
 		if flt(row.reja_miqdor) <= 0:
 			frappe.throw(_("{0}-qator: ortiladigan miqdorni kiriting").format(row.idx))

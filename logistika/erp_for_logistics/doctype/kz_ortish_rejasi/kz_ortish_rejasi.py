@@ -14,6 +14,9 @@ class KZOrtishRejasi(Document):
 	def validate(self):
 		kz_reja.validate_plan(self)
 
+	def before_submit(self):
+		kz_reja.before_submit(self)
+
 	def on_submit(self):
 		self.db_set("holat", kz_reja.REJA)
 
