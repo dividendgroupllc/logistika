@@ -294,12 +294,12 @@ def _handle_shared_contact(chat_id, sender_user_id, contact: dict) -> None:
 		_say(chat_id, ASK_PHONE, reply_markup=phone_request_keyboard(chat_language(chat_id)))
 		return
 
-	contact_name = _find_contact_by_phone(phone)
+	chat = str(chat_id)
+	contact_name = _contact_for_chat(_find_contacts_by_phone(phone), phone, chat)
 	if not contact_name:
 		_say(chat_id, PHONE_NOT_FOUND)
 		return
 
-	chat = str(chat_id)
 	previous_chat = frappe.db.get_value("Contact", contact_name, "telegram_chat_id")
 	# Bitta chat — bitta kontakt: shu chat boshqa kontaktga ulangan bo'lsa u yerdan olinadi.
 	for other in frappe.get_all("Contact", filters={"telegram_chat_id": chat, "name": ["!=", contact_name]}, pluck="name"):
@@ -338,11 +338,61 @@ def _normalize_phone(raw: str) -> str:
 
 
 def _find_contact_by_phone(phone: str) -> str | None:
+	contacts = _find_contacts_by_phone(phone)
+	return contacts[0] if contacts else None
+
+
+def _phones(contact_name) -> set[str]:
+	rows = frappe.get_all("Contact Phone", filters={"parenttype": "Contact", "parent": contact_name}, pluck="phone")
+	rows.append(frappe.db.get_value("Contact", contact_name, "mobile_no"))
+	return {p for p in (_normalize_phone(r) for r in rows if r) if p}
+
+
+def _contact_for_chat(candidates: list[str], phone: str, chat: str) -> str | None:
+	"""Bir mijozda 2-3 raqam bo'lishi mumkin (2026-12-08) — har raqam egasi o'z Telegram'i bilan
+	ulanadi, bir-birini uzmaydi. Bitta Contact — bitta chat, shuning uchun:
+	  1) shu chat allaqachon nomzodlardan biriga ulangan — o'sha;
+	  2) faqat shu raqamli kontakt — o'sha (o'sha odam yangi akkaunt bilan: eski chat almashadi);
+	  3) hali ulanmagan kontakt — o'sha;
+	  4) aks holda (kontakt boshqa raqam egasiga ulangan) — shu raqam uchun mijozga bog'langan
+	     alohida Contact ochiladi."""
+	if not candidates:
+		return None
+	chats = {c: frappe.db.get_value("Contact", c, "telegram_chat_id") for c in candidates}
+	for c in candidates:
+		if chats[c] == chat:
+			return c
+	for c in candidates:
+		if _phones(c) == {phone}:
+			return c
+	for c in candidates:
+		if not chats[c]:
+			return c
+	return _split_contact(candidates[0], phone)
+
+
+def _split_contact(source: str, phone: str) -> str:
+	src = frappe.get_doc("Contact", source)
+	doc = frappe.get_doc(
+		{
+			"doctype": "Contact",
+			"first_name": src.first_name,
+			"last_name": src.last_name,
+			"company_name": src.company_name,
+			"phone_nos": [{"phone": "+" + phone, "is_primary_mobile_no": 1}],
+			"links": [{"link_doctype": link.link_doctype, "link_name": link.link_name} for link in src.links],
+		}
+	)
+	doc.insert(ignore_permissions=True)
+	return doc.name
+
+
+def _find_contacts_by_phone(phone: str) -> list[str]:
 	"""Customer'ga bog'langan Contact'larni telefon bo'yicha qidiradi. Bazadagi raqamlar
 	ham normallashtirib solishtiriladi (bo'shliq/tire farq qilmaydi); to'liq xalqaro raqam
-	mos kelishi shart. Mos kontaktlar bitta mijozga tegishli bo'lsa — ulardan biri
-	(nomi bo'yicha birinchisi); turli mijozlarga tegishli bo'lsa — hech biri tanlanmaydi
-	(boshqa kompaniya ma'lumotiga ulanib qolmaslik uchun)."""
+	mos kelishi shart. Mos kontaktlar bitta mijozga tegishli bo'lsa — ularning hammasi (nomi
+	bo'yicha); turli mijozlarga tegishli bo'lsa — hech biri (boshqa kompaniya ma'lumotiga
+	ulanib qolmaslik uchun)."""
 	suffix = phone[-7:]
 	candidates = {}
 	for row in frappe.db.sql(
@@ -359,8 +409,8 @@ def _find_contact_by_phone(phone: str) -> str | None:
 	customers_by_contact = {name: tuple(sorted(_get_linked_customers(name))) for name in sorted(candidates)}
 	linked = {name: customers for name, customers in customers_by_contact.items() if customers}
 	if not linked or len(set(linked.values())) > 1:
-		return None
-	return next(iter(linked))
+		return []
+	return list(linked)
 
 
 def _get_linked_customers(contact_name: str) -> list[str]:

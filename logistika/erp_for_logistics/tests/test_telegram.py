@@ -7,7 +7,7 @@ from frappe.tests.utils import FrappeTestCase
 from logistika.api import telegram_webhook as wh
 from logistika.erp_for_logistics.tests.utils import make_order, setup_logistika_settings
 from logistika.telegram.keyboards import MENU_LANG, main_menu_keyboard
-from logistika.telegram.messages import ALREADY_LINKED, ASK_PHONE, LANGUAGE_SET, USE_CABINET, render
+from logistika.telegram.messages import ALREADY_LINKED, ASK_PHONE, LANGUAGE_SET, RELINKED_ELSEWHERE, USE_CABINET, render
 
 SECRET = "test-secret-123"
 
@@ -127,6 +127,48 @@ class TestTelegramWebhook(FrappeTestCase):
 			self._share_phone(333, "+998935554433", 62)  # boshqa telefon o'sha kontaktni oldi
 		self.assertEqual(frappe.db.get_value("Contact", other, "telegram_chat_id"), "333")
 		self.assertIn("111", [str(c.args[0]) for c in send.call_args_list])
+
+	# ---------- bir mijoz — bir necha raqam (2026-12-08) ----------
+	def _many(self):
+		kliyent = make_order(kliyent="_T TG Ko'p").kliyent
+		doc = frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": "_T TG Ofis",
+				"phone_nos": [{"phone": "+998 97 111 22 33", "is_primary_mobile_no": 1}, {"phone": "+998 97 222 33 44"}, {"phone": "+998 97 333 44 55"}],
+				"links": [{"link_doctype": "Customer", "link_name": kliyent}],
+			}
+		).insert(ignore_permissions=True)
+		return kliyent, doc.name
+
+	def _chats(self, kliyent):
+		contacts = frappe.get_all("Dynamic Link", filters={"parenttype": "Contact", "link_doctype": "Customer", "link_name": kliyent}, pluck="parent")
+		return sorted(c for c in frappe.get_all("Contact", filters={"name": ["in", contacts]}, pluck="telegram_chat_id") if c)
+
+	def test_every_number_of_one_contact_can_link(self):
+		kliyent, contact = self._many()
+		with patch(SEND) as send:
+			self._share_phone(701, "+998971112233", 300)
+			self._share_phone(702, "+998972223344", 301)
+			self._share_phone(703, "998973334455", 302)
+		self.assertEqual(self._chats(kliyent), ["701", "702", "703"])
+		self.assertEqual(frappe.db.get_value("Contact", contact, "telegram_chat_id"), "701")
+		relinked = render(RELINKED_ELSEWHERE, "uz")
+		self.assertFalse([c for c in send.call_args_list if relinked in str(c.args[1:])])  # hech kim uzilmadi
+		for chat in ("702", "703"):
+			self.assertIn("_T TG Ko'p", wh._chat_customers(chat))
+
+	def test_same_number_new_account_replaces_only_that_number(self):
+		kliyent, _contact = self._many()
+		with patch(SEND):
+			self._share_phone(711, "+998971112233", 310)
+			self._share_phone(712, "+998972223344", 311)
+		contacts = frappe.db.count("Dynamic Link", {"parenttype": "Contact", "link_name": kliyent})
+		with patch(SEND) as send:
+			self._share_phone(713, "+998972223344", 312)  # ikkinchi raqam egasi yangi akkaunt bilan
+		self.assertEqual(self._chats(kliyent), ["711", "713"])
+		self.assertIn("712", [str(c.args[0]) for c in send.call_args_list])
+		self.assertEqual(frappe.db.count("Dynamic Link", {"parenttype": "Contact", "link_name": kliyent}), contacts)  # yangi kontakt ochilmadi
 
 	# ---------- til ----------
 	def test_language_keyboard_after_registration(self):
