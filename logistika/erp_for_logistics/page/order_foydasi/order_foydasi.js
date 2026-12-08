@@ -24,6 +24,7 @@ class OrderFoydasi {
 				options: [
 					{ value: "", label: __("Hammasi") },
 					{ value: "sotilgan", label: __("Sotilgan") },
+					{ value: "qisman", label: __("Qisman sotilgan") },
 					{ value: "sotilmagan", label: __("Hali sotilmagan") },
 				],
 				change: () => this.load(),
@@ -65,7 +66,7 @@ class OrderFoydasi {
 				${kpi(__("Sotuv"), this.money(t.sotuv))}
 				${kpi(__("Foyda"), this.money(t.foyda), tone)}
 			</div>
-			<div class="of-hint">${__("Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi. Summalar {0}da. Qatorni bosing — tafsilot ochiladi.", [OF_ESC(this.currency)])}</div>`;
+			<div class="of-hint">${__("Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi; KZ reys \"Sotuv\"i qilingandan keyin chiqadi (broker xizmati sotuvi yolg'iz o'zi hisobga kirmaydi). Summalar {0}da. Qatorni bosing — tafsilot ochiladi.", [OF_ESC(this.currency)])}</div>`;
 		if (!(d.orders || []).length) {
 			this.$body.html(head + `<div class="text-muted" style="padding:24px">${__("Ma'lumot yo'q")}</div>`);
 			return;
@@ -87,16 +88,18 @@ class OrderFoydasi {
 	}
 
 	row(o) {
-		const profit = o.sotilgan
-			? `<b style="color:var(--${o.foyda < 0 ? "red" : "green"}-600)">${this.money(o.foyda)}</b>${o.foyda_foiz != null ? `<div class="text-muted small">${OF_ESC(o.foyda_foiz)}%</div>` : ""}`
-			: `<span class="of-badge">${__("Hali sotilmagan")}</span>`;
+		const partly = o.holat === "qisman" ? `<div><span class="of-badge">${__("Qisman sotilgan")}</span></div>` : "";
+		const profit =
+			o.holat !== "sotilmagan"
+				? `<b style="color:var(--${o.foyda < 0 ? "red" : "green"}-600)">${this.money(o.foyda)}</b>${o.foyda_foiz != null ? `<div class="text-muted small">${OF_ESC(o.foyda_foiz)}%</div>` : ""}${partly}`
+				: `<span class="of-badge">${__("Hali sotilmagan")}</span>`;
 		return `
 			<tr class="of-row">
 				<td><a href="/app/order/${encodeURIComponent(o.order)}"><b>${OF_ESC(o.order)}</b></a><div class="text-muted small">${OF_ESC(o.kliyent)}</div></td>
 				<td>${this.chips(o.cn_furalar, "cn")}</td>
 				<td>${this.chips(o.kz_furalar, "kz")}</td>
 				<td class="text-right">${this.money(o.jami)}</td>
-				<td class="text-right">${o.sotilgan ? this.money(o.sotuv) : `<span class="text-muted">—</span>`}</td>
+				<td class="text-right">${o.sotuv ? this.money(o.sotuv) : `<span class="text-muted">—</span>`}</td>
 				<td class="text-right">${profit}</td>
 				<td class="of-caret">›</td>
 			</tr>

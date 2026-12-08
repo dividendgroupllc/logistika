@@ -85,7 +85,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Status",
-   "options": "Qoralama\nBrokerda\nQo'shimcha hujjat kerak\nTo'lov kutilmoqda\nYakunlandi",
+   "options": "Qoralama\nBrokerda\nQo'shimcha hujjat kerak\nTo'lovchi tanlanmoqda\nYakunlandi",
    "read_only": 1
   },
   {
@@ -144,7 +144,7 @@
    "label": "Ichki eksport hujjati"
   },
   {
-   "description": "Broker yuklagan hujjat yopiq saqlovda — buxgalter tasdiqlagunga qadar ichki logistikaga ko'rinmaydi",
+   "description": "Broker yuklagan hujjat yopiq saqlovda — to'lovchi tanlanmaguncha (\"Kim to'laydi?\") ichki logistikaga ko'rinmaydi",
    "fieldname": "eksport_hujjat",
    "fieldtype": "Link",
    "label": "Ichki eksport hujjati (broker)",
@@ -240,7 +240,7 @@
    "read_only": 1
   },
   {
-   "description": "\"To'lov kutilmoqda\"da tanlanadi: broker xizmati shu tomonga sotiladi va ichki eksport hujjati ochiladi.",
+   "description": "\"To'lovchi tanlanmoqda\" holatida tanlanadi: broker xizmati shu tomonga sotiladi va ichki eksport hujjati ochiladi.",
    "fieldname": "kim_tolaydi",
    "fieldtype": "Select",
    "in_list_view": 1,
@@ -279,7 +279,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-06 21:00:00.000000",
+ "modified": "2026-12-08 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Xitoy Eksport Hujjati",

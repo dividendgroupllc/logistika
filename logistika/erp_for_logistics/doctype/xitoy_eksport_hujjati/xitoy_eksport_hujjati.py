@@ -5,7 +5,7 @@
 #   Qoralama (ichki logistika: Order, yo'ldagi furalar, eksport litsenziyalari)
 #   → Brokerda (broker: yuklab oladi, bojxonaga kiritadi)
 #       → Qo'shimcha hujjat kerak (sabab + izoh) → ichki logistika yuklaydi → Brokerda
-#       → broker ichki eksport hujjatini yuklaydi → To'lov kutilmoqda
+#       → broker ichki eksport hujjatini yuklaydi → To'lovchi tanlanmoqda (2026-12-08 gacha "To'lov kutilmoqda")
 #   → ichki logistika "Kim to'laydi" (Zavod / Mijoz) ni tanlaydi: o'shanga "Broker xizmati"
 #     sotuvi (Sales Invoice, qarz) → Yakunlandi — eksport hujjati darhol ochiladi.
 #     (2026-12-01 gacha: to'lov cheki + buxgalter yordamchisi tasdig'i — olib tashlandi.)
@@ -30,7 +30,7 @@ SYSTEM_FIELDS = ("eksport_hujjat", "eksport_hujjat_natija", "tolov_hisobi", "sal
 DEFAULT_PRICE, DEFAULT_CURRENCY = 600, "CNY"
 LOGISTIKA, BROKER = "Ichki logistika bo'limi", "Broker"
 QORALAMA, BROKERDA, QOSHIMCHA = "Qoralama", "Brokerda", "Qo'shimcha hujjat kerak"
-TOLOV, YAKUN = "To'lov kutilmoqda", "Yakunlandi"
+TOLOV, YAKUN = "To'lovchi tanlanmoqda", "Yakunlandi"
 PAYERS = {"Zavod": "xitoy_postavshik", "Mijoz": "kliyent"}
 
 

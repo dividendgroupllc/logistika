@@ -8,7 +8,7 @@
 const XEP = "logistika.erp_for_logistics.xeh_paket";
 const XEHM = "logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati.xitoy_eksport_hujjati";
 const XROLES = { log: "Ichki logistika bo'limi", broker: "Broker" };
-const ST = { q: "Qoralama", b: "Brokerda", k: "Qo'shimcha hujjat kerak", t: "To'lov kutilmoqda", y: "Yakunlandi" };
+const ST = { q: "Qoralama", b: "Brokerda", k: "Qo'shimcha hujjat kerak", t: "To'lovchi tanlanmoqda", y: "Yakunlandi" };
 
 function xhas(role) {
 	return frappe.user.has_role(role) || frappe.user.has_role("System Manager");

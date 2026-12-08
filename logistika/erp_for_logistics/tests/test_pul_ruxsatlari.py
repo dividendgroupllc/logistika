@@ -94,7 +94,7 @@ class TestPulRuxsatlari(FrappeTestCase):
 
 	def test_ilb_payment_kpi_renamed(self):
 		labels = [k["label"] for k in ish_stoli._ilb()["kpis"]]
-		self.assertIn("Buxgalteriyada", labels)
+		self.assertIn("To'lovchi tanlanmoqda", labels)  # 2026-12-08: navbat ichki logistikaning o'zida
 		self.assertNotIn("To'lov kutilmoqda", labels)
 
 	def test_pre_model_sync_patch_adds_order_price_rows(self):  # tekshiruv: migrate oralig'ida narx yo'qolmasin

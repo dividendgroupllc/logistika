@@ -34,7 +34,7 @@ class TestOrderFoydasi(base.TestTannarx):
 		self.assertAlmostEqual(row["jami"], 1000 * CNY_RATE)
 		self.assertAlmostEqual(row["sotuv"], 1000)
 		self.assertAlmostEqual(row["foyda"], flt(1000 - 1000 * CNY_RATE, 2))
-		self.assertTrue(row["sotilgan"])
+		self.assertEqual(row["holat"], "sotilgan")
 
 	def test_documents_listed_for_expand(self):
 		self._sold()
@@ -47,9 +47,54 @@ class TestOrderFoydasi(base.TestTannarx):
 		od = self._od(20, sugurta=1000)
 		self._intake([(od, 100)])
 		row, _data = self._of_row(order=self.order.name)
-		self.assertFalse(row["sotilgan"])
+		self.assertEqual(row["holat"], "sotilmagan")
 		self.assertIsNone(row["foyda"])
 		self.assertEqual(row["kz_furalar"], [])
+
+	def _export_sale(self, od, rate=150):
+		"""Broker xizmati (eksport hujjati) sotuvi — KZ reys sotuvi emas."""
+		from logistika.erp_for_logistics import tannarx
+
+		declaration = frappe.db.get_value("Ichki Deklaratsiya", {"order_detail": od.name})
+		item = frappe.db.get_single_value("Logistika Settings", "logistika_xizmat_item")
+		si = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"company": tannarx.get_company(),
+				"customer": self.order.kliyent,
+				"currency": "USD",
+				"items": [{"item_code": item, "qty": 1, "rate": rate, "uom": "Nos", "conversion_factor": 1, "income_account": frappe.db.get_single_value("Logistika Settings", "daromad_hisobi")}],
+				"taxes": [],
+			}
+		)
+		tannarx._ensure_uom(item, "Nos")
+		si.insert(ignore_permissions=True)
+		si.submit()
+		frappe.get_doc({"doctype": "Xitoy Eksport Hujjati", "name": "_T XEH OFY", "order": self.order.name, "ichki_deklaratsiya": declaration, "sales_invoice": si.name}).db_insert()
+
+	def test_broker_sale_alone_is_not_sold(self):  # prod: 85.8 $ broker xizmati "foyda" bo'lib chiqardi
+		od = self._od(20, sugurta=1000)
+		self._intake([(od, 100)])
+		self._loading(od, 100, KZ_A)
+		self._transit(KZ_A)
+		self._export_sale(od)
+		row, data = self._of_row(order=self.order.name)
+		self.assertEqual(row["holat"], "sotilmagan")
+		self.assertIsNone(row["foyda"])
+		self.assertAlmostEqual(row["sotuv"], 150)
+		self.assertEqual(data["jami"]["foyda"], 0)
+		self.assertNotIn(self.order.name, [r["order"] for r in order_foydasi.get_data(holat="sotilgan")["orders"]])
+
+	def test_partly_sold_when_one_kz_truck_left(self):
+		od = self._od(20, sugurta=1000)
+		self._intake([(od, 100)])
+		self._loading(od, 50, KZ_A)
+		self._loading(od, 50, base.KZ_B)
+		self._deliver(self._transit(KZ_A), summa=600)
+		self._transit(base.KZ_B)
+		row, _data = self._of_row(order=self.order.name)
+		self.assertEqual(row["holat"], "qisman")
+		self.assertIsNotNone(row["foyda"])
 
 	def test_totals(self):
 		self._sold()

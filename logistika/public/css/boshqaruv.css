@@ -262,3 +262,9 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 	.bsh-table tbody td:empty { display: none; }
 	.bsh-table a.bsh-tel { padding: 4px 0; }
 }
+
+/* Mening ishim (2026-12-08): ro'yxat izohi, bo'sh navbat — yashil, ko'rsatkichdan o'tilganda yoritish. */
+.bsh-hint { margin: -2px 16px 8px; font-size: 12px; color: var(--text-muted); }
+.bsh-empty.bsh-done { color: var(--green-600); }
+.bsh-table { transition: box-shadow .3s; scroll-margin-top: 80px; }
+.bsh-table.bsh-flash { box-shadow: 0 0 0 3px var(--blue-200); }

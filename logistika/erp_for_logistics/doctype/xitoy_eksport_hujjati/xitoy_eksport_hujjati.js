@@ -60,7 +60,7 @@ frappe.ui.form.on("Xitoy Eksport Hujjati", {
 		if (s === "Qo'shimcha hujjat kerak" && has(ROLES.log)) {
 			frm.add_custom_button(__("Brokerga qayta yuborish"), () => run(frm, "resend_to_broker")).addClass("btn-primary");
 		}
-		if (s === "To'lov kutilmoqda" && has(ROLES.log)) {
+		if (s === "To'lovchi tanlanmoqda" && has(ROLES.log)) {
 			frm.add_custom_button(__("Kim to'laydi?"), () => choose_payer(frm)).addClass("btn-primary");
 		}
 	},
@@ -110,8 +110,11 @@ function show_intro(frm) {
 			frappe.utils.escape_html(last.sabab),
 			last.izoh ? " — " + frappe.utils.escape_html(last.izoh) : "",
 		]), "orange");
-	} else if (s === "To'lov kutilmoqda" && has(ROLES.log)) {
+	} else if (s === "To'lovchi tanlanmoqda" && has(ROLES.log)) {
 		frm.set_intro(__("Ichki eksport hujjati tayyor. \"Kim to'laydi?\" — Zavod yoki Mijoz: broker xizmati o'shanga sotiladi va hujjat darhol ochiladi."), "blue");
+	} else if (s === "To'lovchi tanlanmoqda" && has(ROLES.broker)) {
+		// 2026-12-08: broker uchun — uning qismi tugagan, endi navbat ichki logistikada.
+		frm.set_intro(__("Sizning qismingiz tugadi — ichki logistika to'lovchini (Zavod yoki Mijoz) tanlashi kutilmoqda."), "green");
 	} else if (s === "Yakunlandi") {
 		frm.set_intro(__("Ichki eksport hujjati quyida — yuklab olish mumkin."), "green");
 	}

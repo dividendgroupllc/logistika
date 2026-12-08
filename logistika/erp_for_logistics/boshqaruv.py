@@ -205,7 +205,7 @@ def _queues(on_road):
 		{"team": _("Ombor"), "who": _("draft Warehouse Intake"), "count": count("Warehouse Intake", {"docstatus": 0}), "route": ["List", "Warehouse Intake"]},
 		{"team": _("Xitoy eksport hujjati"), "who": _("broker va qaytarilgan"), "count": count("Xitoy Eksport Hujjati", {"status": ["in", ["Brokerda", "Qo'shimcha hujjat kerak"]]}), "route": ["List", "Xitoy Eksport Hujjati"]},
 		{"team": _("Tashqi logistika (LD)"), "who": _("yakunlanmagan"), "count": count("Logistic Documentation", {"status": ["!=", "Yakunlandi"]}), "route": ["List", "Logistic Documentation"]},
-		{"team": _("Xitoy eksport hujjati"), "who": _("to'lovchi tanlanmagan"), "count": count("Xitoy Eksport Hujjati", {"status": "To'lov kutilmoqda"}), "route": ["List", "Xitoy Eksport Hujjati"]},
+		{"team": _("Xitoy eksport hujjati"), "who": _("to'lovchi tanlanmagan"), "count": count("Xitoy Eksport Hujjati", {"status": "To'lovchi tanlanmoqda"}), "route": ["List", "Xitoy Eksport Hujjati"]},
 		{"team": _("Zakaz oluvchi"), "who": _("javobsiz chat"), "count": count("Order", {"javob_kutilmoqda": 1, "docstatus": 1}), "route": ["List", "Order"]},
 	]
 
@@ -377,7 +377,7 @@ def moliya():
 		"receivable": {"total": flt(sum(flt(r.amount) for r in receivable), 2), "rows": receivable},
 		"cash": cash,
 		"rate": rate[0] if rate else None,
-		"approve": frappe.db.count("Xitoy Eksport Hujjati", {"status": "To'lov kutilmoqda"}),
+		"approve": frappe.db.count("Xitoy Eksport Hujjati", {"status": "To'lovchi tanlanmoqda"}),
 		"draft_si": frappe.db.count("Sales Invoice", {"docstatus": 0}),
 	}
 
@@ -401,7 +401,7 @@ def hujjatlar():
 	settings = frappe.get_single("Logistika Settings")
 	return {
 		"xeh": _status_board(
-			"Xitoy Eksport Hujjati", ["Qoralama", "Brokerda", "Qo'shimcha hujjat kerak", "To'lov kutilmoqda", "Yakunlandi"], []
+			"Xitoy Eksport Hujjati", ["Qoralama", "Brokerda", "Qo'shimcha hujjat kerak", "To'lovchi tanlanmoqda", "Yakunlandi"], []
 		),
 		"ld": _status_board(
 			"Logistic Documentation", ["Qoralama", "Invoice kutilmoqda", "Hujjatlar tayyorlanmoqda", "Brokerda", "Hujjat yetishmaydi", "Yakunlandi"], ["kz_truck"]

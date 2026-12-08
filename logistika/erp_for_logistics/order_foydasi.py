@@ -5,6 +5,9 @@
 # har Order bitta qator: CN furalar, KZ furalar, xarajat (turlar bo'yicha), sotuv, foyda;
 # ochilganda — xarajat va sotuv qaysi hujjatlardan kelgani. Hisob-kitob hisobotdagi bilan bir xil
 # (report/order_tannarxi): foyda = sotuv − sotilgan yuk tannarxi (COGS), kompaniya valyutasida.
+# Holat — KZ reys sotuvi bo'yicha (KZ Transit'dagi Sales Invoice): broker xizmati (eksport hujjati)
+# sotuvi yolg'iz o'zi Order'ni "sotilgan" qilmaydi — aks holda tannarx aktivda turganda sotuv
+# summasi "foyda" bo'lib chiqardi (prod, 2026-12-08).
 
 import frappe
 from frappe import _
@@ -31,13 +34,15 @@ def get_data(order=None, kliyent=None, holat=None):
 			ods[orders[-1]["order"]].append(row.order_detail)
 		elif row.indent == 2:
 			_add_doc(docs[orders[-1]["order"]], row)
-	cn, kz, created = _cn_trucks(ods), _kz_trucks(list(ods)), _created(list(ods))
+	cn, kz, created, sold = _cn_trucks(ods), _kz_trucks(list(ods)), _created(list(ods)), _sale_state(list(ods))
 	result = []
 	for row in orders:
 		name = row["order"]
-		row.update(cn_furalar=cn.get(name, []), kz_furalar=kz.get(name, []), sana=created.get(name))
+		row.update(cn_furalar=cn.get(name, []), kz_furalar=kz.get(name, []), sana=created.get(name), holat=sold.get(name, "sotilmagan"))
+		if row["holat"] == "sotilmagan":
+			row["foyda"] = row["foyda_foiz"] = None
 		row["hujjatlar"] = sorted(docs[name].values(), key=lambda d: (d["doctype"], d["name"]))
-		if holat == "sotilgan" and not row["sotilgan"] or holat == "sotilmagan" and row["sotilgan"]:
+		if holat and row["holat"] != holat:
 			continue
 		result.append(row)
 	result.sort(key=lambda r: str(r["sana"] or ""), reverse=True)
@@ -55,15 +60,13 @@ def get_data(order=None, kliyent=None, holat=None):
 
 
 def _order_row(row):
-	sotilgan = flt(row.sotuv) > 0.005
 	return {
 		"order": row.hujjat,
 		"kliyent": row.kliyent,
 		"xarajat": {g.key: flt(row.get(g.key), 2) for g in GROUPS if abs(flt(row.get(g.key))) > 0.005},
 		**{f: flt(row.get(f), 2) for f in MONEY},
-		"sotilgan": sotilgan,
-		"foyda": flt(row.foyda, 2) if sotilgan else None,
-		"foyda_foiz": row.foyda_foiz if sotilgan else None,
+		"foyda": flt(row.foyda, 2),
+		"foyda_foiz": row.foyda_foiz,
 	}
 
 
@@ -102,6 +105,17 @@ def _kz_trucks(orders):
 		if r.plate and r.plate not in plates:
 			plates.append(r.plate)
 	return result
+
+
+def _sale_state(orders):
+	"""{Order: sotilgan | qisman | sotilmagan} — KZ reyslaridan nechtasida Sotuv (Sales Invoice) bor."""
+	if not orders:
+		return {}
+	counts = {}
+	for r in frappe.get_all("KZ Transit", filters={"order": ["in", orders]}, fields=["order", "sales_invoice"]):
+		total, sold = counts.get(r.order, (0, 0))
+		counts[r.order] = (total + 1, sold + bool(r.sales_invoice))
+	return {o: "sotilmagan" if not sold else "sotilgan" if sold == total else "qisman" for o, (total, sold) in counts.items()}
 
 
 def _created(orders):

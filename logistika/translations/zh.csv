@@ -2145,3 +2145,46 @@ Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi
 Ma'lumot yo'q,暂无数据
 CN fura,中国货车
 Hali sotilmagan yuk tannarxi (aktivda),尚未销售货物成本（资产中）
+Qisman sotilgan,部分已售
+"Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi; KZ reys ""Sotuv""i qilingandan keyin chiqadi (broker xizmati sotuvi yolg'iz o'zi hisobga kirmaydi). Summalar {0}da. Qatorni bosing — tafsilot ochiladi.",费用 — 订单的总成本。利润 = 销售额 − 已售货物成本；在 KZ 行程“销售”之后显示（仅报关服务销售不计入）。金额单位：{0}。点击行查看详情。
+To'lovchi tanlanmoqda,待选择付款方
+"""To'lovchi tanlanmoqda"" holatida tanlanadi: broker xizmati shu tomonga sotiladi va ichki eksport hujjati ochiladi.",在“待选择付款方”状态选择：报关服务开票给该方，出口文件随即开放。
+"Broker yuklagan hujjat yopiq saqlovda — to'lovchi tanlanmaguncha (""Kim to'laydi?"") ichki logistikaga ko'rinmaydi",报关行上传的文件保密存放 — 在选择付款方（“谁付款？”）之前，国内物流看不到
+Sizning qismingiz tugadi — ichki logistika to'lovchini (Zavod yoki Mijoz) tanlashi kutilmoqda.,您的部分已完成 — 等待国内物流选择付款方（工厂或客户）。
+30 kunda topshirilgan,30天内已提交
+"Broker hujjatni tayyorladi. ""Kim to'laydi?"" — Zavod yoki Mijoz: broker xizmati o'shanga sotiladi va hujjat ochiladi.",报关行已准备好文件。“谁付款？”— 工厂或客户：报关服务开票给该方，文件随即开放。
+Broker qo'shimcha hujjat so'radi,报关行要求补充文件
+Brokerda (kutilmoqda),在报关行（等待中）
+Brokerga yuborish kerak,需发送给报关行
+Eksport paketlari,出口包
+Fura KZ'ga ortildi — qatorni bosing: KZ Transit shu Order va fura bilan ochiladi.,货已装上 KZ 货车 — 点击该行：将按此订单和货车新建 KZ Transit。
+"Fura jo'nagan yoki jo'nashga tayyor, tranzit hujjati (LD) tugamagan — LD'ni oching va qadamni bajaring.",货车已出发或准备出发，过境文件（LD）未完成 — 打开 LD 并完成步骤。
+GPS offline furalar — sariq: haydovchi bilan bog'lanib joylashuvni yangilang.,GPS 离线的货车显示为黄色：请联系司机更新位置。
+Hamma KZ furaning rejasi bor,所有 KZ 货车都有计划
+Hamma furaning pekin listi bor,所有货车都有装箱单
+Hamma ortilgan furaning KZ Transit'i bor,所有已装车货车都有 KZ Transit
+Hammasi brokerga yuborilgan,全部已发送给报关行
+Ichki logistika hujjatni yuklab qayta yuboradi — sizdan harakat kerak emas.,国内物流会上传文件并重新发送 — 您无需操作。
+KZ Ortish Rejasi tuzing — 3D yuklash sxemasi omborchiga boradi.,请制定 KZ 装车计划 — 3D 装车方案将发送给仓库管理员。
+KZ Transit ochish kerak,需新建 KZ Transit
+KZ furalar va tranzit hujjatlari,KZ 货车与过境文件
+Navbat bo'sh — hammasi topshirilgan,队列为空 — 全部已提交
+"Order Detail'ni oching → ""📦 Pekin list yuklash"". Omborga kelgan fura — sariq.",打开 Order Detail →“📦 上传装箱单”。已到仓库的货车显示为黄色。
+Ortish rejasi kerak,需要装车计划
+"Paketni oching, so'ralgan hujjatni yuklang va ""Brokerga qayta yuborish""ni bosing.",打开出口包，上传所需文件，然后点击“重新发送给报关行”。
+Paketni oching: eksport litsenziyasini yuklang va brokerga yuboring.,打开出口包：上传出口许可证并发送给报关行。
+Paketni oching: har zavod uchun ichki eksport hujjatini yuklang yoki qo'shimcha hujjat so'rang.,打开出口包：为每个工厂上传国内出口文件，或要求补充文件。
+Pekin list kerak,需要装箱单
+Pekin list yuklanmagan Xitoy furalar,未上传装箱单的中国货车
+Qaytarilgan hujjat yo'q,无退回文件
+Qo'shimcha hujjat kutilmoqda,等待补充文件
+Qo'shimcha hujjat so'ralgan — ichki logistikada,已要求补充文件 — 在国内物流处
+Rasmiylashtirish kerak,需办理
+Rasmiylashtirish kerak (eng eskisi tepada),需办理（最早的在上）
+So'ralgan hujjat yo'q,无补充文件请求
+Tanlanadigan to'lovchi yo'q,无需选择付款方
+Tashqi broker qaytardi,外部报关行已退回
+Tashqi brokerda,在外部报关行
+To'lovchini tanlang,请选择付款方
+Yo'ldagi KZ furalar,在途 KZ 货车
+{0} / {1} zavod,{0} / {1} 家工厂

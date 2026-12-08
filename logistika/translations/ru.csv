@@ -2162,3 +2162,46 @@ Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi
 Ma'lumot yo'q,Нет данных
 CN fura,CN фура
 Hali sotilmagan yuk tannarxi (aktivda),Себестоимость ещё не проданного груза (в активе)
+Qisman sotilgan,Частично продано
+"Xarajat — Order bo'yicha jami tannarx. Foyda = sotuv − sotilgan yuk tannarxi; KZ reys ""Sotuv""i qilingandan keyin chiqadi (broker xizmati sotuvi yolg'iz o'zi hisobga kirmaydi). Summalar {0}da. Qatorni bosing — tafsilot ochiladi.",Расход — общая себестоимость по заказу. Прибыль = продажа − себестоимость проданного груза; появляется после «Продажи» рейса KZ (продажа брокерской услуги сама по себе не учитывается). Суммы в {0}. Нажмите на строку — откроются детали.
+To'lovchi tanlanmoqda,Выбор плательщика
+"""To'lovchi tanlanmoqda"" holatida tanlanadi: broker xizmati shu tomonga sotiladi va ichki eksport hujjati ochiladi.",Выбирается в статусе «Выбор плательщика»: услуга брокера продаётся этой стороне и экспортный документ открывается.
+"Broker yuklagan hujjat yopiq saqlovda — to'lovchi tanlanmaguncha (""Kim to'laydi?"") ichki logistikaga ko'rinmaydi","Документ брокера хранится закрыто — внутренняя логистика не видит его, пока не выбран плательщик («Кто платит?»)"
+Sizning qismingiz tugadi — ichki logistika to'lovchini (Zavod yoki Mijoz) tanlashi kutilmoqda.,"Ваша часть завершена — ожидается, что внутренняя логистика выберет плательщика (Завод или Клиент)."
+30 kunda topshirilgan,Сдано за 30 дней
+"Broker hujjatni tayyorladi. ""Kim to'laydi?"" — Zavod yoki Mijoz: broker xizmati o'shanga sotiladi va hujjat ochiladi.","Брокер подготовил документ. «Кто платит?» — Завод или Клиент: услуга брокера продаётся этой стороне, и документ открывается."
+Broker qo'shimcha hujjat so'radi,Брокер запросил дополнительный документ
+Brokerda (kutilmoqda),У брокера (ожидание)
+Brokerga yuborish kerak,Нужно отправить брокеру
+Eksport paketlari,Экспортные пакеты
+Fura KZ'ga ortildi — qatorni bosing: KZ Transit shu Order va fura bilan ochiladi.,Фура загружена в KZ — нажмите на строку: KZ Transit откроется с этим заказом и фурой.
+"Fura jo'nagan yoki jo'nashga tayyor, tranzit hujjati (LD) tugamagan — LD'ni oching va qadamni bajaring.","Фура отправлена или готова к отправке, транзитный документ (LD) не завершён — откройте LD и выполните шаг."
+GPS offline furalar — sariq: haydovchi bilan bog'lanib joylashuvni yangilang.,Фуры с GPS офлайн — жёлтые: свяжитесь с водителем и обновите местоположение.
+Hamma KZ furaning rejasi bor,У всех KZ фур есть план
+Hamma furaning pekin listi bor,У всех фур есть пекин-лист
+Hamma ortilgan furaning KZ Transit'i bor,У всех загруженных фур есть KZ Transit
+Hammasi brokerga yuborilgan,Всё отправлено брокеру
+Ichki logistika hujjatni yuklab qayta yuboradi — sizdan harakat kerak emas.,Внутренняя логистика загрузит документ и отправит повторно — от вас действий не требуется.
+KZ Ortish Rejasi tuzing — 3D yuklash sxemasi omborchiga boradi.,Составьте план загрузки KZ — 3D-схема загрузки уйдёт кладовщику.
+KZ Transit ochish kerak,Нужно открыть KZ Transit
+KZ furalar va tranzit hujjatlari,KZ фуры и транзитные документы
+Navbat bo'sh — hammasi topshirilgan,Очередь пуста — всё сдано
+"Order Detail'ni oching → ""📦 Pekin list yuklash"". Omborga kelgan fura — sariq.","Откройте Order Detail → «📦 Загрузить пекин-лист». Фура, прибывшая на склад, — жёлтая."
+Ortish rejasi kerak,Нужен план загрузки
+"Paketni oching, so'ralgan hujjatni yuklang va ""Brokerga qayta yuborish""ni bosing.","Откройте пакет, загрузите запрошенный документ и нажмите «Повторно отправить брокеру»."
+Paketni oching: eksport litsenziyasini yuklang va brokerga yuboring.,Откройте пакет: загрузите экспортную лицензию и отправьте брокеру.
+Paketni oching: har zavod uchun ichki eksport hujjatini yuklang yoki qo'shimcha hujjat so'rang.,Откройте пакет: для каждого завода загрузите внутренний экспортный документ или запросите дополнительный документ.
+Pekin list kerak,Нужен пекин-лист
+Pekin list yuklanmagan Xitoy furalar,Китайские фуры без пекин-листа
+Qaytarilgan hujjat yo'q,Возвращённых документов нет
+Qo'shimcha hujjat kutilmoqda,Ожидается дополнительный документ
+Qo'shimcha hujjat so'ralgan — ichki logistikada,Запрошен дополнительный документ — у внутренней логистики
+Rasmiylashtirish kerak,Нужно оформить
+Rasmiylashtirish kerak (eng eskisi tepada),Нужно оформить (старые сверху)
+So'ralgan hujjat yo'q,Запрошенных документов нет
+Tanlanadigan to'lovchi yo'q,Нет документов для выбора плательщика
+Tashqi broker qaytardi,Внешний брокер вернул
+Tashqi brokerda,У внешнего брокера
+To'lovchini tanlang,Выберите плательщика
+Yo'ldagi KZ furalar,KZ фуры в пути
+{0} / {1} zavod,{0} / {1} завод

@@ -256,7 +256,8 @@ class TestIshStoliLd(__import__("logistika.erp_for_logistics.tests.test_ld_qator
 	def test_export_listed_by_package(self):
 		user = __import__("logistika.erp_for_logistics.tests.test_ld_jarayon", fromlist=["x"]).ensure_user("_t_ish_ilb@example.com", "Ichki logistika bo'limi")
 		s = self.section(user, "ilb")
-		lst = next(lst for lst in s["lists"] if lst["title"] == _t("Eksport paketlari — mening navbatim"))
+		# 2026-12-08: paketlar harakat bo'yicha alohida ro'yxatlarda (qoralama — "Brokerga yuborish kerak").
+		lst = next(lst for lst in s["lists"] if lst["key"] == "send")
 		paket = frappe.db.get_value("Xitoy Eksport Paketi", {"order": self.order2.name})
 		self.assertEqual([r["route"] for r in lst["rows"] if r["cells"][0] == paket], [["Form", "Xitoy Eksport Paketi", paket]])
 

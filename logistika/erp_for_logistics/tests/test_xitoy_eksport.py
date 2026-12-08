@@ -196,7 +196,7 @@ class TestXitoyEksport(FrappeTestCase):
 	def test_export_document_hidden_until_approved(self):
 		doc = self.new_doc()
 		url = self.to_payment(doc)
-		self.assertEqual(self.status(doc), "To'lov kutilmoqda")
+		self.assertEqual(self.status(doc), "To'lovchi tanlanmoqda")
 		# Yuklab olish, File ro'yxati, forma tarixi (docinfo), hujjatning o'zi — hech qayerda yo'q.
 		self.assertEqual(self._logistics_view(doc, url), {"download": False, "file_list": [], "in_docinfo": False, "in_doc": False})
 		from frappe.core.doctype.file.utils import find_file_by_url

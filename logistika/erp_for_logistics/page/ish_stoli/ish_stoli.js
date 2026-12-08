@@ -29,6 +29,15 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 			if (route[0] === "new_doc") open_new(route[1], route[2] || {});
 			else frappe.set_route(...route);
 		});
+		// Ko'rsatkich bosilsa — o'sha ro'yxatga o'tiladi va qisqa yoritiladi (2026-12-08).
+		this.$body.on("click", "[data-target]", (e) => {
+			e.preventDefault();
+			const $list = this.$body.find(`[data-list="${e.currentTarget.dataset.target}"]`);
+			if (!$list.length) return;
+			$list[0].scrollIntoView({ behavior: "smooth", block: "start" });
+			$list.addClass("bsh-flash");
+			setTimeout(() => $list.removeClass("bsh-flash"), 1200);
+		});
 		this.$body.on("click", "[data-section]", (e) => {
 			e.preventDefault();
 			this.current = e.currentTarget.dataset.section;
@@ -67,19 +76,21 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 			</div>
 			<section class="bsh-kpis auto">${s.kpis
 				.map((k) => {
-					const tag = k.route ? "a" : "div";
-					return `<${tag} ${k.route ? `href="#" ${r(k.route)}` : ""} class="bsh-card bsh-kpi ${esc(k.tone)}"><span>${esc(k.label)}</span><b>${esc(k.value)}</b></${tag}>`;
+					const link = k.route ? r(k.route) : k.target ? `data-target="${esc(k.target)}"` : "";
+					const tag = link ? "a" : "div";
+					return `<${tag} ${link ? `href="#" ${link}` : ""} class="bsh-card bsh-kpi ${esc(k.tone)}"><span>${esc(k.label)}</span><b>${esc(k.value)}</b></${tag}>`;
 				})
 				.join("")}</section>
 			${s.lists
 				.map(
-					(l) => `<section class="bsh-card bsh-table"><h3>${esc(l.title)} <small>(${l.rows.length})</small></h3>
+					(l) => `<section class="bsh-card bsh-table" ${l.key ? `data-list="${esc(l.key)}"` : ""}><h3>${esc(l.title)} <small>(${l.rows.length})</small></h3>
+					${l.hint ? `<div class="bsh-hint">${esc(l.hint)}</div>` : ""}
 					${
 						l.rows.length
 							? `<table><thead><tr>${l.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${l.rows
 									.map((row) => `<tr class="${esc(row.tone)}" ${r(row.route)}>${row.cells.map((c, i) => cell(l, c, i)).join("")}</tr>`)
 									.join("")}</tbody></table>`
-							: `<div class="bsh-empty">${esc(l.empty)}</div>`
+							: `<div class="bsh-empty ${l.key ? "bsh-done" : ""}">${l.key ? "✓ " : ""}${esc(l.empty)}</div>`
 					}</section>`
 				)
 				.join("")}`);
