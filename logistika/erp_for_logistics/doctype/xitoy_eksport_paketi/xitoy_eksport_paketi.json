@@ -67,7 +67,8 @@
    "fieldname": "sec_qatorlar",
    "fieldtype": "Section Break",
    "label": "Qatorlar",
-   "collapsible": 1
+   "collapsible": 1,
+   "hidden": 1
   },
   {
    "fieldname": "qatorlar",
@@ -79,7 +80,7 @@
  ],
  "links": [],
  "in_create": 1,
- "modified": "2026-12-08 10:00:00.000000",
+ "modified": "2026-12-08 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Xitoy Eksport Paketi",

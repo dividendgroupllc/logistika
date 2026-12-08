@@ -119,6 +119,21 @@ class TestOrderOchirishXEH(xeh_base.TestXitoyEksport):
 			self.assertFalse(frappe.db.exists(dt, name), name)
 			self.assertFalse(frappe.db.exists("GL Entry", {"voucher_no": name}), name)
 
+	def test_export_package_and_loading_plan_deleted(self):  # prod 2026-12-08: XEP va KOR yetim qolgan
+		from logistika.erp_for_logistics import xeh_paket
+
+		doc = self.new_doc()
+		paket = xeh_paket.ensure(doc.order, "_T OO KZ", doc.name)
+		frappe.get_doc({"doctype": "KZ Ortish Rejasi", "name": "_T OO KOR", "order": doc.order, "sana": today(), "kz_truck": "_T OO KZ"}).db_insert()
+		self.assertIn("Xitoy Eksport Paketi", oo.preview(doc.order)["documents"])
+		fresh_request()
+
+		oo.delete_order(doc.order, doc.order)
+
+		self.assertFalse(frappe.db.exists("Xitoy Eksport Paketi", paket))
+		self.assertFalse(frappe.db.exists("Xitoy Eksport Paketi Qator", {"parent": paket}))
+		self.assertFalse(frappe.db.exists("KZ Ortish Rejasi", "_T OO KOR"))
+
 
 for _base, _cls in ((base.TestTannarx, TestOrderOchirish), (xeh_base.TestXitoyEksport, TestOrderOchirishXEH)):
 	for _name in dir(_base):
