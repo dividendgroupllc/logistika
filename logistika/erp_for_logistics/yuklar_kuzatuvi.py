@@ -48,7 +48,7 @@ def rows(include_delivered=1):
 	_require_role()
 	orders = {
 		o.name: o
-		for o in frappe.get_all("Order", filters={"docstatus": ["<", 2]}, fields=["name", "kliyent", "yetkazish_sanasi", "creation", "xitoy_eksport_bizda", "ed_cmr_bizda"])
+		for o in frappe.get_all("Order", filters={"docstatus": ["<", 2]}, fields=["name", "kliyent", "yetkazish_sanasi", "yetkazish_manzili", "creation", "xitoy_eksport_bizda", "ed_cmr_bizda"])
 	}
 	details = frappe.get_all(
 		"Order Detail", filters={"order": ["in", list(orders) or [""]]}, fields=["name", "order", "kliyent", "ombor"], order_by="name desc"
@@ -348,6 +348,7 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		"order_detail": d.name,
 		"plate": plate,
 		"ombor": d.ombor,  # boradigan ombor (Order Detail'da kiritilgan) — alohida ustun
+		"manzil": o.get("yetkazish_manzili") or None,  # mijozga qayerda tushiriladi (Order), 2026-12-09
 		"bosqich": bosqich,
 		"qayerda": qayerda,
 		"yuk": yuk,

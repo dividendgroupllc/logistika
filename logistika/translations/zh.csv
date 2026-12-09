@@ -2373,3 +2373,4 @@ Xizmat ro'yxatda bo'lmasa — shu kontragent,服务不在列表中时 — 使用
 "Har xizmat (harajat turi) va uning kontragenti. Xarajat kiritilganda xizmat tanlanadi va summa yoziladi — kontragent shu ro'yxatdan o'zi qo'yiladi, qarz bo'lib yoziladi va Order tannarxiga o'tadi",每项服务（费用类型）及其供应商。录入费用时选择服务并填写金额 — 供应商自动从此列表带出，记为应付款并计入订单成本
 2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu),自2026-12-09起：使用上方服务列表（列表为空时使用此项）
 Ombor Xizmat Turi,仓库服务类型
+"Qidirish (mijoz, Order, Xitoy fura, ombor, manzil)",搜索（客户、订单、中国货车、仓库、地址）

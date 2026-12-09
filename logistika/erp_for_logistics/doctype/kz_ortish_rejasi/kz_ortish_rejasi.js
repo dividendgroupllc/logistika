@@ -111,11 +111,13 @@ function add_cargo(frm) {
 				: `<span class="indicator-pill blue">🚚 ${__("Yo'lda")}</span>${g.kelish ? `<div class="small text-muted">${__("kelishi")}: ${frappe.datetime.str_to_user(g.kelish)}</div>` : ""}`;
 		const rows = groups
 			.map(
-				(g, i) => `<tr class="kor-row" data-i="${i}" data-search="${esc(`${g.kliyent || ""} ${g.order} ${g.plate}`.toLowerCase())}">
+				(g, i) => `<tr class="kor-row" data-i="${i}" data-search="${esc(`${g.kliyent || ""} ${g.order} ${g.plate} ${g.ombor || ""} ${g.manzil || ""}`.toLowerCase())}">
 					<td><input type="checkbox" class="kor-pick" data-i="${i}"></td>
 					<td><b>${esc(g.kliyent || g.order)}</b><div class="small text-muted">${esc(g.order)}</div></td>
 					<td>${esc(g.plate)}</td>
 					<td>${where(g)}</td>
+					<td>${g.ombor ? esc(g.ombor) : `<span class="text-muted">—</span>`}</td>
+					<td class="small">${g.manzil ? esc(g.manzil) : `<span class="text-muted">—</span>`}</td>
 					<td class="text-right">${format_number(g.joy, null, 0)}</td>
 					<td class="text-right">${format_number(g.tonna, null, 2)}</td>
 					<td class="text-right">${format_number(g.kub, null, 2)}</td>
@@ -127,12 +129,13 @@ function add_cargo(frm) {
 			title: __("Rejaga yuk qo'shish"),
 			size: "extra-large",
 			fields: [
-				{ fieldname: "qidiruv", fieldtype: "Data", label: __("Qidirish (mijoz, Order, Xitoy fura)") },
+				{ fieldname: "qidiruv", fieldtype: "Data", label: __("Qidirish (mijoz, Order, Xitoy fura, ombor, manzil)") },
 				{
 					fieldname: "jadval",
 					fieldtype: "HTML",
 					options: `<div style="max-height:55vh;overflow:auto"><table class="table table-sm table-bordered table-hover" style="font-size:var(--text-sm)">
 						<thead><tr><th><input type="checkbox" class="kor-all"></th><th>${__("Mijoz")}</th><th>${__("Xitoy fura")}</th><th>${__("Qayerda")}</th>
+						<th>${__("Ombor")}</th><th>${__("Yetkazish manzili")}</th>
 						<th class="text-right">${__("Joy")}</th><th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th><th>${__("Boshqa rejada")}</th></tr></thead>
 						<tbody>${rows}</tbody></table></div>
 						<div class="kor-total" style="margin-top:8px;font-size:var(--text-md)"></div>`,

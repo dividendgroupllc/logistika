@@ -86,7 +86,8 @@ def available_cargo(current=None):
 	shu yuk bor boshqa (ortilmagan) rejalar."""
 	frappe.has_permission(DOCTYPE, "read", throw=True)
 	trucks = frappe.db.sql(
-		"""select f.parent as od, f.xitoy_mashina_nomeri as plate, f.kelish_sanasi, f.fakt_kelish_sanasi, od.`order`, o.kliyent
+		"""select f.parent as od, f.xitoy_mashina_nomeri as plate, f.kelish_sanasi, f.fakt_kelish_sanasi, od.`order`, o.kliyent,
+			od.ombor, o.yetkazish_manzili
 		from `tabOrder Detail Fura` f
 		inner join `tabOrder Detail` od on od.name = f.parent and od.ortishga_ruxsat = 1
 		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1
@@ -112,7 +113,9 @@ def available_cargo(current=None):
 			key,
 			{
 				"od": t.od, "plate": t.plate, "order": t.order, "kliyent": t.kliyent, "manba": row["manba"],
-				"kelish": t.fakt_kelish_sanasi or t.kelish_sanasi, "joy": 0, "tonna": 0, "kub": 0, "rows": [], "rejalar": plans.get(key, []),
+				"kelish": t.fakt_kelish_sanasi or t.kelish_sanasi,
+				# qaysi omborga tushadi va mijozga qayerda tushiriladi (Order — yetkazish manzili), 2026-12-09
+				"ombor": t.ombor, "manzil": t.yetkazish_manzili or None, "joy": 0, "tonna": 0, "kub": 0, "rows": [], "rejalar": plans.get(key, []),
 			},
 		)
 		g["joy"] = flt(g["joy"] + row["mavjud"], 3)

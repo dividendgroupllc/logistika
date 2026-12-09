@@ -2390,3 +2390,4 @@ Xizmat ro'yxatda bo'lmasa — shu kontragent,Если услуги нет в с�
 "Har xizmat (harajat turi) va uning kontragenti. Xarajat kiritilganda xizmat tanlanadi va summa yoziladi — kontragent shu ro'yxatdan o'zi qo'yiladi, qarz bo'lib yoziladi va Order tannarxiga o'tadi","Каждая услуга (вид расхода) и её контрагент. При вводе расхода выбирается услуга и пишется сумма — контрагент подставляется из этого списка, записывается долг и переходит в себестоимость Order"
 2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu),С 2026-12-09: используется список услуг выше (если список пуст — это поле)
 Ombor Xizmat Turi,Вид складской услуги
+"Qidirish (mijoz, Order, Xitoy fura, ombor, manzil)","Поиск (клиент, Order, китайская фура, склад, адрес)"

@@ -89,6 +89,11 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		q = self.row()["qayerda"]
 		self.assertEqual((q["turi"], q["joy"], q["ombor"]), ("ombor", "Urumchi", self.ombor))
 
+	def test_delivery_address_from_order(self):  # 2026-12-09: qayerda tushiriladi — Order'dagi yetkazish manzili
+		self.assertIsNone(self.row()["manzil"])
+		frappe.db.set_value("Order", self.order.name, "yetkazish_manzili", "Toshkent, Sergeli ombori")
+		self.assertEqual(self.row()["manzil"], "Toshkent, Sergeli ombori")
+
 	def test_telegram_flag(self):
 		self.assertFalse(self.row()["telegram"])
 		contact = frappe.get_doc({"doctype": "Contact", "first_name": "_T YK TG", "telegram_chat_id": "990011",

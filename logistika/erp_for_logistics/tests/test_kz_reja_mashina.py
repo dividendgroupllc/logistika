@@ -54,6 +54,14 @@ class TestKzRejaMashina(base.TestKzReja):
 		self.assertAlmostEqual(plan.jami_tonna, 28, 3)
 		self.assertEqual(sorted(plan.orderlar.split(", ")), sorted([self.order.name, self.order2.name]))
 
+	def test_cargo_list_shows_warehouse_and_delivery_address(self):  # 2026-12-09
+		frappe.db.set_value("Order", self.order2.name, "yetkazish_manzili", "Olmaota, Alatau")
+		g = self.groups()
+		wh, road = g[(self.od1.name, base.base.PLATE)], g[(self.od2.name, ROAD)]
+		self.assertEqual(wh["ombor"], self.od1.ombor)
+		self.assertTrue(wh["ombor"])
+		self.assertEqual((road["manzil"], wh["manzil"]), ("Olmaota, Alatau", None))
+
 	def test_dispatch_attached_to_plan_puts_truck_on_every_client(self):
 		plan = self.mixed_plan()
 		td = self.dispatch_for(plan)

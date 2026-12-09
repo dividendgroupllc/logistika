@@ -218,7 +218,7 @@ class YuklarKuzatuvi {
 		if (s.client && r.client !== s.client) return false;
 		if (!this.order_selected(r.order)) return false;
 		if (!s.q) return true;
-		const hay = [r.order, r.client, r.plate, r.order_detail, ...r.yuk.map((y) => y.nomi), ...r.kz.map((k) => k.truck)]
+		const hay = [r.order, r.client, r.plate, r.order_detail, r.manzil, ...r.yuk.map((y) => y.nomi), ...r.kz.map((k) => k.truck)]
 			.join(" ")
 			.toLowerCase();
 		return hay.includes(s.q);
@@ -275,6 +275,7 @@ class YuklarKuzatuvi {
 					<th>${__("KZ yo'lga chiqdi")}</th>
 					<th>${__("KZ oxirgi joyi")}</th>
 					<th>${__("Yetib borish")}</th>
+					<th>${__("Yetkazish manzili")}</th>
 				</tr></thead>
 				<tbody>${rows.map((r, i) => this.row_html(r, i === 0 || rows[i - 1].order !== r.order)).join("")}</tbody>
 			</table>`);
@@ -338,7 +339,8 @@ class YuklarKuzatuvi {
 						  }</td>`
 						: "";
 				const cls = [color, r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : "", r.bosqich === "yetkazildi" ? "ykz-done" : ""].join(" ");
-				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}${eta}</tr>`;
+				const manzil = i === 0 ? `<td${span}>${r.manzil ? esc(r.manzil) : `<span class="ykz-muted">—</span>`}</td>` : "";
+				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}${eta}${manzil}</tr>`;
 			})
 			.join("");
 	}
@@ -348,7 +350,7 @@ class YuklarKuzatuvi {
 		const data = [
 			[__("Order"), __("Mijoz"), __("Xitoy fura"), __("Bosqich"), __("Qayerda"), __("Boradigan ombor"), __("Yuk"), __("Tonna"), __("Kub"),
 				__("KZ fura"), __("Omborga kirishi"), __("Ichki deklaratsiya"), __("ED (Xitoy eksport)"), __("Tashqi hujjat"),
-				__("KZ yo'lga chiqdi"), __("KZ oxirgi joyi"), __("Yetib borish")],
+				__("KZ yo'lga chiqdi"), __("KZ oxirgi joyi"), __("Yetib borish"), __("Yetkazish manzili")],
 		];
 		rows.forEach((r) => {
 			(r.kz.length ? r.kz : [{}]).forEach((k) => {
@@ -357,6 +359,7 @@ class YuklarKuzatuvi {
 					r.yuk.map((y) => `${y.nomi} (${y.soni})`).join("; "), r.tonna, r.kub,
 					k.truck || "", k.kirish || "", r.ichki || "", k.xeh || "", k.ld || "",
 					k.chiqdi || "", k.joy || "", r.eta.sana ? `${r.eta.sana}${r.eta.fakt ? "" : " (" + __("reja") + ")"}` : "",
+					r.manzil || "",
 				]);
 			});
 		});
