@@ -11,10 +11,12 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 		frappe.call("logistika.erp_for_logistics.ombor_xizmat.cost_defaults", { doctype: frm.doctype }).then((r) => open_dialog(r.message || {}))
 	);
 
-	// 2026-12-09: Settings'da narx yo'q — bo'sh hujjatda birinchi qatorga xizmat va kontragent qo'yiladi, summani kirituvchi yozadi.
+	// 2026-12-09: Settings'dagi xizmatlar ro'yxati (xizmat -> kontragent) — bo'sh hujjatda har xizmat qatori
+	// o'zi chiqadi, summani kirituvchi yozadi (summasi yo'q qatorlar saqlanmaydi); kontragent ro'yxatdan.
 	function open_dialog(defaults) {
+		const xizmatlar = defaults.xizmatlar || [];
 		const rows = (frm.doc[table] || []).map((r) => ({ harajat_turi: r.harajat_turi, summa: r.summa, kontragent: r.kontragent, izoh: r.izoh }));
-		if (!rows.length && defaults.harajat_turi) rows.push({ harajat_turi: defaults.harajat_turi, kontragent: defaults.kontragent });
+		if (!rows.length) xizmatlar.forEach((x) => rows.push({ harajat_turi: x.harajat_turi, kontragent: x.kontragent }));
 		const d = new frappe.ui.Dialog({
 			title: __("Xarajatlar — {0}", [frm.doc.name]),
 			size: "large",
@@ -39,7 +41,7 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 							get_query: () => ({ query: "logistika.erp_for_logistics.xarajat_guruhlari.xarajat_hisoblari", filters: { guruh: guruh } }),
 						},
 						{ fieldname: "summa", fieldtype: "Float", label: __("Summa"), in_list_view: 1 },
-						{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent"), in_list_view: 1 },
+						{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent"), in_list_view: 1, description: __("Bo'sh bo'lsa — Settings'dagi shu xizmat kontragenti") },
 						{ fieldname: "izoh", fieldtype: "Data", label: __("Izoh"), in_list_view: 1 },
 					],
 				},

@@ -1,0 +1,53 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 20:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "istable": 1,
+ "field_order": [
+  "qayerda",
+  "harajat_turi",
+  "kontragent"
+ ],
+ "fields": [
+  {
+   "fieldname": "qayerda",
+   "fieldtype": "Select",
+   "label": "Qayerda",
+   "options": "Tushirish\nOrtish",
+   "default": "Tushirish",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "harajat_turi",
+   "fieldtype": "Link",
+   "label": "Xizmat (harajat turi)",
+   "options": "Account",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "kontragent",
+   "fieldtype": "Link",
+   "label": "Kontragent (Supplier)",
+   "options": "Supplier",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Ombor Xizmat Turi",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

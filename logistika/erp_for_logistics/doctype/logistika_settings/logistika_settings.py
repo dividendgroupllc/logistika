@@ -82,6 +82,23 @@ class LogistikaSettings(Document):
 			if value and frappe.db.get_value(doctype, value, "is_group"):
 				self._throw(fieldname, _("papka emas, oddiy guruh tanlang"))
 
+		self.validate_ombor_xizmatlari()
+
+	def validate_ombor_xizmatlari(self):
+		"""Ombor xizmatlari ro'yxati (2026-12-09): xizmat o'z papkasidan, bir xizmat bir marta."""
+		from logistika.erp_for_logistics import ombor_xizmat
+		from logistika.erp_for_logistics import xarajat_guruhlari as xg
+
+		seen = set()
+		for row in self.get("ombor_xizmatlari") or []:
+			key = ombor_xizmat.QAYERDA_KEY.get(row.qayerda)
+			if not key:
+				frappe.throw(_("{0}-qator: qayerda ishlatilishini tanlang").format(row.idx))
+			xg.assert_in_group(row.harajat_turi, key)
+			if (key, row.harajat_turi) in seen:
+				frappe.throw(_("{0}-qator: \"{1}\" xizmati ro'yxatda ikki marta").format(row.idx, row.harajat_turi))
+			seen.add((key, row.harajat_turi))
+
 	def on_update(self):
 		from logistika.erp_for_logistics import tannarx
 

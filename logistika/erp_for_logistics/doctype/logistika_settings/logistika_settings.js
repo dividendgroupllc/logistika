@@ -41,6 +41,11 @@ frappe.ui.form.on("Logistika Settings", {
 		Object.entries(xizmat).forEach(([field, guruh]) => {
 			frm.set_query(field, () => ({ query: "logistika.erp_for_logistics.xarajat_guruhlari.xarajat_hisoblari", filters: { guruh } }));
 		});
+		// Ombor xizmatlari ro'yxati (2026-12-09): xizmat — qatordagi "Qayerda" papkasidan.
+		frm.set_query("harajat_turi", "ombor_xizmatlari", (doc, cdt, cdn) => ({
+			query: "logistika.erp_for_logistics.xarajat_guruhlari.xarajat_hisoblari",
+			filters: { guruh: locals[cdt][cdn].qayerda === "Ortish" ? "ortish" : "tushirish" },
+		}));
 		["fura_xizmat_item", "logistika_xizmat_item"].forEach((field) => {
 			frm.set_query(field, () => ({ filters: { is_stock_item: 0, disabled: 0 } }));
 		});

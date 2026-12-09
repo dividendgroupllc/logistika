@@ -375,9 +375,10 @@ class TestQarzKontragent(base.TestTannarx):
 
 	def test_unused_amount_fields_hidden_in_settings(self):
 		meta = frappe.get_meta("Logistika Settings")
-		for field in ("kz_sugurta_summasi", "broker_xizmat_summa", "tushirish_narxi", "ortish_narxi"):
+		# 2026-12-09: bitta "harajat turi" o'rniga — xizmatlar ro'yxati (xizmat -> kontragent)
+		for field in ("kz_sugurta_summasi", "broker_xizmat_summa", "tushirish_narxi", "ortish_narxi", "tushirish_harajat_turi", "ortish_harajat_turi"):
 			self.assertTrue(meta.get_field(field).hidden, field)
-		for field in ("kz_sugurta_valyutasi", "broker_xizmat_valyuta", "tushirish_harajat_turi", "ortish_kontragenti"):
+		for field in ("kz_sugurta_valyutasi", "broker_xizmat_valyuta", "ombor_xizmatlari", "ortish_kontragenti"):
 			self.assertFalse(meta.get_field(field).hidden, field)
 
 	def test_dangerous_cargo_not_insured(self):

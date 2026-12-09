@@ -2361,3 +2361,15 @@ Avval zavod qatorlarini belgilang,请先勾选工厂行
 ED,ED
 2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi,自2026-12-09起不再使用：金额在每份单据中手动填写
 "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Harajat turi — xarajat oynasida birinchi qatorga o'zi qo'yiladi, summani kirituvchi yozadi",费用记为欠该往来单位的款项并计入订单成本。费用类型自动填入费用窗口第一行，金额由录入人填写
+Bo'sh bo'lsa — Settings'dagi shu xizmat kontragenti,为空时 — 使用设置中该服务的供应商
+{0}-qator: qayerda ishlatilishini tanlang,第{0}行：请选择使用位置
+"{0}-qator: ""{1}"" xizmati ro'yxatda ikki marta",第{0}行：服务“{1}”在列表中重复
+Ombor xizmatlari,仓库服务
+Ombor xizmatlari — umumiy kontragent va valyuta,仓库服务 — 通用供应商和币种
+Tushirish,卸货
+Xizmat (harajat turi),服务（费用类型）
+Kontragent (Supplier),供应商
+Xizmat ro'yxatda bo'lmasa — shu kontragent,服务不在列表中时 — 使用此供应商
+"Har xizmat (harajat turi) va uning kontragenti. Xarajat kiritilganda xizmat tanlanadi va summa yoziladi — kontragent shu ro'yxatdan o'zi qo'yiladi, qarz bo'lib yoziladi va Order tannarxiga o'tadi",每项服务（费用类型）及其供应商。录入费用时选择服务并填写金额 — 供应商自动从此列表带出，记为应付款并计入订单成本
+2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu),自2026-12-09起：使用上方服务列表（列表为空时使用此项）
+Ombor Xizmat Turi,仓库服务类型

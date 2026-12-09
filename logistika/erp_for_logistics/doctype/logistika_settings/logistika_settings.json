@@ -60,6 +60,8 @@
   "tushirish_xarajat_xodimi",
   "ortish_xarajat_xodimi",
   "ombor_xizmat_section",
+  "ombor_xizmatlari",
+  "ombor_xizmat_qoshimcha_section",
   "tushirish_kontragenti",
   "tushirish_narxi",
   "tushirish_harajat_turi",
@@ -441,16 +443,29 @@
    "options": "User"
   },
   {
-   "description": "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Harajat turi — xarajat oynasida birinchi qatorga o'zi qo'yiladi, summani kirituvchi yozadi",
+   "description": "Har xizmat (harajat turi) va uning kontragenti. Xarajat kiritilganda xizmat tanlanadi va summa yoziladi — kontragent shu ro'yxatdan o'zi qo'yiladi, qarz bo'lib yoziladi va Order tannarxiga o'tadi",
    "fieldname": "ombor_xizmat_section",
    "fieldtype": "Section Break",
    "label": "Ombor xizmatlari — tushirish va ortish"
   },
   {
+   "fieldname": "ombor_xizmatlari",
+   "fieldtype": "Table",
+   "label": "Ombor xizmatlari",
+   "options": "Ombor Xizmat Turi"
+  },
+  {
+   "fieldname": "ombor_xizmat_qoshimcha_section",
+   "fieldtype": "Section Break",
+   "label": "Ombor xizmatlari — umumiy kontragent va valyuta",
+   "collapsible": 0
+  },
+  {
    "fieldname": "tushirish_kontragenti",
    "fieldtype": "Link",
    "label": "Tushirib olish — kontragent (Supplier)",
-   "options": "Supplier"
+   "options": "Supplier",
+   "description": "Xizmat ro'yxatda bo'lmasa — shu kontragent"
   },
   {
    "fieldname": "tushirish_narxi",
@@ -464,7 +479,9 @@
    "fieldname": "tushirish_harajat_turi",
    "fieldtype": "Link",
    "label": "Tushirib olish — harajat turi",
-   "options": "Account"
+   "options": "Account",
+   "hidden": 1,
+   "description": "2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu)"
   },
   {
    "fieldname": "cb_ombor_xizmat",
@@ -474,7 +491,8 @@
    "fieldname": "ortish_kontragenti",
    "fieldtype": "Link",
    "label": "Ortish — kontragent (Supplier)",
-   "options": "Supplier"
+   "options": "Supplier",
+   "description": "Xizmat ro'yxatda bo'lmasa — shu kontragent"
   },
   {
    "fieldname": "ortish_narxi",
@@ -488,7 +506,9 @@
    "fieldname": "ortish_harajat_turi",
    "fieldtype": "Link",
    "label": "Ortish — harajat turi",
-   "options": "Account"
+   "options": "Account",
+   "hidden": 1,
+   "description": "2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu)"
   },
   {
    "fieldname": "ombor_xizmat_valyuta",
@@ -698,7 +718,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-09 19:00:00.000000",
+ "modified": "2026-12-09 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

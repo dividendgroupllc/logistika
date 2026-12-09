@@ -18,7 +18,7 @@ from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import m
 from logistika.erp_for_logistics.doctype.truck_dispatch import truck_dispatch
 from logistika.erp_for_logistics.tests import test_tannarx as base
 from logistika.erp_for_logistics.tests.test_ld_jarayon import ensure_user, make_ld
-from logistika.erp_for_logistics.tests.utils import ensure_supplier_group
+from logistika.erp_for_logistics.tests.utils import ensure_account, ensure_supplier_group
 
 P1, P2, P3 = "_T KR1", "_T KR2", "_T KR3"
 KZ_A, KZ_B = base.KZ_A, base.KZ_B
@@ -191,10 +191,56 @@ class TestKzReja(base.TestTannarx):
 		self.assertEqual(wi.kontragent, supplier)
 		self.assertEqual(wi.tushirish_xarajatlari, [])  # eski narx maydoni endi qo'shilmaydi
 		self.assertEqual(wi.foydalanuvchi, "Administrator")
-		self.assertEqual(ombor_xizmat.cost_defaults("Warehouse Intake"), {"harajat_turi": self.acc.tushirish_leaf, "kontragent": supplier})
+		# Ro'yxat bo'sh — eski bitta "harajat turi" maydoni ishlatiladi
+		self.assertEqual(
+			ombor_xizmat.cost_defaults("Warehouse Intake"),
+			{"xizmatlar": [{"harajat_turi": self.acc.tushirish_leaf, "kontragent": supplier}], "kontragent": supplier},
+		)
 		ombor_xizmat.save_costs("Warehouse Intake", wi.name, [{"harajat_turi": self.acc.tushirish_leaf, "summa": 300}])
 		je = frappe.get_doc("Journal Entry", wi.reload().tannarx_je)
 		self.assertIn(("Supplier", supplier), {(a.party_type, a.party) for a in je.accounts if a.credit})
+
+	def _xizmatlar(self, rows):
+		settings = frappe.get_single("Logistika Settings")
+		settings.set("ombor_xizmatlari", rows)
+		settings.save(ignore_permissions=True)
+
+	def test_settings_service_list_gives_each_service_its_supplier(self):
+		"""2026-12-09: Settings'da xizmatlar ro'yxati (xizmat -> kontragent); xarajat kiritilganda
+		xizmat tanlanadi, kontragent ro'yxatdan o'zi qo'yiladi, summani kirituvchi yozadi."""
+		group = frappe.db.get_value("Account", self.acc.tushirish_leaf, "parent_account")
+		forklift = ensure_account("_T G Forklift rasxod", group)
+		s1 = base.ensure_supplier("_T Tushiruvchi A", ensure_supplier_group("_T Ombor xizmati"))
+		s2 = base.ensure_supplier("_T Forklift B", ensure_supplier_group("_T Ombor xizmati"))
+		s3 = base.ensure_supplier("_T Ortuvchi C", ensure_supplier_group("_T Ombor xizmati"))
+		self._xizmatlar([
+			{"qayerda": "Tushirish", "harajat_turi": self.acc.tushirish_leaf, "kontragent": s1},
+			{"qayerda": "Tushirish", "harajat_turi": forklift, "kontragent": s2},
+			{"qayerda": "Ortish", "harajat_turi": self.acc.ombor_leaf, "kontragent": s3},
+		])
+		self.assertEqual(
+			ombor_xizmat.cost_defaults("Warehouse Intake")["xizmatlar"],
+			[{"harajat_turi": self.acc.tushirish_leaf, "kontragent": s1}, {"harajat_turi": forklift, "kontragent": s2}],
+		)
+		self.assertEqual(
+			ombor_xizmat.cost_defaults("KZ Truck Loading")["xizmatlar"], [{"harajat_turi": self.acc.ombor_leaf, "kontragent": s3}]
+		)
+		od = self._od(20)
+		wi = self._intake([(od, 100)])
+		ombor_xizmat.save_costs("Warehouse Intake", wi.name, [
+			{"harajat_turi": self.acc.tushirish_leaf, "summa": 300},
+			{"harajat_turi": forklift, "summa": 50},
+			{"harajat_turi": forklift, "summa": 0},  # summasi yo'q qator tashlanadi
+		], valyuta="USD")
+		rows = wi.reload().tushirish_xarajatlari
+		self.assertEqual([(r.harajat_turi, r.summa, r.kontragent) for r in rows], [(self.acc.tushirish_leaf, 300, s1), (forklift, 50, s2)])
+		je = frappe.get_doc("Journal Entry", wi.tannarx_je)
+		self.assertEqual({a.party for a in je.accounts if a.credit}, {s1, s2})
+
+	def test_settings_service_must_be_in_its_folder(self):
+		s1 = base.ensure_supplier("_T Tushiruvchi A", ensure_supplier_group("_T Ombor xizmati"))
+		with self.assertRaises(frappe.ValidationError):
+			self._xizmatlar([{"qayerda": "Tushirish", "harajat_turi": self.acc.ombor_leaf, "kontragent": s1}])
 
 	def test_logistics_enters_costs_after_submit(self):
 		supplier = base.ensure_supplier("_T Ortuvchi", ensure_supplier_group("_T Ombor xizmati"))

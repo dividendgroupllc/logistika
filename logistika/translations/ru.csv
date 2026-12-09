@@ -2378,3 +2378,15 @@ Avval zavod qatorlarini belgilang,Сначала отметьте строки �
 ED,ED
 2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi,Не используется с 2026-12-09: сумма вводится вручную в каждом документе
 "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Harajat turi — xarajat oynasida birinchi qatorga o'zi qo'yiladi, summani kirituvchi yozadi","Расход записывается долгом этому контрагенту и переходит в себестоимость заказа. Вид расхода подставляется в первую строку окна расходов, сумму вводит исполнитель"
+Bo'sh bo'lsa — Settings'dagi shu xizmat kontragenti,Если пусто — контрагент этой услуги из Settings
+{0}-qator: qayerda ishlatilishini tanlang,"Строка {0}: выберите, где используется"
+"{0}-qator: ""{1}"" xizmati ro'yxatda ikki marta","Строка {0}: услуга ""{1}"" указана в списке дважды"
+Ombor xizmatlari,Складские услуги
+Ombor xizmatlari — umumiy kontragent va valyuta,Складские услуги — общий контрагент и валюта
+Tushirish,Разгрузка
+Xizmat (harajat turi),Услуга (вид расхода)
+Kontragent (Supplier),Контрагент (Поставщик)
+Xizmat ro'yxatda bo'lmasa — shu kontragent,Если услуги нет в списке — этот контрагент
+"Har xizmat (harajat turi) va uning kontragenti. Xarajat kiritilganda xizmat tanlanadi va summa yoziladi — kontragent shu ro'yxatdan o'zi qo'yiladi, qarz bo'lib yoziladi va Order tannarxiga o'tadi","Каждая услуга (вид расхода) и её контрагент. При вводе расхода выбирается услуга и пишется сумма — контрагент подставляется из этого списка, записывается долг и переходит в себестоимость Order"
+2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu),С 2026-12-09: используется список услуг выше (если список пуст — это поле)
+Ombor Xizmat Turi,Вид складской услуги

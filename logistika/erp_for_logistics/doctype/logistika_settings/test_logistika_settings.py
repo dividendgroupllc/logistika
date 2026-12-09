@@ -224,7 +224,7 @@ class TestFixtureFilter(FrappeTestCase):
 TABS = {
 	"tab_hisoblar": ["xarajatlar_section", "sugurta_section", "cogs_section"],
 	"tab_kontragentlar": ["qarz_section", "tolovchi_section", "kz_reys_section"],
-	"tab_ombor": ["omborchi_section", "ombor_xizmat_section", "ombor_section", "yuk_chiqish_section"],
+	"tab_ombor": ["omborchi_section", "ombor_xizmat_section", "ombor_xizmat_qoshimcha_section", "ombor_section", "yuk_chiqish_section"],
 	"tab_hujjatlar": ["broker_section", "ld_section"],
 	"tab_mijozlar": ["guruhlar_section", "chat_section", "xarita_section"],
 }
