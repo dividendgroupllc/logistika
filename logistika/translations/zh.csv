@@ -2335,3 +2335,5 @@ Rejada jami bo'ladi,计划合计将为
 KZ ortish rejasi,KZ装车计划
 "Avval reja tuziladi, keyin shu yerda tanlanadi: mashina rejadagi hamma mijozlarga o'zi qo'yiladi va rejaga yoziladi",先制定计划，再在此选择：车辆将自动分配给计划中的所有客户并写入计划
 "Truck Dispatch'da shu reja tanlanganda o'zi to'ladi (""🚛 Mashina biriktirish"" tugmasi)",在Truck Dispatch中选择此计划时自动填写（“🚛 绑定车辆”按钮）
+{0} omborchiga ko'rinadi,{0} 已对仓管员可见
+{0} omborchidan yashirildi,{0} 已对仓管员隐藏

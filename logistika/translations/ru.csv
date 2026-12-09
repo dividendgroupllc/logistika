@@ -2352,3 +2352,5 @@ Rejada jami bo'ladi,Итого в плане будет
 KZ ortish rejasi,План погрузки KZ
 "Avval reja tuziladi, keyin shu yerda tanlanadi: mashina rejadagi hamma mijozlarga o'zi qo'yiladi va rejaga yoziladi","Сначала составляется план, затем выбирается здесь: машина автоматически ставится всем клиентам плана и записывается в план"
 "Truck Dispatch'da shu reja tanlanganda o'zi to'ladi (""🚛 Mashina biriktirish"" tugmasi)","Заполняется автоматически, когда этот план выбран в Truck Dispatch (кнопка «🚛 Привязать машину»)"
+{0} omborchiga ko'rinadi,{0} теперь видна кладовщику
+{0} omborchidan yashirildi,{0} скрыта от кладовщика

@@ -14,7 +14,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import cstr, flt, nowtime, today
+from frappe.utils import cint, cstr, flt, nowtime, today
 
 from logistika.erp_for_logistics import furalar, kz_gps_tracking
 from logistika.erp_for_logistics.ld_telegram import get_order_chat_ids
@@ -98,8 +98,11 @@ def get_china_tracking_rows():
 				"oxirgi_joy": None,
 				"oxirgi_sana": None,
 				"bugun_yuborilgan": False,
+				"omborga": True,
 			},
 		)
+		# Shu furaning hamma qatorlarida belgi bo'lsagina omborchiga to'liq ko'rinadi.
+		group["omborga"] = group["omborga"] and bool(r.omborga_korinsin)
 		if r.order_detail not in group["order_details"]:
 			group["order_details"].append(r.order_detail)
 		if r.kliyent and r.kliyent not in group["kliyentlar"]:
@@ -113,6 +116,27 @@ def get_china_tracking_rows():
 		if last and cstr(last.sana) == today() and last.yuborilgan:
 			group["bugun_yuborilgan"] = True
 	return list(groups.values())
+
+
+@frappe.whitelist(methods=["POST"])
+def set_warehouse_visible(fura, visible):
+	"""2026-12-09: "Bugungi joylashuv" oynasidagi ptichka — yo'ldagi fura omborchiga (Warehouse
+	Intake'da) ko'rinadi yoki yashiriladi; shu furadagi hamma mijozlarning Order Detail'iga yoziladi.
+	Qaytaradi: o'zgargan Order Detail soni."""
+	frappe.has_permission("Order Detail", "write", throw=True)
+	visible = 1 if cint(visible) else 0
+	changed = 0
+	for name in furalar.order_details_on_plate(fura, on_road=True):
+		doc = frappe.get_doc("Order Detail", name)
+		rows = [r for r in doc.furalar if r.xitoy_mashina_nomeri == fura and cint(r.omborga_korinsin) != visible]
+		if not rows:
+			continue
+		for r in rows:
+			r.omborga_korinsin = visible
+		doc.flags.ignore_permissions = True
+		doc.save()
+		changed += 1
+	return changed
 
 
 def _today_row(rows, append, fura=None):

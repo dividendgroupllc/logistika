@@ -75,6 +75,7 @@ logistika.tracking.open_china = function (list_view) {
 		const rows_html = (r.message || [])
 			.map(
 				(g) => `<tr data-key="${esc(g.fura)}">
+					<td style="text-align:center;"><input type="checkbox" class="tr-ombor" ${g.omborga ? "checked" : ""}></td>
 					<td><b>${esc(g.fura)}</b><br><span class="text-muted">${g.order_details.map(esc).join(", ")}</span></td>
 					<td>${g.kliyentlar.map(esc).join(", ")}</td>
 					<td>${g.telefon ? `<a href="tel:${esc(g.telefon)}">${esc(g.telefon)}</a>` : "—"}</td>
@@ -85,9 +86,9 @@ logistika.tracking.open_china = function (list_view) {
 				</tr>`
 			)
 			.join("");
-		logistika.tracking._dialog({
+		const dialog = logistika.tracking._dialog({
 			title: __("Bugungi joylashuv — Xitoy furalari"),
-			header: [__("Fura"), __("Mijoz(lar)"), __("Haydovchi tel."), __("Oxirgi joy"), __("Vaqt"), __("Joylashuv"), __("Yuborish")],
+			header: [__("Omborchiga ko'rinsin"), __("Fura"), __("Mijoz(lar)"), __("Haydovchi tel."), __("Oxirgi joy"), __("Vaqt"), __("Joylashuv"), __("Yuborish")],
 			rows_html,
 			on_submit: (dialog) => {
 				const entries = logistika.tracking._collect(dialog, "fura").filter((e) => e.qayerdaligi);
@@ -103,6 +104,25 @@ logistika.tracking.open_china = function (list_view) {
 						logistika.telegram_jobs.queued(res);
 					});
 			},
+		});
+		// "Omborchiga ko'rinsin" — bosilishi bilan saqlanadi (joylashuv yozish shart emas).
+		dialog.fields_dict.table.$wrapper.on("change", "input.tr-ombor", function () {
+			const $cb = $(this);
+			const fura = $cb.closest("tr").attr("data-key");
+			const visible = $cb.prop("checked") ? 1 : 0;
+			$cb.prop("disabled", true);
+			frappe
+				.call({ method: "logistika.erp_for_logistics.tracking.set_warehouse_visible", args: { fura, visible } })
+				.then(
+					() => {
+						$cb.prop("disabled", false);
+						frappe.show_alert({
+							message: visible ? __("{0} omborchiga ko'rinadi", [fura]) : __("{0} omborchidan yashirildi", [fura]),
+							indicator: visible ? "green" : "orange",
+						});
+					},
+					() => $cb.prop({ checked: !visible, disabled: false })
+				);
 		});
 	});
 };

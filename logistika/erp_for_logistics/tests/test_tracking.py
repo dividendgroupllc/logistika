@@ -48,6 +48,20 @@ class TestChinaTracking(FrappeTestCase):
 		frappe.db.set_value("Order Detail Fura", self.od_a.furalar[0].name, "fakt_kelish_sanasi", today())
 		self.assertEqual(self._row_for_plate()["order_details"], [self.od_b.name])
 
+	def test_warehouse_visibility_tick(self):
+		"""2026-12-09: oynaning boshidagi ptichka — fura omborchiga ko'rinadi (shu furadagi hamma mijozlarda)."""
+		for od in (self.od_a, self.od_b):
+			frappe.db.set_value("Order Detail Fura", od.furalar[0].name, "omborga_korinsin", 0)
+		self.assertFalse(self._row_for_plate()["omborga"])
+		self.assertEqual(tracking.set_warehouse_visible(PLATE, 1), 2)
+		self.assertTrue(self._row_for_plate()["omborga"])
+		for od in (self.od_a, self.od_b):
+			self.assertEqual(frappe.db.get_value("Order Detail Fura", od.furalar[0].name, "omborga_korinsin"), 1)
+		tracking.set_warehouse_visible(PLATE, 0)
+		self.assertFalse(self._row_for_plate()["omborga"])
+		js = open(frappe.get_app_path("logistika", "public", "js", "bugungi_joylashuv.js")).read()
+		self.assertIn("set_warehouse_visible", js)
+
 	def test_bulk_saves_and_sends_each_client(self):
 		with patch(CHAT_IDS, side_effect=lambda order: [f"chat-{order}"]), patch(SEND, return_value=True) as send:
 			result = tracking.save_and_send_china_now([{"fura": PLATE, "qayerdaligi": "Urumchi", "vaqt": "10:00:00"}])
