@@ -2311,3 +2311,27 @@ Belgilangan zavodlar ED'si tayyor — ichki logistikaga yuborilsinmi?,所选工�
 Belgilangan qatorlar brokerda emas,所选行不在报关员处
 "ED faylini ""ED yuklash"" oynasi orqali yopiq (private) holda yuklang",请通过“上传 ED”窗口以私有方式上传 ED 文件
 Zavod qatorlaridagi yozishma,各工厂行的沟通记录
+Ortish rejasi bekor qilingan: {0},装车计划已取消：{0}
+Rejaga biriktirish uchun KZ fura raqami (haydovchi) kerak,绑定计划需要填写KZ货车车牌（司机）
+Bu rejaga {0} KZ furasi allaqachon biriktirilgan ({1}),该计划已绑定KZ货车 {0}（{1}）
+Reja tasdiqlangan — mashinani almashtirish uchun avval rejani bekor qiling,计划已提交——如需更换车辆，请先取消计划
+Rejada yuk yo'q — avval rejaga yuk qo'shing,计划中没有货物——请先向计划添加货物
+"""{0}"" Order'i yuki bu rejada yo'q",订单“{0}”的货物不在此计划中
+Yuk qo'shish,添加货物
+Mashina biriktirish,绑定车辆
+1. Yuk qo'shish,1. 添加货物
+2. Mashina biriktirish,2. 绑定车辆
+3. Tasdiqlash,3. 提交
+4. Omborchi ortadi,4. 仓管员装车
+kelishi,到达
+Rejaga yuk qo'shish,向计划添加货物
+"Qidirish (mijoz, Order, Xitoy fura)",搜索（客户、订单、中国货车）
+Boshqa rejada,在其他计划中
+Rejaga qo'shish,加入计划
+Kamida bitta yukni belgilang,请至少选择一项货物
+mashina,车辆
+Rejada jami bo'ladi,计划合计将为
+"Bu mashina {0} rejasiga biriktirilgan: Xitoy furalar rejadan olinadi, haydovchi va mashina rejadagi hamma mijozlarga o'zi yoziladi",该车辆已绑定计划 {0}：中国货车取自计划，司机和车辆将自动写入计划中的所有客户
+KZ ortish rejasi,KZ装车计划
+"Avval reja tuziladi, keyin shu yerda tanlanadi: mashina rejadagi hamma mijozlarga o'zi qo'yiladi va rejaga yoziladi",先制定计划，再在此选择：车辆将自动分配给计划中的所有客户并写入计划
+"Truck Dispatch'da shu reja tanlanganda o'zi to'ladi (""🚛 Mashina biriktirish"" tugmasi)",在Truck Dispatch中选择此计划时自动填写（“🚛 绑定车辆”按钮）

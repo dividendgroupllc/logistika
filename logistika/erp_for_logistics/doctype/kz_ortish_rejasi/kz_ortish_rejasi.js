@@ -1,23 +1,28 @@
 // Copyright (c) 2026, sardorbek qamchibekov and contributors
 // For license information, please see license.txt
 
-// KZ Ortish Rejasi: KZ fura (Truck Dispatch'da qo'yilgan, hali ortilmagan) → "Yuklarni tortish" —
-// shu furaga qo'yilgan HAMMA mijozlarning (2026-12-01) biriktirilgan Xitoy furalaridagi yuki
-// (ombor qoldig'i yoki pekin list) → har qatorda ortiladigan miqdor; tonna, kub va fura to'lishi
-// darhol qayta hisoblanadi.
-// 2026-12-09: avval reja — Order'larni tanlab yo'ldagi (pekin list) va ombordagi yuklar jamlanadi, jami
-// tonna/kub chiqadi; keyin shunga qarab Truck Dispatch (KZ fura) biriktiriladi. Yuk chiqish joyi — Settings.
+// KZ Ortish Rejasi (2026-12-09) — avval reja, keyin mashina:
+//   1) "➕ Yuk qo'shish": hamma mijozlarning ombordagi va yo'ldagi (Xitoy furadagi) yuklari bitta
+//      ro'yxatda — belgilanganlari rejaga qo'shiladi, jami tonna/kub darhol ko'rinadi;
+//   2) "🚛 Mashina biriktirish": Truck Dispatch ochiladi (shu reja tanlangan) — haydovchi/mashina
+//      kiritiladi, u rejadagi hamma mijozlarga o'zi qo'yiladi, rejaga KZ fura va to'lish foizi yoziladi;
+//   3) "Tasdiqlash" — omborchi ortishda faqat shu reja yuklarini oladi.
+// Har qatorda ortiladigan miqdorni kamaytirish mumkin; tonna, kub va to'lish qayta hisoblanadi.
 
 const KOR = "logistika.erp_for_logistics.kz_reja";
 
 frappe.ui.form.on("KZ Ortish Rejasi", {
-	setup(frm) {
-		frm.set_query("truck_dispatch", () => ({ filters: { mashina_raqami: ["is", "set"] } }));
-	},
 	refresh(frm) {
 		set_departure_options(frm);
+		show_steps(frm);
 		if (frm.doc.docstatus === 0) {
-			frm.add_custom_button(__("Yuklarni tortish"), () => pull_rows(frm));
+			frm.add_custom_button("➕ " + __("Yuk qo'shish"), () => add_cargo(frm)).addClass("btn-primary");
+			if ((frm.doc.yuklar || []).length && !frm.doc.truck_dispatch) {
+				frm.add_custom_button("🚛 " + __("Mashina biriktirish"), () => attach_truck(frm)).addClass("btn-primary");
+			}
+		}
+		if (frm.doc.truck_dispatch) {
+			frm.add_custom_button("🚛 " + __("Truck Dispatch"), () => frappe.set_route("Form", "Truck Dispatch", frm.doc.truck_dispatch));
 		}
 		// 2026-12-05: 3D sxema rejada — fura ichida har joy qayerda, nima sig'madi.
 		if (!frm.is_new()) {
@@ -29,21 +34,6 @@ frappe.ui.form.on("KZ Ortish Rejasi", {
 				frm.is_dirty() ? frm.save().then(open) : open();
 			});
 		}
-		frm.set_intro(
-			frm.doc.holat === "Reja" ? __("Reja tasdiqlangan — omborchi KZ Truck Loading'da shu KZ furani tanlasa, faqat shu yuklar chiqadi") : "",
-			"blue"
-		);
-	},
-	truck_dispatch(frm) {
-		if (!frm.doc.truck_dispatch) return;
-		frappe.db.get_value("Truck Dispatch", frm.doc.truck_dispatch, ["mashina_raqami", "tonna", "kub"]).then((r) => {
-			const td = r.message || {};
-			frm.set_value("kz_truck", td.mashina_raqami || "");
-			frm.set_value("kz_tonna", td.tonna || 0);
-			frm.set_value("kz_kub", td.kub || 0);
-			if (!(frm.doc.yuklar || []).length) pull_rows(frm);
-			else recompute(frm);
-		});
 	},
 	chiqish_joyi(frm) {
 		const point = (frm._points || []).find((p) => p.nomi === frm.doc.chiqish_joyi);
@@ -64,6 +54,22 @@ frappe.ui.form.on("KZ Ortish Rejasi Item", {
 	},
 });
 
+// Qaysi qadamdamiz — formaning tepasida.
+function show_steps(frm) {
+	const d = frm.doc;
+	const has_rows = (d.yuklar || []).length > 0;
+	const step = (done, now, text) => `<span style="margin-right:14px;${now ? "font-weight:600" : done ? "" : "opacity:.55"}">${done ? "✅" : now ? "👉" : "◻️"} ${text}</span>`;
+	const tons = has_rows ? ` (${format_number(d.jami_tonna, null, 2)} t · ${format_number(d.jami_kub, null, 2)} m³)` : "";
+	const truck = d.kz_truck ? ` (${frappe.utils.escape_html(d.kz_truck)}, ${format_number(d.toldirish_foiz, null, 1)}%)` : "";
+	const html = [
+		step(has_rows, !has_rows, __("1. Yuk qo'shish") + tons),
+		step(!!d.kz_truck, has_rows && !d.kz_truck, __("2. Mashina biriktirish") + truck),
+		step(d.docstatus === 1, d.kz_truck && d.docstatus === 0, __("3. Tasdiqlash")),
+		step(d.holat === "Ortildi", d.docstatus === 1 && d.holat !== "Ortildi", __("4. Omborchi ortadi")),
+	].join("");
+	frm.set_intro(html, "blue");
+}
+
 function recompute(frm) {
 	const rows = frm.doc.yuklar || [];
 	const tonna = rows.reduce((s, r) => s + flt(r.tonna), 0);
@@ -83,36 +89,92 @@ function set_departure_options(frm) {
 	});
 }
 
-function pull_rows(frm) {
-	if (frm.doc.kz_truck) return load_rows(frm, { kz_truck: frm.doc.kz_truck });
-	// KZ fura hali yo'q — Order'larni tanlab, ularning hamma yuki jamlanadi.
-	const d = new frappe.ui.Dialog({
-		title: __("Qaysi Order'lar yukini jamlaymiz?"),
-		fields: [
-			{
-				fieldname: "orders",
-				fieldtype: "MultiSelectList",
-				label: __("Order"),
-				reqd: 1,
-				get_data: (txt) => frappe.db.get_link_options("Order", txt, { docstatus: 1 }),
-			},
-		],
-		primary_action_label: __("Jamlash"),
-		primary_action(v) {
-			d.hide();
-			load_rows(frm, { orders: JSON.stringify(v.orders || []) });
-		},
-	});
-	d.show();
+function attach_truck(frm) {
+	const open = () => frappe.new_doc("Truck Dispatch", { ortish_rejasi: frm.doc.name });
+	frm.is_dirty() || frm.is_new() ? frm.save().then(open) : open();
 }
 
-function load_rows(frm, args) {
-	frappe.call(`${KOR}.plan_rows`, args).then((r) => {
-		const rows = r.message || [];
-		frm.clear_table("yuklar");
-		rows.forEach((row) => frm.add_child("yuklar", row));
-		frm.refresh_field("yuklar");
-		recompute(frm);
-		if (!rows.length) frappe.msgprint(__("Ortiladigan yuk topilmadi"));
+// "Yuk qo'shish": hamma mijozlarning ombordagi va yo'ldagi yuklari; belgilanganlari rejaga.
+function add_cargo(frm) {
+	const esc = frappe.utils.escape_html;
+	const key = (od, plate) => `${od}||${plate}`;
+	const in_plan = new Set((frm.doc.yuklar || []).map((r) => key(r.order, r.china_truck)));
+	frappe.call(`${KOR}.available_cargo`, { current: frm.is_new() ? null : frm.doc.name }).then((r) => {
+		const groups = (r.message || []).filter((g) => !in_plan.has(key(g.od, g.plate)));
+		if (!groups.length) {
+			frappe.msgprint(__("Ortiladigan yuk topilmadi"));
+			return;
+		}
+		const where = (g) =>
+			g.manba === "Ombor"
+				? `<span class="indicator-pill orange">🏬 ${__("Omborda")}</span>`
+				: `<span class="indicator-pill blue">🚚 ${__("Yo'lda")}</span>${g.kelish ? `<div class="small text-muted">${__("kelishi")}: ${frappe.datetime.str_to_user(g.kelish)}</div>` : ""}`;
+		const rows = groups
+			.map(
+				(g, i) => `<tr class="kor-row" data-i="${i}" data-search="${esc(`${g.kliyent || ""} ${g.order} ${g.plate}`.toLowerCase())}">
+					<td><input type="checkbox" class="kor-pick" data-i="${i}"></td>
+					<td><b>${esc(g.kliyent || g.order)}</b><div class="small text-muted">${esc(g.order)}</div></td>
+					<td>${esc(g.plate)}</td>
+					<td>${where(g)}</td>
+					<td class="text-right">${format_number(g.joy, null, 0)}</td>
+					<td class="text-right">${format_number(g.tonna, null, 2)}</td>
+					<td class="text-right">${format_number(g.kub, null, 2)}</td>
+					<td class="small">${g.rejalar.length ? `⚠️ ${g.rejalar.map(esc).join(", ")}` : ""}</td>
+				</tr>`
+			)
+			.join("");
+		const d = new frappe.ui.Dialog({
+			title: __("Rejaga yuk qo'shish"),
+			size: "extra-large",
+			fields: [
+				{ fieldname: "qidiruv", fieldtype: "Data", label: __("Qidirish (mijoz, Order, Xitoy fura)") },
+				{
+					fieldname: "jadval",
+					fieldtype: "HTML",
+					options: `<div style="max-height:55vh;overflow:auto"><table class="table table-sm table-bordered table-hover" style="font-size:var(--text-sm)">
+						<thead><tr><th><input type="checkbox" class="kor-all"></th><th>${__("Mijoz")}</th><th>${__("Xitoy fura")}</th><th>${__("Qayerda")}</th>
+						<th class="text-right">${__("Joy")}</th><th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th><th>${__("Boshqa rejada")}</th></tr></thead>
+						<tbody>${rows}</tbody></table></div>
+						<div class="kor-total" style="margin-top:8px;font-size:var(--text-md)"></div>`,
+				},
+			],
+			primary_action_label: __("Rejaga qo'shish"),
+			primary_action() {
+				const picked = d.$wrapper.find(".kor-pick:checked").map((_, el) => groups[+el.dataset.i]).get();
+				if (!picked.length) {
+					frappe.msgprint(__("Kamida bitta yukni belgilang"));
+					return;
+				}
+				picked.forEach((g) => g.rows.forEach((row) => frm.add_child("yuklar", row)));
+				frm.refresh_field("yuklar");
+				recompute(frm);
+				d.hide();
+				frm.save();
+			},
+		});
+		const $w = d.$wrapper;
+		const total = () => {
+			const picked = $w.find(".kor-pick:checked").map((_, el) => groups[+el.dataset.i]).get();
+			const t = picked.reduce((s, g) => s + flt(g.tonna), 0) + flt(frm.doc.jami_tonna);
+			const k = picked.reduce((s, g) => s + flt(g.kub), 0) + flt(frm.doc.jami_kub);
+			const cap = frm.doc.kz_tonna ? ` · ${__("mashina")}: ${format_number((t / frm.doc.kz_tonna) * 100, null, 1)}%` : "";
+			$w.find(".kor-total").html(`${__("Rejada jami bo'ladi")}: <b>${format_number(t, null, 2)} t · ${format_number(k, null, 2)} m³</b>${cap}`);
+		};
+		$w.on("change", ".kor-pick", total);
+		$w.on("change", ".kor-all", (e) => {
+			$w.find(".kor-row:visible .kor-pick").prop("checked", e.currentTarget.checked);
+			total();
+		});
+		$w.on("click", ".kor-row td:not(:first-child)", (e) => {
+			const $cb = $(e.currentTarget).closest("tr").find(".kor-pick");
+			$cb.prop("checked", !$cb.prop("checked"));
+			total();
+		});
+		d.fields_dict.qidiruv.$input.on("input", (e) => {
+			const q = (e.currentTarget.value || "").toLowerCase().trim();
+			$w.find(".kor-row").each((_, tr) => $(tr).toggle(!q || tr.dataset.search.includes(q)));
+		});
+		total();
+		d.show();
 	});
 }

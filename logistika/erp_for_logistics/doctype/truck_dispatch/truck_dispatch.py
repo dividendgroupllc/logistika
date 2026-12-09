@@ -20,6 +20,10 @@ HOLAT = {0: "Zavodda", 1: "Yo'lda", 2: "Omborda", 6: "Yetkazilgan"}
 
 class TruckDispatch(Document):
 	def validate(self):
+		if self.ortish_rejasi:  # 2026-12-09: mashina rejaga — Order va Xitoy furalar rejadan
+			from logistika.erp_for_logistics import kz_reja
+
+			kz_reja.prepare_dispatch(self)
 		if self.mashina_raqami:
 			assert_no_duplicate_document(self, ["order", "mashina_raqami"], "Bu Order va KZ fura uchun Truck Dispatch")
 		sana_tartibi.truck_dispatch(self)
@@ -98,6 +102,10 @@ class TruckDispatch(Document):
 		from logistika.erp_for_logistics import bosqich_xabar
 
 		bosqich_xabar.on_kz_truck_assigned(self)
+		if self.ortish_rejasi and not self.flags.from_plan:
+			from logistika.erp_for_logistics import kz_reja
+
+			kz_reja.attach_dispatch(self)
 
 
 @frappe.whitelist()

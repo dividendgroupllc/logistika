@@ -4,12 +4,15 @@
 // KZ fura mijoz Order'iga umumiy qo'yiladi; pastda Order'ning barcha yuklari (yo'lda yoki
 // omborda) faqat ko'rish uchun. Haydovchi → "Yangi yaratish": ism, mashina raqami, telefon —
 // raqam va telefon pastdagi (o'qish uchun) maydonlarga o'zi tushadi.
+// 2026-12-09: "KZ ortish rejasi" tanlansa — Order rejadagi birinchi mijozga o'zi qo'yiladi, Xitoy
+// furalar rejadan olinadi; saqlanganda shu mashina rejadagi boshqa mijozlarga ham o'zi yoziladi.
 
 const TD_DUPLICATE_LABEL = "Bu Order va KZ fura uchun Truck Dispatch";
 
 frappe.ui.form.on("Truck Dispatch", {
 	setup(frm) {
 		frm.set_query("order", () => ({ filters: { docstatus: 1 } }));
+		frm.set_query("ortish_rejasi", () => ({ filters: { docstatus: 0 } }));
 		// KZ fura — faqat KZ turlari (Xitoy turlari Order Detail'da tanlanadi).
 		frm.set_query("truck_type", () => ({ filters: { davlat: "KZ" } }));
 		frm.set_query("haydovchi_ismi", () => {
@@ -25,7 +28,23 @@ frappe.ui.form.on("Truck Dispatch", {
 	refresh(frm) {
 		logistika.quick_create.attach(frm, "haydovchi_ismi", "kz_haydovchi");
 		render_order_cargo(frm);
-		if (frm.doc.order) frm.add_custom_button(__("🚚 Xitoy furalarni biriktirish"), () => pick_china_trucks(frm));
+		if (frm.doc.ortish_rejasi) {
+			if (frm.is_new() && !frm.doc.order) frm.trigger("ortish_rejasi");
+			frm.set_intro(__("Bu mashina {0} rejasiga biriktirilgan: Xitoy furalar rejadan olinadi, haydovchi va mashina rejadagi hamma mijozlarga o'zi yoziladi", [frappe.utils.escape_html(frm.doc.ortish_rejasi)]), "blue");
+		} else if (frm.doc.order) {
+			frm.add_custom_button(__("🚚 Xitoy furalarni biriktirish"), () => pick_china_trucks(frm));
+		}
+	},
+	ortish_rejasi(frm) {
+		if (!frm.doc.ortish_rejasi) return;
+		frappe.db.get_value("KZ Ortish Rejasi", frm.doc.ortish_rejasi, "orderlar").then((r) => {
+			const orders = ((r.message && r.message.orderlar) || "").split(",").map((o) => o.trim()).filter(Boolean);
+			if (!orders.length) {
+				frappe.msgprint(__("Rejada yuk yo'q — avval rejaga yuk qo'shing"));
+				return;
+			}
+			if (!orders.includes(frm.doc.order)) frm.set_value("order", orders[0]);
+		});
 	},
 	order(frm) {
 		render_order_cargo(frm);

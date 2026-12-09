@@ -9,6 +9,10 @@
 # yoziladi (bekor qilinsa — qaytadi).
 # 2026-12-01: reja — KZ fura uchun bitta, ichida shu furaga Truck Dispatch'da qo'yilgan hamma
 # mijozlar (Order'lar) yuki; fura to'lishi hammasi bo'yicha (kz_fura).
+# 2026-12-09: avval reja, keyin mashina. "Yuk qo'shish" — hamma mijozlarning ombordagi va yo'ldagi yuklari
+# bitta ro'yxatda (available_cargo); mashina Truck Dispatch'dan rejaga biriktiriladi ("KZ ortish rejasi"
+# maydoni): rejadagi har mijoz Order'iga shu KZ fura bilan Truck Dispatch o'zi ochiladi/yangilanadi
+# (omborchi ortishi, LD, KZ Transit — avvalgidek Order + KZ fura bo'yicha ishlaydi).
 
 from collections import defaultdict
 
@@ -21,6 +25,12 @@ from logistika.erp_for_logistics import furalar, kz_fura
 DOCTYPE = "KZ Ortish Rejasi"
 QORALAMA, REJA, ORTILDI = "Qoralama", "Reja", "Ortildi"
 POMBOR, PPEKIN = "Ombor", "Pekin list"
+TD = "Truck Dispatch"
+# Rejaga biriktirilgan mashina — rejadagi hamma mijozlarning Truck Dispatch'larida bir xil.
+SHARED_TD_FIELDS = (
+	"hujjat_sanasi", "truck_type", "kub", "tonna", "haydovchi_ismi", "haydovchi_telefon", "vositachi", "mashina_raqami",
+	"omborga_kirish_sanasi", "prava", "teh_passport", "skat_hujjat", "gps_device_id",
+)
 
 
 def dispatch_name(order, kz_truck):
@@ -67,6 +77,49 @@ def departure_points():
 		{"nomi": r.nomi, "nomi_xitoycha": r.nomi_xitoycha, "turi": r.turi}
 		for r in frappe.get_cached_doc("Logistika Settings").get("yuk_chiqish_joylari") or []
 	]
+
+
+@frappe.whitelist()
+def available_cargo(current=None):
+	""""Yuk qo'shish" oynasi: hamma mijozlarning ortilishi mumkin bo'lgan yuki — (Order Detail, Xitoy
+	fura) bo'yicha guruh: omborda (qoldiq) yoki yo'lda (pekin list); rejaga qo'shiladigan qatorlari va
+	shu yuk bor boshqa (ortilmagan) rejalar."""
+	frappe.has_permission(DOCTYPE, "read", throw=True)
+	trucks = frappe.db.sql(
+		"""select f.parent as od, f.xitoy_mashina_nomeri as plate, f.kelish_sanasi, f.fakt_kelish_sanasi, od.`order`, o.kliyent
+		from `tabOrder Detail Fura` f
+		inner join `tabOrder Detail` od on od.name = f.parent and od.ortishga_ruxsat = 1
+		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1
+		where f.parenttype = 'Order Detail' and ifnull(f.xitoy_mashina_nomeri, '') != '' and ifnull(f.fura_holati, '') != 'Bekor'
+		order by o.kliyent, od.name, f.idx""",
+		as_dict=True,
+	)
+	info = {}
+	for t in trucks:
+		info.setdefault((t.od, t.plate), t)
+	plans = defaultdict(list)
+	for od, plate, name in frappe.db.sql(
+		f"""select distinct i.`order`, i.china_truck, p.name from `tab{DOCTYPE} Item` i inner join `tab{DOCTYPE}` p on p.name = i.parent
+		where p.docstatus < 2 and ifnull(p.holat, '') != %s and p.name != %s""",
+		(ORTILDI, current or ""),
+	):
+		plans[(od, plate)].append(name)
+	groups = {}
+	for row in _rows_for_pairs(list(info)):
+		key = (row["order"], row["china_truck"])
+		t = info[key]
+		g = groups.setdefault(
+			key,
+			{
+				"od": t.od, "plate": t.plate, "order": t.order, "kliyent": t.kliyent, "manba": row["manba"],
+				"kelish": t.fakt_kelish_sanasi or t.kelish_sanasi, "joy": 0, "tonna": 0, "kub": 0, "rows": [], "rejalar": plans.get(key, []),
+			},
+		)
+		g["joy"] = flt(g["joy"] + row["mavjud"], 3)
+		g["tonna"] = flt(g["tonna"] + row["mavjud_tonna"], 3)
+		g["kub"] = flt(g["kub"] + row["mavjud_kub"], 3)
+		g["rows"].append(row)
+	return list(groups.values())
 
 
 def _order_pairs(order):
@@ -166,7 +219,13 @@ def validate_plan(doc):
 	_set_departure(doc)
 	# 2026-12-09: avval reja (KZ furasiz), keyin Truck Dispatch biriktiriladi — KZ fura shundan.
 	if doc.truck_dispatch:
-		doc.kz_truck = frappe.db.get_value("Truck Dispatch", doc.truck_dispatch, "mashina_raqami") or doc.kz_truck
+		td = frappe.db.get_value(TD, doc.truck_dispatch, ["mashina_raqami", "tonna", "kub"], as_dict=True) or {}
+		doc.kz_truck = td.get("mashina_raqami") or doc.kz_truck
+		if doc.kz_truck:
+			kz_fura.assert_no_overlap(doc, _("Bu Order + KZ fura uchun ortish rejasi"))
+			doc.kz_tonna, doc.kz_kub = td.get("tonna"), td.get("kub")
+			_validate_rows(doc)  # qolgan mijozlarning Truck Dispatch'i — on_update'da (sync_dispatches)
+			return
 	if not doc.kz_truck:
 		doc.truck_dispatch, doc.kz_tonna, doc.kz_kub = None, 0, 0
 		_validate_rows(doc)
@@ -184,6 +243,88 @@ def validate_plan(doc):
 	doc.truck_dispatch = td
 	doc.kz_tonna, doc.kz_kub = frappe.db.get_value("Truck Dispatch", td, ["tonna", "kub"])
 	_validate_rows(doc)
+
+
+def on_plan_update(doc):
+	"""Mashinali rejaga yangi mijoz yuki qo'shilsa — unga ham shu mashina bilan Truck Dispatch."""
+	if doc.truck_dispatch and doc.kz_truck and not doc.flags.from_dispatch and frappe.db.exists(TD, doc.truck_dispatch):
+		_sync_dispatches(frappe.get_doc(TD, doc.truck_dispatch), doc)
+
+
+def _plan_plates(plan, order):
+	ods = set(frappe.get_all("Order Detail", filters={"order": order}, pluck="name"))
+	return list(dict.fromkeys(r.china_truck for r in plan.yuklar if r.order in ods and r.china_truck))
+
+
+def prepare_dispatch(td):
+	"""Truck Dispatch'da reja tanlandi (validate): Order — rejadagi birinchi mijoz (bo'sh bo'lsa),
+	Xitoy furalar — rejadagi shu mijoz furalari; rejaga boshqa mashina biriktirilmagan bo'lishi kerak."""
+	from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import order_plates
+
+	plan = frappe.get_doc(DOCTYPE, td.ortish_rejasi)
+	if plan.docstatus == 2:
+		frappe.throw(_("Ortish rejasi bekor qilingan: {0}").format(plan.name))
+	if not td.mashina_raqami:
+		frappe.throw(_("Rejaga biriktirish uchun KZ fura raqami (haydovchi) kerak"))
+	linked = not td.is_new() and frappe.db.get_value(TD, td.name, "ortish_rejasi") == plan.name
+	if plan.truck_dispatch and not (linked or td.flags.from_plan or plan.truck_dispatch == td.name):
+		frappe.throw(_("Bu rejaga {0} KZ furasi allaqachon biriktirilgan ({1})").format(plan.kz_truck, plan.truck_dispatch))
+	if plan.docstatus == 1 and plan.kz_truck and plan.kz_truck != td.mashina_raqami:
+		frappe.throw(_("Reja tasdiqlangan — mashinani almashtirish uchun avval rejani bekor qiling"))
+	orders = kz_fura.orders_of_rows(plan)
+	if not orders:
+		frappe.throw(_("Rejada yuk yo'q — avval rejaga yuk qo'shing"))
+	td.order = td.order or orders[0]
+	if td.order not in orders:
+		frappe.throw(_('"{0}" Order\'i yuki bu rejada yo\'q').format(td.order))
+	own = order_plates(td.order)
+	td.set("xitoy_furalar", [{"china_truck": p} for p in _plan_plates(plan, td.order) if p in own])
+
+
+def attach_dispatch(td):
+	"""Truck Dispatch saqlandi (on_update): rejadagi boshqa mijozlarga shu mashina, rejaga KZ fura va sig'im."""
+	plan = frappe.get_doc(DOCTYPE, td.ortish_rejasi)
+	_sync_dispatches(td, plan)
+	if plan.docstatus == 0:
+		plan.truck_dispatch = plan.truck_dispatch or td.name
+		plan.flags.from_dispatch = True
+		plan.flags.ignore_permissions = True
+		plan.save()
+	else:
+		tonna, kub = flt(td.tonna), flt(td.kub)
+		frappe.db.set_value(
+			DOCTYPE,
+			plan.name,
+			{
+				"kz_tonna": tonna,
+				"kz_kub": kub,
+				"toldirish_foiz": flt(flt(plan.jami_tonna) / tonna * 100, 1) if tonna else 0,
+				"toldirish_kub_foiz": flt(flt(plan.jami_kub) / kub * 100, 1) if kub else 0,
+			},
+		)
+
+
+def _sync_dispatches(td, plan):
+	shared = {f: td.get(f) for f in SHARED_TD_FIELDS}
+	keep = {td.name}
+	for order in kz_fura.orders_of_rows(plan):
+		if order == td.order:
+			continue
+		name = frappe.db.get_value(TD, {"order": order, "ortish_rejasi": plan.name}) or frappe.db.get_value(
+			TD, {"order": order, "mashina_raqami": td.mashina_raqami}
+		)
+		sibling = frappe.get_doc(TD, name) if name else frappe.new_doc(TD)
+		sibling.update({**shared, "order": order, "ortish_rejasi": plan.name})
+		sibling.flags.from_plan = True
+		sibling.flags.ignore_permissions = True
+		sibling.save()
+		keep.add(sibling.name)
+	# Rejadan chiqarilgan mijozning (shu reja ochgan) Truck Dispatch'i olib tashlanadi.
+	for name in frappe.get_all(TD, filters={"ortish_rejasi": plan.name, "name": ["not in", list(keep)]}, pluck="name"):
+		try:
+			frappe.delete_doc(TD, name, ignore_permissions=True)
+		except frappe.LinkExistsError:
+			frappe.clear_last_message()
 
 
 def before_submit(doc):

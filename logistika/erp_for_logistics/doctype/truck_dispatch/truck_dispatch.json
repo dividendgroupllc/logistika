@@ -9,6 +9,7 @@
  "field_order": [
   "sec_top",
   "hujjat_sanasi",
+  "ortish_rejasi",
   "order",
   "china_truck",
   "china_arrival",
@@ -194,8 +195,8 @@
    "description": "Omborchi KZ furaga ortishda kiritadi — shu yerga avtomatik ko'chiriladi (KZ Transit joylashuvni shu qurilmadan oladi).",
    "fieldname": "gps_device_id",
    "fieldtype": "Data",
-   "label": "GPS Device ID (Traccar)",
    "hidden": 1,
+   "label": "GPS Device ID (Traccar)",
    "read_only": 1
   },
   {
@@ -212,12 +213,19 @@
    "label": "Boshqa mijozlar yuki (m³)",
    "precision": "3",
    "read_only": 1
+  },
+  {
+   "description": "Avval reja tuziladi, keyin shu yerda tanlanadi: mashina rejadagi hamma mijozlarga o'zi qo'yiladi va rejaga yoziladi",
+   "fieldname": "ortish_rejasi",
+   "fieldtype": "Link",
+   "label": "KZ ortish rejasi",
+   "options": "KZ Ortish Rejasi"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-09 10:00:00.000000",
+ "modified": "2026-12-09 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Dispatch",

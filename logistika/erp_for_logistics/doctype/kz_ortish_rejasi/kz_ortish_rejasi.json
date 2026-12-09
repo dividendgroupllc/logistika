@@ -55,10 +55,10 @@
    "reqd": 1
   },
   {
+   "description": "Settings → Yuk chiqish joylari",
    "fieldname": "chiqish_joyi",
    "fieldtype": "Select",
-   "label": "Yuk qayerdan chiqadi",
-   "description": "Settings → Yuk chiqish joylari"
+   "label": "Yuk qayerdan chiqadi"
   },
   {
    "fieldname": "chiqish_joyi_xitoycha",
@@ -84,16 +84,16 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "KZ fura",
-   "reqd": 0,
-   "read_only": 1
+   "read_only": 1,
+   "reqd": 0
   },
   {
+   "description": "Truck Dispatch'da shu reja tanlanganda o'zi to'ladi (\"🚛 Mashina biriktirish\" tugmasi)",
    "fieldname": "truck_dispatch",
    "fieldtype": "Link",
    "label": "Truck Dispatch",
    "options": "Truck Dispatch",
-   "read_only": 0,
-   "description": "Avval yuklarni jamlang — jami tonna va kubga qarab KZ furani (Truck Dispatch) biriktiring"
+   "read_only": 1
   },
   {
    "fieldname": "cb_top",
@@ -282,7 +282,7 @@
   }
  ],
  "is_submittable": 1,
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-09 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi",

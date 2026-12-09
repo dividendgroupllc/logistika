@@ -2328,3 +2328,27 @@ Belgilangan zavodlar ED'si tayyor — ichki logistikaga yuborilsinmi?,ЭД от�
 Belgilangan qatorlar brokerda emas,Отмеченные строки не у брокера
 "ED faylini ""ED yuklash"" oynasi orqali yopiq (private) holda yuklang",Загрузите файл ЭД через окно «Загрузить ЭД» как закрытый (private)
 Zavod qatorlaridagi yozishma,Переписка по строкам заводов
+Ortish rejasi bekor qilingan: {0},План погрузки отменён: {0}
+Rejaga biriktirish uchun KZ fura raqami (haydovchi) kerak,Для привязки к плану нужен номер KZ фуры (водитель)
+Bu rejaga {0} KZ furasi allaqachon biriktirilgan ({1}),К этому плану уже привязана KZ фура {0} ({1})
+Reja tasdiqlangan — mashinani almashtirish uchun avval rejani bekor qiling,"План утверждён — чтобы сменить машину, сначала отмените план"
+Rejada yuk yo'q — avval rejaga yuk qo'shing,В плане нет груза — сначала добавьте груз в план
+"""{0}"" Order'i yuki bu rejada yo'q",Груза заказа «{0}» нет в этом плане
+Yuk qo'shish,Добавить груз
+Mashina biriktirish,Привязать машину
+1. Yuk qo'shish,1. Добавить груз
+2. Mashina biriktirish,2. Привязать машину
+3. Tasdiqlash,3. Утвердить
+4. Omborchi ortadi,4. Кладовщик грузит
+kelishi,прибытие
+Rejaga yuk qo'shish,Добавить груз в план
+"Qidirish (mijoz, Order, Xitoy fura)","Поиск (клиент, заказ, китайская фура)"
+Boshqa rejada,В другом плане
+Rejaga qo'shish,Добавить в план
+Kamida bitta yukni belgilang,Отметьте хотя бы один груз
+mashina,машина
+Rejada jami bo'ladi,Итого в плане будет
+"Bu mashina {0} rejasiga biriktirilgan: Xitoy furalar rejadan olinadi, haydovchi va mashina rejadagi hamma mijozlarga o'zi yoziladi","Эта машина привязана к плану {0}: китайские фуры берутся из плана, водитель и машина автоматически записываются всем клиентам плана"
+KZ ortish rejasi,План погрузки KZ
+"Avval reja tuziladi, keyin shu yerda tanlanadi: mashina rejadagi hamma mijozlarga o'zi qo'yiladi va rejaga yoziladi","Сначала составляется план, затем выбирается здесь: машина автоматически ставится всем клиентам плана и записывается в план"
+"Truck Dispatch'da shu reja tanlanganda o'zi to'ladi (""🚛 Mashina biriktirish"" tugmasi)","Заполняется автоматически, когда этот план выбран в Truck Dispatch (кнопка «🚛 Привязать машину»)"
