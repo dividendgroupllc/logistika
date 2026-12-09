@@ -20,6 +20,8 @@ h1{font-size:20px;margin:6px 0 4px}
 button{width:100%;height:54px;border:0;border-radius:12px;background:var(--btn);color:#fff;font-size:17px;font-weight:600}
 button:disabled{opacity:.6}
 .done button{background:var(--line);color:var(--text)}
+button.alt{background:transparent;color:var(--btn);border:1.5px solid var(--btn);margin-top:10px;font-size:16px;height:50px}
+.hint{font-size:13px;color:var(--muted);margin-top:8px}
 img.selfie{display:block;width:120px;height:120px;object-fit:cover;border-radius:50%;margin:0 auto 12px}
 .err{color:var(--bad);font-size:14px;margin-top:10px;min-height:1em}
 a.out{display:block;text-align:center;margin-top:24px;color:var(--muted);font-size:14px}
@@ -28,7 +30,7 @@ a.out{display:block;text-align:center;margin-top:24px;color:var(--muted);font-si
 <body>
 <main>
   <h1>🔐 {{ _("Kirishni tasdiqlash") }}</h1>
-  <div class="muted">{{ user_name | e }} · {{ _("joylashuv, selfi va Face ID") }}</div>
+  <div class="muted">{{ user_name | e }} · {{ _("joylashuv, selfi va telefon") }}</div>
 
   <section class="step" id="s-loc">
     <h2>1. {{ _("Joylashuv") }}</h2>
@@ -44,9 +46,11 @@ a.out{display:block;text-align:center;margin-top:24px;color:var(--muted);font-si
   </section>
 
   <section class="step locked" id="s-key">
-    <h2>3. Face ID</h2>
+    <h2>3. {{ _("Telefon") }}</h2>
     <div class="muted" id="t-key">{{ _("Telefoningiz Face ID / barmoq izi bilan tasdiqlaydi.") }}</div><br>
     <button type="button" id="b-key">🔐 {{ _("Face ID bilan kirish") }}</button>
+    <button type="button" class="alt" id="b-dev">📱 {{ _("Face ID'siz — shu telefon bilan kirish") }}</button>
+    <div class="hint" id="h-dev">{{ _("Face ID ishlamasa (iPhone'da passkey / iCloud Keychain yoqilmagan) — pastdagi tugma. Telefon bir marta admin tasdig'idan o'tadi.") }}</div>
   </section>
 
   <div class="err" id="err" role="alert"></div>
@@ -61,12 +65,17 @@ a.out{display:block;text-align:center;margin-top:24px;color:var(--muted);font-si
     noKey: {{ _("Bu brauzer Face ID (passkey)ni qo'llamaydi. iPhone'da Safari, Android'da Chrome'dan oching.") | tojson }},
     newKey: {{ _("Birinchi marta: shu telefon akkauntingizga bog'lanadi.") | tojson }},
     pending: {{ _("Telefoningiz bog'landi. Admin tasdiqlagach, shu sahifani yangilab Face ID bilan kiring.") | tojson }},
+    devPending: {{ _("Telefoningiz bog'landi. Admin tasdiqlagach, shu sahifani yangilab «Shu telefon bilan kirish»ni bosing.") | tojson }},
+    devOnly: {{ _("Bu akkaunt Face ID'siz — shu telefon bilan kiradi.") | tojson }},
+    keyFail: {{ _("Face ID ishlamadi. Pastdagi «Face ID'siz — shu telefon bilan kirish» tugmasini bosing.") | tojson }},
     fail: {{ _("Xatolik. Qayta urinib ko'ring.") | tojson }},
   };
   const $ = (id) => document.getElementById(id);
   const err = (m) => ($("err").textContent = m || "");
   const done = (id) => { $(id).classList.add("done"); };
   const unlock = (id) => $(id).classList.remove("locked");
+  const show = (id, on) => ($(id).hidden = !on);
+  let usul = null;
 
   async function call(method, args) {
     const r = await fetch(API + method, { method: "POST", headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": CSRF, Accept: "application/json" }, body: JSON.stringify(args || {}) });
@@ -118,7 +127,7 @@ a.out{display:block;text-align:center;margin-top:24px;color:var(--muted);font-si
 
   $("b-key").onclick = async () => {
     err();
-    if (!window.PublicKeyCredential) return err(T.noKey);
+    if (!window.PublicKeyCredential) { show("b-dev", true); return err(T.keyFail); }
     $("b-key").disabled = true;
     try {
       const begin = await call("begin_passkey");
@@ -149,9 +158,26 @@ a.out{display:block;text-align:center;margin-top:24px;color:var(--muted);font-si
       done("s-key");
       window.location.replace(res.redirect || "/app");
     } catch (e) {
-      err(e && e.name === "NotAllowedError" ? T.fail : (e && e.message) || T.fail);
+      // Passkey yaratilmadi (iCloud Keychain o'chiq va h.k.) — Face ID'siz yo'lni ko'rsatamiz.
+      if (!usul) { show("b-dev", true); show("h-dev", true); }
+      err(e && e.name === "NotAllowedError" ? (usul ? T.fail : T.keyFail) : (e && e.message) || T.fail);
     } finally {
       $("b-key").disabled = false;
+    }
+  };
+
+  $("b-dev").onclick = async () => {
+    err();
+    $("b-dev").disabled = true;
+    try {
+      const res = await call("device_login", { qurilma: navigator.userAgent.slice(0, 140) });
+      if (res.pending) { $("t-key").textContent = T.devPending; show("b-key", false); show("b-dev", false); show("h-dev", false); return; }
+      done("s-key");
+      window.location.replace(res.redirect || "/app");
+    } catch (e) {
+      err((e && e.message) || T.fail);
+    } finally {
+      $("b-dev").disabled = false;
     }
   };
 
@@ -160,8 +186,11 @@ a.out{display:block;text-align:center;margin-top:24px;color:var(--muted);font-si
     if (s.verified) return window.location.replace(s.home);
     if (s.location) { done("s-loc"); unlock("s-selfie"); }
     if (s.selfie) { done("s-selfie"); unlock("s-key"); }
+    usul = s.usul;
+    if (usul === "kalit") { show("b-key", false); show("h-dev", false); $("b-dev").classList.remove("alt"); $("t-key").textContent = T.devOnly; }
+    if (usul === "faceid") { show("b-dev", false); show("h-dev", false); }
     if (!s.has_passkey) $("t-key").textContent = T.newKey;
-    if (s.pending) $("t-key").textContent = T.pending;
+    if (s.pending) $("t-key").textContent = usul === "kalit" ? T.devPending : T.pending;
   }).catch(() => {});
 })();
 </script>

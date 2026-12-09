@@ -2412,3 +2412,16 @@ Hujjatlar — xarajat qayerdan keldi,Документы — откуда рас�
 Jami (USD),Итого (USD)
 1 tonna (USD),1 тонна (USD)
 "Yuk tannarxi (turlar bo'yicha, USD)","Себестоимость груза (по видам, USD)"
+"joylashuv, selfi va telefon","местоположение, селфи и телефон"
+Face ID'siz — shu telefon bilan kirish,Без Face ID — войти с этого телефона
+Face ID ishlamasa (iPhone'da passkey / iCloud Keychain yoqilmagan) — pastdagi tugma. Telefon bir marta admin tasdig'idan o'tadi.,Если Face ID не работает (на iPhone не включены passkey / iCloud Keychain) — кнопка ниже. Телефон один раз подтверждает администратор.
+"Telefoningiz bog'landi. Admin tasdiqlagach, shu sahifani yangilab «Shu telefon bilan kirish»ni bosing.",Телефон привязан. После подтверждения администратором обновите страницу и нажмите «Войти с этого телефона».
+Bu akkaunt Face ID'siz — shu telefon bilan kiradi.,Этот аккаунт входит без Face ID — с этого телефона.
+Face ID ishlamadi. Pastdagi «Face ID'siz — shu telefon bilan kirish» tugmasini bosing.,Face ID не сработал. Нажмите кнопку «Без Face ID — войти с этого телефона» ниже.
+"Bu akkaunt Face ID'siz — telefon kaliti bilan kiradi: ""Shu telefon bilan kirish"" tugmasini bosing.",Этот аккаунт входит без Face ID — по ключу телефона: нажмите «Войти с этого телефона».
+"Kirish rad etildi: {0}. Telefon almashgan bo'lsa — admin eski telefonni o'chirsin, keyin qayta bog'laysiz.","Вход отклонён: {0}. Если телефон сменился — администратор удалит старый телефон, затем привяжете заново."
+Yangi telefon (Face ID'siz) — admin tasdig'i kutilmoqda,Новый телефон (без Face ID) — ожидает подтверждения администратора
+"{0} yangi telefon bog'ladi (Face ID'siz, telefon kaliti) — tasdiqlang","{0} привязал новый телефон (без Face ID, ключ телефона) — подтвердите"
+Face ID,Face ID
+Telefon kaliti,Ключ телефона
+Telefon kaliti — Face ID (passkey) ishlamaydigan telefon (iPhone'da iCloud Keychain o'chiq): brauzerda saqlangan maxfiy kalit,"Ключ телефона — для телефона без Face ID (passkey) (на iPhone выключен iCloud Keychain): секретный ключ, сохранённый в браузере"

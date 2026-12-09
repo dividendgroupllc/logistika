@@ -211,3 +211,73 @@ class TestOmborKirish(FrappeTestCase):
 		boot = frappe._dict()
 		self.as_omb(ombor_kirish.boot, boot)
 		self.assertEqual(boot.ombor_kirish_kerak, "/ombor-kirish")
+
+	# ---------- Face ID'siz: telefon kaliti (2026-12-09) ----------
+	# iPhone'da iCloud Keychain o'chiq bo'lsa passkey yaratilmaydi — telefon brauzeriga HttpOnly cookie
+	# bilan maxfiy kalit beriladi; admin bir marta tasdiqlaydi; keyin joylashuv + selfi + shu telefon.
+	def dev_login(self, token=None):
+		self.as_omb(ombor_kirish.save_location, 43.2567, 76.9286, 12)
+		self.as_omb(ombor_kirish.save_selfie, selfie())
+		with patch.object(ombor_kirish, "_cookie_token", return_value=token), patch.object(ombor_kirish, "_set_cookie_token") as set_cookie:
+			result = self.as_omb(ombor_kirish.device_login, "iPhone Safari")
+		return result, (set_cookie.call_args[0][0] if set_cookie.called else None)
+
+	def dev_enroll_and_approve(self):
+		result, token = self.dev_login()
+		ombor_kirish.approve_passkey(frappe.db.get_value("Omborchi Passkey", {"user": OMB}))
+		return token
+
+	def test_device_key_new_phone_waits_for_admin_then_login(self):
+		result, token = self.dev_login()
+		self.assertEqual((result["ok"], result["pending"]), (False, True))
+		self.assertTrue(token and len(token) >= 32)
+		row = frappe.get_doc("Omborchi Passkey", {"user": OMB})
+		self.assertEqual((row.turi, row.holat), ("Telefon kaliti", "Kutilmoqda"))
+		self.assertNotIn(token, row.credential_id)  # bazada faqat xeshi
+		self.notify.assert_called_once()
+		with self.assertRaisesRegex(frappe.ValidationError, "admin"):
+			self.dev_login(token)
+		with self.assertRaises(frappe.PermissionError):
+			self.guard("/api/method/frappe.client.get_list")
+		ombor_kirish.approve_passkey(row.name)
+		result, new_cookie = self.dev_login(token)
+		self.assertEqual((result["ok"], result["redirect"]), (True, "/app/omborchi"))
+		self.assertIsNone(new_cookie)
+		self.guard("/api/method/frappe.client.get_list")  # endi o'tadi
+		log = frappe.get_last_doc("Omborchi Kirish", filters={"user": OMB, "natija": "Muvaffaqiyatli"})
+		self.assertEqual(log.passkey, row.name)
+		self.assertTrue(log.selfi)
+
+	def test_device_key_other_phone_rejected_and_logged(self):
+		self.dev_enroll_and_approve()
+		for token in (None, "boshqa-telefon-kaliti-" + "x" * 30):
+			with self.assertRaisesRegex(frappe.ValidationError, "bog'lanmagan"):
+				self.dev_login(token)
+		self.assertEqual(frappe.db.count("Omborchi Kirish", {"user": OMB, "natija": "Rad etildi"}), 2)
+		self.assertEqual(frappe.db.count("Omborchi Passkey", {"user": OMB}), 1)  # yangi telefon o'zi qo'shilmaydi
+		with self.assertRaises(frappe.PermissionError):
+			self.guard("/api/method/frappe.client.get_list")
+
+	def test_device_key_needs_location_and_selfie(self):
+		with patch.object(ombor_kirish, "_cookie_token", return_value=None), patch.object(ombor_kirish, "_set_cookie_token"):
+			with self.assertRaises(frappe.ValidationError):
+				self.as_omb(ombor_kirish.device_login)
+			self.as_omb(ombor_kirish.save_location, 43.2, 76.9, 20)
+			with self.assertRaises(frappe.ValidationError):
+				self.as_omb(ombor_kirish.device_login)
+		self.assertFalse(frappe.db.exists("Omborchi Passkey", {"user": OMB}))
+
+	def test_face_id_path_ignores_device_key(self):
+		from logistika.erp_for_logistics import passkey
+
+		self.dev_enroll_and_approve()
+		self.assertEqual(self.as_omb(ombor_kirish.status)["usul"], "kalit")
+		with self.assertRaisesRegex(frappe.ValidationError, "telefon kaliti"):
+			self.as_omb(ombor_kirish.begin_passkey)
+		self.assertEqual(passkey.assertion_options(OMB)["allowCredentials"], [])
+
+	def test_face_id_account_cannot_switch_to_device_key(self):
+		self.enroll_and_approve()
+		self.assertEqual(self.as_omb(ombor_kirish.status)["usul"], "faceid")
+		with self.assertRaisesRegex(frappe.ValidationError, "bog'lanmagan"):
+			self.dev_login()

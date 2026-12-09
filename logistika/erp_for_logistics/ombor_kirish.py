@@ -8,9 +8,16 @@
 # yo'naltiriladi, API va fayllar rad etiladi; token (API key / OAuth) bilan kirish — rad.
 # Yangi telefon (birinchi marta yoki admin o'chirgandan keyin) — admin tasdiqlaguncha ishlamaydi.
 # Har urinish Omborchi Kirish jurnalida.
+# 2026-12-09: Face ID'siz yo'l — iPhone'da iCloud Keychain o'chiq bo'lsa passkey yaratilmaydi. Shunda
+# "telefon kaliti": server telefon brauzeriga HttpOnly cookie'da maxfiy kalit beradi (bazada faqat
+# xeshi), admin bir marta tasdiqlaydi; keyin har kirish — joylashuv + selfi + shu telefon (cookie).
+# Akkaunt bitta usulda: Face ID bog'langan bo'lsa — faqat Face ID, kalit bog'langan bo'lsa — faqat kalit;
+# telefon almashsa — admin eski yozuvni o'chiradi.
 
 import base64
+import hashlib
 import re
+import secrets
 from io import BytesIO
 
 import frappe
@@ -30,6 +37,8 @@ OPEN_PREFIXES = ("/assets/", "/files/", "/api/method/logistika.erp_for_logistics
 OPEN_PATHS = (PAGE, "/login", "/api/method/login", "/api/method/logout", "/api/method/frappe.auth.get_logged_user")
 DATA_PREFIXES = ("/api/", "/private/", "/backups")
 PENDING, APPROVED = "Kutilmoqda", "Tasdiqlangan"
+COOKIE = "ombor_qurilma"
+COOKIE_MAX_AGE = 400 * 24 * 3600  # brauzerlar cookie umrini ~400 kun bilan cheklaydi
 
 
 def is_protected(user):
@@ -150,8 +159,18 @@ def _step_state():
 	return state
 
 
-def _approved_passkeys(user):
-	return frappe.get_all(passkey.DOCTYPE, filters={"user": user, "holat": APPROVED}, pluck="name")
+def _approved_passkeys(user, turi=None):
+	filters = {"user": user, "holat": APPROVED}
+	filters["turi"] = turi if turi == passkey.KALIT else ["!=", passkey.KALIT]
+	return frappe.get_all(passkey.DOCTYPE, filters=filters, pluck="name")
+
+
+def _usul(user):
+	"""Akkaunt qaysi usulda kiradi: faceid | kalit | None (hali telefon bog'lanmagan)."""
+	turlar = set(frappe.get_all(passkey.DOCTYPE, filters={"user": user}, pluck="turi"))
+	if not turlar:
+		return None
+	return "kalit" if turlar == {passkey.KALIT} else "faceid"
 
 
 # ---------------------------------------------------------------- qadamlar ------------------
@@ -164,13 +183,16 @@ def status():
 	state = _state()
 	protected = is_protected(frappe.session.user)
 	user = frappe.session.user
+	usul = _usul(user)
+	approved = _approved_passkeys(user, passkey.KALIT if usul == "kalit" else None)
 	return {
 		"protected": protected,
 		"verified": (not protected) or bool(state.get("verified")),
 		"location": state.get("lat") is not None,
 		"selfie": bool(state.get("selfie")),
-		"has_passkey": bool(frappe.db.exists(passkey.DOCTYPE, {"user": user})),
-		"pending": bool(frappe.db.exists(passkey.DOCTYPE, {"user": user})) and not _approved_passkeys(user),
+		"has_passkey": bool(usul),
+		"usul": usul,
+		"pending": bool(usul) and not approved,
 		"home": HOME,
 	}
 
@@ -223,8 +245,11 @@ def begin_passkey():
 	if state.get("lat") is None or not state.get("selfie"):
 		frappe.throw(_("Avval joylashuv va selfi kerak"))
 	user = frappe.session.user
-	if not frappe.db.exists(passkey.DOCTYPE, {"user": user}):
+	usul = _usul(user)
+	if not usul:
 		return {"mode": "create", "options": passkey.registration_options(user, scope=frappe.session.sid)}
+	if usul == "kalit":
+		frappe.throw(_("Bu akkaunt Face ID'siz — telefon kaliti bilan kiradi: \"Shu telefon bilan kirish\" tugmasini bosing."))
 	if not _approved_passkeys(user):
 		frappe.throw(_("Telefoningiz admin tasdig'ini kutmoqda. Admin tasdiqlagach qayta kiring."))
 	return {"mode": "get", "options": passkey.assertion_options(user, scope=frappe.session.sid, only=_approved_passkeys(user))}
@@ -262,6 +287,74 @@ def finish_passkey(credential, qurilma=None):
 	_update_log(state, natija="Muvaffaqiyatli", passkey=name, sabab=None)
 	_save_state(state)
 	return {"ok": True, "redirect": HOME}
+
+
+# ---------------------------------------------------------------- Face ID'siz: telefon kaliti ----
+
+
+def _hash(token):
+	return "kalit:" + hashlib.sha256(token.encode()).hexdigest()
+
+
+def _cookie_token():
+	request = getattr(frappe.local, "request", None)
+	return request.cookies.get(COOKIE) if request is not None and getattr(request, "cookies", None) else None
+
+
+def _set_cookie_token(token):
+	frappe.local.cookie_manager.set_cookie(COOKIE, token, max_age=COOKIE_MAX_AGE, httponly=True, samesite="Lax")
+
+
+@frappe.whitelist(methods=["POST"])
+@rate_limit(limit=20, seconds=600)
+def device_login(qurilma=None):
+	"""Face ID'siz kirish: shu telefonning kaliti (cookie) tasdiqlangan bo'lsa — kiradi. Akkauntda hali
+	telefon yo'q bo'lsa — yangi kalit beriladi, admin tasdig'ini kutadi."""
+	state = _step_state()
+	if state.get("lat") is None or not state.get("selfie"):
+		frappe.throw(_("Avval joylashuv va selfi kerak"))
+	user = frappe.session.user
+	token = _cookie_token()
+	row = (
+		frappe.db.get_value(passkey.DOCTYPE, {"user": user, "turi": passkey.KALIT, "credential_id": _hash(token)}, ["name", "holat"], as_dict=True)
+		if token and isinstance(token, str)
+		else None
+	)
+	if row:
+		if row.holat != APPROVED:
+			frappe.throw(_("Telefoningiz admin tasdig'ini kutmoqda. Admin tasdiqlagach qayta kiring."))
+		frappe.db.set_value(passkey.DOCTYPE, row.name, "oxirgi_ishlatilgan", now_datetime(), update_modified=False)
+		state["verified"] = 1
+		_update_log(state, natija="Muvaffaqiyatli", passkey=row.name, sabab=None)
+		_save_state(state)
+		return {"ok": True, "redirect": HOME}
+	if _usul(user):
+		reason = _("bu telefon akkauntga bog'lanmagan")
+		_new_log(state, natija="Rad etildi", sabab=reason)
+		frappe.db.commit()
+		frappe.throw(
+			_("Kirish rad etildi: {0}. Telefon almashgan bo'lsa — admin eski telefonni o'chirsin, keyin qayta bog'laysiz.").format(reason)
+		)
+	token = secrets.token_urlsafe(32)
+	name = (
+		frappe.get_doc(
+			{
+				"doctype": passkey.DOCTYPE,
+				"user": user,
+				"turi": passkey.KALIT,
+				"credential_id": _hash(token),
+				"holat": PENDING,
+				"qurilma": (qurilma or "")[:140] or None,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
+	_set_cookie_token(token)
+	_update_log(state, passkey=name, yangi_qurilma=1, sabab=_("Yangi telefon (Face ID'siz) — admin tasdig'i kutilmoqda"))
+	_save_state(state)
+	_notify_admins(_("{0} yangi telefon bog'ladi (Face ID'siz, telefon kaliti) — tasdiqlang").format(frappe.utils.get_fullname(user)), name)
+	return {"ok": False, "pending": True}
 
 
 @frappe.whitelist(methods=["POST"])

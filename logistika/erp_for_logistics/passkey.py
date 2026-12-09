@@ -22,6 +22,9 @@ from frappe import _
 from frappe.utils import now_datetime
 
 DOCTYPE = "Omborchi Passkey"
+# Face ID'siz telefon (2026-12-09, ombor_kirish.device_login): shu doctype'da, WebAuthn kaliti emas —
+# Face ID yo'li ularni ko'rmaydi.
+KALIT = "Telefon kaliti"
 CHALLENGE_TTL = 300
 ALGS = (-7, -257)  # ES256, RS256
 FLAG_UP, FLAG_UV = 0x01, 0x04
@@ -99,7 +102,7 @@ def _parse_auth_data(auth_data):
 
 
 def _credentials(user):
-	return frappe.get_all(DOCTYPE, filters={"user": user}, fields=["name", "credential_id"])
+	return frappe.get_all(DOCTYPE, filters={"user": user, "turi": ["!=", KALIT]}, fields=["name", "credential_id"])
 
 
 # ---------------------------------------------------------------- ro'yxat (telefonni bog'lash) --
@@ -191,7 +194,7 @@ def verify_assertion(user, credential, scope=None):
 	credential, response = _parse_credential(credential)
 	challenge = _take_challenge(user, "get", scope)
 	cred_id = credential.get("id")
-	row = frappe.db.get_value(DOCTYPE, {"credential_id": cred_id, "user": user}, ["name", "public_key", "alg", "sign_count"], as_dict=True) if isinstance(cred_id, str) else None
+	row = frappe.db.get_value(DOCTYPE, {"credential_id": cred_id, "user": user, "turi": ["!=", KALIT]}, ["name", "public_key", "alg", "sign_count"], as_dict=True) if isinstance(cred_id, str) else None
 	if not row:
 		_fail(_("bu telefon akkauntga bog'lanmagan"))
 	client_raw = _b64(response, "clientDataJSON")

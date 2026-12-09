@@ -2395,3 +2395,16 @@ Hujjatlar — xarajat qayerdan keldi,单据 — 费用来源
 Jami (USD),合计（美元）
 1 tonna (USD),每吨（美元）
 "Yuk tannarxi (turlar bo'yicha, USD)",货物成本（按类型，美元）
+"joylashuv, selfi va telefon",位置、自拍和手机
+Face ID'siz — shu telefon bilan kirish,不用Face ID — 用此手机登录
+Face ID ishlamasa (iPhone'da passkey / iCloud Keychain yoqilmagan) — pastdagi tugma. Telefon bir marta admin tasdig'idan o'tadi.,如果Face ID无法使用（iPhone未开启通行密钥/iCloud钥匙串）— 请点下方按钮。手机需管理员确认一次。
+"Telefoningiz bog'landi. Admin tasdiqlagach, shu sahifani yangilab «Shu telefon bilan kirish»ni bosing.",手机已绑定。管理员确认后，刷新此页面并点击“用此手机登录”。
+Bu akkaunt Face ID'siz — shu telefon bilan kiradi.,此账号不用Face ID — 用此手机登录。
+Face ID ishlamadi. Pastdagi «Face ID'siz — shu telefon bilan kirish» tugmasini bosing.,Face ID未成功。请点击下方“不用Face ID — 用此手机登录”按钮。
+"Bu akkaunt Face ID'siz — telefon kaliti bilan kiradi: ""Shu telefon bilan kirish"" tugmasini bosing.",此账号不用Face ID — 使用手机密钥登录：请点击“用此手机登录”。
+"Kirish rad etildi: {0}. Telefon almashgan bo'lsa — admin eski telefonni o'chirsin, keyin qayta bog'laysiz.",登录被拒绝：{0}。如更换了手机 — 请管理员删除旧手机，然后重新绑定。
+Yangi telefon (Face ID'siz) — admin tasdig'i kutilmoqda,新手机（无Face ID）— 等待管理员确认
+"{0} yangi telefon bog'ladi (Face ID'siz, telefon kaliti) — tasdiqlang",{0}绑定了新手机（无Face ID，手机密钥）— 请确认
+Face ID,Face ID
+Telefon kaliti,手机密钥
+Telefon kaliti — Face ID (passkey) ishlamaydigan telefon (iPhone'da iCloud Keychain o'chiq): brauzerda saqlangan maxfiy kalit,手机密钥 — 用于无法使用Face ID（通行密钥）的手机（iPhone未开启iCloud钥匙串）：保存在浏览器中的密钥
