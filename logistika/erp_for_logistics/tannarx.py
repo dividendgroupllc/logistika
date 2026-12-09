@@ -1009,8 +1009,7 @@ def on_settings_update(settings):
 	if any(before.get(f) != settings.get(f) for f in QARZ_SETTINGS):
 		resync_order_details()
 		resync_kz_transits()
-	elif flt(settings.get("kz_sugurta_summasi")) and flt(before.get("kz_sugurta_summasi")) != flt(settings.get("kz_sugurta_summasi")):
-		resync_kz_transits(fill_insurance=True)
+	# 2026-12-09: Settings'dagi KZ sug'urta summasi ishlatilmaydi — reyslarga yozilmaydi.
 
 
 # ---------------------------------------------------------------- Kassa (Kutilmagan) ----

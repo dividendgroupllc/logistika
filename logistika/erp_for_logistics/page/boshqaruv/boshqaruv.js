@@ -323,7 +323,7 @@ logistika.ui.BoshqaruvPage = class BoshqaruvPage {
 					${d.reasons_empty ? `<a href="#" class="bsh-alert amber" ${r(["Form", "Logistika Settings"])}><i></i><span><b>${__("LD qaytarish sabablari bo'sh")}</b><small>${__("Tashqi broker \"Hujjat yetishmaydi\" bosa olmaydi")}</small></span><em>→</em></a>` : ""}
 					<section class="bsh-card"><h3>${__("LD qadam egalari")}</h3><dl class="bsh-dl">
 						<dt>${__("Peregruz")}</dt><dd>${esc(st.peregruz || "—")}</dd><dt>${__("ED va CMR")}</dt><dd>${esc(st.ed_cmr || "—")}</dd>
-						<dt>${__("CO")}</dt><dd>${esc(st.co || "—")}</dd><dt>${__("Tashqi broker")}</dt><dd>${esc(st.broker || "—")}</dd></dl>
+						<dt>${__("Tashqi broker")}</dt><dd>${esc(st.broker || "—")}</dd></dl>
 						<small>${__("Ichki deklaratsiya")}: ${d.ichki_deklaratsiya}</small></section>
 				</aside>
 			</div>`;

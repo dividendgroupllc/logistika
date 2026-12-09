@@ -453,7 +453,7 @@ def _road_rows():
 
 def _tlb():
 	"""Tashqi logistika (2026-12-08): KZ Transit ochish, LD yakunlanmagan furalar, yo'ldagi furalar.
-	LD qadamlari (ED/CMR, CO, peregruz) — "Logistic Documentation — mening qadamim" bo'limida."""
+	LD qadamlari (ED/CMR, peregruz) — "Logistic Documentation — mening qadamim" bo'limida."""
 	no_transit, blocked, road = _no_transit_rows(), _blocked_transits(), _road_rows()
 	ld = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in ("Brokerda", "Hujjat yetishmaydi")}
 	offline = sum(1 for r in road if r["tone"] == "amber")
@@ -602,8 +602,9 @@ def _zo():
 LD = "Logistic Documentation"
 OPEN = ("Qoralama", "Invoice kutilmoqda", "Hujjatlar tayyorlanmoqda", "Hujjat yetishmaydi")
 DOCS = ("Hujjatlar tayyorlanmoqda", "Hujjat yetishmaydi")
-STEP_FIELDS = {"peregruz": "ld_peregruz_xodimi", "ed_cmr": "ld_ed_cmr_xodimi", "co": "ld_co_xodimi"}
-STEP_LABELS = {"peregruz": "Peregruz danniy xodimi", "ed_cmr": "ED va CMR xodimi", "co": "CO xodimi"}
+# CO 2026-12-09 dan yuritilmaydi.
+STEP_FIELDS = {"peregruz": "ld_peregruz_xodimi", "ed_cmr": "ld_ed_cmr_xodimi"}
+STEP_LABELS = {"peregruz": "Peregruz danniy xodimi", "ed_cmr": "ED va CMR xodimi"}
 
 
 def _ld_rows(statuses):
@@ -611,7 +612,7 @@ def _ld_rows(statuses):
 	from logistika.erp_for_logistics import ld_qatorlar
 
 	out = []
-	for d in frappe.get_all(LD, filters={"status": ["in", statuses]}, fields=["name", "order", "kz_truck", "status", "qatorli", "ed", "ed_cmr_tayyor", "co_tayyor", "peregruz_sent", "peregruz_hujjat"], order_by="creation asc"):
+	for d in frappe.get_all(LD, filters={"status": ["in", statuses]}, fields=["name", "order", "kz_truck", "status", "qatorli", "ed", "ed_cmr_tayyor", "peregruz_sent", "peregruz_hujjat"], order_by="creation asc"):
 		doc = frappe.get_doc(LD, d.name)
 		rows = ld_qatorlar.active_rows(doc) if d.qatorli else []
 		out.append((d, rows))
@@ -649,23 +650,15 @@ def _ld_tasks(step):
 			if d.ed_cmr_tayyor:
 				continue
 			before = len(todo)
-			if d.qatorli:
+			ed_kerak = hujjat_belgisi.bizda(d.order, hujjat_belgisi.ED)
+			if d.qatorli:  # 2026-12-09: ED ham qatorda
+				todo += [_cell(d, _label(r), _("ED kerak")) for r in rows if ed_kerak and not d.ed and r.invoice and not r.ed]
 				todo += [_cell(d, _label(r), _("CMR kerak")) for r in rows if r.invoice and not r.cmr]
-			if hujjat_belgisi.bizda(d.order, hujjat_belgisi.ED) and not d.ed:
+			elif ed_kerak and not d.ed:
 				todo.append(_cell(d, "", _("ED kerak")))
 			if len(todo) == before:
 				todo.append(_cell(d, "", _("\"tayyor\" bosilmagan") if d.qatorli else _("ED va CMR")))
 		lists[_("ED va CMR — mening navbatim")] = todo
-	elif step == "co":
-		todo = []
-		for d, rows in _ld_rows(DOCS + ("Brokerda",)):
-			if d.co_tayyor or not hujjat_belgisi.bizda(d.order, hujjat_belgisi.CO):
-				continue
-			if d.qatorli:
-				todo += [_cell(d, _label(r), _("CO kerak")) for r in rows if not r.co]
-			else:
-				todo.append(_cell(d, "", _("CO")))
-		lists[_("CO — mening navbatim")] = todo
 	return lists
 
 

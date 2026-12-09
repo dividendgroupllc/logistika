@@ -93,22 +93,15 @@ class TestLdZavodlar(FrappeTestCase):
 		self.assertTrue(all(len(p["xeh"]) == 1 for p in group["pekin_listlar"]))  # eksport hujjati — har pekin listga
 		self.assertEqual(frappe.db.get_value(XEH, group["pekin_listlar"][1]["xeh"][0]["name"], "pekin_raqami"), "INV-2")
 
-	def test_co_per_factory_before_ready(self):
+	def test_co_not_kept_anymore(self):
+		"""2026-12-09: CO yuritilmaydi — hujjatlar tayyorlanayotganda ham CO fayli qo'yilmaydi."""
 		ld = self._legacy(self._load())
-		self.assertEqual([r.zavod for r in ld.co_zavodlar], [self.z1, self.z2])
 		frappe.db.set_value(LD, ld.name, "status", ld_module.TAYYORLASH)
-		with self.assertRaises(frappe.ValidationError):
-			ld_module.mark_co_ready(ld.name)
+		self.assertFalse(hasattr(ld_module, "mark_co_ready"))
 		ld.reload()
 		ld.co_zavodlar[0].co = "/private/files/co-1.pdf"
-		ld.save(ignore_permissions=True)
 		with self.assertRaises(frappe.ValidationError):
-			ld_module.mark_co_ready(ld.name)  # 2-zavod CO'si yo'q
-		ld.reload()
-		ld.co_zavodlar[1].co = "/private/files/co-2.pdf"
-		ld.save(ignore_permissions=True)
-		ld_module.mark_co_ready(ld.name)
-		self.assertEqual(frappe.db.get_value(LD, ld.name, "co_tayyor"), 1)
+			ld.save(ignore_permissions=True)
 
 	def test_co_rows_locked_outside_co_step(self):
 		ld = self._legacy(self._load())  # Qoralama — CO hali yuklanmaydi

@@ -27,12 +27,12 @@ class TestHujjatKim(tq.JarayonBase):
 		for field in ("ed_cmr_bizda", "co_bizda", "tranzit_bizda"):
 			self.assertEqual(str(meta.get_field(field).default), "1")
 			self.assertTrue(meta.get_field(field).allow_on_submit)
-		self.assertEqual(hujjat_belgisi.ld_steps(self.order2.name), {"ed": True, "co": True, "tranzit": True})
-		self.flags(co_bizda=0, tranzit_bizda=0)
-		self.assertEqual(hujjat_belgisi.ld_steps(self.order2.name), {"ed": True, "co": False, "tranzit": False})
+		self.assertEqual(hujjat_belgisi.ld_steps(self.order2.name), {"ed": True, "tranzit": True})
+		self.flags(tranzit_bizda=0)
+		self.assertEqual(hujjat_belgisi.ld_steps(self.order2.name), {"ed": True, "tranzit": False})
 		doc = frappe.get_doc(LD, self.ld)
 		doc.run_method("onload")
-		self.assertEqual(doc.get_onload("ld_steps"), {"ed": True, "co": False, "tranzit": False})
+		self.assertEqual(doc.get_onload("ld_steps"), {"ed": True, "tranzit": False})
 
 	def test_ed_by_client_cmr_still_ours(self):
 		self.flags(ed_cmr_bizda=0)
@@ -55,9 +55,7 @@ class TestHujjatKim(tq.JarayonBase):
 	def test_transit_by_client_finishes_without_broker(self):
 		self.flags(tranzit_bizda=0)
 		self.ready_rows()
-		doc = frappe.get_doc(LD, self.ld)
-		doc.ed = self.file("ed.pdf")
-		self.as_(self.edc, doc.save)
+		self.q(self.edc, "attach_selected", "ed", self.file("ed.pdf"), self.rows)  # 2026-12-09: ED qatorda
 		self.as_(self.edc, ld_module.mark_ed_cmr_ready, self.ld)
 		with self.assertRaises(frappe.ValidationError):
 			self.as_(self.edc, ld_module.send_to_broker, self.ld)  # tranzitni mijoz qiladi
@@ -66,20 +64,10 @@ class TestHujjatKim(tq.JarayonBase):
 
 	def test_finish_without_broker_only_when_transit_by_client(self):
 		self.ready_rows()
-		doc = frappe.get_doc(LD, self.ld)
-		doc.ed = self.file("ed.pdf")
-		self.as_(self.edc, doc.save)
+		self.q(self.edc, "attach_selected", "ed", self.file("ed.pdf"), self.rows)  # 2026-12-09: ED qatorda
 		self.as_(self.edc, ld_module.mark_ed_cmr_ready, self.ld)
 		with self.assertRaises(frappe.ValidationError):
 			self.as_(self.edc, ld_module.finish_without_broker, self.ld)
-
-	def test_co_by_client_ready_without_files(self):
-		self.flags(co_bizda=0)
-		frappe.db.set_value(LD, self.ld, "status", "Hujjatlar tayyorlanmoqda")
-		self.assertEqual(frappe.get_doc(LD, self.ld).get("co_zavodlar")[0].co, None)
-		from logistika.erp_for_logistics import ld_zavodlar
-
-		self.assertEqual(ld_zavodlar.missing_co(frappe.get_doc(LD, self.ld)), [])
 
 	def test_export_flag_turned_on_creates_missing_xeh(self):
 		"""Ortish paytida eksportni mijoz qilardi (XEH ochilmagan); keyin belgi yoqilsa — ortilgan pekin

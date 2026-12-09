@@ -187,21 +187,8 @@ class TestLdJarayon(FrappeTestCase):
 		self.to_documents()
 		self.set_files(self.edc, ed=1, cmr=1)
 		self.call(self.edc, "mark_ed_cmr_ready")
-		self.set_files(self.co, co=1)
-		self.call(self.co, "mark_co_ready")
 		self.call(self.edc, "send_to_broker")
 		self.assertEqual(self.status(), "Brokerda")
-
-	def broker_upload(self, name="tir.txt", private=1):
-		from frappe.utils.file_manager import save_file
-
-		def run():
-			from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as ld
-
-			holder = ld.prepare_broker_upload(self.ld)
-			return save_file(name, b"TRANZIT", "LD Yopiq Fayl", holder, df="fayl", is_private=private).file_url
-
-		return self.as_(self.broker, run)
 
 	def od_status(self):
 		return frappe.db.get_value("Order Detail", self.od.name, "status")
@@ -214,14 +201,18 @@ class TestLdJarayon(FrappeTestCase):
 		self.to_broker()
 		self.assertEqual(frappe.db.get_value("Logistic Documentation", self.ld, "broker"), self.broker)
 		self.assertEqual(self.od_status(), "Документация ED CO для клиента")
-		url = self.broker_upload()
-		self.call(self.broker, "broker_done", url, "Тир карнет")
+		# 2026-12-09: broker fayl yuklamaydi — tur + summa (xarajat sifatida tannarxga)
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier, ensure_supplier_group, setup_tannarx_settings
+
+		supplier = ensure_supplier("_T LDJ Broker", ensure_supplier_group("_T LD Brokerlar"))
+		frappe.db.set_single_value("Logistika Settings", {"ld_tir_karnet_hisobi": setup_tannarx_settings().dokument_leaf, "tashqi_broker_kontragenti": supplier})
+		self.call(self.broker, "broker_done", "Тир карнет", 120)
 		doc = frappe.get_doc("Logistic Documentation", self.ld)
 		self.assertEqual((doc.status, doc.tr_hujjat_turi), ("Yakunlandi", "Тир карнет"))
-		self.assertTrue(doc.tranzit_hujjat)
+		self.assertEqual([(r.summa, r.izoh) for r in doc.xarajatlar], [(120, "Тир карнет")])
 		self.assertEqual(self.od_status(), "Транзитний оформеления")
 		notified = {c.kwargs.get("user") for c in self.publish.call_args_list}
-		self.assertTrue({self.edc, self.co, self.broker, self.per} <= notified)
+		self.assertTrue({self.edc, self.broker, self.per} <= notified)
 
 	def test_send_to_client_without_telegram_keeps_status(self):
 		self.chats.return_value = []
@@ -259,14 +250,8 @@ class TestLdJarayon(FrappeTestCase):
 			self.call(self.edc, "send_to_broker")  # ED/CMR tayyor emas
 		self.set_files(self.edc, ed=1, cmr=1)
 		self.call(self.edc, "mark_ed_cmr_ready")
-		with self.assertRaises(frappe.ValidationError):
-			self.call(self.co, "mark_co_ready")  # CO yuklanmagan
-		self.call(self.edc, "send_to_broker")  # CO'siz
+		self.call(self.edc, "send_to_broker")  # CO yo'q (2026-12-09 dan yuritilmaydi)
 		self.assertEqual(self.status(), "Brokerda")
-		# CO keyin ham yuklanadi (brokerga ko'rinmaydi)
-		self.set_files(self.co, co=1)
-		self.call(self.co, "mark_co_ready")
-		self.assertEqual(frappe.db.get_value("Logistic Documentation", self.ld, "co_tayyor"), 1)
 
 	def test_broker_sees_only_invoice_cmr_pekin_driver(self):  # 2026-11-28
 		from frappe.core.doctype.file.utils import find_file_by_url
@@ -283,15 +268,15 @@ class TestLdJarayon(FrappeTestCase):
 		def look():
 			d = frappe.get_doc("Logistic Documentation", self.ld)
 			d.apply_fieldlevel_read_permissions()
-			files = {f: bool(find_file_by_url(doc.get(f))) for f in ("pekin_invoice", "cmr", "ed", "co", "peregruz_hujjat")}
-			return {f for f in ("peregruz_hujjat", "ed", "co", "pekin_invoice", "cmr") if d.get(f)}, files
+			files = {f: bool(find_file_by_url(doc.get(f))) for f in ("pekin_invoice", "cmr", "ed", "peregruz_hujjat")}
+			return {f for f in ("peregruz_hujjat", "ed", "pekin_invoice", "cmr") if d.get(f)}, files
 
 		visible, files = self.as_(self.broker, look)
 		self.assertEqual(visible, {"pekin_invoice", "cmr"})
-		self.assertEqual(files, {"pekin_invoice": True, "cmr": True, "ed": False, "co": False, "peregruz_hujjat": False})
+		self.assertEqual(files, {"pekin_invoice": True, "cmr": True, "ed": False, "peregruz_hujjat": False})
 		# ichki xodim hammasini ko'radi
 		visible, files = self.as_(self.edc, look)
-		self.assertEqual(visible, {"peregruz_hujjat", "ed", "co", "pekin_invoice", "cmr"})
+		self.assertEqual(visible, {"peregruz_hujjat", "ed", "pekin_invoice", "cmr"})
 		self.assertTrue(all(files.values()))
 
 		info = self.call(self.broker, "form_info")
@@ -312,38 +297,6 @@ class TestLdJarayon(FrappeTestCase):
 		self.set_files(self.edc, cmr=1)  # tuzatilgan CMR
 		self.call(self.edc, "resend_to_broker")
 		self.assertEqual(self.status(), "Brokerda")
-
-	def test_broker_file_hidden_until_done(self):
-		from frappe.core.doctype.file.utils import find_file_by_url
-		from frappe.desk.form.load import get_docinfo
-
-		self.to_broker()
-		url = self.broker_upload()
-
-		def look():
-			frappe.local.response = frappe._dict()
-			get_docinfo(frappe.get_doc("Logistic Documentation", self.ld))
-			return {
-				"download": bool(find_file_by_url(url)),
-				"file_list": frappe.get_list("File", filters={"file_url": url}, pluck="name"),
-				"in_docinfo": url in frappe.as_json(frappe.local.response.get("docinfo")),
-				"in_doc": url in frappe.as_json(frappe.get_doc("Logistic Documentation", self.ld).as_dict()),
-			}
-
-		self.assertEqual(self.as_(self.per, look), {"download": False, "file_list": [], "in_docinfo": False, "in_doc": False})
-		self.call(self.broker, "broker_done", url, "Акт перегруза")
-		self.assertTrue(self.as_(self.per, lambda: find_file_by_url(frappe.db.get_value("Logistic Documentation", self.ld, "tranzit_hujjat"))))
-		with self.assertRaises(frappe.ValidationError):
-			self.call(self.broker, "broker_done", url, "Акт перегруза")  # endi Yakunlandi
-
-	def test_broker_done_rejects_public_or_foreign_file(self):
-		self.to_broker()
-		public = self.broker_upload("ochiq.txt", private=0)
-		with self.assertRaises(frappe.ValidationError):
-			self.call(self.broker, "broker_done", public, "Тир карнет")
-		private = self.broker_upload()
-		with self.assertRaises(frappe.ValidationError):
-			self.call(self.broker, "broker_done", private, "Boshqa tur")
 
 	def test_missing_step_user_message(self):
 		frappe.db.set_single_value("Logistika Settings", "ld_peregruz_xodimi", None)

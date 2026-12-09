@@ -411,7 +411,6 @@ def hujjatlar():
 		"steps": {
 			"peregruz": settings.ld_peregruz_xodimi,
 			"ed_cmr": settings.ld_ed_cmr_xodimi,
-			"co": settings.ld_co_xodimi,
 			"broker": settings.ld_tashqi_broker,
 		},
 		"reasons_empty": not settings.get("ld_qaytarish_sabablari"),
@@ -490,7 +489,7 @@ def tizim():
 		{"label": _("Eski ma'lumot rejimi o'chiq"), "ok": not cint(settings.eski_malumot_rejimi), "route": ["Form", "Logistika Settings"]},
 		{"label": _("LD qaytarish sabablari"), "ok": bool(settings.get("ld_qaytarish_sabablari")), "route": ["Form", "Logistika Settings"]},
 		{"label": _("XEH qaytarish sabablari"), "ok": bool(settings.get("broker_qaytarish_sabablari")), "route": ["Form", "Logistika Settings"]},
-		{"label": _("LD qadam egalari tanlangan"), "ok": all(settings.get(f) for f in ("ld_peregruz_xodimi", "ld_ed_cmr_xodimi", "ld_co_xodimi", "ld_tashqi_broker")), "route": ["Form", "Logistika Settings"]},
+		{"label": _("LD qadam egalari tanlangan"), "ok": all(settings.get(f) for f in ("ld_peregruz_xodimi", "ld_ed_cmr_xodimi", "ld_tashqi_broker")), "route": ["Form", "Logistika Settings"]},
 		{"label": _("Valyuta kursi 3 kundan yangi"), "ok": bool(frappe.db.exists("Currency Exchange", {"date": [">=", add_days(today(), -3)]})), "route": ["List", "Currency Exchange"]},
 	]
 	errors = frappe.db.sql(

@@ -202,9 +202,7 @@ class TestLdQatorJarayon(JarayonBase):
 		from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as ld_module
 
 		self._all_invoices()
-		doc = frappe.get_doc(LD, self.ld)
-		doc.ed = self.file("ed.pdf")
-		self.as_(self.edc, doc.save)
+		self.q(self.edc, "attach_selected", "ed", self.file("ed.pdf"), self.rows)  # 2026-12-09: ED qatorda
 		self.q(self.edc, "attach_row_file", self.rows[0], "cmr", self.file("c0.pdf"))
 		with self.assertRaises(frappe.ValidationError):
 			self.as_(self.edc, ld_module.mark_ed_cmr_ready, self.ld)
@@ -363,17 +361,6 @@ class TestLdQatorTuzatish(JarayonBase):
 		with patch("frappe.get_doc", wraps=frappe.get_doc) as get_doc, patch("logistika.erp_for_logistics.pekin_invoice._advance_status"):
 			pekin_invoice.save_pekin_invoice(self.ld, [kliyent], "i.pdf", pdf_bytes(), row=self.rows[0])
 		self.assertTrue(any(c.args[:1] == (LD,) and c.kwargs.get("for_update") for c in get_doc.call_args_list))
-
-	def test_co_ready_ignores_unloaded_rows(self):
-		from logistika.erp_for_logistics import ld_qatorlar
-		from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as ld_module
-
-		frappe.db.set_value(LD, self.ld, "status", "Hujjatlar tayyorlanmoqda")
-		self.q(self.co, "attach_row_file", self.rows[0], "co", self.file("co0.pdf"))
-		first = frappe.db.get_value("LD CO Zavod", self.rows[0], "ichki_deklaratsiya")
-		with patch.object(ld_qatorlar, "active_names", return_value={first}):
-			self.as_(self.co, ld_module.mark_co_ready, self.ld)
-		self.assertEqual(frappe.db.get_value(LD, self.ld, "co_tayyor"), 1)
 
 	def test_labels_distinct_without_number(self):
 		from logistika.erp_for_logistics import ld_qatorlar

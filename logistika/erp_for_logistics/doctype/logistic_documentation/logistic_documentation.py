@@ -3,8 +3,8 @@
 
 # Logistic Documentation — bosqichli jarayon (2026-11-23, spec
 # docs/superpowers/specs/2026-11-23-logistic-documentation-jarayon-design.md):
-# Peregruz xodimi → mijoz (Pekin invoice) → ED/CMR va CO xodimlari → tashqi broker
-# (tranzit hujjati, "Tayyor"gacha yopiq) → Yakunlandi. Har qadamni Logistika Settings'da
+# Peregruz xodimi → mijoz (Pekin invoice) → ED/CMR xodimi → tashqi broker ("Tayyor": Akt peregruz /
+# TIR karnet + summa → tannarx, 2026-12-09) → Yakunlandi. CO 2026-12-09 dan yuritilmaydi. Har qadamni Logistika Settings'da
 # tanlangan foydalanuvchi yoki System Manager bajaradi; holatni faqat tugmalar o'zgartiradi.
 
 import frappe
@@ -27,11 +27,10 @@ REASONS_FIELD = "ld_qaytarish_sabablari"
 STEPS = {
 	"peregruz": ("ld_peregruz_xodimi", "Peregruz danniy xodimi"),
 	"ed_cmr": ("ld_ed_cmr_xodimi", "ED va CMR xodimi"),
-	"co": ("ld_co_xodimi", "CO xodimi"),
 	"broker": ("ld_tashqi_broker", "Tashqi broker"),
 }
 SYSTEM_FIELDS = (
-	"status", "broker", "broker_fayl", "tranzit_hujjat", "tr_hujjat_turi", "ed_cmr_tayyor", "co_tayyor",
+	"status", "broker", "broker_fayl", "tranzit_hujjat", "tr_hujjat_turi", "ed_cmr_tayyor", "co_tayyor", "co",
 	"peregruz_sent", "pekin_invoice", "tannarx_je", "peregruz_malumot",
 )
 # maydon → (qaysi qadam o'zgartiradi, qaysi holatlarda)
@@ -39,8 +38,6 @@ EDITABLE = {
 	"peregruz_hujjat": ("peregruz", (QORALAMA,)),
 	"ed": ("ed_cmr", (TAYYORLASH, YETISHMAYDI)),
 	"cmr": ("ed_cmr", (TAYYORLASH, YETISHMAYDI)),
-	# CO majburiy emas (2026-11-28) — brokerga jo'natilgandan keyin ham yuklanadi.
-	"co": ("co", (TAYYORLASH, YETISHMAYDI, BROKERDA, YAKUN)),
 }
 
 
@@ -54,8 +51,10 @@ class LogisticDocumentation(Document):
 	def onload(self):
 		from logistika.erp_for_logistics import hujjat_belgisi
 
-		self.set_onload("ld_users", {key: step_user(key, required=False) for key in ("peregruz", "ed_cmr", "co")})
+		self.set_onload("ld_users", {key: step_user(key, required=False) for key in ("peregruz", "ed_cmr")})
 		self.set_onload("ld_steps", hujjat_belgisi.ld_steps(self.order))  # 2026-12-03
+		# Broker "valyuta"ni (permlevel 1) ko'rmaydi — "Tayyor" oynasidagi summa shu valyutada yoziladi.
+		self.set_onload("ld_valyuta", self.valyuta or tannarx.company_currency())
 
 	def validate(self):
 		assert_no_duplicate_document(self, ["order", "kz_truck"], "Bu order+fura uchun Logistic Documentation")
@@ -91,7 +90,7 @@ class LogisticDocumentation(Document):
 			frappe.throw(_("Qaytarishlar tarixi qo'lda o'zgartirilmaydi"))
 		ld_qatorlar.validate_manual(self, before)
 		if not self.qatorli:
-			ld_zavodlar.validate_co_changes(self, before, EDITABLE["co"][1], require_step)
+			ld_zavodlar.validate_co_changes(self, before)
 		if before.status != QORALAMA and any(cstr(self.get(f)) != cstr(before.get(f)) for f in ("order", "kz_truck")):
 			frappe.throw(_("Order va KZ fura jo'natilgandan keyin o'zgartirilmaydi"))
 		for field, (step, statuses) in EDITABLE.items():
@@ -187,9 +186,9 @@ def _require_attached(fayl, doctype, docname, private=False):
 
 
 def invoice_received(doc):
-	"""Pekin invoice keldi (mijozdan yoki xodim yukladi) → ED/CMR va CO xodimlariga."""
+	"""Pekin invoice keldi (mijozdan yoki xodim yukladi) → ED/CMR xodimiga."""
 	_pipeline(doc, "Ожидания документа Клиент")
-	_notify(doc, _step_users("ed_cmr", "co"), _("Pekin invoice keldi — ED, CMR va CO tayyorlang"))
+	_notify(doc, _step_users("ed_cmr"), _("Pekin invoice keldi — ED va CMR tayyorlang"))
 
 
 def on_client_invoice(ld_name):
@@ -232,23 +231,14 @@ def mark_ed_cmr_ready(name):
 
 	doc = _load(name, (TAYYORLASH, YETISHMAYDI), "ed_cmr")
 	# 2026-12-03: CMR — har doim biz; ED — Order belgisiga qarab (mijoz qilsa talab yo'q).
-	if hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED) and not doc.ed:
-		frappe.throw(_("Avval ED'ni yuklang"))
-	if doc.get("qatorli"):  # CMR — har zavod qatorida
+	if doc.get("qatorli"):  # 2026-12-09: ED ham, CMR ham — har zavod qatorida
 		ld_qatorlar.require_rows_ready(doc)
-	elif not doc.cmr:
-		frappe.throw(_("Avval CMR'ni yuklang"))
+	else:
+		if hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED) and not doc.ed:
+			frappe.throw(_("Avval ED'ni yuklang"))
+		if not doc.cmr:
+			frappe.throw(_("Avval CMR'ni yuklang"))
 	return _move(doc, ed_cmr_tayyor=1)
-
-
-@frappe.whitelist()
-def mark_co_ready(name):
-	doc = _load(name, EDITABLE["co"][1], "co")
-	ld_zavodlar.sync_co_rows(doc)
-	missing = ld_zavodlar.missing_co(doc)
-	if missing:
-		frappe.throw(_("Avval CO'ni yuklang: {0}").format(", ".join(missing)))
-	return _move(doc, co_tayyor=1)
 
 
 def _require_ready(doc):
@@ -288,7 +278,7 @@ def finish_without_broker(name):
 	_require_ready(doc)
 	result = _move(doc, YAKUN)
 	_pipeline(doc, "Документация ED CO для клиента")
-	_notify(doc, _step_users("peregruz", "co"), _("hujjatlar tayyor — tranzitni mijoz rasmiylashtiradi"))
+	_notify(doc, _step_users("peregruz"), _("hujjatlar tayyor — tranzitni mijoz rasmiylashtiradi"))
 	return result
 
 
@@ -299,7 +289,7 @@ def request_documents(name, sabab, izoh=None):
 		frappe.throw(_("Sababni ro'yxatdan tanlang"))
 	doc.append("qaytarishlar", {"sabab": sabab, "izoh": izoh, "kim": frappe.session.user, "sana": now_datetime()})
 	result = _move(doc, YETISHMAYDI)
-	_notify(doc, _step_users("ed_cmr", "co"), _("tashqi broker qaytardi: {0}").format(sabab))
+	_notify(doc, _step_users("ed_cmr"), _("tashqi broker qaytardi: {0}").format(sabab))
 	return result
 
 
@@ -312,31 +302,37 @@ def resend_to_broker(name):
 	return result
 
 
-@frappe.whitelist()
-def prepare_broker_upload(name):
-	"""Broker faylni yuklashidan oldin — shu hujjatning yopiq saqlovi (yo'q bo'lsa yaratiladi)."""
-	doc = _load(name, (BROKERDA,), "broker")
-	holder = doc.broker_fayl or frappe.db.get_value(HOLDER, {"hujjat": doc.name})
-	if not holder:
-		holder = frappe.get_doc({"doctype": HOLDER, "hujjat": doc.name}).insert(ignore_permissions=True).name
-	if doc.broker_fayl != holder:
-		_move(doc, broker_fayl=holder)
-	return holder
+TUR_HISOB = {"Акт перегруза": ("ld_akt_peregruz_hisobi", "Akt peregruz xizmati (hisob)"), "Тир карнет": ("ld_tir_karnet_hisobi", "TIR karnet xizmati (hisob)")}
 
 
 @frappe.whitelist()
-def broker_done(name, fayl, turi):
-	"""Broker tranzit hujjatini yukladi va turini tanladi → nusxasi LD'ga, hamma ko'radi."""
+def broker_done(name, turi, summa):
+	"""2026-12-09: broker tranzit hujjatini yuklamaydi — "Tayyor" bosadi, turini (Акт перегруза /
+	Тир карнет) tanlab summani yozadi. Summa — "Dokument xarajatlari"ga (Settings'dagi xizmat hisobi),
+	kontragent — tashqi broker; tannarx JE darhol yoziladi."""
 	doc = _load(name, (BROKERDA,), "broker")
 	if turi not in TURLAR:
 		frappe.throw(_("Hujjat turini tanlang: {0}").format(" / ".join(TURLAR)))
-	holder = doc.broker_fayl or frappe.db.get_value(HOLDER, {"hujjat": doc.name})
-	_require_attached(fayl, HOLDER, holder, private=True)
-	frappe.db.set_value(HOLDER, holder, "fayl", fayl)
-	url = topshiriq.release_file(fayl, HOLDER, DOCTYPE, doc.name, "tranzit_hujjat")
-	result = _move(doc, YAKUN, tranzit_hujjat=url, tr_hujjat_turi=turi)
+	summa = flt(summa)
+	if summa <= 0:
+		frappe.throw(_("Summani kiriting"))
+	field, label = TUR_HISOB[turi]
+	account = frappe.db.get_single_value("Logistika Settings", field)
+	if not account:
+		frappe.throw(_("Logistika Settings'da \"{0}\" tanlanmagan").format(_(label)))
+	# Shu xizmat qatori (masalan buxgalter qo'lda kiritgan) bo'lsa — summasi yangilanadi, ikki marta yozilmaydi.
+	row = next((r for r in doc.get("xarajatlar") or [] if r.harajat_turi == account), None)
+	if row:
+		row.update({"summa": summa, "izoh": turi})
+	else:
+		doc.append("xarajatlar", {"harajat_turi": account, "summa": summa, "izoh": turi})
+	apply_default_kontragent(doc)
+	if not (doc.kontragent or doc.tolov_hisobi):
+		frappe.throw(_("Logistika Settings'da tashqi broker kontragenti tanlanmagan"))
+	result = _move(doc, YAKUN, tr_hujjat_turi=turi)
+	tannarx.sync_ld_costs(doc)  # holat o'tishi on_update'dagi sinxronni o'tkazib yuboradi
 	_pipeline(doc, "Транзитний оформеления")
-	_notify(doc, _step_users("peregruz", "ed_cmr"), _("tranzit rasmiylashtirildi: {0}").format(turi))
+	_notify(doc, _step_users("peregruz", "ed_cmr"), _("tranzit rasmiylashtirildi: {0}, {1} {2}").format(turi, summa, doc.valyuta or ""))
 	return result
 
 

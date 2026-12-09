@@ -243,7 +243,7 @@ class TestIshStoliLd(__import__("logistika.erp_for_logistics.tests.test_ld_qator
 			self.send(i)
 			self.invoice(i)
 		rows = self.cells(self.section(self.edc))
-		self.assertEqual(len([c for c in rows if c[0] == self.ld]), 3)  # 2 qator CMR + ED
+		self.assertEqual(len([c for c in rows if c[0] == self.ld]), 4)  # 2 qator ED + 2 qator CMR (2026-12-09: ED qatorda)
 
 	def test_unfinished_ld_transit_listed(self):  # 2026-12-06: LD'siz ham jo'naydi — yo'ldagisi ham ro'yxatda
 		frappe.get_doc({"doctype": "KZ Transit", "order": self.order2.name, "kz_truck": frappe.db.get_value("Logistic Documentation", self.ld, "kz_truck"), "holati": "Yo'lda"}).db_insert()

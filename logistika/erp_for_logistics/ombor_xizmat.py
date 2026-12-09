@@ -5,7 +5,8 @@
 # (2026-11-30). Xarajat kontragentga (Supplier) qarz bo'lib yoziladi va Order tannarxiga o'tadi:
 # qatordagi kontragentga (har xizmat — o'z kontragenti, 2026-12-07), bo'sh bo'lsa — hujjatniki
 # (u ham bo'sh bo'lsa — Logistika Settings'dagi). Xarajat maydonlari permlevel 1 — omborchi ko'rmaydi; ularni Xitoy ichki
-# logistikasi (submitdan keyin ham) kiritadi. Settings'da narx berilsa — hujjatga o'zi qo'shiladi.
+# logistikasi (submitdan keyin ham) kiritadi. 2026-12-09: Settings'da narx yo'q — xizmat (harajat turi) va
+# kontragent; xarajat oynasida birinchi qatorga o'zi qo'yiladi, summani kirituvchi yozadi.
 # Hujjatni yaratgan foydalanuvchi "foydalanuvchi" maydoniga yoziladi (Yuklar kuzatuvida ko'rinadi).
 
 import frappe
@@ -32,9 +33,21 @@ def apply_defaults(doc):
 		from logistika.erp_for_logistics.tannarx import company_currency
 
 		doc.valyuta = _setting("ombor_xizmat_valyuta") or company_currency()
-	narx, turi = flt(_setting(f"{key}_narxi")), _setting(f"{key}_harajat_turi")
-	if doc.is_new() and narx > 0 and turi and not doc.get(table):
-		doc.append(table, {"harajat_turi": turi, "summa": narx, "izoh": _("Logistika Settings narxi")})
+
+
+def _require_cost_writer(doctype):
+	if doctype not in KEYS:
+		frappe.throw(_("Noto'g'ri hujjat turi"))
+	if 1 not in frappe.get_meta(doctype).get_permlevel_access("write"):
+		raise frappe.PermissionError(_("Xarajatlarni kiritish huquqingiz yo'q"))
+
+
+@frappe.whitelist()
+def cost_defaults(doctype):
+	"""Xarajat oynasi uchun: Settings'dagi xizmat (harajat turi) va kontragent."""
+	_require_cost_writer(doctype)
+	key, _table = KEYS[doctype]
+	return {"harajat_turi": _setting(f"{key}_harajat_turi"), "kontragent": _setting(f"{key}_kontragenti")}
 
 
 
@@ -42,12 +55,9 @@ def apply_defaults(doc):
 def save_costs(doctype, name, xarajatlar, kontragent=None, valyuta=None):
 	"""Submit qilingan tushirish/ortish hujjatiga xarajat kiritish (Xitoy ichki logistikasi) —
 	faqat xarajat maydonlari o'zgaradi; hujjatni submit qilish huquqi kerak emas."""
-	if doctype not in KEYS:
-		frappe.throw(_("Noto'g'ri hujjat turi"))
+	_require_cost_writer(doctype)
 	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("read")
-	if 1 not in frappe.get_meta(doctype).get_permlevel_access("write"):
-		raise frappe.PermissionError(_("Xarajatlarni kiritish huquqingiz yo'q"))
 	_key, table = KEYS[doctype]
 	rows = frappe.parse_json(xarajatlar) if isinstance(xarajatlar, str) else xarajatlar or []
 	doc.set(

@@ -22,5 +22,5 @@ def bizda(order, field):
 
 
 def ld_steps(order):
-	"""Logistic Documentation qadamlari: ED, CO, tranzit (tashqi broker) — biz qilamizmi."""
-	return {"ed": bizda(order, ED), "co": bizda(order, CO), "tranzit": bizda(order, TRANZIT)}
+	"""Logistic Documentation qadamlari: ED, tranzit (tashqi broker) — biz qilamizmi (CO 2026-12-09 dan yo'q)."""
+	return {"ed": bizda(order, ED), "tranzit": bizda(order, TRANZIT)}

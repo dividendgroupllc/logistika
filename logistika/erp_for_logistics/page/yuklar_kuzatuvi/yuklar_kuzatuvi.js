@@ -323,7 +323,7 @@ class YuklarKuzatuvi {
 				const docs = k
 					? `
 					<td>${k.xeh_mijozda ? `<span class="ykz-muted">${__("Mijozda")}</span>` : k.xeh ? pill(k.xeh) : `<span class="ykz-muted">—</span>`}</td>
-					<td>${k.ld ? `${pill(k.ld)}<small>ED/CMR ${k.ed_mijozda ? __("mijozda") : k.ed ? "✓" : "—"} · CO ${k.co ? "✓" : "—"}</small>` : k.ed_mijozda ? `<small class="ykz-muted">${__("ED/CMR mijozda")}</small>` : `<span class="ykz-muted">—</span>`}</td>
+					<td>${k.ld ? `${pill(k.ld)}<small>ED/CMR ${k.ed_mijozda ? __("mijozda") : k.ed ? "✓" : "—"}</small>` : k.ed_mijozda ? `<small class="ykz-muted">${__("ED/CMR mijozda")}</small>` : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.chiqdi ? date(k.chiqdi) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}${gps_badge(k)}</td>`
 					: `<td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td>`;

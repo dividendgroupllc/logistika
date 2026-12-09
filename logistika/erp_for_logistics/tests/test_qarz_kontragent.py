@@ -365,12 +365,20 @@ class TestQarzKontragent(base.TestTannarx):
 		self.assertAlmostEqual(info["eksport_hujjati"][0]["summa_sotuv"], flt(600 * CNY_RATE, 2))
 
 	# --- KZ Reys Xarajati: pul KZ Transit'dan ajratildi (2026-12-06) ---
-	def test_krx_created_with_transit_and_settings_snapshot(self):
+	def test_krx_created_with_transit_and_settings_currency(self):
+		"""2026-12-09: Settings'dagi sug'urta summasi ishlatilmaydi (har reysda qo'lda) — faqat valyuta."""
 		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="CNY")
 		_od, kzt = self._kz(sugurta_summa=None)
 		krx = self._krx(kzt)
 		self.assertEqual((krx.order, krx.kz_truck, krx.haydovchi), (self.order.name, KZ_A, self.kz_driver))
-		self.assertEqual((krx.sugurta_summa, krx.sugurta_valyutasi), (50, "CNY"))
+		self.assertEqual((flt(krx.sugurta_summa), krx.sugurta_valyutasi), (0, "CNY"))
+
+	def test_unused_amount_fields_hidden_in_settings(self):
+		meta = frappe.get_meta("Logistika Settings")
+		for field in ("kz_sugurta_summasi", "broker_xizmat_summa", "tushirish_narxi", "ortish_narxi"):
+			self.assertTrue(meta.get_field(field).hidden, field)
+		for field in ("kz_sugurta_valyutasi", "broker_xizmat_valyuta", "tushirish_harajat_turi", "ortish_kontragenti"):
+			self.assertFalse(meta.get_field(field).hidden, field)
 
 	def test_dangerous_cargo_not_insured(self):
 		"""2026-12-09: Order'da "Xavfli yuk" — KZ reysida sug'urta qilinmaydi (qo'lda yozilsa ham 0)."""
@@ -383,24 +391,14 @@ class TestQarzKontragent(base.TestTannarx):
 		krx.save()
 		self.assertEqual(flt(krx.reload().sugurta_summa), 0)
 
-	def test_settings_change_keeps_snapshot_of_arrived_trip(self):
-		self.settings(kz_sugurta_summasi=50, kz_sugurta_valyutasi="USD")
-		_od, kzt = self._kz(sugurta_summa=None)
-		kzt.fakt_yetib_borgan = today()
-		kzt.save()
-		self.settings(kz_sugurta_summasi=70)
-		krx = self._krx(kzt)
-		krx.save()
-		self.assertEqual(krx.reload().sugurta_summa, 50)
-
-	def test_settings_filled_later_reaches_not_arrived_trip(self):
+	def test_settings_amount_does_not_reach_trips(self):
 		_od, kzt = self._kz(sugurta_summa=None)
 		self.assertEqual(self._krx(kzt).sugurta_summa, 0)
 		settings = frappe.get_single("Logistika Settings")
 		settings.kz_sugurta_summasi = 70
 		settings.kz_sugurta_valyutasi = "USD"
 		settings.save(ignore_permissions=True)
-		self.assertEqual(self._krx(kzt).sugurta_summa, 70)
+		self.assertEqual(self._krx(kzt).sugurta_summa, 0)
 
 	# --- 2026-12-08: KZ reysda ovqat puli; Settings'da "Xarajatlar to'lanadigan hisob" kerak emas ---
 	def test_krx_food_money_editable_and_owed_to_kz_kontragent(self):

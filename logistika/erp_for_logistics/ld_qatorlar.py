@@ -4,7 +4,8 @@
 # Logistic Documentation — qatorli rejim (2026-12-03, spec
 # docs/superpowers/specs/2026-12-03-ld-xeh-zavod-qatorlari-design.md): shu KZ furaga ortilgan har
 # pekin list (zavod invoice'i) — "co_zavodlar" jadvalida bitta qator, o'z fayllari bilan:
-# peregruz → mijozga jo'natish → mijoz invoice'i → CMR → CO (ixtiyoriy). ED — sarlavhada, bitta.
+# peregruz → mijozga jo'natish → mijoz invoice'i → ED va CMR (2026-12-09: ED ham qatorda, belgilangan
+# qatorlarga birdan — Xitoy eksport paketi kabi; CO yuritilmaydi).
 
 import frappe
 from frappe import _
@@ -12,7 +13,9 @@ from frappe import _
 from logistika.erp_for_logistics import ld_zavodlar
 
 TABLE = "co_zavodlar"
-ROW_FILES = ("peregruz", "invoice", "cmr", "co")
+ROW_FILES = ("peregruz", "invoice", "ed", "cmr", "co")
+UPLOADABLE = ("peregruz", "invoice", "ed", "cmr")  # CO — 2026-12-09 dan yuritilmaydi
+SELECTABLE = ("ed", "cmr")
 ROW_FIELDS = ("ichki_deklaratsiya", "zavod", "pekin_raqami", "peregruz_sent", *ROW_FILES)
 
 
@@ -67,7 +70,14 @@ def validate_manual(doc, before):
 
 LD = "Logistic Documentation"
 ROW = "LD CO Zavod"
-STEP_OF = {"peregruz": "peregruz", "invoice": "peregruz", "cmr": "ed_cmr", "co": "co"}
+STEP_OF = {"peregruz": "peregruz", "invoice": "peregruz", "ed": "ed_cmr", "cmr": "ed_cmr"}
+
+
+def ed_needed(doc):
+	"""ED'ni biz qilamizmi (Order belgisi) — mijoz qilsa ED ustuni yo'q va talab qilinmaydi."""
+	from logistika.erp_for_logistics import hujjat_belgisi
+
+	return bool(hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED))
 
 
 def _ld():
@@ -114,14 +124,12 @@ def _require_active(doc, r):
 @frappe.whitelist()
 def attach_row_file(name, row, field, fayl):
 	"""Qatorga fayl: peregruz (jo'natilguncha), invoice (jo'natilgandan keyin; almashtirish —
-	"ED va CMR tayyor"gacha), CMR (invoice bo'lsa), CO (avvalgi CO holatlarida)."""
+	"ED va CMR tayyor"gacha), ED va CMR (invoice bo'lsa, "ED va CMR tayyor"gacha)."""
 	m = _ld()
-	if field not in ROW_FILES:
+	if field not in UPLOADABLE:
 		frappe.throw(_("Noto'g'ri maydon"))
-	statuses = m.EDITABLE["co"][1] if field == "co" else _open_statuses()
-	doc, r = _load(name, row, statuses, STEP_OF[field])
-	if field != "co":
-		_require_active(doc, r)
+	doc, r = _load(name, row, _open_statuses(), STEP_OF[field])
+	_require_active(doc, r)
 	if field == "peregruz" and r.peregruz_sent:
 		frappe.throw(_("{0}: peregruz mijozga jo'natilgan — almashtirilmaydi").format(_label(r)))
 	if field == "invoice":
@@ -130,9 +138,9 @@ def attach_row_file(name, row, field, fayl):
 			frappe.throw(_("{0}: avval peregruzni yuklang yoki PDF yasang").format(_label(r)))
 		if r.invoice and doc.ed_cmr_tayyor:
 			frappe.throw(_("{0}: ED va CMR tayyor — invoice almashtirilmaydi").format(_label(r)))
-	if field == "cmr" and not r.invoice:
-		frappe.throw(_("{0}: avval mijoz invoice'i kerak").format(_label(r)))
-	m._require_attached(fayl, LD, doc.name)
+	if field in SELECTABLE:
+		_require_ed_cmr_editable(doc, r, field)
+	m._require_attached(fayl, LD, doc.name, private=field == "ed")
 	if field == "peregruz":
 		fayl = _as_pdf(doc, r, fayl)  # mijozga PDF ketadi (2026-12-03)
 	r.set(field, fayl)
@@ -218,7 +226,7 @@ def attach_file_all(name, field, fayl):
 	if field == "invoice":
 		targets = [r for r in active_rows(doc) if r.peregruz and (not r.invoice or not doc.ed_cmr_tayyor)]
 	else:
-		targets = [r for r in active_rows(doc) if r.invoice]
+		targets = [r for r in active_rows(doc) if r.invoice and not (_locked(doc) and r.cmr)]
 	if not targets:
 		frappe.throw(_("Mos qator yo'q"))
 	m._require_attached(fayl, LD, doc.name)
@@ -230,9 +238,70 @@ def attach_file_all(name, field, fayl):
 	return {"ok": True, "rows": len(targets)}
 
 
+def _locked(doc):
+	"""ED/CMR "tayyor" — to'lgan fayllar o'zgarmaydi; broker qaytarsa ("Hujjat yetishmaydi") — ochiq."""
+	return bool(doc.ed_cmr_tayyor) and doc.status != _ld().YETISHMAYDI
+
+
+def _require_ed_cmr_editable(doc, r, field):
+	if not r.invoice:
+		frappe.throw(_("{0}: avval mijoz invoice'i kerak").format(_label(r)))
+	if _locked(doc) and r.get(field):  # keyin ortilgan qatorning bo'sh joyi to'ldiriladi
+		frappe.throw(_("ED va CMR tayyor deb belgilangan — o'zgartirilmaydi"))
+
+
+@frappe.whitelist(methods=["POST"])
+def attach_selected(name, field, fayl, rows):
+	"""2026-12-09: bitta ED yoki CMR fayli — belgilangan zavod qatorlariga birdan (Xitoy eksport
+	paketi kabi). Qator faol (shu furaga ortilgan) va invoice'li bo'lishi kerak."""
+	m = _ld()
+	if field not in SELECTABLE:
+		frappe.throw(_("Noto'g'ri maydon"))
+	try:
+		rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
+	except ValueError:
+		rows = None
+	if not isinstance(rows, list) or not rows or not all(isinstance(x, str) for x in rows):
+		frappe.throw(_("Kamida bitta zavod qatorini belgilang"))
+	doc = frappe.get_doc(LD, name, for_update=True)
+	if not doc.get("qatorli"):
+		frappe.throw(_("Bu hujjat qatorli emas"))
+	if doc.status not in _open_statuses():
+		frappe.throw(_("Hujjat holati: {0}").format(_(doc.status)))
+	m.require_step(doc, STEP_OF[field])
+	by_name = {x.name: x for x in doc.get(TABLE) or []}
+	targets = []
+	for name_ in dict.fromkeys(rows):
+		r = by_name.get(name_)
+		if not r:
+			frappe.throw(_("Qator topilmadi"))
+		_require_active(doc, r)
+		_require_ed_cmr_editable(doc, r, field)
+		targets.append(r)
+	m._require_attached(fayl, LD, doc.name, private=field == "ed")
+	for r in targets:
+		r.set(field, fayl)
+	m._move(doc)
+	return {"ok": True, "rows": len(targets)}
+
+
+@frappe.whitelist(methods=["POST"])
+def clear_row_file(name, row, field):
+	"""Qatordagi ED yoki CMR'ni olib tashlash — "ED va CMR tayyor"gacha."""
+	m = _ld()
+	if field not in SELECTABLE:
+		frappe.throw(_("Noto'g'ri maydon"))
+	doc, r = _load(name, row, _open_statuses(), STEP_OF[field])
+	if _locked(doc):
+		frappe.throw(_("ED va CMR tayyor deb belgilangan — o'zgartirilmaydi"))
+	r.set(field, None)
+	m._move(doc)
+	return {"ok": True}
+
+
 def invoice_arrived(doc):
 	"""Birinchi invoice — Order Detail'lar "Ожидания документа Клиент"; hamma faol qatorda
-	invoice bo'lsa — LD "Hujjatlar tayyorlanmoqda" va ED/CMR, CO xodimlariga xabar."""
+	invoice bo'lsa — LD "Hujjatlar tayyorlanmoqda" va ED/CMR xodimiga xabar."""
 	m = _ld()
 	doc.reload()
 	rows = active_rows(doc)
@@ -241,7 +310,7 @@ def invoice_arrived(doc):
 		m._pipeline(doc, "Ожидания документа Клиент")
 	if rows and len(with_invoice) == len(rows) and doc.status in (m.QORALAMA, m.INVOICE):
 		doc.db_set("status", m.TAYYORLASH, update_modified=False)
-		m._notify(doc, m._step_users("ed_cmr", "co"), _("hamma zavod invoice'lari keldi — ED, CMR va CO tayyorlang"))
+		m._notify(doc, m._step_users("ed_cmr"), _("hamma zavod invoice'lari keldi — ED va CMR tayyorlang"))
 
 
 @frappe.whitelist()
@@ -310,10 +379,12 @@ def missing(doc, field):
 
 
 def require_rows_ready(doc):
-	"""ED/CMR tayyor va brokerga: hamma faol qatorda invoice va CMR."""
-	lacking = sorted(set(missing(doc, "invoice")) | set(missing(doc, "cmr")))
+	"""ED/CMR tayyor va brokerga: hamma faol qatorda invoice, CMR va (biz qilsak) ED."""
+	lacking = set(missing(doc, "invoice")) | set(missing(doc, "cmr"))
+	if ed_needed(doc) and not doc.get("ed"):  # eski oqim: sarlavhadagi bitta ED hamma qatorga yetadi
+		lacking |= set(missing(doc, "ed"))
 	if lacking:
-		frappe.throw(_("Invoice yoki CMR yetishmaydi: {0}").format(", ".join(lacking)))
+		frappe.throw(_("Invoice, ED yoki CMR yetishmaydi: {0}").format(", ".join(sorted(lacking))))
 
 
 # ---------------------------------------------------------------- peregruz PDF ----------
@@ -367,11 +438,13 @@ def form_rows(name):
 	from logistika.erp_for_logistics import ld_ruxsat
 
 	names = active_names(doc)
-	hidden = ("peregruz", "co") if ld_ruxsat._only_broker(frappe.session.user) else ()  # brokerga yopiq
+	hidden = ("peregruz", "co", "ed") if ld_ruxsat._only_broker(frappe.session.user) else ()  # brokerga yopiq
+	ed_kerak = ed_needed(doc)
 	result = []
 	for r in doc.get(TABLE) or []:
 		item = {f: (None if f in hidden else r.get(f)) for f in ("name", "idx", *ROW_FIELDS)}
 		item["chiqgan"] = r.ichki_deklaratsiya not in names
-		item["yashil"] = bool(r.peregruz_sent and r.invoice and r.cmr)
+		item["ed_kerak"] = ed_kerak
+		item["yashil"] = bool(r.peregruz_sent and r.invoice and r.cmr and (r.ed or doc.get("ed") or not ed_kerak))
 		result.append(item)
 	return result

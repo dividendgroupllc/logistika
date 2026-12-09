@@ -36,6 +36,11 @@ frappe.ui.form.on("Logistika Settings", {
 		Object.entries(tannarx).forEach(([field, root_type]) => {
 			frm.set_query(field, () => ({ filters: { root_type, is_group: 0 } }));
 		});
+		// Xizmat hisoblari — o'z xarajat papkasidan (LD: Akt peregruz / TIR karnet, 2026-12-09).
+		const xizmat = { ld_akt_peregruz_hisobi: "dokument", ld_tir_karnet_hisobi: "dokument", tushirish_harajat_turi: "tushirish", ortish_harajat_turi: "ortish" };
+		Object.entries(xizmat).forEach(([field, guruh]) => {
+			frm.set_query(field, () => ({ query: "logistika.erp_for_logistics.xarajat_guruhlari.xarajat_hisoblari", filters: { guruh } }));
+		});
 		["fura_xizmat_item", "logistika_xizmat_item"].forEach((field) => {
 			frm.set_query(field, () => ({ filters: { is_stock_item: 0, disabled: 0 } }));
 		});

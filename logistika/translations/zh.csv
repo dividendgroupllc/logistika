@@ -2337,3 +2337,27 @@ KZ ortish rejasi,KZ装车计划
 "Truck Dispatch'da shu reja tanlanganda o'zi to'ladi (""🚛 Mashina biriktirish"" tugmasi)",在Truck Dispatch中选择此计划时自动填写（“🚛 绑定车辆”按钮）
 {0} omborchiga ko'rinadi,{0} 已对仓管员可见
 {0} omborchidan yashirildi,{0} 已对仓管员隐藏
+Kamida bitta zavod qatorini belgilang,请至少选择一个工厂行
+ED va CMR tayyor deb belgilangan — o'zgartirilmaydi,ED和CMR已标记为就绪——不可修改
+"Invoice, ED yoki CMR yetishmaydi: {0}",缺少发票、ED或CMR：{0}
+CO endi yuritilmaydi,不再办理CO
+Pekin invoice keldi — ED va CMR tayyorlang,北京发票已到——请准备ED和CMR
+hamma zavod invoice'lari keldi — ED va CMR tayyorlang,所有工厂发票已到——请准备ED和CMR
+Summani kiriting,请输入金额
+Akt peregruz xizmati (hisob),过货单服务（科目）
+TIR karnet xizmati (hisob),TIR证服务（科目）
+Logistika Settings'da tashqi broker kontragenti tanlanmagan,Logistika Settings 中未选择外部报关行往来单位
+"tranzit rasmiylashtirildi: {0}, {1} {2}",过境手续已办理：{0}，{1} {2}
+"Tashqi broker ""Tayyor"" bosganda summa shu xizmat bilan Dokument xarajatlariga yoziladi",外部报关行点击“完成”时，金额按此服务计入单证费用
+Eksport deklaratsiyasi — shu zavod invoice'i bo'yicha (brokerga ko'rinmaydi),出口报关单——按该工厂发票（报关行不可见）
+"Pekin invoice bo'yicha ED va CMR'ni yuklang (zavodlarni belgilab — birdan) va ""tayyor"" deb belgilang.",按北京发票上传ED和CMR（勾选工厂——一次上传），并标记“就绪”。
+"Hujjatlarni ko'rib chiqing va ""Tayyor""ni bosing: Akt peregruz yoki TIR karnetni tanlab summani yozing.",请审核单证并点击“完成”：选择过货单或TIR证并填写金额。
+Summa ({0}),金额（{0}）
+CMR yuklash,上传CMR
+Hammasini belgilash,全选
+Avval zavod qatorlarini belgilang,请先勾选工厂行
+{0} ta zavodga yuklandi,已上传至 {0} 个工厂
+{0} faylini olib tashlaysizmi?,删除{0}文件？
+ED,ED
+2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi,自2026-12-09起不再使用：金额在每份单据中手动填写
+"Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Harajat turi — xarajat oynasida birinchi qatorga o'zi qo'yiladi, summani kirituvchi yozadi",费用记为欠该往来单位的款项并计入订单成本。费用类型自动填入费用窗口第一行，金额由录入人填写

@@ -12,6 +12,7 @@
   "peregruz_malumot",
   "peregruz_sent",
   "invoice",
+  "ed",
   "cmr",
   "co"
  ],
@@ -71,6 +72,13 @@
    "columns": 2
   },
   {
+   "fieldname": "ed",
+   "fieldtype": "Attach",
+   "label": "ED",
+   "description": "Eksport deklaratsiyasi — shu zavod invoice'i bo'yicha (brokerga ko'rinmaydi)",
+   "permlevel": 2
+  },
+  {
    "fieldname": "cmr",
    "fieldtype": "Attach",
    "label": "CMR",
@@ -83,12 +91,13 @@
    "label": "CO",
    "in_list_view": 1,
    "columns": 1,
-   "permlevel": 2
+   "permlevel": 2,
+   "hidden": 1
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-12-03 10:00:00.000000",
+ "modified": "2026-12-09 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "LD CO Zavod",

@@ -52,15 +52,13 @@ class KZReysXarajati(Document):
 		return bool(self.order and frappe.db.get_value("Order", self.order, "xavfli_yuk"))
 
 	def snapshot_insurance(self):
-		"""Sug'urta boshlang'ich qiymati — Settings'dan: faqat reys ochilganda yoki Settings'da summa
-		keyin berilganda (fill_insurance), hali 0 va yuk yetib bormagan bo'lsa. Summa har reysda qo'lda
-		o'zgaradi (2026-12-07) — qo'lda qo'yilgan qiymat (0 ham) qayta yozilmaydi."""
+		"""Sug'urta summasi har reysda qo'lda yoziladi (2026-12-09: Settings'da summa yo'q); Settings'dan
+		faqat valyuta — yangi reysda, summa hali kiritilmagan bo'lsa."""
 		if flt(self.sugurta_summa) or self.fakt_yetib_borgan:
 			return
-		settings = frappe.get_cached_doc("Logistika Settings")
-		if flt(settings.get("kz_sugurta_summasi")):
-			self.sugurta_summa = flt(settings.kz_sugurta_summasi)
-			self.sugurta_valyutasi = settings.get("kz_sugurta_valyutasi") or self.sugurta_valyutasi
+		valyuta = frappe.get_cached_doc("Logistika Settings").get("kz_sugurta_valyutasi")
+		if valyuta:
+			self.sugurta_valyutasi = valyuta
 
 	def total(self):
 		"""Jami — `valyuta`da: haydovchi + ovqat puli + sug'urta (boshqa valyutada bo'lsa kurs bilan)."""

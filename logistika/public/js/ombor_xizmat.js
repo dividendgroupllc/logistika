@@ -7,12 +7,19 @@ frappe.provide("logistika.ombor_xizmat");
 
 logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 	if (frm.doc.docstatus !== 1 || !frappe.perm.has_perm(frm.doctype, 1, "write")) return;
-	frm.add_custom_button(__("💵 Xarajatlarni kiritish"), () => {
+	frm.add_custom_button(__("💵 Xarajatlarni kiritish"), () =>
+		frappe.call("logistika.erp_for_logistics.ombor_xizmat.cost_defaults", { doctype: frm.doctype }).then((r) => open_dialog(r.message || {}))
+	);
+
+	// 2026-12-09: Settings'da narx yo'q — bo'sh hujjatda birinchi qatorga xizmat va kontragent qo'yiladi, summani kirituvchi yozadi.
+	function open_dialog(defaults) {
+		const rows = (frm.doc[table] || []).map((r) => ({ harajat_turi: r.harajat_turi, summa: r.summa, kontragent: r.kontragent, izoh: r.izoh }));
+		if (!rows.length && defaults.harajat_turi) rows.push({ harajat_turi: defaults.harajat_turi, kontragent: defaults.kontragent });
 		const d = new frappe.ui.Dialog({
 			title: __("Xarajatlar — {0}", [frm.doc.name]),
 			size: "large",
 			fields: [
-				{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent (kimdan qarz)"), default: frm.doc.kontragent, description: __("Qatorda kontragent bo'lmasa — shu") },
+				{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent (kimdan qarz)"), default: frm.doc.kontragent || defaults.kontragent, description: __("Qatorda kontragent bo'lmasa — shu") },
 				{ fieldname: "cb", fieldtype: "Column Break" },
 				{ fieldname: "valyuta", fieldtype: "Link", options: "Currency", label: __("Xarajatlar valyutasi"), default: frm.doc.valyuta },
 				{ fieldname: "sb", fieldtype: "Section Break" },
@@ -21,7 +28,7 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 					fieldtype: "Table",
 					label: __("Xarajatlar"),
 					in_place_edit: true,
-					data: (frm.doc[table] || []).map((r) => ({ harajat_turi: r.harajat_turi, summa: r.summa, kontragent: r.kontragent, izoh: r.izoh })),
+					data: rows,
 					fields: [
 						{
 							fieldname: "harajat_turi",
@@ -59,5 +66,5 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 			},
 		});
 		d.show();
-	});
+	}
 };

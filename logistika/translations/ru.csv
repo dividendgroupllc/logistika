@@ -2354,3 +2354,27 @@ KZ ortish rejasi,План погрузки KZ
 "Truck Dispatch'da shu reja tanlanganda o'zi to'ladi (""🚛 Mashina biriktirish"" tugmasi)","Заполняется автоматически, когда этот план выбран в Truck Dispatch (кнопка «🚛 Привязать машину»)"
 {0} omborchiga ko'rinadi,{0} теперь видна кладовщику
 {0} omborchidan yashirildi,{0} скрыта от кладовщика
+Kamida bitta zavod qatorini belgilang,Отметьте хотя бы одну строку завода
+ED va CMR tayyor deb belgilangan — o'zgartirilmaydi,ED и CMR отмечены как готовые — изменить нельзя
+"Invoice, ED yoki CMR yetishmaydi: {0}","Не хватает инвойса, ED или CMR: {0}"
+CO endi yuritilmaydi,CO больше не ведётся
+Pekin invoice keldi — ED va CMR tayyorlang,Пришёл пекинский инвойс — подготовьте ED и CMR
+hamma zavod invoice'lari keldi — ED va CMR tayyorlang,пришли инвойсы всех заводов — подготовьте ED и CMR
+Summani kiriting,Введите сумму
+Akt peregruz xizmati (hisob),Услуга «Акт перегруза» (счёт)
+TIR karnet xizmati (hisob),Услуга «TIR карнет» (счёт)
+Logistika Settings'da tashqi broker kontragenti tanlanmagan,В Logistika Settings не выбран контрагент внешнего брокера
+"tranzit rasmiylashtirildi: {0}, {1} {2}","транзит оформлен: {0}, {1} {2}"
+"Tashqi broker ""Tayyor"" bosganda summa shu xizmat bilan Dokument xarajatlariga yoziladi","Когда внешний брокер нажимает «Готово», сумма записывается в расходы на документы с этой услугой"
+Eksport deklaratsiyasi — shu zavod invoice'i bo'yicha (brokerga ko'rinmaydi),Экспортная декларация — по инвойсу этого завода (брокеру не видна)
+"Pekin invoice bo'yicha ED va CMR'ni yuklang (zavodlarni belgilab — birdan) va ""tayyor"" deb belgilang.",Загрузите ED и CMR по пекинскому инвойсу (отметив заводы — сразу) и отметьте «готово».
+"Hujjatlarni ko'rib chiqing va ""Tayyor""ni bosing: Akt peregruz yoki TIR karnetni tanlab summani yozing.",Проверьте документы и нажмите «Готово»: выберите Акт перегруза или TIR карнет и укажите сумму.
+Summa ({0}),Сумма ({0})
+CMR yuklash,Загрузить CMR
+Hammasini belgilash,Отметить все
+Avval zavod qatorlarini belgilang,Сначала отметьте строки заводов
+{0} ta zavodga yuklandi,Загружено для заводов: {0}
+{0} faylini olib tashlaysizmi?,Удалить файл {0}?
+ED,ED
+2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi,Не используется с 2026-12-09: сумма вводится вручную в каждом документе
+"Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Harajat turi — xarajat oynasida birinchi qatorga o'zi qo'yiladi, summani kirituvchi yozadi","Расход записывается долгом этому контрагенту и переходит в себестоимость заказа. Вид расхода подставляется в первую строку окна расходов, сумму вводит исполнитель"

@@ -37,6 +37,8 @@
   "cb_qarz",
   "kz_kontragenti",
   "tashqi_broker_kontragenti",
+  "ld_akt_peregruz_hisobi",
+  "ld_tir_karnet_hisobi",
   "tolovchi_section",
   "tolovchi_xitoy_haydovchi",
   "tolovchi_sugurta",
@@ -303,6 +305,20 @@
    "options": "Supplier"
   },
   {
+   "fieldname": "ld_akt_peregruz_hisobi",
+   "fieldtype": "Link",
+   "options": "Account",
+   "label": "Akt peregruz xizmati (hisob)",
+   "description": "Tashqi broker \"Tayyor\" bosganda summa shu xizmat bilan Dokument xarajatlariga yoziladi"
+  },
+  {
+   "fieldname": "ld_tir_karnet_hisobi",
+   "fieldtype": "Link",
+   "options": "Account",
+   "label": "TIR karnet xizmati (hisob)",
+   "description": "Tashqi broker \"Tayyor\" bosganda summa shu xizmat bilan Dokument xarajatlariga yoziladi"
+  },
+  {
    "description": "Tanlangan xodimning \"Mening ishim\"ida shu kontragentlarga qarzlar ro'yxati va \"To'lash\" (Kassa) chiqadi.",
    "fieldname": "tolovchi_section",
    "fieldtype": "Section Break",
@@ -358,7 +374,9 @@
    "fieldname": "kz_sugurta_summasi",
    "fieldtype": "Currency",
    "label": "KZ sug'urta — boshlang'ich summa",
-   "options": "kz_sugurta_valyutasi"
+   "options": "kz_sugurta_valyutasi",
+   "hidden": 1,
+   "description": "2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi"
   },
   {
    "fieldname": "kz_sugurta_valyutasi",
@@ -423,7 +441,7 @@
    "options": "User"
   },
   {
-   "description": "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Narx berilsa — har bir tushirish/ortish hujjatiga o'zi qo'shiladi",
+   "description": "Xarajat shu kontragentga qarz bo'lib yoziladi va Order tannarxiga o'tadi. Harajat turi — xarajat oynasida birinchi qatorga o'zi qo'yiladi, summani kirituvchi yozadi",
    "fieldname": "ombor_xizmat_section",
    "fieldtype": "Section Break",
    "label": "Ombor xizmatlari — tushirish va ortish"
@@ -438,7 +456,9 @@
    "fieldname": "tushirish_narxi",
    "fieldtype": "Currency",
    "label": "Tushirib olish narxi (bir fura)",
-   "options": "ombor_xizmat_valyuta"
+   "options": "ombor_xizmat_valyuta",
+   "hidden": 1,
+   "description": "2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi"
   },
   {
    "fieldname": "tushirish_harajat_turi",
@@ -460,7 +480,9 @@
    "fieldname": "ortish_narxi",
    "fieldtype": "Currency",
    "label": "Ortish narxi (bir KZ fura)",
-   "options": "ombor_xizmat_valyuta"
+   "options": "ombor_xizmat_valyuta",
+   "hidden": 1,
+   "description": "2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi"
   },
   {
    "fieldname": "ortish_harajat_turi",
@@ -521,11 +543,12 @@
   },
   {
    "default": "600",
-   "description": "Chek buxgalterga yuborilganda summa avtomatik shu bo'ladi",
+   "description": "2026-12-09 dan ishlatilmaydi: summa har hujjatda qo'lda yoziladi",
    "fieldname": "broker_xizmat_summa",
    "fieldtype": "Currency",
    "label": "Broker xizmati narxi",
-   "options": "broker_xizmat_valyuta"
+   "options": "broker_xizmat_valyuta",
+   "hidden": 1
   },
   {
    "default": "CNY",
@@ -576,7 +599,8 @@
    "fieldname": "ld_co_xodimi",
    "fieldtype": "Link",
    "label": "CO xodimi",
-   "options": "User"
+   "options": "User",
+   "hidden": 1
   },
   {
    "description": "Tranzit rasmiylashtiruvi (Akt peregruza / TIR karnet)",
@@ -674,7 +698,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-09 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

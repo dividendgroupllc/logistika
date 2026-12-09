@@ -151,7 +151,7 @@ def rows(include_delivered=1):
 		for r in frappe.get_all(
 			"Logistic Documentation",
 			filters={"order": ["in", order_names], "docstatus": ["<", 2]},
-			fields=["order", "kz_truck", "status", "ed_cmr_tayyor", "co_tayyor"],
+			fields=["order", "kz_truck", "status", "ed_cmr_tayyor"],
 			order_by="creation asc",
 		)
 	}
@@ -215,7 +215,6 @@ def rows(include_delivered=1):
 					"xeh": xeh.get((d.order, truck)),
 					"ld": doc.status,
 					"ed": doc.ed_cmr_tayyor or 0,
-					"co": doc.co_tayyor or 0,
 					"transit": tr.name,
 					"holati": tr.holati,
 					"chiqdi": getdate(tr.yolga_chiqqan_vaqt) if tr.yolga_chiqqan_vaqt else None,

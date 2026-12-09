@@ -156,7 +156,7 @@
    "depends_on": "eval:!['Qoralama','Invoice kutilmoqda'].includes(doc.status)",
    "fieldname": "sec_hujjat",
    "fieldtype": "Section Break",
-   "label": "ED, CMR, CO"
+   "label": "ED va CMR"
   },
   {
    "fieldname": "ed",
@@ -188,7 +188,8 @@
    "fieldtype": "Attach",
    "label": "CO (eski — bitta fayl)",
    "no_copy": 1,
-   "permlevel": 2
+   "permlevel": 2,
+   "hidden": 1
   },
   {
    "default": "0",
@@ -197,7 +198,8 @@
    "label": "CO tayyor ✓",
    "no_copy": 1,
    "read_only": 1,
-   "permlevel": 2
+   "permlevel": 2,
+   "hidden": 1
   },
   {
    "fieldname": "co_zavodlar",
@@ -341,7 +343,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-06 21:00:00.000000",
+ "modified": "2026-12-09 18:10:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistic Documentation",

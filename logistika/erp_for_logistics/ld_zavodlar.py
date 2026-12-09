@@ -76,17 +76,14 @@ def sync_co_rows(doc):
 		doc.set("co_zavodlar", rows)
 
 
-def validate_co_changes(doc, before, editable_statuses, require_step):
-	"""Qo'lda: zavodlar ro'yxati o'zgarmaydi; CO fayli faqat CO qadamida va CO holatlarida."""
+def validate_co_changes(doc, before):
+	"""Qo'lda: zavodlar ro'yxati o'zgarmaydi; CO 2026-12-09 dan yuritilmaydi — fayli o'zgarmaydi."""
 	before_rows = {r.zavod: r.co or None for r in before.get("co_zavodlar") or []}
 	rows = {r.zavod: r.co or None for r in doc.get("co_zavodlar") or []}
 	if list(rows) != list(before_rows):
 		frappe.throw(_("CO zavodlari ro'yxati qo'lda o'zgartirilmaydi — u shu KZ furadagi pekin listlardan olinadi"))
-	if rows == before_rows:
-		return
-	if doc.status not in editable_statuses:
-		frappe.throw(_('"{0}" faqat {1} holatida o\'zgartiriladi').format(_("CO"), ", ".join(_(s) for s in editable_statuses)))
-	require_step(doc, "co")
+	if rows != before_rows:
+		frappe.throw(_("CO endi yuritilmaydi"))
 
 
 def missing_co(doc):

@@ -180,14 +180,19 @@ class TestKzReja(base.TestTannarx):
 			self.assertTrue(level1["Buxgalter yordamchisi"].read, dt)
 
 	def test_settings_supplier_default_cost_becomes_debt(self):
+		"""2026-12-09: Settings'da narx yo'q — xizmat (harajat turi) va kontragent; summani kirituvchi yozadi."""
+		from logistika.erp_for_logistics import ombor_xizmat
+
 		supplier = base.ensure_supplier("_T Tushiruvchi", ensure_supplier_group("_T Ombor xizmati"))
 		frappe.db.set_single_value("Logistika Settings", {
 			"tushirish_kontragenti": supplier, "tushirish_narxi": 300, "tushirish_harajat_turi": self.acc.tushirish_leaf, "ombor_xizmat_valyuta": "USD"})
 		od = self._od(20)
 		wi = self._intake([(od, 100)])
 		self.assertEqual(wi.kontragent, supplier)
-		self.assertEqual([r.summa for r in wi.tushirish_xarajatlari], [300])
+		self.assertEqual(wi.tushirish_xarajatlari, [])  # eski narx maydoni endi qo'shilmaydi
 		self.assertEqual(wi.foydalanuvchi, "Administrator")
+		self.assertEqual(ombor_xizmat.cost_defaults("Warehouse Intake"), {"harajat_turi": self.acc.tushirish_leaf, "kontragent": supplier})
+		ombor_xizmat.save_costs("Warehouse Intake", wi.name, [{"harajat_turi": self.acc.tushirish_leaf, "summa": 300}])
 		je = frappe.get_doc("Journal Entry", wi.reload().tannarx_je)
 		self.assertIn(("Supplier", supplier), {(a.party_type, a.party) for a in je.accounts if a.credit})
 
