@@ -112,6 +112,30 @@ class TestXehHujjatlar(base.TestXitoyEksport):
 		self.assertEqual(self.status(doc), "To'lovchi tanlanmoqda")
 		self.assertIn(self.log, self.notify.call_args[0][0])
 
+	def test_one_ed_for_several_factories(self):
+		"""2026-12-09: broker bitta ED faylini belgilangan zavodlarga birdan yuklaydi va "ED tayyor"ni
+		birdan bosadi; ED ichki logistikaga baribir yopiq."""
+		from frappe.core.doctype.file.utils import find_file_by_url
+
+		paket, x1, x2 = self.two()
+		for x in (x1, x2):
+			self.as_(self.log, xeh.send_to_broker, x)
+		url = self.broker_file(frappe._dict(name=x1), name="umumiy_ed.txt")
+		with self.assertRaises(frappe.PermissionError):
+			self.as_(self.log, xeh_paket.upload_ed, paket, url, frappe.as_json([x1, x2]))
+		with self.assertRaises(frappe.ValidationError):
+			self.as_(self.broker, xeh_paket.upload_ed, paket, self.paket_file(paket, "ochiq.txt"), frappe.as_json([x1, x2]))
+		res = self.as_(self.broker, xeh_paket.upload_ed, paket, url, frappe.as_json([x1, x2]))
+		self.assertEqual(sorted(res["ok"]), sorted([x1, x2]))
+		for x in (x1, x2):
+			holder = frappe.db.get_value(XEH, x, "eksport_hujjat")
+			self.assertEqual(frappe.db.get_value(xeh.HOLDER, holder, "fayl"), url)
+			self.assertEqual(frappe.db.get_value(XEH, x, "status"), "Brokerda")
+		self.assertFalse(self.as_(self.log, find_file_by_url, url))
+		res = self.as_(self.broker, xeh_paket.bulk, paket, "ed_ready", frappe.as_json([x1, x2]))
+		self.assertEqual(len(res["ok"]), 2)
+		self.assertEqual({frappe.db.get_value(XEH, x, "status") for x in (x1, x2)}, {"To'lovchi tanlanmoqda"})
+
 	# ---------- to'lov ----------
 	def test_factory_and_client_both_pay_own_amounts(self):
 		doc = self.new_doc()

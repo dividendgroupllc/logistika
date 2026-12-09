@@ -188,7 +188,7 @@ def _each(xehs, fn):
 @frappe.whitelist()
 def bulk(name, action, xehs, fayl=None, kim_tolaydi=None, izoh=None, zavod_summa=None, mijoz_summa=None, valyuta=None):
 	"""Belgilangan qatorlarga bitta amal: license (bitta fayl), send (brokerga), payer (kim to'laydi —
-	har qatorga shu summalar), skip ("Biz qilmaymiz" — izoh bilan)."""
+	har qatorga shu summalar), skip ("Biz qilmaymiz" — izoh bilan), ed_ready (broker: "ED tayyor")."""
 	xm = _xm()
 	xehs = _own_rows(_paket(name), xehs)
 	actions = {
@@ -196,12 +196,36 @@ def bulk(name, action, xehs, fayl=None, kim_tolaydi=None, izoh=None, zavod_summa
 		"send": lambda x: xm.send_to_broker(x),
 		"payer": lambda x: xm.set_payer(x, kim_tolaydi, zavod_summa, mijoz_summa, valyuta),
 		"skip": lambda x: xm.skip(x, izoh),
+		"ed_ready": lambda x: xm.ed_ready(x),
 	}
 	if action not in actions:
 		frappe.throw(_("Noma'lum amal"))
 	if action == "skip" and not (izoh or "").strip():
 		frappe.throw(_("Nega qilmasligimiz izohini yozing"))
 	return _each(xehs, actions[action])
+
+
+@frappe.whitelist(methods=["POST"])
+def upload_ed(name, fayl, xehs):
+	"""Broker bitta ED faylini belgilangan zavod qatorlariga birdan yuklaydi (2026-12-09). Fayl
+	qatorlardan birining yopiq saqlovida bo'lishi kerak (paketga emas — paket ichki logistikaga ochiq);
+	qolganlarining yopiq saqloviga nusxasi biriktiriladi. Holat o'zgarmaydi — "ED tayyor" alohida."""
+	from logistika.erp_for_logistics import topshiriq
+
+	xm = _xm()
+	xm._require_role(xm.BROKER)
+	xehs = _own_rows(_paket(name), xehs)
+	holders = dict(frappe.get_all(xm.HOLDER, filters={"hujjat": ["in", xehs]}, fields=["hujjat", "name"], as_list=True))
+	if not (fayl and frappe.db.exists("File", {"file_url": fayl, "attached_to_doctype": xm.HOLDER, "attached_to_name": ["in", list(holders.values()) or [""]], "is_private": 1})):
+		frappe.throw(_("ED faylini \"ED yuklash\" oynasi orqali yopiq (private) holda yuklang"))
+
+	def attach(x):
+		holder = xm.prepare_export_upload(x)
+		if not frappe.db.exists("File", {"file_url": fayl, "attached_to_doctype": xm.HOLDER, "attached_to_name": holder}):
+			topshiriq.release_file(fayl, xm.HOLDER, xm.HOLDER, holder, "fayl")
+		xm.upload_export_document(x, fayl)
+
+	return _each(xehs, attach)
 
 
 # ---------------------------------------------------------------- hujjatlar (2026-12-09) ----------

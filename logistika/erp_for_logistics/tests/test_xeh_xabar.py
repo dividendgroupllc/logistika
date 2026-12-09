@@ -75,6 +75,20 @@ class TestXehXabar(base.TestXitoyEksport):
 		row = self.as_(self.broker, xeh_paket.board, paket)[0]
 		self.assertEqual(row["xabar"], {"jami": 1, "yangi": 0})
 
+	def test_list_shows_package_message_counts(self):
+		"""2026-12-09: paketlar ro'yxatidagi 💬 belgisi — paket ichidagi hamma zavod qatorlari yozishmasi."""
+		doc = self.ready()
+		paket = xeh_paket.ensure(doc.order, "_T E1", doc.name)
+		self.as_(self.broker, xeh_xabar.send, doc.name, "1")
+		self.as_(self.broker, xeh_xabar.send, doc.name, "2")
+		self.assertEqual(self.as_(self.log, xeh_xabar.paket_counts, frappe.as_json([paket]))[paket], {"jami": 2, "yangi": 2})
+		self.assertEqual(self.as_(self.broker, xeh_xabar.paket_counts, frappe.as_json([paket]))[paket], {"jami": 2, "yangi": 0})
+		with self.assertRaises(frappe.PermissionError):
+			self.as_(self.bux, xeh_xabar.paket_counts, frappe.as_json([paket]))
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "xitoy_eksport_paketi", "xitoy_eksport_paketi_list.js")).read()
+		self.assertIn("paket_counts", js)
+		self.assertIn("comment-count", js)
+
 	def test_mening_ishim_lists_new_messages(self):
 		doc = self.ready()
 		paket = xeh_paket.ensure(doc.order, "_T E1", doc.name)

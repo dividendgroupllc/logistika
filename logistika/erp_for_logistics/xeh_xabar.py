@@ -123,3 +123,22 @@ def unread(side):
 		item["soni"] += 1
 		item["oxirgi"] = r.matn or "📎 " + (r.fayl or "").rsplit("/", 1)[-1]
 	return out
+
+
+@frappe.whitelist()
+def paket_counts(pakets):
+	"""Paketlar ro'yxatidagi 💬 belgisi (2026-12-09): {paket: {"jami", "yangi"}} — paket ichidagi hamma
+	zavod qatorlari yozishmasi; "yangi" — qarshi tomondan, hali ochilmagan."""
+	side = my_side()
+	if not side:
+		raise frappe.PermissionError(_("Yozishma faqat broker va ichki logistika uchun"))
+	pakets = frappe.parse_json(pakets) if isinstance(pakets, str) else list(pakets or [])
+	rows = frappe.get_all(QATOR, filters={"parenttype": PAKET, "parent": ["in", pakets or [""]]}, fields=["parent", "xitoy_eksport_hujjati"])
+	per_xeh = counts([r.xitoy_eksport_hujjati for r in rows], side)
+	out = {p: {"jami": 0, "yangi": 0} for p in pakets}
+	for r in rows:
+		c = per_xeh.get(r.xitoy_eksport_hujjati)
+		if c:
+			out[r.parent]["jami"] += c["jami"]
+			out[r.parent]["yangi"] += c["yangi"]
+	return out

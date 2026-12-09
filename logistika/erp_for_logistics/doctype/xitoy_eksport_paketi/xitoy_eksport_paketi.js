@@ -73,6 +73,10 @@ function board_html(frm, rows) {
 			__("Biz qilmaymiz")
 		)}${btn("bulk_payer", __("Kim to'laydi?"))}</div>`;
 	}
+	// 2026-12-09: bitta ED bir nechta zavodga — broker belgilangan qatorlarga birdan yuklaydi.
+	if (broker) {
+		head += `<div class="mb-2">${__("Belgilanganlarga")}: ${btn("bulk_ed", "📄 " + __("ED yuklash"), null, "btn-primary")}${btn("bulk_ed_ready", "✅ " + __("ED tayyor"))}</div>`;
+	}
 	const body = rows
 		.map((x, i) => {
 			const acts = [];
@@ -375,9 +379,39 @@ function board_action(frm, act, row, picked, rows) {
 		});
 	}
 	if (act === "bulk_docs") return ask_docs(frm, rows, picked);
+	if (act === "bulk_ed") return bulk_ed(frm, rows, picked, done);
+	if (act === "bulk_ed_ready")
+		return picked.length ? frappe.confirm(__("Belgilangan zavodlar ED'si tayyor — ichki logistikaga yuborilsinmi?"), () => bulk("ed_ready")) : bulk("ed_ready");
 	if (act === "bulk_send") return bulk("send");
 	if (act === "bulk_skip") return picked.length ? ask_skip((izoh) => bulk("skip", { izoh })) : bulk("skip");
 	if (act === "bulk_payer") return picked.length ? ask_payer(frm, null, (v) => bulk("payer", v)) : bulk("payer");
+}
+
+// Bitta ED fayli belgilangan zavodlarga: fayl birinchi qatorning yopiq saqloviga yuklanadi (paketga
+// emas — paket ichki logistikaga ochiq), qolganlariga server nusxasini biriktiradi.
+function bulk_ed(frm, rows, picked, done) {
+	if (!picked.length) {
+		frappe.msgprint(__("Avval qatorlarni belgilang"));
+		return;
+	}
+	const first = rows.find((x) => picked.includes(x.xeh) && [ST.b, ST.t].includes(x.status));
+	if (!first) {
+		frappe.msgprint(__("Belgilangan qatorlar brokerda emas"));
+		return;
+	}
+	frappe.call(`${XEHM}.prepare_export_upload`, { name: first.xeh }).then((r) => {
+		new frappe.ui.FileUploader({
+			doctype: "Xitoy Eksport Yopiq Fayl",
+			docname: r.message,
+			fieldname: "fayl",
+			allow_toggle_private: false,
+			make_attachments_public: false,
+			on_success: (file) =>
+				frappe
+					.call({ method: `${XEP}.upload_ed`, args: { name: frm.doc.name, fayl: file.file_url, xehs: JSON.stringify(picked) }, freeze: true })
+					.then((res) => show_result(res.message, done)),
+		});
+	});
 }
 
 // Kim to'laydi (2026-12-09): zavod, mijoz yoki ikkalasi — summani ichki logistika yozadi (Settings'dan emas).

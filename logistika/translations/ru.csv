@@ -2324,3 +2324,7 @@ Zavod omborgacha o'zi yetkazadi,Завод сам доставляет до ск
 Belgilansa — KZ reysida sug'urta qilinmaydi (sug'urta summasi 0),Если отмечено — рейс KZ не страхуется (сумма страховки 0)
 "Belgilansa — Order Detail (Xitoy furasi) ochilmaydi: omborchi qaysi fura qachon kelganini rasm bilan qabul qiladi (""Zavod olib kelgan yuk"")","Если отмечено — Order Detail (китайская фура) не открывается: кладовщик принимает с фото, какая фура и когда пришла («Груз, привезённый заводом»)"
 "Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi. Order'da ""Xavfli yuk"" belgilangan bo'lsa — sug'urta qilinmaydi (0).",Вводится отдельно для каждого рейса. Если сумма есть в Logistika Settings — ставится как начальное значение при открытии рейса. Если в заказе отмечен «Опасный груз» — не страхуется (0).
+Belgilangan zavodlar ED'si tayyor — ichki logistikaga yuborilsinmi?,ЭД отмеченных заводов готовы — отправить во внутреннюю логистику?
+Belgilangan qatorlar brokerda emas,Отмеченные строки не у брокера
+"ED faylini ""ED yuklash"" oynasi orqali yopiq (private) holda yuklang",Загрузите файл ЭД через окно «Загрузить ЭД» как закрытый (private)
+Zavod qatorlaridagi yozishma,Переписка по строкам заводов

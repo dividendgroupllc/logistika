@@ -2307,3 +2307,7 @@ Zavod omborgacha o'zi yetkazadi,工厂自行送到仓库
 Belgilansa — KZ reysida sug'urta qilinmaydi (sug'urta summasi 0),勾选后——哈萨克斯坦行程不投保（保险金额为 0）
 "Belgilansa — Order Detail (Xitoy furasi) ochilmaydi: omborchi qaysi fura qachon kelganini rasm bilan qabul qiladi (""Zavod olib kelgan yuk"")",勾选后——不创建 Order Detail（中国卡车）：仓库管理员用照片记录哪辆卡车何时到达（“工厂送来的货物”）
 "Har reysga alohida kiritiladi. Logistika Settings'da summa bo'lsa — reys ochilganda boshlang'ich qiymat sifatida qo'yiladi. Order'da ""Xavfli yuk"" belgilangan bo'lsa — sug'urta qilinmaydi (0).",每个行程单独填写。若 Logistika Settings 中有金额——行程开启时作为初始值。若订单标记为“危险货物”——不投保（0）。
+Belgilangan zavodlar ED'si tayyor — ichki logistikaga yuborilsinmi?,所选工厂的 ED 已就绪——发送给内部物流吗？
+Belgilangan qatorlar brokerda emas,所选行不在报关员处
+"ED faylini ""ED yuklash"" oynasi orqali yopiq (private) holda yuklang",请通过“上传 ED”窗口以私有方式上传 ED 文件
+Zavod qatorlaridagi yozishma,各工厂行的沟通记录
