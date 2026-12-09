@@ -2374,3 +2374,24 @@ Xizmat ro'yxatda bo'lmasa — shu kontragent,服务不在列表中时 — 使用
 2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu),自2026-12-09起：使用上方服务列表（列表为空时使用此项）
 Ombor Xizmat Turi,仓库服务类型
 "Qidirish (mijoz, Order, Xitoy fura, ombor, manzil)",搜索（客户、订单、中国货车、仓库、地址）
+Yuk tannarxi,货物成本
+Yuk tannarxini ko'rish huquqingiz yo'q,您无权查看货物成本
+CN sug'urta,中国保险
+Ombor tushirish,仓库卸货
+Ombor ortish,仓库装货
+KZ sug'urta,哈国保险
+{0} → USD kursi topilmadi ({1}): Currency Exchange'ga kiriting,未找到{0}→USD汇率（{1}）：请在Currency Exchange中录入
+Dan (Order sanasi),起（订单日期）
+Gacha,止
+Excel,Excel
+Jami yuk,货物总计
+O'rtacha 1 tonna,每吨平均
+tannarx / tonna,成本/吨
+"Qidirish: Order, mijoz, fura",搜索：订单、客户、货车
+"Summalar USD'da (kompaniya valyutasidan yozuv sanasidagi kurs bilan). Fura omborga kelgach sug'urta va fura puli, yetib borgach KZ reys xarajati yoziladi. Qatorni bosing — har yuk va hujjatlar.",金额为美元（按记账日汇率从公司币种换算）。保险和货车费在到仓后记账，哈国运输费用在送达后记账。点击行查看每批货物和单据。
+1 tonna,每吨
+Yuklar (Order Detail),货物（Order Detail）
+Hujjatlar — xarajat qayerdan keldi,单据 — 费用来源
+Jami (USD),合计（美元）
+1 tonna (USD),每吨（美元）
+"Yuk tannarxi (turlar bo'yicha, USD)",货物成本（按类型，美元）

@@ -2391,3 +2391,24 @@ Xizmat ro'yxatda bo'lmasa — shu kontragent,Если услуги нет в с�
 2026-12-09 dan: yuqoridagi xizmatlar ro'yxati ishlatiladi (ro'yxat bo'sh bo'lsa — shu),С 2026-12-09: используется список услуг выше (если список пуст — это поле)
 Ombor Xizmat Turi,Вид складской услуги
 "Qidirish (mijoz, Order, Xitoy fura, ombor, manzil)","Поиск (клиент, Order, китайская фура, склад, адрес)"
+Yuk tannarxi,Себестоимость груза
+Yuk tannarxini ko'rish huquqingiz yo'q,У вас нет права просматривать себестоимость груза
+CN sug'urta,CN страховка
+Ombor tushirish,Разгрузка на складе
+Ombor ortish,Погрузка на складе
+KZ sug'urta,KZ страховка
+{0} → USD kursi topilmadi ({1}): Currency Exchange'ga kiriting,Курс {0} → USD не найден ({1}): добавьте в Currency Exchange
+Dan (Order sanasi),С (дата Order)
+Gacha,По
+Excel,Excel
+Jami yuk,Итого груз
+O'rtacha 1 tonna,Средняя за 1 тонну
+tannarx / tonna,себестоимость / тонна
+"Qidirish: Order, mijoz, fura","Поиск: Order, клиент, фура"
+"Summalar USD'da (kompaniya valyutasidan yozuv sanasidagi kurs bilan). Fura omborga kelgach sug'urta va fura puli, yetib borgach KZ reys xarajati yoziladi. Qatorni bosing — har yuk va hujjatlar.","Суммы в USD (из валюты компании по курсу на дату записи). Страховка и оплата фуры записываются после прибытия на склад, расходы KZ рейса — после доставки. Нажмите на строку — каждый груз и документы."
+1 tonna,1 тонна
+Yuklar (Order Detail),Грузы (Order Detail)
+Hujjatlar — xarajat qayerdan keldi,Документы — откуда расход
+Jami (USD),Итого (USD)
+1 tonna (USD),1 тонна (USD)
+"Yuk tannarxi (turlar bo'yicha, USD)","Себестоимость груза (по видам, USD)"

@@ -31,6 +31,7 @@ class OrderFoydasi {
 			}),
 		};
 		this.page.set_secondary_action(__("Batafsil hisobot"), () => frappe.set_route("query-report", "Order Tannarxi"));
+		this.page.add_inner_button(__("Yuk tannarxi (turlar bo'yicha, USD)"), () => frappe.set_route("yuk-tannarxi"));
 		this.page.set_primary_action(__("Yangilash"), () => this.load(), "refresh");
 		this.$body = $(`<div class="order-foydasi"></div>`).appendTo(this.page.main);
 		this.$body.on("click", ".of-row", (e) => {
