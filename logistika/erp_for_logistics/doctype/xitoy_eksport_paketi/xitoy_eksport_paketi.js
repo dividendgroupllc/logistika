@@ -24,6 +24,7 @@ function xesc(v) {
 
 frappe.ui.form.on("Xitoy Eksport Paketi", {
 	refresh(frm) {
+		logistika.ombor_rasm.ortish_paneli(frm); // ombordan ortish rasmlari (2026-12-10)
 		frm.disable_save();
 		if (frm.is_new()) return;
 		render_board(frm);

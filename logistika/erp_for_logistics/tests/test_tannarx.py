@@ -258,8 +258,8 @@ class TestTannarx(FrappeTestCase):
 		china_total = 1000 * CNY_RATE
 
 		kzt_a = self._transit(KZ_A, sugurta_summa=50)
-		# KZ sug'urtasi yetib borganda yoziladi (2026-12-04) — hozircha faqat ortish xarajati.
-		self.assertAlmostEqual(sum(r.summa for r in self._rows(od.name, kz_fura=KZ_A, turi="Kirim")), 100 * CNY_RATE)
+		# KZ sug'urtasi yozilishi bilan aktivga (2026-12-10; avval — yetib borganda): ortish + sug'urta.
+		self.assertAlmostEqual(sum(r.summa for r in self._rows(od.name, kz_fura=KZ_A, turi="Kirim")), 50 + 100 * CNY_RATE)
 		self._deliver(kzt_a)
 		kzt_a.reload()
 		out = self._rows(od.name, turi="Chiqim")

@@ -23,6 +23,7 @@ frappe.ui.form.on("Warehouse Intake", {
 			.then((r) => r.message && frm.set_value("ombor", r.message));
 	},
 	refresh(frm) {
+		logistika.ombor_rasm.galereya(frm); // rasmlar bosilsa ochiladi (2026-12-10)
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__("📥 Pekin list'dan tortish"), () => pull_from_order_details(frm), __("Yuklar"));
 		}

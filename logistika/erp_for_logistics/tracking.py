@@ -304,3 +304,18 @@ def mark_kz_arrived(kz_transit, izoh=None, sana=None, yuborish=1):
 		except Exception:
 			frappe.log_error(title=f"Yetib bordi xabari yuborilmadi: {doc.name}")
 	return {"holati": doc.holati, "sent": sent}
+
+
+@frappe.whitelist(methods=["POST"])
+def undo_kz_arrived(kz_transit):
+	"""Adashib "✅ Yetib bordi" bosilgan bo'lsa (2026-12-10): sana o'chiriladi — fura yana "Yo'lda",
+	kuzatuv ro'yxatiga qaytadi, Order Detail'lar "В пути к доставке"ga, reys xarajati yozuvi qaytariladi
+	(sotuv qilingan bo'lsa — avval Sales Invoice bekor qilinsin). "Yetib bordi" qatorlari o'chiriladi."""
+	doc = frappe.get_doc("KZ Transit", kz_transit, for_update=True)
+	doc.check_permission("write")
+	if doc.holati != "Yakunlangan" or not doc.fakt_yetib_borgan:
+		frappe.throw(_("{0} yetib bormagan — qaytaradigan narsa yo'q").format(doc.kz_truck or doc.name))
+	doc.fakt_yetib_borgan = None
+	doc.set("slijeniya", [r for r in doc.slijeniya if not cstr(r.joylashuv).startswith("Yetib bordi")])
+	doc.save()
+	return {"holati": doc.holati}

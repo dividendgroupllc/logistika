@@ -2473,3 +2473,18 @@ Yetib borgan sana,Дата прибытия
 Mijozga xabar yuborish,Отправить сообщение клиенту
 {0} yetib bordi,{0} прибыл
 {0} yo'lda emas yoki allaqachon yetib borgan,{0} не в пути или уже прибыл
+↩ Yetib bormagan (qaytarish),↩ Не прибыл (отменить)
+"Yetib bordi bekor qilinsinmi? Fura yana ""Yo'lda"" bo'ladi va kuzatuv ro'yxatiga qaytadi.",Отменить «Прибыл»? Машина снова будет «В пути» и вернётся в список отслеживания.
+Fura yana yo'lda,Машина снова в пути
+{0} yetib bormagan — qaytaradigan narsa yo'q,{0} не прибыл — нечего отменять
+Haydovchi bilan kelishilgan summani kiriting — saqlanishi bilan qarz bo'lib yoziladi,Введите согласованную с водителем сумму — после сохранения записывается как долг
+Saqlanganda yoziladi,Записывается при сохранении
+Yangi oynada ochish,Открыть в новом окне
+Bu yuklarga pekin list yuklanmagan,Для этих грузов упаковочный лист не загружен
+Hujjatni ochish,Открыть документ
+Netto (kg),Нетто (кг)
+Brutto (kg),Брутто (кг)
+Ombordan ortish rasmlari,Фото погрузки со склада
+Bu hujjat uchun ortish rasmlari yo'q,Для этого документа нет фото погрузки
+Bu rasm shu hujjatga tegishli emas,Это фото не относится к данному документу
+Rasm topilmadi,Фото не найдено

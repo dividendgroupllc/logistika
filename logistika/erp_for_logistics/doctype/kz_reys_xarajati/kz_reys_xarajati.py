@@ -5,7 +5,8 @@
 # KZ Transit faqat operativ hujjat — haydovchi bilan kelishilgan summa, sug'urta (har reysda qo'lda;
 # Settings'dagi summa — boshlang'ich qiymat, 2026-12-07),
 # ovqat puli (2026-12-08 dan qo'lda) va "Sotuv" shu yerda. Har KZ Transit'ga bittadan; KZ Transit yaratilganda o'zi ochiladi.
-# Tannarx manbasi — shu hujjat; xarajat yuk yetib borganda yoziladi (tannarx.sync_kz_transit_costs).
+# Tannarx manbasi — shu hujjat; xarajat saqlanishi bilan qarz bo'lib aktivga, "Sotuv"da tannarxga
+# (2026-12-10; avval — yuk yetib borganda; tannarx.sync_kz_transit_costs).
 
 import frappe
 from frappe import _

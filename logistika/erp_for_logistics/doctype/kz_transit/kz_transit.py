@@ -10,6 +10,7 @@ from logistika.erp_for_logistics import sana_tartibi, tannarx
 from logistika.erp_for_logistics.api import assert_no_duplicate_document
 from logistika.erp_for_logistics.pipeline_status import (
 	advance_order_detail_status,
+	revert_order_detail_status,
 	resolve_order_details_for_kz_truck,
 )
 
@@ -31,6 +32,9 @@ class KZTransit(Document):
 			frappe.throw(_("\"Yo'lda\" holati faqat \"Yo'lga chiqdi\" tugmasi orqali qo'yiladi"))
 		if self.fakt_yetib_borgan and self.holati == "Yo'lda":
 			self.holati = "Yakunlangan"
+		# Adashib yetib bordi qilingan bo'lsa (2026-12-10): sana o'chirilsa — fura yana yo'lda.
+		elif not self.fakt_yetib_borgan and self.holati == "Yakunlangan" and before and before.fakt_yetib_borgan:
+			self.holati = "Yo'lda"
 
 	def on_update(self):
 		# Reys puli KZ Reys Xarajati'da: u yangilanadi, xarajat yetib borganda yoziladi; sotuv — o'sha formada.
@@ -40,6 +44,11 @@ class KZTransit(Document):
 		if self.fakt_yetib_borgan:
 			advance_order_detail_status(
 				resolve_order_details_for_kz_truck(self.order, self.kz_truck), "Клиент получил"
+			)
+		elif (before := self.get_doc_before_save()) and before.fakt_yetib_borgan:
+			# Sana o'chirildi (adashib bosilgan) — "Клиент получил" yana "В пути к доставке".
+			revert_order_detail_status(
+				resolve_order_details_for_kz_truck(self.order, self.kz_truck), "Клиент получил", "В пути к доставке"
 			)
 
 	def on_trash(self):

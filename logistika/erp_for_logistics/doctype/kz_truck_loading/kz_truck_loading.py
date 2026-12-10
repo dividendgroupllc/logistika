@@ -4,6 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 
 from logistika.erp_for_logistics import bosqich_xabar, furalar, joy, kz_fura, kz_reja, ombor_ledger, ombor_tarozi, ombor_xizmat, sana_tartibi, tannarx, xodimlar
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
@@ -77,3 +78,56 @@ class KZTruckLoading(Document):
 	def on_trash(self):
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)
 		tannarx.release_source_ledger(self)
+
+
+PEKIN_FIELDS = ("part_name", "quantity", "total_boxes", "qadoq_turi", "net_weight", "gross_weight", "volume_cbm")
+
+
+@frappe.whitelist()
+def pekin_listlar(name):
+	"""Shu furaga ortilgan yuklarning pekin listlari (2026-12-10) — formada ko'rinib turishi uchun. Faqat
+	ombor xarajatini ko'radiganlarga (permlevel 1; prod'da wanhuy), omborchiga emas. Ular Ichki
+	Deklaratsiya'ni o'qiy olmaydi — qatorlar shu yerdan beriladi; `ochish` — hujjatni ocha oladimi."""
+	doc = frappe.get_doc("KZ Truck Loading", name)
+	doc.check_permission("read")
+	if 1 not in doc.get_permlevel_access("read"):
+		raise frappe.PermissionError(_("Pekin listlarni ko'rish huquqingiz yo'q"))
+	names, pairs = [], []
+	for row in doc.yuklar:
+		if row.ichki_deklaratsiya:
+			names.append(row.ichki_deklaratsiya)
+		elif row.order and row.china_truck:
+			pairs.append((row.order, row.china_truck))
+	for od, plate in dict.fromkeys(pairs):
+		names += frappe.get_all("Ichki Deklaratsiya", filters={"order_detail": od, "xitoy_mashina_nomeri": plate}, pluck="name")
+	ochish = bool(frappe.has_permission("Ichki Deklaratsiya", "read"))
+	result = []
+	for decl in dict.fromkeys(names):
+		d = frappe.db.get_value(
+			"Ichki Deklaratsiya",
+			decl,
+			["name", "order_detail", "xitoy_mashina_nomeri", "xitoy_postavshik", "pekin_raqami", "jami_tonna", "jami_kub", "creation"],
+			as_dict=True,
+		)
+		if not d:
+			continue
+		result.append(
+			{
+				"name": d.name,
+				"order_detail": d.order_detail,
+				"fura": d.xitoy_mashina_nomeri,
+				"zavod": d.xitoy_postavshik,
+				"raqam": d.pekin_raqami or "",
+				"tonna": flt(d.jami_tonna, 3),
+				"kub": flt(d.jami_kub, 3),
+				"vaqt": d.creation,
+				"ochish": ochish,
+				"qatorlar": frappe.get_all(
+					"Internal Logistics Item",
+					filters={"parenttype": "Ichki Deklaratsiya", "parent": d.name},
+					fields=list(PEKIN_FIELDS),
+					order_by="idx asc",
+				),
+			}
+		)
+	return result

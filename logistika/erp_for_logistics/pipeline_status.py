@@ -238,3 +238,15 @@ def advance_order_detail_status(order_detail_names, new_status):
 		from logistika.erp_for_logistics import bosqich_xabar
 
 		bosqich_xabar.on_status_change(name, current, new_status)
+
+
+def revert_order_detail_status(order_detail_names, from_status, to_status):
+	"""Adashib qo'yilgan bosqichni qaytarish (2026-12-10): faqat hozir `from_status`da turgan
+	Order Detail'lar `to_status`ga qaytadi (tarixga yoziladi, mijozga xabar ketmaydi)."""
+	for name in set(order_detail_names or []):
+		if frappe.db.get_value("Order Detail", name, "status") != from_status:
+			continue
+		doc = frappe.get_doc("Order Detail", name)
+		doc.status = to_status
+		doc.flags.ignore_permissions = True
+		doc.save()

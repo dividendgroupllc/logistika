@@ -19,7 +19,7 @@ frappe.ui.form.on("KZ Reys Xarajati", {
 			frm.set_intro(__("Bu reysning sug'urta summasini kiriting (sug'urta bo'lmasa — 0 qoldiring)"), "blue");
 		}
 		if (!flt(frm.doc.haydovchi_summasi)) {
-			frm.set_intro(__("Haydovchi bilan kelishilgan summani kiriting — xarajat yuk yetib borganda yoziladi"), "orange");
+			frm.set_intro(__("Haydovchi bilan kelishilgan summani kiriting — saqlanishi bilan qarz bo'lib yoziladi"), "orange");
 			setTimeout(() => frm.get_field("haydovchi_summasi") && frm.get_field("haydovchi_summasi").$input && frm.get_field("haydovchi_summasi").$input.focus(), 300);
 		}
 	},

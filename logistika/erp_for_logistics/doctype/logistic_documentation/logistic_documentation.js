@@ -65,6 +65,7 @@ frappe.ui.form.on("Logistic Documentation", {
 		if (frm.is_new() && !frm.doc.qatorli) frm.doc.qatorli = 1;
 	},
 	refresh(frm) {
+		logistika.ombor_rasm.ortish_paneli(frm); // ombordan ortish rasmlari (2026-12-10)
 		const s = frm.doc.status || S.qoralama;
 		if (s === S.qoralama) logistika.truck_options.apply(frm, { kz: "kz_truck" });
 		hide_for_broker(frm);

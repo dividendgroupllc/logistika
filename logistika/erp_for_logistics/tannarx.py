@@ -923,20 +923,19 @@ def kz_driver(doc):
 
 
 def sync_kz_transit_costs(doc):
-	"""KZ reys xarajatlari (manba — KZ Reys Xarajati, 2026-12-06) yuk YETIB BORGANDA qarz bo'lib
-	yoziladi: haydovchi bilan kelishilgan summa — KZ haydovchiga, sug'urta — sug'urta kompaniyasiga
-	(o'z valyutasida), ovqat puli — KZ kontragentiga. Sana o'chirilsa — teskari. Kontragent
+	"""KZ reys xarajatlari (manba — KZ Reys Xarajati, 2026-12-06) YOZILIB SAQLANISHI BILAN qarz bo'lib
+	aktivga yoziladi (2026-12-10; avval — yuk yetib borganda): haydovchi bilan kelishilgan summa — KZ
+	haydovchiga, sug'urta — sug'urta kompaniyasiga (o'z valyutasida), ovqat puli — KZ kontragentiga.
+	"Yetib bordi" pulga tegmaydi; aktivdan tannarxga — faqat "Sotuv"da (create_sale). Kontragent
 	topilmasa — to'lov hisobiga."""
 	settings = frappe.get_single("Logistika Settings")
 	currency = doc.valyuta or company_currency()
-	parts = []
-	if doc.fakt_yetib_borgan:
-		parts = [
-			(flt(doc.haydovchi_summasi), currency, kz_driver(doc), _("KZ haydovchi (Truck Dispatch)")),
-			(flt(doc.sugurta_summa), doc.sugurta_valyutasi or currency, settings.get("sugurta_kontragenti"), _("Sug'urta kompaniyasi")),
-			(flt(doc.eski_ovqat_puli), currency, settings.get("kz_kontragenti"), _("KZ kontragenti")),
-		]
-		parts = [p for p in parts if p[0] > EPSILON]
+	parts = [
+		(flt(doc.haydovchi_summasi), currency, kz_driver(doc), _("KZ haydovchi (Truck Dispatch)")),
+		(flt(doc.sugurta_summa), doc.sugurta_valyutasi or currency, settings.get("sugurta_kontragenti"), _("Sug'urta kompaniyasi")),
+		(flt(doc.eski_ovqat_puli), currency, settings.get("kz_kontragenti"), _("KZ kontragenti")),
+	]
+	parts = [p for p in parts if p[0] > EPSILON]
 	if not parts and not _source_rows(doc.doctype, doc.name):
 		return
 	measures = kz_transit_order_details(doc)
@@ -971,7 +970,7 @@ def sync_kz_transit_costs(doc):
 		for total, line_currency, supplier, _label in parts
 		for od, amount in allocate_by_tonnage(total, weights).items()
 	]
-	je = sync_source_costs(doc, lines, currency, doc.tolov_hisobi, posting_date=_first_posting_date(doc.doctype, doc.name, doc.fakt_yetib_borgan))
+	je = sync_source_costs(doc, lines, currency, doc.tolov_hisobi, posting_date=today())
 	if je != doc.tannarx_je:
 		doc.db_set("tannarx_je", je, update_modified=False)
 
@@ -1422,8 +1421,8 @@ def on_sales_invoice_cancel(doc, method=None):
 
 
 def on_kz_transit_update(doc):
-	"""KZ xarajatlari yetib borganda kontragentlarga qarz bo'lib aktivga; tannarx "Sotuv" tugmasida
-	(create_sale) xarajatga o'tadi; sana o'chirilsa — sotuv bo'lsa ruxsat yo'q."""
+	"""KZ reys xarajati yozilishi bilan qarz bo'lib aktivga; tannarx "Sotuv" tugmasida (create_sale)
+	xarajatga o'tadi; yetib borish pulga tegmaydi (2026-12-10). Sana o'chirilsa — sotuv bo'lsa ruxsat yo'q."""
 	from logistika.erp_for_logistics.doctype.kz_reys_xarajati import kz_reys_xarajati
 
 	if not doc.fakt_yetib_borgan and (doc.yetkazish_je or doc.sales_invoice):

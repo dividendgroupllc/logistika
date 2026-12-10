@@ -25,6 +25,19 @@ frappe.ui.form.on("KZ Transit", {
 					})
 			).addClass("btn-primary");
 		}
+		// Adashib "Yetib bordi" qilingan bo'lsa (2026-12-10) — qaytarish: fura yana yo'lda, kuzatuvga qaytadi.
+		if (!frm.is_new() && frm.perm[0].write && frm.doc.holati === "Yakunlangan" && frm.doc.fakt_yetib_borgan) {
+			frm.add_custom_button(__("↩ Yetib bormagan (qaytarish)"), () =>
+				frappe.confirm(__("Yetib bordi bekor qilinsinmi? Fura yana \"Yo'lda\" bo'ladi va kuzatuv ro'yxatiga qaytadi."), () =>
+					frappe
+						.call({ method: "logistika.erp_for_logistics.tracking.undo_kz_arrived", args: { kz_transit: frm.doc.name }, freeze: true })
+						.then(() => {
+							frappe.show_alert({ message: __("Fura yana yo'lda"), indicator: "orange" });
+							frm.reload_doc();
+						})
+				)
+			);
+		}
 		// Ichki logistika: forma faqat o'qish uchun — faqat KZ sug'urta hujjatini yuklaydi (2026-12-06).
 		if (!frm.is_new() && !frm.perm[0].write && frappe.user.has_role("Ichki logistika bo'limi")) {
 			frm.set_intro(__("Faqat o'qish uchun. Bu rol formada faqat sug'urta hujjatini yuklay oladi."), "yellow");

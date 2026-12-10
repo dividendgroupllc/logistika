@@ -94,22 +94,38 @@ class TestQarzKontragent(base.TestTannarx):
 		data.update(kw)
 		return od, self._transit(KZ_A, **data)
 
-	def test_kz_costs_owed_only_after_arrival(self):
-		od, kzt = self._kz()
-		self.assertEqual([gl_party(p) for p in (self.kz_driver, self.insurer, self.kz_party)], [0, 0, 0])
-		kzt.fakt_yetib_borgan = today()
-		kzt.save()
-		self.assertEqual([gl_party(p) for p in (self.kz_driver, self.insurer, self.kz_party)], [500, 50, 50])
-		self.assertAlmostEqual(self._summa_for(od.name, kz_fura=KZ_A, turi="Kirim"), 600)
+	# 2026-12-10: KZ Reys Xarajati'ga yozilib saqlanishi bilan qarz (aktivda); "Yetib bordi" pulga
+	# tegmaydi; faqat "Sotuv" — sotuv va xarajat aktivdan tannarxga.
+	def _debts(self):
+		return [gl_party(p) for p in (self.kz_driver, self.insurer, self.kz_party)]
 
-	def test_kz_arrival_cleared_reverses_debts(self):
-		_od, kzt = self._kz()
+	def test_kz_costs_owed_when_entered(self):
+		od, kzt = self._kz()
+		self.assertEqual(self._debts(), [500, 50, 50])
+		self.assertAlmostEqual(self._summa_for(od.name, kz_fura=KZ_A, turi="Kirim"), 600)
+		self.assertFalse(self._summa_for(od.name, kz_fura=KZ_A, turi="Chiqim"))  # hali aktivda
+
+	def test_kz_arrival_does_not_touch_money(self):
+		od, kzt = self._kz()
+		gl_rows = frappe.db.count("GL Entry")
 		kzt.fakt_yetib_borgan = today()
 		kzt.save()
 		kzt.reload()
-		kzt.fakt_yetib_borgan = None
+		self.assertEqual(frappe.db.count("GL Entry"), gl_rows)
+		self.assertEqual((kzt.sales_invoice, kzt.yetkazish_je), (None, None))
+		kzt.fakt_yetib_borgan = None  # adashib bosilgani qaytarildi
 		kzt.save()
-		self.assertEqual([gl_party(p) for p in (self.kz_driver, self.insurer, self.kz_party)], [0, 0, 0])
+		self.assertEqual(frappe.db.count("GL Entry"), gl_rows)
+		self.assertEqual(self._debts(), [500, 50, 50])
+
+	def test_kz_sale_cancel_keeps_debts(self):
+		od, kzt = self._kz()
+		wip = self._wip_balance(od.name)
+		kzt = self._deliver(kzt, summa=900)
+		self.assertAlmostEqual(self._wip_balance(od.name), 0)
+		frappe.get_doc("Sales Invoice", kzt.sales_invoice).cancel()
+		self.assertEqual(self._debts(), [500, 50, 50])  # qarz to'lanmaguncha qoladi
+		self.assertAlmostEqual(self._wip_balance(od.name), wip)  # tannarx yana aktivda
 
 	def test_kz_sale_moves_owed_costs_to_cogs(self):
 		od, kzt = self._kz()
@@ -318,7 +334,7 @@ class TestQarzKontragent(base.TestTannarx):
 		kzt.fakt_yetib_borgan = add_days(today(), -5)
 		kzt.save()
 		krx = self._krx(kzt)
-		self.assertEqual(str(frappe.db.get_value("Journal Entry", krx.tannarx_je, "posting_date")), add_days(today(), -5))
+		self.assertEqual(str(frappe.db.get_value("Journal Entry", krx.tannarx_je, "posting_date")), today())  # yozilgan kuni
 		krx.haydovchi_summasi = 600
 		krx.save()
 		self.assertEqual(str(frappe.db.get_value("Journal Entry", krx.reload().tannarx_je, "posting_date")), today())

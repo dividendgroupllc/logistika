@@ -2456,3 +2456,18 @@ Yetib borgan sana,到达日期
 Mijozga xabar yuborish,向客户发送消息
 {0} yetib bordi,{0} 已到达
 {0} yo'lda emas yoki allaqachon yetib borgan,{0} 不在途中或已到达
+↩ Yetib bormagan (qaytarish),↩ 未到达（撤销）
+"Yetib bordi bekor qilinsinmi? Fura yana ""Yo'lda"" bo'ladi va kuzatuv ro'yxatiga qaytadi.",撤销“已到达”？车辆将重新变为“在途”，并返回跟踪列表。
+Fura yana yo'lda,车辆重新在途
+{0} yetib bormagan — qaytaradigan narsa yo'q,{0} 未到达 — 无需撤销
+Haydovchi bilan kelishilgan summani kiriting — saqlanishi bilan qarz bo'lib yoziladi,请输入与司机商定的金额 — 保存后即记为应付款
+Saqlanganda yoziladi,保存时记账
+Yangi oynada ochish,在新窗口打开
+Bu yuklarga pekin list yuklanmagan,这些货物未上传装箱单
+Hujjatni ochish,打开单据
+Netto (kg),净重（公斤）
+Brutto (kg),毛重（公斤）
+Ombordan ortish rasmlari,仓库装车照片
+Bu hujjat uchun ortish rasmlari yo'q,此单据没有装车照片
+Bu rasm shu hujjatga tegishli emas,此照片不属于该单据
+Rasm topilmadi,未找到照片

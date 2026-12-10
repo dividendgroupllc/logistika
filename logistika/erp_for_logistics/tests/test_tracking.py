@@ -208,6 +208,46 @@ class TestKzTracking(FrappeTestCase):
 		self.assertIn("tr-arrived", js)
 		self.assertIn("tracking.mark_kz_arrived", js)
 
+	# ---------- Adashib "Yetib bordi" bosilsa — qaytarish (2026-12-10) ----------
+	def undo(self):
+		with patch("frappe.db.commit"):
+			return tracking.undo_kz_arrived(self.kzt.name)
+
+	def test_undo_puts_truck_back_on_the_road(self):
+		self.arrive("adashib", yuborish=0)
+		result = self.undo()
+		self.assertEqual(result["holati"], "Yo'lda")
+		self.kzt.reload()
+		self.assertEqual((self.kzt.fakt_yetib_borgan, self.kzt.holati), (None, "Yo'lda"))
+		self.assertFalse([r for r in self.kzt.slijeniya if (r.joylashuv or "").startswith("Yetib bordi")])
+		self.assertIn(self.kzt.name, [r["kz_transit"] for r in tracking.get_kz_tracking_rows()])
+
+	def test_undo_returns_order_details_to_on_the_way(self):
+		from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
+
+		od = make_order_detail(self.order.name)
+		frappe.db.set_value("Order Detail", od.name, "status", "В пути к доставке")
+		with patch("logistika.erp_for_logistics.doctype.kz_transit.kz_transit.resolve_order_details_for_kz_truck", return_value=[od.name]):
+			self.arrive("", yuborish=0)
+			self.assertEqual(frappe.db.get_value("Order Detail", od.name, "status"), "Клиент получил")
+			self.undo()
+		self.assertEqual(frappe.db.get_value("Order Detail", od.name, "status"), "В пути к доставке")
+
+	def test_clearing_date_in_form_also_reopens(self):
+		self.arrive("", yuborish=0)
+		self.kzt.reload()
+		self.kzt.fakt_yetib_borgan = None
+		self.kzt.save()
+		self.assertEqual(frappe.db.get_value("KZ Transit", self.kzt.name, "holati"), "Yo'lda")
+
+	def test_undo_only_for_arrived(self):
+		with self.assertRaises(frappe.ValidationError):
+			self.undo()
+
+	def test_form_has_undo_button(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "kz_transit", "kz_transit.js")).read()
+		self.assertIn("tracking.undo_kz_arrived", js)
+
 	def test_manual_location_saved_and_sent(self):
 		with patch("frappe.db.commit"), patch(
 			"logistika.erp_for_logistics.kz_gps_tracking._send_row_to_client", return_value=1
