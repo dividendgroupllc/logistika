@@ -2437,3 +2437,5 @@ tranzit summasi: {0} {1},过境费用：{0} {1}
 Tushirish/ortish xarajati kiritilganmi — ro'yxat rangi uchun (tizim o'zi qo'yadi),是否已录入卸货/装货费用——用于列表颜色（系统自动设置）
 Xarajat yozilgan,费用已录入
 Xarajati yozilmagan,费用未录入
+2026-12-10 dan yashirin: kontragent har xarajat qatorida (Settings → Ombor xizmatlari). Eski hujjatlarda qolgan qiymat ishlaydi,自2026-12-10起隐藏：交易方在每行费用中（Settings → 仓库服务）。旧单据中的值仍然有效
+Xizmat tanlanganda Settings'dagi (Ombor xizmatlari) kontragent o'zi qo'yiladi. Boshqa kontragentga qarz bo'lsa — almashtiring,选择服务后自动填入 Settings（仓库服务）中的交易方。如欠款给其他交易方——请更换

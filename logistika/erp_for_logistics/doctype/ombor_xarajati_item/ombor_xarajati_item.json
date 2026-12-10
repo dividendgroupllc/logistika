@@ -40,7 +40,7 @@
    "in_list_view": 1,
    "label": "Kontragent",
    "allow_on_submit": 1,
-   "description": "Shu xizmat kimdan (qarz kimga yoziladi). Bo'sh bo'lsa — hujjatdagi kontragent"
+   "description": "Xizmat tanlanganda Settings'dagi (Ombor xizmatlari) kontragent o'zi qo'yiladi. Boshqa kontragentga qarz bo'lsa — almashtiring"
   },
   {
    "columns": 2,

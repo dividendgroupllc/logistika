@@ -1,7 +1,8 @@
 // Ombor xizmatlari xarajati (2026-11-30): submit qilingan Warehouse Intake / KZ Truck Loading'ga
 // xarajatni Xitoy ichki logistikasi kiritadi (omborchi bu maydonlarni ko'rmaydi). Xarajat
 // kontragentga (Supplier) qarz bo'lib, Order tannarxiga o'tadi. Har xizmat qatorida o'z kontragenti
-// bo'lishi mumkin (2026-12-07); bo'sh qatorlar — yuqoridagi kontragentga.
+// (2026-12-07); 2026-12-10 dan hujjatdagi umumiy kontragent yo'q — qatorga Settings'dagi xizmat
+// kontragenti o'zi qo'yiladi.
 
 frappe.provide("logistika.ombor_xizmat");
 
@@ -21,8 +22,6 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 			title: __("Xarajatlar — {0}", [frm.doc.name]),
 			size: "large",
 			fields: [
-				{ fieldname: "kontragent", fieldtype: "Link", options: "Supplier", label: __("Kontragent (kimdan qarz)"), default: frm.doc.kontragent || defaults.kontragent, description: __("Qatorda kontragent bo'lmasa — shu") },
-				{ fieldname: "cb", fieldtype: "Column Break" },
 				{ fieldname: "valyuta", fieldtype: "Link", options: "Currency", label: __("Xarajatlar valyutasi"), default: frm.doc.valyuta },
 				{ fieldname: "sb", fieldtype: "Section Break" },
 				{
@@ -54,7 +53,6 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 						args: {
 							doctype: frm.doctype,
 							name: frm.doc.name,
-							kontragent: values.kontragent,
 							valyuta: values.valyuta,
 							xarajatlar: JSON.stringify(values.xarajatlar || []),
 						},
@@ -70,3 +68,21 @@ logistika.ombor_xizmat.attach = function (frm, table, guruh) {
 		d.show();
 	}
 };
+
+// Formadagi xarajat jadvali (2026-12-10): xizmat (harajat turi) tanlanishi bilan Settings'dagi shu xizmat
+// kontragenti qatorga darhol qo'yiladi (saqlashda server ham qo'yadi — bu faqat ko'rinishi uchun).
+logistika.ombor_xizmat._xizmatlar = {};
+frappe.ui.form.on("Ombor Xarajati Item", {
+	harajat_turi(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!row.harajat_turi || row.kontragent || !frappe.perm.has_perm(frm.doctype, 1, "write")) return;
+		const cache = logistika.ombor_xizmat._xizmatlar;
+		const load = cache[frm.doctype]
+			? Promise.resolve(cache[frm.doctype])
+			: frappe.xcall("logistika.erp_for_logistics.ombor_xizmat.cost_defaults", { doctype: frm.doctype }).then((r) => (cache[frm.doctype] = r || {}));
+		load.then((defaults) => {
+			const hit = (defaults.xizmatlar || []).find((x) => x.harajat_turi === row.harajat_turi && x.kontragent);
+			if (hit && !row.kontragent) frappe.model.set_value(cdt, cdn, "kontragent", hit.kontragent);
+		});
+	},
+});

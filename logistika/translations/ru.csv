@@ -2454,3 +2454,5 @@ tranzit summasi: {0} {1},сумма транзита: {0} {1}
 Tushirish/ortish xarajati kiritilganmi — ro'yxat rangi uchun (tizim o'zi qo'yadi),Внесены ли расходы на выгрузку/погрузку — для цвета в списке (ставится системой)
 Xarajat yozilgan,Расходы внесены
 Xarajati yozilmagan,Расходы не внесены
+2026-12-10 dan yashirin: kontragent har xarajat qatorida (Settings → Ombor xizmatlari). Eski hujjatlarda qolgan qiymat ishlaydi,Скрыто с 2026-12-10: контрагент указывается в каждой строке расходов (Settings → Складские услуги). Значение в старых документах продолжает работать
+Xizmat tanlanganda Settings'dagi (Ombor xizmatlari) kontragent o'zi qo'yiladi. Boshqa kontragentga qarz bo'lsa — almashtiring,При выборе услуги контрагент из Settings (Складские услуги) подставляется автоматически. Если долг другому контрагенту — замените
