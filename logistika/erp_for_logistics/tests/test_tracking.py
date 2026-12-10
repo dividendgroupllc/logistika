@@ -164,6 +164,50 @@ class TestKzTracking(FrappeTestCase):
 		names = [r["kz_transit"] for r in tracking.get_kz_tracking_rows()]
 		self.assertNotIn(self.kzt.name, names)
 
+	# ---------- "Yetib bordi" (2026-12-10): oynada har fura uchun tugma → izoh → tasdiq ----------
+	def arrive(self, *args, **kwargs):
+		with patch("frappe.db.commit"), patch(
+			"logistika.erp_for_logistics.kz_gps_tracking._send_row_to_client", return_value=1
+		) as send:
+			result = tracking.mark_kz_arrived(self.kzt.name, *args, **kwargs)
+		return result, send
+
+	def test_arrived_sets_date_note_and_tells_client(self):
+		result, send = self.arrive("Toshkent, mijoz ombori")
+		send.assert_called_once()
+		self.assertEqual(result["holati"], "Yakunlangan")
+		self.kzt.reload()
+		self.assertEqual((str(self.kzt.fakt_yetib_borgan), self.kzt.holati), (today(), "Yakunlangan"))
+		row = self.kzt.slijeniya[-1]
+		self.assertEqual(str(row.sana), today())
+		self.assertIn("Toshkent, mijoz ombori", row.joylashuv)
+		self.assertIn("Yetib bordi", row.joylashuv)
+		self.assertNotIn(self.kzt.name, [r["kz_transit"] for r in tracking.get_kz_tracking_rows()])
+
+	def test_arrived_without_message_to_client(self):
+		_result, send = self.arrive("", yuborish=0)
+		send.assert_not_called()
+		self.kzt.reload()
+		self.assertEqual(self.kzt.slijeniya[-1].joylashuv, "Yetib bordi")
+
+	def test_arrived_only_once_and_only_on_the_road(self):
+		self.arrive("Toshkent")
+		with self.assertRaises(frappe.ValidationError):
+			self.arrive("yana")
+
+	def test_arrived_needs_write_permission(self):
+		frappe.set_user("Guest")
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				tracking.mark_kz_arrived(self.kzt.name, "x")
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_dialog_has_arrived_button(self):
+		js = open(frappe.get_app_path("logistika", "public", "js", "bugungi_joylashuv.js")).read()
+		self.assertIn("tr-arrived", js)
+		self.assertIn("tracking.mark_kz_arrived", js)
+
 	def test_manual_location_saved_and_sent(self):
 		with patch("frappe.db.commit"), patch(
 			"logistika.erp_for_logistics.kz_gps_tracking._send_row_to_client", return_value=1

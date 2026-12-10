@@ -282,3 +282,25 @@ def save_and_send_kz_now(entries):
 		if not row.yuborilgan:
 			sent += kz_gps_tracking._send_row_to_client(doc, row) or 0
 	return {"saved": saved, "sent": sent}
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_kz_arrived(kz_transit, izoh=None, sana=None, yuborish=1):
+	""""Bugungi joylashuv" oynasidagi "✅ Yetib bordi" (2026-12-10): fakt yetib borgan sana qo'yiladi
+	(holat "Yakunlangan", Order Detail'lar "Клиент получил", reys xarajati yoziladi), yo'l nuqtalariga
+	"Yetib bordi — izoh" qatori qo'shiladi va `yuborish` bo'lsa mijozga yuboriladi."""
+	doc = frappe.get_doc("KZ Transit", kz_transit, for_update=True)
+	doc.check_permission("write")
+	if doc.holati != "Yo'lda" or doc.fakt_yetib_borgan:
+		frappe.throw(_("{0} yo'lda emas yoki allaqachon yetib borgan").format(doc.kz_truck or doc.name))
+	izoh = cstr(izoh).strip()
+	doc.fakt_yetib_borgan = sana or today()
+	row = doc.append("slijeniya", {"sana": today(), "vaqt": nowtime(), "joylashuv": f"Yetib bordi — {izoh}" if izoh else "Yetib bordi"})
+	doc.save()
+	sent = 0
+	if cint(yuborish):
+		try:
+			sent = kz_gps_tracking._send_row_to_client(doc, row) or 0
+		except Exception:
+			frappe.log_error(title=f"Yetib bordi xabari yuborilmadi: {doc.name}")
+	return {"holati": doc.holati, "sent": sent}

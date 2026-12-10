@@ -142,6 +142,7 @@ logistika.tracking.open_kz = function (list_view) {
 		const rows_html = (r.message || [])
 			.map(
 				(t) => `<tr data-key="${esc(t.kz_transit)}">
+					<td style="text-align:center;"><button type="button" class="btn btn-xs btn-success tr-arrived" title="${__("Yetib bordi")}">✅ ${__("Yetib bordi")}</button></td>
 					<td><b>${esc(t.kz_truck)}</b><br><span class="text-muted">${esc(t.kz_transit)}</span></td>
 					<td>${esc(t.kliyent)}<br><span class="text-muted">${esc(t.order)}</span></td>
 					<td>${t.gps_offline ? '<span class="indicator-pill red">GPS offline</span>' : '<span class="indicator-pill green">GPS</span>'}</td>
@@ -152,9 +153,9 @@ logistika.tracking.open_kz = function (list_view) {
 				</tr>`
 			)
 			.join("");
-		logistika.tracking._dialog({
+		const dialog = logistika.tracking._dialog({
 			title: __("Bugungi joylashuv — KZ furalari"),
-			header: [__("KZ fura"), __("Mijoz"), __("GPS"), __("Oxirgi joy"), __("Vaqt"), __("Joylashuv (qo'lda)"), __("Yuborish")],
+			header: ["", __("KZ fura"), __("Mijoz"), __("GPS"), __("Oxirgi joy"), __("Vaqt"), __("Joylashuv (qo'lda)"), __("Yuborish")],
 			rows_html,
 			extra_actions: [
 				{
@@ -184,5 +185,40 @@ logistika.tracking.open_kz = function (list_view) {
 					});
 			},
 		});
+		// "✅ Yetib bordi" — izoh yozib tasdiqlanadi: fura yakunlanadi va ro'yxatdan chiqadi.
+		dialog.fields_dict.table.$wrapper.on("click", "button.tr-arrived", function () {
+			const $tr = $(this).closest("tr");
+			logistika.tracking.arrived($tr.attr("data-key"), $tr.find("td").eq(1).find("b").text(), () => $tr.remove());
+		});
 	});
+};
+
+logistika.tracking.arrived = function (kz_transit, kz_truck, done) {
+	const d = new frappe.ui.Dialog({
+		title: __("{0} — yetib bordi", [kz_truck || kz_transit]),
+		fields: [
+			{ fieldname: "izoh", fieldtype: "Small Text", label: __("Izoh (qayerga yetib bordi)") },
+			{ fieldname: "sana", fieldtype: "Date", label: __("Yetib borgan sana"), default: frappe.datetime.get_today(), reqd: 1 },
+			{ fieldname: "yuborish", fieldtype: "Check", label: __("Mijozga xabar yuborish"), default: 1 },
+		],
+		primary_action_label: __("Tasdiqlash"),
+		primary_action: (values) => {
+			d.get_primary_btn().prop("disabled", true);
+			frappe
+				.call({
+					method: "logistika.erp_for_logistics.tracking.mark_kz_arrived",
+					args: { kz_transit, izoh: values.izoh || "", sana: values.sana, yuborish: values.yuborish ? 1 : 0 },
+				})
+				.then(
+					() => {
+						d.hide();
+						frappe.show_alert({ message: __("{0} yetib bordi", [kz_truck || kz_transit]), indicator: "green" });
+						if (done) done();
+					},
+					() => d.get_primary_btn().prop("disabled", false)
+				);
+		},
+	});
+	d.show();
+	setTimeout(() => d.fields_dict.izoh.$input.trigger("focus"), 300);
 };
