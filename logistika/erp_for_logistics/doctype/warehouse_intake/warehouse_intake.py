@@ -55,6 +55,7 @@ class WarehouseIntake(Document):
 		for row in self.tushirish_xarajatlari:
 			if row.harajat_turi:
 				xg.assert_in_group(row.harajat_turi, "tushirish")
+		ombor_xizmat.set_cost_flag(self)
 
 	def before_update_after_submit(self):
 		# Xarajatni Xitoy ichki logistikasi submitdan keyin kiritadi (2026-11-30).

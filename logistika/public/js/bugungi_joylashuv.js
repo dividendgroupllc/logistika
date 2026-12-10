@@ -9,6 +9,14 @@ logistika.tracking._esc = (v) => frappe.utils.escape_html(v == null ? "" : Strin
 logistika.tracking._last = (joy, sana) =>
 	joy ? `${logistika.tracking._esc(joy)} <span class="text-muted">(${frappe.datetime.str_to_user(sana)})</span>` : "—";
 
+// 2026-12-10: jadval oyna ichida skroll bo'ladi — kichik ekranda gorizontal skroll pastda doim ko'rinadi,
+// sarlavha tepada qotadi.
+frappe.dom.set_style(`
+.tracking-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--card-bg); }
+.tracking-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
+.tracking-scroll::-webkit-scrollbar-thumb { background: var(--gray-400); border-radius: 6px; }
+`);
+
 logistika.tracking._now = () => frappe.datetime.now_time().slice(0, 5);
 
 logistika.tracking._dialog = function ({ title, header, rows_html, on_submit, extra_actions }) {
@@ -22,8 +30,8 @@ logistika.tracking._dialog = function ({ title, header, rows_html, on_submit, ex
 	const $wrap = dialog.fields_dict.table.$wrapper;
 	$wrap.html(`
 		<div class="tracking-actions" style="margin-bottom: 8px;"></div>
-		<div style="overflow-x: auto;">
-			<table class="table table-bordered table-sm" style="font-size: 12px;">
+		<div class="tracking-scroll" style="max-height: calc(100vh - 260px); overflow: auto;">
+			<table class="table table-bordered table-sm" style="font-size: 12px; min-width: 980px; margin-bottom: 0;">
 				<thead><tr>${header.map((h) => `<th>${h}</th>`).join("")}</tr></thead>
 				<tbody>${rows_html || `<tr><td colspan="${header.length}" class="text-muted">${__("Yo'lda fura yo'q")}</td></tr>`}</tbody>
 			</table>

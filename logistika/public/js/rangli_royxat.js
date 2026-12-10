@@ -36,7 +36,8 @@ logistika.rangli.list = function (doctype, opts = {}) {
 	s.refresh = (listview) => {
 		prev && prev(listview);
 		logistika.rangli.paint(listview);
-		logistika.rangli.legend(listview, opts.legend || default_legend(listview, opts));
+		const legend = typeof opts.legend === "function" ? opts.legend(listview) : opts.legend;
+		logistika.rangli.legend(listview, legend || default_legend(listview, opts));
 	};
 };
 
@@ -65,5 +66,34 @@ logistika.rangli.paint = function (listview) {
 		const pill = $(el).find(".indicator-pill")[0];
 		const color = pill && logistika.rangli.COLORS.find((c) => pill.classList.contains(c));
 		$(el).find(".list-row").css("background-color", color ? RANG_BG[color] : "");
+	});
+};
+
+// Ombor hujjatlari (2026-12-10): qoralama — sariq, tasdiqlangan — yashil, tasdiqlangan-u tushirish/ortish
+// xarajati hali yozilmagan — to'q sariq (faqat xarajatni ko'ra oladiganlarga; "xarajat_yozilgan" belgisi).
+// opts.field / opts.colors — hujjatning o'z holati (masalan Nedostatka — qizil), xarajat yozilgandan keyin.
+logistika.rangli.ombor_list = function (doctype, opts = {}) {
+	const s = (frappe.listview_settings[doctype] = frappe.listview_settings[doctype] || {});
+	const field = opts.field;
+	const colors = opts.colors || {};
+	const sees_costs = () => frappe.perm.has_perm(doctype, 1, "read");
+	s.add_fields = Array.from(new Set([...(s.add_fields || []), "xarajat_yozilgan", ...(field ? [field] : [])]));
+	s.get_indicator = (doc) => {
+		if (doc.docstatus === 2) return [__("Bekor qilingan"), "red", "docstatus,=,2"];
+		if (!doc.docstatus) return [__("Qoralama"), "yellow", "docstatus,=,0"];
+		if (sees_costs() && !cint(doc.xarajat_yozilgan)) return [__("Xarajati yozilmagan"), "orange", "docstatus,=,1|xarajat_yozilgan,=,0"];
+		const value = field && doc[field];
+		if (value && colors[value] && colors[value] !== "green") return [__(value), colors[value], `docstatus,=,1|${field},=,${value}`];
+		return [__("Tasdiqlangan"), "green", "docstatus,=,1"];
+	};
+	logistika.rangli.list(doctype, {
+		keep_indicator: true,
+		legend: () => [
+			["Qoralama", "yellow"],
+			...(sees_costs() ? [["Xarajati yozilmagan", "orange"]] : []),
+			["Tasdiqlangan", "green"],
+			...Object.entries(colors).filter(([, c]) => c !== "green"),
+			["Bekor qilingan", "red"],
+		],
 	});
 };

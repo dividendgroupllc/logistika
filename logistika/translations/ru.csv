@@ -2451,3 +2451,6 @@ Yozishma LD tashqi brokerga yuborilgandan keyin ochiladi,Переписка от
 summa yozilmagan,сумма не внесена
 tranzit rasmiylashtirildi ({0}) — summani yozing,транзит оформлен ({0}) — внесите сумму
 tranzit summasi: {0} {1},сумма транзита: {0} {1}
+Tushirish/ortish xarajati kiritilganmi — ro'yxat rangi uchun (tizim o'zi qo'yadi),Внесены ли расходы на выгрузку/погрузку — для цвета в списке (ставится системой)
+Xarajat yozilgan,Расходы внесены
+Xarajati yozilmagan,Расходы не внесены

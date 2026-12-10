@@ -2434,3 +2434,6 @@ Yozishma LD tashqi brokerga yuborilgandan keyin ochiladi,LD发送给外部报关
 summa yozilmagan,金额未填写
 tranzit rasmiylashtirildi ({0}) — summani yozing,过境已办理（{0}）——请填写金额
 tranzit summasi: {0} {1},过境费用：{0} {1}
+Tushirish/ortish xarajati kiritilganmi — ro'yxat rangi uchun (tizim o'zi qo'yadi),是否已录入卸货/装货费用——用于列表颜色（系统自动设置）
+Xarajat yozilgan,费用已录入
+Xarajati yozilmagan,费用未录入

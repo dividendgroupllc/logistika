@@ -62,6 +62,14 @@ class TestChinaTracking(FrappeTestCase):
 		js = open(frappe.get_app_path("logistika", "public", "js", "bugungi_joylashuv.js")).read()
 		self.assertIn("set_warehouse_visible", js)
 
+	def test_dialog_table_scrolls_inside_screen(self):
+		# 2026-12-10: kichik ekranda gorizontal skroll oyna pastida doim ko'rinsin (jadval ichida skroll).
+		js = open(frappe.get_app_path("logistika", "public", "js", "bugungi_joylashuv.js")).read()
+		self.assertIn('class="tracking-scroll"', js)
+		self.assertIn("max-height: calc(100vh - 260px)", js)
+		self.assertIn("min-width: 980px", js)
+		self.assertIn("position: sticky", js)
+
 	def test_bulk_saves_and_sends_each_client(self):
 		with patch(CHAT_IDS, side_effect=lambda order: [f"chat-{order}"]), patch(SEND, return_value=True) as send:
 			result = tracking.save_and_send_china_now([{"fura": PLATE, "qayerdaligi": "Urumchi", "vaqt": "10:00:00"}])

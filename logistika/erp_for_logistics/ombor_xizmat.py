@@ -51,6 +51,12 @@ def fill_row_suppliers(doc):
 			row.kontragent = by_service[row.harajat_turi]
 
 
+def set_cost_flag(doc):
+	"""Ro'yxat rangi uchun (2026-12-10): xarajat yozilganmi (summasi > 0 qator bor)."""
+	_key, table = KEYS[doc.doctype]
+	doc.xarajat_yozilgan = int(any(flt(r.summa) > 0 for r in doc.get(table) or []))
+
+
 def apply_defaults(doc):
 	key, table = KEYS[doc.doctype]
 	if not doc.get("foydalanuvchi"):

@@ -42,6 +42,7 @@
   "sec_yuklash_xarajati",
   "kontragent",
   "yuklash_xarajatlari",
+  "xarajat_yozilgan",
   "valyuta",
   "tolov_hisobi",
   "tannarx_je",
@@ -229,6 +230,17 @@
    "permlevel": 1
   },
   {
+   "fieldname": "xarajat_yozilgan",
+   "fieldtype": "Check",
+   "label": "Xarajat yozilgan",
+   "default": "0",
+   "read_only": 1,
+   "hidden": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1,
+   "description": "Tushirish/ortish xarajati kiritilganmi — ro'yxat rangi uchun (tizim o'zi qo'yadi)"
+  },
+  {
    "allow_on_submit": 1,
    "default": "CNY",
    "fieldname": "valyuta",
@@ -332,7 +344,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-10 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Truck Loading",
