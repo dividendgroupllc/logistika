@@ -24,6 +24,7 @@ frappe.ui.form.on("Warehouse Intake", {
 	},
 	refresh(frm) {
 		logistika.ombor_rasm.galereya(frm); // rasmlar bosilsa ochiladi (2026-12-10)
+		logistika.ombor_pekin.panel(frm, "items"); // pekin listlar — xarajat yozuvchiga (2026-12-11)
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button(__("📥 Pekin list'dan tortish"), () => pull_from_order_details(frm), __("Yuklar"));
 		}

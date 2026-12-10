@@ -104,3 +104,69 @@ frappe.dom.set_style(`
 .ombor-rasm-katta { display: flex; align-items: center; gap: 8px; }
 .ombor-rasm-katta img { flex: 1; min-width: 0; max-height: calc(100vh - 220px); object-fit: contain; border-radius: 8px; background: var(--subtle-fg); }
 `);
+
+// Ombor hujjatidagi yuklarning pekin listlari (2026-12-10 KZ ortish, 2026-12-11 tushirish) — yuklar jadvali
+// ustida; faqat ombor xarajatini ko'radiganlarga (permlevel 1; prod'da wanhuy), omborchiga emas.
+// Bosilsa — qatorlar oynada.
+frappe.provide("logistika.ombor_pekin");
+
+logistika.ombor_pekin.panel = function (frm, fieldname) {
+	const $yuklar = frm.fields_dict[fieldname] && frm.fields_dict[fieldname].$wrapper;
+	if (!$yuklar) return;
+	$yuklar.prev(".ortish-pekin").remove();
+	if (frm.is_new() || !frappe.perm.has_perm(frm.doctype, 1, "read")) return;
+	frappe.call({ method: "logistika.erp_for_logistics.ombor_pekin.pekin_listlar", args: { doctype: frm.doctype, name: frm.doc.name } }).then((r) => {
+		const lists = r.message || [];
+		const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+		$yuklar.prev(".ortish-pekin").remove();
+		const items = lists.length
+			? lists
+					.map(
+						(p, i) => `<a class="ortish-pekin-item" data-i="${i}">
+							📦 <b>${esc(p.zavod || __("Pekin list"))}</b>${p.raqam ? " · " + esc(p.raqam) : ""}
+							<span class="text-muted">· ${esc(p.fura)} · ${esc(p.order_detail)} · ${__("{0} qator", [p.qatorlar.length])} · ${format_number(p.tonna, null, 3)} t · ${format_number(p.kub, null, 3)} m³</span>
+						</a>`
+					)
+					.join("")
+			: `<span class="text-muted">${__("Bu yuklarga pekin list yuklanmagan")}</span>`;
+		const $box = $(`<div class="ortish-pekin"><div class="ortish-pekin-title">${__("Pekin listlar")}</div>${items}</div>`).insertBefore($yuklar);
+		$box.on("click", ".ortish-pekin-item", (e) => logistika.ombor_pekin.ochish(lists[cint($(e.currentTarget).attr("data-i"))]));
+	});
+};
+
+logistika.ombor_pekin.ochish = function (p) {
+	const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+	const num = (v, d) => (v ? format_number(v, null, d) : "");
+	const rows = p.qatorlar
+		.map(
+			(q, i) => `<tr><td>${i + 1}</td><td>${esc(q.part_name)}</td><td class="text-right">${num(q.quantity, 0)}</td>
+				<td class="text-right">${num(q.total_boxes, 0)}</td><td>${esc(q.qadoq_turi || "")}</td>
+				<td class="text-right">${num(q.net_weight, 2)}</td><td class="text-right">${num(q.gross_weight, 2)}</td><td class="text-right">${num(q.volume_cbm, 3)}</td></tr>`
+		)
+		.join("");
+	const d = new frappe.ui.Dialog({
+		title: `${__("Pekin list")}: ${p.zavod || ""} ${p.raqam || ""}`,
+		size: "extra-large",
+		fields: [{ fieldtype: "HTML", fieldname: "jadval" }],
+	});
+	d.fields_dict.jadval.$wrapper.html(`
+		<div class="text-muted small" style="margin-bottom: 8px;">
+			${esc(p.fura)} · ${esc(p.order_detail)} · ${format_number(p.tonna, null, 3)} t · ${format_number(p.kub, null, 3)} m³
+			${p.ochish ? ` · <a href="/app/ichki-deklaratsiya/${encodeURIComponent(p.name)}" target="_blank">${__("Hujjatni ochish")}</a>` : ""}
+		</div>
+		<div style="max-height: calc(100vh - 260px); overflow: auto;">
+			<table class="table table-bordered table-sm small" style="min-width: 720px; margin: 0;">
+				<thead><tr><th>#</th><th>${__("Mahsulot")}</th><th class="text-right">${__("Soni")}</th><th class="text-right">${__("Karobka")}</th>
+					<th>${__("Qadoq turi")}</th><th class="text-right">${__("Netto (kg)")}</th><th class="text-right">${__("Brutto (kg)")}</th><th class="text-right">${__("Kub")}</th></tr></thead>
+				<tbody>${rows}</tbody>
+			</table>
+		</div>`);
+	d.show();
+};
+
+frappe.dom.set_style(`
+.ortish-pekin { border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; background: var(--subtle-fg); }
+.ortish-pekin-title { font-weight: 600; margin-bottom: 4px; }
+.ortish-pekin-item { display: block; padding: 4px 0; cursor: pointer; text-decoration: none; }
+.ortish-pekin-item:hover b { text-decoration: underline; }
+`);
