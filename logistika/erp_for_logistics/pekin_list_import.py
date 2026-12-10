@@ -125,12 +125,14 @@ def _extract_json(content):
 	text = re.sub(r"^```(?:json)?\s*", "", text)
 	text = re.sub(r"\s*```$", "", text)
 	start, end = text.find("{"), text.rfind("}")
-	if start == -1 or end == -1 or end < start:
+	if start == -1:
 		frappe.throw("Kimi javobidan JSON topilmadi", PekinJsonError)
+	if end < start:
+		frappe.throw("Kimi javobidagi JSON buzilgan (to'liq kelmagan bo'lishi mumkin)", PekinJsonTruncated)
 	try:
 		return json.loads(text[start : end + 1])
 	except ValueError:
-		frappe.throw("Kimi javobidagi JSON buzilgan (to'liq kelmagan bo'lishi mumkin)", PekinJsonError)
+		frappe.throw("Kimi javobidagi JSON buzilgan (to'liq kelmagan bo'lishi mumkin)", PekinJsonTruncated)
 
 
 PHONE = re.compile(r"\+?\d[\d\s\-()]{5,}\d")
@@ -232,6 +234,10 @@ shu qadoq ("Karobka", "Pallet", "Qop" yoki qadoqsiz bo'lsa "Dona"). Muhr va imzo
 
 class PekinJsonError(frappe.ValidationError):
 	pass
+
+
+class PekinJsonTruncated(PekinJsonError):
+	"""JSON boshlangan, lekin oxirigacha kelmagan — javob sig'madi (bo'lakni bo'lish kerak)."""
 DONE_EVENT = "logistika_pekin_parsed"
 PROGRESS_EVENT = "logistika_pekin_progress"
 
@@ -284,9 +290,28 @@ def _supplier_hint():
 	)
 
 
-def _parse_chunk(text, images=None):
+# Kesilgan javob (2026-12-10): bo'lakda qator ko'p bo'lsa Kimi javobi (JSON) oxirigacha kelmaydi — bo'lak
+# ikkiga bo'linib qayta o'qiladi (eng ko'pi SPLIT_DEPTH marta), har yarmi kamida SPLIT_MIN_LINES qator.
+SPLIT_DEPTH = 3
+SPLIT_MIN_LINES = 2
+
+
+def _halves(text, header=None):
+	lines = [line for line in text.splitlines() if line.strip()]
+	head = [header] if header and lines and lines[0] == header else []
+	body = lines[len(head) :]
+	if len(body) < 2 * SPLIT_MIN_LINES:
+		return None
+	mid = len(body) // 2
+	return "\n".join(head + body[:mid]), "\n".join(head + body[mid:])
+
+
+def _parse_chunk(text, images=None, header=None, depth=0):
 	"""Bitta bo'lak (matn yoki sahifa rasmlari): vaqt tugasa, bo'sh yoki JSON'siz javob kelsa —
-	bir marta qayta urinadi; oxirgi muvaffaqiyatsiz javobning boshi Error Log'ga yoziladi."""
+	bir marta qayta urinadi; oxirgi muvaffaqiyatsiz javobning boshi Error Log'ga yoziladi.
+	Matnli bo'lakda JSON kesilsa — qayta urinmasdan ikkiga bo'linadi (`header` — jadval sarlavhasi,
+	ikkala yarmiga ham qo'yiladi)."""
+	halves = None if images or depth >= SPLIT_DEPTH else _halves(text, header)
 	kwargs = {"timeout": CHUNK_TIMEOUT, "max_tokens": CHUNK_MAX_TOKENS}
 	user = text
 	if images:
@@ -305,6 +330,10 @@ def _parse_chunk(text, images=None):
 			parsed = _extract_json(content)
 			break
 		except (KimiTimeoutError, KimiEmptyAnswerError, PekinJsonError) as e:
+			if halves and (isinstance(e, PekinJsonTruncated) or attempt == CHUNK_TIMEOUT_RETRIES):
+				pekin_jurnal.note(f"bo'lak katta ({e}) — ikkiga bo'linib qayta o'qilmoqda")
+				frappe.clear_last_message()
+				return [row for half in halves for row in _parse_chunk(half, header=header, depth=depth + 1)]
 			pekin_jurnal.note(f"{'qayta urinish' if attempt < CHUNK_TIMEOUT_RETRIES else 'urinishlar tugadi'}: {e}")
 			if attempt == CHUNK_TIMEOUT_RETRIES:
 				if content is not None:
@@ -407,11 +436,13 @@ def parse_text(file_content, progress=None):
 	if len(file_content) > MAX_FILE_CHARS:
 		frappe.throw(f"Fayl juda katta ({len(file_content):,} belgi) — {MAX_FILE_CHARS:,} belgigacha bo'lishi kerak")
 	chunks = split_chunks(file_content)
+	# Jadval (PDF emas): birinchi qator — sarlavha, bo'lak bo'linsa ikkala yarmiga ham qo'yiladi.
+	header = None if "\f" in file_content else next((line for line in file_content.splitlines() if line.strip()), None)
 	rows = []
 	for index, chunk in enumerate(chunks, 1):
 		if progress:
 			progress(index, len(chunks))
-		rows.extend(_parse_chunk(chunk))
+		rows.extend(_parse_chunk(chunk, header=header))
 	if not rows:
 		frappe.throw("Faylda mahsulot qatorlari topilmadi")
 	return rows

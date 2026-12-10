@@ -7,6 +7,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.tests.utils import FrappeTestCase
 
 from logistika.erp_for_logistics import ld_ruxsat, ld_xabar, topshiriq
 from logistika.erp_for_logistics.tests.test_ld_ed_cmr import LD, TestBrokerSumma, ld_module
@@ -136,3 +137,17 @@ class TestLdBrokerSummaXodimi(TestBrokerSumma):
 for _name in [n for n in dir(TestBrokerSumma) if n.startswith("test_")]:
 	if _name not in vars(TestLdBrokerSummaXodimi):
 		setattr(TestLdBrokerSummaXodimi, _name, None)
+
+
+class TestPeregruzArxiv(FrappeTestCase):
+	"""2026-12-10: 换装信息 (peregruz ma'lumoti) ko'pincha arxivda (.rar / .zip) keladi — yuklash
+	oynasi uni "noto'g'ri fayl turi" deb tashlab yuborardi."""
+
+	def test_peregruz_upload_accepts_archives(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "logistic_documentation", "logistic_documentation.js")).read()
+		self.assertIn("const PEREGRUZ_FAYL", js)
+		decl = js.split("const PEREGRUZ_FAYL", 1)[1].split(";", 1)[0]
+		for ext in (".rar", ".zip", ".7z", ".pdf", ".xlsx"):
+			self.assertIn(f'"{ext}"', decl)
+		self.assertEqual(js.count("allowed_file_types: PEREGRUZ_FAYL"), 2)
+		self.assertNotIn('allowed_file_types: [".pdf"', js)

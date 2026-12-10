@@ -18,6 +18,9 @@ const S = {
 	yetishmaydi: "Hujjat yetishmaydi",
 	yakun: "Yakunlandi",
 };
+// Peregruz danniy (换装信息) fayli: hujjat, rasm, jadval yoki arxiv (2026-12-10: .rar/.zip ham — zavodlar
+// ko'pincha arxivda yuboradi; mijozga Telegram'da hujjat bo'lib boradi).
+const PEREGRUZ_FAYL = [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx", ".xls", ".xlsx", ".rar", ".zip", ".7z"];
 const TURLAR = [
 	{ value: "Акт перегруза", label: "Akt peregruza (Акт перегруза)" },
 	{ value: "Тир карнет", label: "TIR karnet (Тир карнет)" },
@@ -582,7 +585,7 @@ function row_action(frm, act, row, field, picked = []) {
 				docname: frm.doc.name,
 				allow_toggle_private: false,
 				make_attachments_public: false,
-				restrictions: { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx", ".xls", ".xlsx"] },
+				restrictions: { allowed_file_types: PEREGRUZ_FAYL },
 				on_success: (file) => call("attach_peregruz_all", { fayl: file.file_url }),
 			});
 		}
@@ -613,7 +616,7 @@ function row_action(frm, act, row, field, picked = []) {
 				docname: frm.doc.name,
 				allow_toggle_private: false,
 				make_attachments_public: false,
-				restrictions: field === "peregruz" ? { allowed_file_types: [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx", ".xls", ".xlsx"] } : {},
+				restrictions: field === "peregruz" ? { allowed_file_types: PEREGRUZ_FAYL } : {},
 				on_success: (file) => call("attach_row_file", { row: row.name, field, fayl: file.file_url }),
 			});
 		}
