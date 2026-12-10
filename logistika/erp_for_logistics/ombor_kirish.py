@@ -18,11 +18,11 @@ import base64
 import hashlib
 import re
 import secrets
+from functools import wraps
 from io import BytesIO
 
 import frappe
 from frappe import _
-from frappe.rate_limiter import rate_limit
 from frappe.utils import flt, now_datetime
 from werkzeug.routing import RequestRedirect
 
@@ -197,8 +197,33 @@ def status():
 	}
 
 
+def _per_user_limit(limit, seconds=600):
+	"""Urinishlar chegarasi — akkaunt bo'yicha (2026-12-10). Frappe'ning rate_limit'i IP bo'yicha sanaydi:
+	ombordagi hamma telefon bitta Wi-Fi / operator IP'sidan chiqadi, admin tasdig'ini kutib tugmani
+	qayta-qayta bosgan bitta omborchi hammasini "rate limit" bilan bloklab qo'yardi."""
+
+	def decorator(fn):
+		@wraps(fn)
+		def wrapper(*args, **kwargs):
+			if getattr(frappe.local, "request", None):
+				key = frappe.cache().make_key(f"ombor_kirish_rl:{fn.__name__}:{frappe.session.user}")
+				count = frappe.cache().incrby(key, 1)
+				if count == 1:
+					frappe.cache().expire(key, seconds)
+				if count > limit:
+					frappe.throw(
+						_("Juda ko'p urinish — {0} daqiqadan keyin qayta urinib ko'ring.").format(seconds // 60),
+						frappe.RateLimitExceededError,
+					)
+			return fn(*args, **kwargs)
+
+		return wrapper
+
+	return decorator
+
+
 @frappe.whitelist(methods=["POST"])
-@rate_limit(limit=30, seconds=600)
+@_per_user_limit(30)
 def save_location(lat, lng, accuracy=None):
 	state = _step_state()
 	lat, lng = flt(lat), flt(lng)
@@ -211,7 +236,7 @@ def save_location(lat, lng, accuracy=None):
 
 
 @frappe.whitelist(methods=["POST"])
-@rate_limit(limit=20, seconds=600)
+@_per_user_limit(20)
 def save_selfie(data):
 	"""data — "data:image/jpeg;base64,..." (brauzer kamerasidan, kichraytirilgan)."""
 	from logistika.erp_for_logistics.fayl import attach_private
@@ -239,7 +264,7 @@ def save_selfie(data):
 
 
 @frappe.whitelist(methods=["POST"])
-@rate_limit(limit=30, seconds=600)
+@_per_user_limit(30)
 def begin_passkey():
 	state = _step_state()
 	if state.get("lat") is None or not state.get("selfie"):
@@ -256,7 +281,7 @@ def begin_passkey():
 
 
 @frappe.whitelist(methods=["POST"])
-@rate_limit(limit=20, seconds=600)
+@_per_user_limit(20)
 def finish_passkey(credential, qurilma=None):
 	state = _step_state()
 	if state.get("lat") is None or not state.get("selfie"):
@@ -306,7 +331,7 @@ def _set_cookie_token(token):
 
 
 @frappe.whitelist(methods=["POST"])
-@rate_limit(limit=20, seconds=600)
+@_per_user_limit(20)
 def device_login(qurilma=None):
 	"""Face ID'siz kirish: shu telefonning kaliti (cookie) tasdiqlangan bo'lsa — kiradi. Akkauntda hali
 	telefon yo'q bo'lsa — yangi kalit beriladi, admin tasdig'ini kutadi."""

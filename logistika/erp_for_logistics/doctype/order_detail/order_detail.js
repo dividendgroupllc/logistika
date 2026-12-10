@@ -30,6 +30,13 @@ frappe.ui.form.on("Order Detail", {
 		const saved_rows = (frm.doc.furalar || []).filter((r) => !r.__islocal);
 		if (rol.pekin_yuklash && !frm.is_new() && saved_rows.length) {
 			frm.add_custom_button(__("📦 Pekin list yuklash"), () => open_pekin_dialog(frm, saved_rows));
+			// "Pekin listlar" sahifasidagi "+ Pekin list" (2026-12-10): oyna shu furaga ochiladi.
+			const want = logistika.pekin_open;
+			if (want && want.od === frm.doc.name) {
+				logistika.pekin_open = null;
+				const first = saved_rows.filter((r) => r.xitoy_mashina_nomeri === want.fura);
+				open_pekin_dialog(frm, [...first, ...saved_rows.filter((r) => r.xitoy_mashina_nomeri !== want.fura)]);
+			}
 		}
 		if (rol.od_faqat_umumiy) {
 			["tab_furalar", "tab_pekin", "tab_kuzatuv", "tab_hujjatlar"].forEach((tab) => frm.set_df_property(tab, "hidden", 1));

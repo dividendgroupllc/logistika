@@ -20,9 +20,13 @@ class TestFuraTanlov(FrappeTestCase):
 	def tearDown(self):
 		frappe.db.rollback(save_point="fura_tanlov")
 
-	def test_declared_truck_not_offered_again(self):
+	def test_declared_truck_offered_while_on_the_way(self):
+		# 2026-12-10: pekin listi bor fura ham yo'lda ekan yana chiqadi (pekin listsizlar boshida);
+		# omborga kelgach — faqat o'z hujjatida.
 		self.assertEqual(order_detail_plates(self.od.name), ["_T F1", "_T F2"])
 		declaration = make_declaration(self.od, pekin_rows((1000, 2)), plate="_T F1")
+		self.assertEqual(order_detail_plates(self.od.name), ["_T F2", "_T F1"])
+		frappe.db.set_value("Order Detail Fura", {"parent": self.od.name, "xitoy_mashina_nomeri": "_T F1"}, "fura_holati", "Omborda")
 		self.assertEqual(order_detail_plates(self.od.name), ["_T F2"])
 		# O'z hujjatini ochganda o'z furasi ro'yxatda qoladi.
 		self.assertEqual(order_detail_plates(self.od.name, current=declaration.name), ["_T F1", "_T F2"])
@@ -58,7 +62,7 @@ class TestDeclarationOrderDetailChoice(FrappeTestCase):
 	def tearDown(self):
 		frappe.db.rollback(save_point="idq")
 
-	def test_fully_declared_order_detail_hidden(self):
+	def test_fully_declared_order_detail_hidden_after_trucks_arrive(self):
 		from logistika.erp_for_logistics.api import undeclared_order_details
 
 		od = make_order_detail(make_order().name, furalar=[{"xitoy_mashina_nomeri": "_T D1"}, {"xitoy_mashina_nomeri": "_T D2"}])
@@ -67,4 +71,6 @@ class TestDeclarationOrderDetailChoice(FrappeTestCase):
 		make_declaration(od, pekin_rows((1000, 2)), plate="_T D1")
 		self.assertEqual(names(), [od.name])  # D2 hali qoldi
 		make_declaration(od, pekin_rows((1000, 2)), plate="_T D2")
+		self.assertEqual(names(), [od.name])  # 2026-12-10: furalar hali yo'lda — yana pekin list qo'shiladi
+		frappe.db.set_value("Order Detail Fura", {"parent": od.name}, "fura_holati", "Omborda")
 		self.assertEqual(names(), [])

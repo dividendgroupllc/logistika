@@ -69,6 +69,8 @@ class TestZavodlar(FrappeTestCase):
 		d1 = self._decl(od, 5, self.z1)
 		self.assertEqual(order_detail_plates(od.name), [PLATE])  # 2-zavod pekin listi hali yo'q
 		self._decl(od, 7, self.z2)
+		self.assertEqual(order_detail_plates(od.name), [PLATE])  # 2026-12-10: yo'lda — yana qo'shiladi
+		frappe.db.set_value("Order Detail Fura", {"parent": od.name, "xitoy_mashina_nomeri": PLATE}, "fura_holati", "Omborda")
 		self.assertEqual(order_detail_plates(od.name), [])
 		self.assertAlmostEqual(self._row(od.reload()).fakt_tonna, 12)
 		with self.assertRaises(frappe.DuplicateEntryError):

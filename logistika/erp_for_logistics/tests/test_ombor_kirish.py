@@ -281,3 +281,39 @@ class TestOmborKirish(FrappeTestCase):
 		self.assertEqual(self.as_omb(ombor_kirish.status)["usul"], "faceid")
 		with self.assertRaisesRegex(frappe.ValidationError, "bog'lanmagan"):
 			self.dev_login()
+
+
+class TestOmborKirishChegara(FrappeTestCase):
+	"""2026-12-10: urinishlar chegarasi IP bo'yicha emas, akkaunt bo'yicha — ombordagi hamma telefon
+	bitta Wi-Fi / operator IP'sidan chiqadi; IP bo'yicha bo'lsa bir omborchi hammasini bloklardi."""
+
+	def setUp(self):
+		frappe.cache().delete_keys("ombor_kirish_rl:")
+		frappe.local.request = FakeRequest("/api/method/x", "POST")
+		frappe.local.request_ip = "10.0.0.1"
+		self.fn = ombor_kirish._per_user_limit(2, 60)(lambda: "ok")
+
+	def tearDown(self):
+		frappe.local.request = None
+		frappe.set_user("Administrator")
+		frappe.cache().delete_keys("ombor_kirish_rl:")
+
+	def call_as(self, user):
+		frappe.set_user(user)
+		try:
+			return self.fn()
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_limit_is_per_account_not_per_ip(self):
+		self.assertEqual([self.call_as("Guest"), self.call_as("Guest")], ["ok", "ok"])
+		with self.assertRaises(frappe.RateLimitExceededError):
+			self.call_as("Guest")
+		self.assertEqual(self.call_as("Administrator"), "ok")  # xuddi shu IP, boshqa akkaunt — ochiq
+
+	def test_login_endpoints_use_account_limit(self):
+		import inspect
+
+		src = inspect.getsource(ombor_kirish)
+		self.assertNotIn("@rate_limit(", src)
+		self.assertEqual(src.count("@_per_user_limit("), 5)

@@ -2456,3 +2456,14 @@ Xarajat yozilgan,Расходы внесены
 Xarajati yozilmagan,Расходы не внесены
 2026-12-10 dan yashirin: kontragent har xarajat qatorida (Settings → Ombor xizmatlari). Eski hujjatlarda qolgan qiymat ishlaydi,Скрыто с 2026-12-10: контрагент указывается в каждой строке расходов (Settings → Складские услуги). Значение в старых документах продолжает работать
 Xizmat tanlanganda Settings'dagi (Ombor xizmatlari) kontragent o'zi qo'yiladi. Boshqa kontragentga qarz bo'lsa — almashtiring,При выборе услуги контрагент из Settings (Складские услуги) подставляется автоматически. Если долг другому контрагенту — замените
+Juda ko'p urinish — {0} daqiqadan keyin qayta urinib ko'ring.,Слишком много попыток — повторите через {0} мин.
+Faol (yo'ldagi / pekin listsiz),Активные (в пути / без пекин-листа)
+Hech narsa topilmadi,Ничего не найдено
+Jadval ko'rinishi,Табличный вид
+Pekin list yuklanmagan,Пекин-лист не загружен
+Pekin listlarni ko'rish huquqingiz yo'q,У вас нет прав на просмотр пекин-листов
+"Qidirish: mijoz, fura, zavod, raqam","Поиск: клиент, фура, завод, номер"
+{0} ta Order Detail,{0} Order Detail
+{0} ta fura,{0} фур
+{0} ta fura pekin listsiz,{0} фур без пекин-листа
+📂 Order Detail bo'yicha,📂 По Order Detail

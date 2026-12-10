@@ -2439,3 +2439,14 @@ Xarajat yozilgan,费用已录入
 Xarajati yozilmagan,费用未录入
 2026-12-10 dan yashirin: kontragent har xarajat qatorida (Settings → Ombor xizmatlari). Eski hujjatlarda qolgan qiymat ishlaydi,自2026-12-10起隐藏：交易方在每行费用中（Settings → 仓库服务）。旧单据中的值仍然有效
 Xizmat tanlanganda Settings'dagi (Ombor xizmatlari) kontragent o'zi qo'yiladi. Boshqa kontragentga qarz bo'lsa — almashtiring,选择服务后自动填入 Settings（仓库服务）中的交易方。如欠款给其他交易方——请更换
+Juda ko'p urinish — {0} daqiqadan keyin qayta urinib ko'ring.,尝试次数过多——请在 {0} 分钟后重试。
+Faol (yo'ldagi / pekin listsiz),进行中（在途/无装箱单）
+Hech narsa topilmadi,未找到任何内容
+Jadval ko'rinishi,表格视图
+Pekin list yuklanmagan,未上传装箱单
+Pekin listlarni ko'rish huquqingiz yo'q,您无权查看装箱单
+"Qidirish: mijoz, fura, zavod, raqam",搜索：客户、车辆、工厂、编号
+{0} ta Order Detail,{0} 个 Order Detail
+{0} ta fura,{0} 辆车
+{0} ta fura pekin listsiz,{0} 辆车无装箱单
+📂 Order Detail bo'yicha,📂 按 Order Detail

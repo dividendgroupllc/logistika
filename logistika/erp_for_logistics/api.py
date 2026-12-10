@@ -213,23 +213,36 @@ def order_detail_plates(order_detail, current=None):
 	)
 	# 2026-12-02: Order Detail zavodlari pekin listlardan to'ladi — Order'dagi zavodlar soni bo'yicha.
 	need = max(1, len(order_zavodlar(frappe.db.get_value("Order Detail", order_detail, "order"))))
-	return [plate for plate in furalar.plates_of(order_detail) if declared[plate] < need]
+	# 2026-12-10: pekin listi bor fura ham — hali yo'lda bo'lsa (Reja / Yo'lda) yana pekin list qo'shiladi
+	# (bitta zavodning bir nechta pekin listi); pekin listsizlari ro'yxat boshida.
+	holat = dict(
+		frappe.get_all(furalar.CHILD, filters={"parent": order_detail, "parenttype": "Order Detail"}, fields=["xitoy_mashina_nomeri", "fura_holati"], as_list=True)
+	)
+	plates = furalar.plates_of(order_detail)
+	missing = [p for p in plates if declared[p] < need]
+	on_way = [p for p in plates if p not in missing and (holat.get(p) or "Reja") in ("Reja", "Yo'lda")]
+	result = missing + on_way
+	own = current and frappe.db.get_value("Ichki Deklaratsiya", current, "xitoy_mashina_nomeri")
+	if own and own in plates and own not in result:  # ochiq hujjatning o'z furasi doim qoladi
+		result.append(own)
+	return result
 
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def undeclared_order_details(doctype, txt, searchfield, start, page_len, filters):
 	"""Ichki Deklaratsiya'da "Order Detail" tanlovi: kamida bitta furasiga hali pekin list
-	(Ichki Deklaratsiya) kiritilmagan Order Detail'lar — hammasi kiritilganlari chiqmaydi."""
+	(Ichki Deklaratsiya) kiritilmagan yoki furasi hali yo'lda (Reja / Yo'lda — yana pekin list
+	qo'shiladi, 2026-12-10) Order Detail'lar."""
 	return frappe.db.sql(
 		"""select od.name, od.kliyent from `tabOrder Detail` od
 		where od.name like %(txt)s and exists (
 			select 1 from `tabOrder Detail Fura` f
 			where f.parent = od.name and f.parenttype = 'Order Detail' and ifnull(f.xitoy_mashina_nomeri, '') != ''
-				and (
+				and (ifnull(f.fura_holati, '') in ('', 'Reja', 'Yo''lda') or (
 					select count(*) from `tabIchki Deklaratsiya` d
 					where d.order_detail = od.name and d.xitoy_mashina_nomeri = f.xitoy_mashina_nomeri
-				) < greatest(1, (select count(*) from `tabOrder Zavod` oz where oz.parent = od.`order` and oz.parenttype = 'Order'))
+				) < greatest(1, (select count(*) from `tabOrder Zavod` oz where oz.parent = od.`order` and oz.parenttype = 'Order')))
 		)
 		order by od.creation desc
 		limit %(start)s, %(page_len)s""",
