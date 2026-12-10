@@ -2408,3 +2408,29 @@ Yangi telefon (Face ID'siz) — admin tasdig'i kutilmoqda,新手机（无Face ID
 Face ID,Face ID
 Telefon kaliti,手机密钥
 Telefon kaliti — Face ID (passkey) ishlamaydigan telefon (iPhone'da iCloud Keychain o'chiq): brauzerda saqlangan maxfiy kalit,手机密钥 — 用于无法使用Face ID（通行密钥）的手机（iPhone未开启iCloud钥匙串）：保存在浏览器中的密钥
+Peregruz qilinyapti,正在做换装资料
+Mijozdan invoice va pekin list kutilyapti,等待客户的发票和装箱单
+ED va CMR qilinyapti,正在办理ED和CMR
+Tranzitniy oformleniya qilinyapti,正在办理过境手续
+"Faqat ""{0}"" holatidagi hujjatni o'chirish mumkin",只能删除状态为“{0}”的单据
+"Har pekin list (zavod invoice'i) — alohida qator: peregruz, invoice, ED, CMR",每个装箱单（工厂发票）— 单独一行：换装资料、发票、ED、CMR
+Bizning xodim,我方员工
+Fayl shu hujjatga yuklanmagan,文件未上传到此单据
+Fayl tanlanmagan,未选择文件
+Faylni yuklab bo'lmadi,文件上传失败
+"Hujjatlarni ko'rib chiqing va ""Tayyor""ni bosing: Akt peregruz yoki TIR karnetni tanlang.",请审核单据并点击“完成”：选择换装单（Акт перегруза）或TIR证。
+LD Xabar,LD 消息
+"Tanlansa — tashqi broker faqat ""Tayyor"" bosadi (Акт перегруза / Тир карнет), summani shu xodim keyin yozadi (""Mening ishim""da navbat). Bo'sh bo'lsa — broker summani o'zi yozadi",如已选择——外部报关行只点击“完成”（Акт перегруза / Тир карнет），金额由该员工稍后填写（在“我的工作”中排队）。如为空——报关行自行填写金额
+Tashqi broker va bizning xodimlar yozishmasi (LD formasidagi 💬),外部报关行与我方员工的对话（LD 表单中的 💬）
+"Tranzit rasmiylashtiruvi (Акт перегруза / Тир карнет). Tashqi broker hali ulanmagan bo'lsa — bizning xodimni (masalan CMR qiluvchini) tanlang: brokerga yuborilgan LD'lar unga ochiladi, u ""Tayyor"" bosadi va yozishmada javob beradi",过境报关（Акт перегруза / Тир карнет）。如外部报关行尚未接入——请选择我方员工（例如负责CMR的人）：发给报关行的LD将对其开放，由其点击“完成”并在对话中回复
+Tranzit summasi,过境费用
+Tranzit summasi hali yozilmagan.,过境费用尚未填写。
+Tranzit summasi — yozilmagan,过境费用——未填写
+Tranzit summasini tuzatish,修改过境费用
+Tranzit summasini yozish,填写过境费用
+Tranzit summasini yozuvchi,过境费用填写人
+Yozishma LD tashqi brokerga yuborilgandan keyin ochiladi,LD发送给外部报关行后才可开启对话
+"broker hali ""Tayyor"" bosmagan",报关行尚未点击“完成”
+summa yozilmagan,金额未填写
+tranzit rasmiylashtirildi ({0}) — summani yozing,过境已办理（{0}）——请填写金额
+tranzit summasi: {0} {1},过境费用：{0} {1}

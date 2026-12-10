@@ -14,7 +14,7 @@ def execute():
 		return
 	for name in frappe.get_all(
 		LD,
-		filters={"status": ["in", ["", "Qoralama"]], "qatorli": 0, "peregruz_hujjat": ["is", "not set"], "pekin_invoice": ["is", "not set"]},
+		filters={"status": ["in", ["", "Qoralama", "Peregruz qilinyapti"]], "qatorli": 0, "peregruz_hujjat": ["is", "not set"], "pekin_invoice": ["is", "not set"]},
 		pluck="name",
 	):
 		frappe.db.savepoint("ld_qatorli")

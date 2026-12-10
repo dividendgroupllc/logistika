@@ -1,0 +1,86 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Erp for logistics",
+ "name": "LD Xabar",
+ "owner": "Administrator",
+ "modified": "2026-12-10 09:00:00.000000",
+ "modified_by": "Administrator",
+ "autoname": "hash",
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": [],
+ "links": [],
+ "description": "Tashqi broker va bizning xodimlar yozishmasi (LD formasidagi 💬)",
+ "field_order": [
+  "logistic_documentation",
+  "order",
+  "tomon",
+  "kim",
+  "oqildi",
+  "matn",
+  "fayl"
+ ],
+ "fields": [
+  {
+   "fieldname": "logistic_documentation",
+   "fieldtype": "Link",
+   "options": "Logistic Documentation",
+   "label": "Logistic Documentation",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "order",
+   "fieldtype": "Link",
+   "options": "Order",
+   "label": "Order"
+  },
+  {
+   "fieldname": "tomon",
+   "fieldtype": "Select",
+   "options": "Broker\nBizning xodim",
+   "label": "Tomon",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "kim",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Kim",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "oqildi",
+   "fieldtype": "Check",
+   "label": "O'qildi",
+   "default": "0"
+  },
+  {
+   "fieldname": "matn",
+   "fieldtype": "Small Text",
+   "label": "Matn",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fayl",
+   "fieldtype": "Attach",
+   "label": "Fayl"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "read_only": 1,
+ "track_changes": 0
+}

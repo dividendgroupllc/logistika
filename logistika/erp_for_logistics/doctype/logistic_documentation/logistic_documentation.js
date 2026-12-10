@@ -8,12 +8,13 @@
 
 const LD = "logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation";
 const LDQ = "logistika.erp_for_logistics.ld_qatorlar";
+const LDX = "logistika.erp_for_logistics.ld_xabar";
 const LD_DUPLICATE_LABEL = "Bu order+fura uchun Logistic Documentation";
 const S = {
-	qoralama: "Qoralama",
-	invoice: "Invoice kutilmoqda",
-	tayyorlash: "Hujjatlar tayyorlanmoqda",
-	brokerda: "Brokerda",
+	qoralama: "Peregruz qilinyapti",
+	invoice: "Mijozdan invoice va pekin list kutilyapti",
+	tayyorlash: "ED va CMR qilinyapti",
+	brokerda: "Tranzitniy oformleniya qilinyapti",
 	yetishmaydi: "Hujjat yetishmaydi",
 	yakun: "Yakunlandi",
 };
@@ -70,6 +71,7 @@ frappe.ui.form.on("Logistic Documentation", {
 		render_rows(frm);
 		check_duplicate_ld(frm);
 		if (!frm.is_new()) add_buttons(frm);
+		if (!frm.is_new()) chat_realtime(frm);
 	},
 	order(frm) {
 		logistika.truck_options.apply(frm, { kz: "kz_truck" });
@@ -117,6 +119,13 @@ function add_buttons(frm) {
 		primary("✅ " + __("Tayyor"), () => broker_ready(frm));
 		frm.add_custom_button(__("Hujjat yetishmaydi"), () => request_documents(frm));
 	}
+	const ol = frm.doc.__onload || {};
+	if (s === S.yakun && frm.doc.tr_hujjat_turi && ol.ld_summa_meniki) {
+		const label = "💵 " + (ol.ld_summa_yozilgan ? __("Tranzit summasini tuzatish") : __("Tranzit summasini yozish"));
+		(ol.ld_summa_yozilgan ? frm.add_custom_button(label, () => transit_summa(frm)) : primary(label, () => transit_summa(frm)));
+	}
+	// Yozishma (2026-12-10): LD brokerga yuborilgandan keyin broker va bizning xodimlar orasida.
+	if (frm.doc.broker) chat_button(frm);
 }
 
 function run(frm, method, args = {}) {
@@ -166,9 +175,18 @@ function show_intro(frm) {
 			"orange"
 		);
 	} else if (s === S.brokerda && is_step(frm, "broker")) {
-		frm.set_intro(__("Hujjatlarni ko'rib chiqing va \"Tayyor\"ni bosing: Akt peregruz yoki TIR karnetni tanlab summani yozing."), "blue");
+		frm.set_intro(
+			frm.doc.__onload && frm.doc.__onload.ld_summa_alohida
+				? __("Hujjatlarni ko'rib chiqing va \"Tayyor\"ni bosing: Akt peregruz yoki TIR karnetni tanlang.")
+				: __("Hujjatlarni ko'rib chiqing va \"Tayyor\"ni bosing: Akt peregruz yoki TIR karnetni tanlab summani yozing."),
+			"blue"
+		);
 	} else if (s === S.yakun) {
 		frm.set_intro(__("Tranzit rasmiylashtirildi: {0}", [frappe.utils.escape_html(frm.doc.tr_hujjat_turi || "")]), "green");
+		const ol = frm.doc.__onload || {};
+		if (frm.doc.tr_hujjat_turi && ol.ld_summa_alohida && !ol.ld_summa_yozilgan && !only_broker()) {
+			frm.set_intro(__("Tranzit summasi hali yozilmagan."), "orange");
+		}
 	}
 }
 
@@ -359,16 +377,22 @@ function upload_invoice(frm) {
 
 // Broker fayli yopiq saqlovga yuklanadi ("Tayyor"gacha boshqalar ko'rmaydi), keyin turi tanlanadi.
 // 2026-12-09: broker fayl yuklamaydi — tur va summa; summa tannarxga (broker kontragentiga qarz).
+// 2026-12-10: Settings'da "Tranzit summasini yozuvchi" tanlangan bo'lsa — broker faqat turini tanlaydi.
 function broker_ready(frm) {
 	const valyuta = (frm.doc.__onload && frm.doc.__onload.ld_valyuta) || frm.doc.valyuta || "";
+	const alohida = !!(frm.doc.__onload && frm.doc.__onload.ld_summa_alohida);
+	const fields = [{ fieldname: "turi", fieldtype: "Select", label: __("Hujjat turi"), options: TURLAR, reqd: 1 }];
+	if (!alohida) fields.push({ fieldname: "summa", fieldtype: "Float", label: __("Summa ({0})", [valyuta]), reqd: 1 });
 	const d = new frappe.ui.Dialog({
 		title: __("Tranzit rasmiylashtiruvi"),
-		fields: [
-			{ fieldname: "turi", fieldtype: "Select", label: __("Hujjat turi"), options: TURLAR, reqd: 1 },
-			{ fieldname: "summa", fieldtype: "Float", label: __("Summa ({0})", [valyuta]), reqd: 1 },
-		],
+		fields,
 		primary_action_label: __("Tayyor"),
 		primary_action(v) {
+			if (alohida) {
+				d.hide();
+				run(frm, "broker_done", { turi: v.turi });
+				return;
+			}
 			if (!(flt(v.summa) > 0)) {
 				frappe.msgprint(__("Summani kiriting"));
 				return;
@@ -596,3 +620,173 @@ function row_action(frm, act, row, field, picked = []) {
 	};
 	frm.is_dirty() ? frm.save().then(go) : go();
 }
+
+// ---------------------------------------------------------------- Tranzit summasi (2026-12-10) ---
+function transit_summa(frm) {
+	const valyuta = (frm.doc.__onload && frm.doc.__onload.ld_valyuta) || frm.doc.valyuta || "";
+	const d = new frappe.ui.Dialog({
+		title: __("Tranzit summasi"),
+		fields: [
+			{ fieldname: "turi", fieldtype: "Data", label: __("Hujjat turi"), read_only: 1, default: frm.doc.tr_hujjat_turi },
+			{ fieldname: "summa", fieldtype: "Float", label: __("Summa ({0})", [valyuta]), reqd: 1 },
+		],
+		primary_action_label: __("Saqlash"),
+		primary_action(v) {
+			if (!(flt(v.summa) > 0)) {
+				frappe.msgprint(__("Summani kiriting"));
+				return;
+			}
+			d.hide();
+			run(frm, "set_transit_summa", { summa: v.summa });
+		},
+	});
+	d.show();
+}
+
+// ---------------------------------------------------------------- Yozishma (2026-12-10) ---------
+// Xitoy eksport hujjatidagi kabi: broker ↔ bizning xodimlar, izoh va fayl. Fayl LD'ga yopiq yuklanadi
+// (ld_xabar.upload — tashqi brokerda LD'ga yozish huquqi yo'q).
+function xe(v) {
+	return frappe.utils.escape_html(v == null ? "" : String(v));
+}
+
+function chat_button(frm) {
+	frappe.xcall(`${LDX}.unread_count`, { name: frm.doc.name }).then((n) => {
+		if (!cur_frm || cur_frm.doc.name !== frm.doc.name) return;
+		frm.remove_custom_button(frm.__ldx_label || "");
+		frm.__ldx_label = "💬 " + __("Yozishma") + (n ? ` (${n})` : "");
+		const $b = frm.add_custom_button(frm.__ldx_label, () => open_chat(frm));
+		if (n) $b.addClass("btn-warning");
+	});
+}
+
+function chat_realtime(frm) {
+	frappe.realtime.off("ld_xabar");
+	frappe.realtime.on("ld_xabar", (d) => {
+		if (!cur_frm || cur_frm.doctype !== frm.doctype || cur_frm.doc.name !== d.ld) return;
+		const $open = $(".ldx-chat");
+		if ($open.length && $open.attr("data-ld") === d.ld) $open.trigger("ldx-reload");
+		else chat_button(cur_frm);
+	});
+}
+
+function upload_chat_file(frm, file) {
+	const fd = new FormData();
+	fd.append("file", file, file.name);
+	fd.append("name", frm.doc.name);
+	return fetch(`/api/method/${LDX}.upload`, {
+		method: "POST",
+		headers: { "X-Frappe-CSRF-Token": frappe.csrf_token, Accept: "application/json" },
+		body: fd,
+	}).then((r) =>
+		r.json().then((j) => {
+			if (!r.ok) {
+				frappe.request.cleanup({}, j);
+				throw new Error("upload");
+			}
+			return j.message.file_url;
+		})
+	);
+}
+
+function open_chat(frm) {
+	$(".ldx-chat").remove();
+	const title = [frm.doc.order, frm.doc.kz_truck].filter(Boolean).join(" · ");
+	const $p = $(`<div class="ldx-chat" data-ld="${xe(frm.doc.name)}">
+		<div class="ldx-chat-head">
+			<div><b>💬 ${__("Yozishma")}</b><div class="small text-muted">${xe(frm.doc.name)}${title ? " · " + xe(title) : ""}</div></div>
+			<button class="btn btn-xs btn-default ldx-chat-close" title="${__("Yopish")}">✕</button>
+		</div>
+		<div class="ldx-chat-body"></div>
+		<div class="ldx-chat-foot">
+			<div class="ldx-chat-file small"></div>
+			<textarea class="form-control" rows="2" placeholder="${__("Izoh yozing...")}"></textarea>
+			<div class="ldx-chat-btns">
+				<button class="btn btn-xs btn-default ldx-chat-attach">📎 ${__("Fayl")}</button>
+				<input type="file" class="ldx-chat-input" style="display:none">
+				<button class="btn btn-xs btn-primary ldx-chat-send">${__("Yuborish")}</button>
+			</div>
+		</div>
+	</div>`).appendTo("body");
+	let fayl = null;
+	const $body = $p.find(".ldx-chat-body");
+	const show_file = (name) => $p.find(".ldx-chat-file").html(name ? `📎 ${xe(name)} <a href="#" class="ldx-chat-unfile">✕</a>` : "");
+	const load = () =>
+		frappe.call(`${LDX}.messages`, { name: frm.doc.name }).then((r) => {
+			const list = r.message || [];
+			$body.html(
+				list.length
+					? list.map(chat_message).join("")
+					: `<div class="text-muted text-center small" style="padding:24px">${__("Hali xabar yo'q — birinchi bo'lib yozing")}</div>`
+			);
+			$body.scrollTop($body[0].scrollHeight);
+		});
+	const send = () => {
+		const matn = $p.find("textarea").val().trim();
+		if (!matn && !fayl) return;
+		const $btn = $p.find(".ldx-chat-send").prop("disabled", true);
+		frappe
+			.call({ method: `${LDX}.send`, args: { name: frm.doc.name, matn, fayl } })
+			.then(() => {
+				$p.find("textarea").val("");
+				fayl = null;
+				show_file(null);
+				load();
+			})
+			.always(() => $btn.prop("disabled", false));
+	};
+	$p.on("ldx-reload", load);
+	$p.on("click", ".ldx-chat-close", () => {
+		$p.remove();
+		chat_button(frm);
+	});
+	$p.on("click", ".ldx-chat-send", send);
+	$p.on("keydown", "textarea", (e) => {
+		if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send();
+	});
+	$p.on("click", ".ldx-chat-unfile", (e) => {
+		e.preventDefault();
+		fayl = null;
+		show_file(null);
+	});
+	$p.on("click", ".ldx-chat-attach", () => $p.find(".ldx-chat-input").trigger("click"));
+	$p.on("change", ".ldx-chat-input", (e) => {
+		const file = e.target.files && e.target.files[0];
+		e.target.value = "";
+		if (!file) return;
+		const $btn = $p.find(".ldx-chat-attach").prop("disabled", true);
+		upload_chat_file(frm, file)
+			.then((url) => {
+				fayl = url;
+				show_file(file.name);
+			})
+			.catch((err) => {
+				if (!err || err.message !== "upload") frappe.msgprint(__("Faylni yuklab bo'lmadi"));
+			})
+			.finally(() => $btn.prop("disabled", false));
+	});
+	frappe.router.once("change", () => $p.remove());
+	load().then(() => chat_button(frm));
+}
+
+function chat_message(m) {
+	const text = m.matn ? `<div class="ldx-msg-text">${xe(m.matn).replace(/\n/g, "<br>")}</div>` : "";
+	const file = m.fayl ? `<a href="${xe(m.fayl)}" target="_blank">📎 ${xe(m.fayl_nomi)}</a>` : "";
+	return `<div class="ldx-msg ${m.meniki ? "me" : ""}">
+		<div class="ldx-msg-meta">${xe(m.kim_nomi)} · ${xe(__(m.tomon))} · ${frappe.datetime.comment_when(m.vaqt)}</div>
+		${text}${file}</div>`;
+}
+
+frappe.dom.set_style(`
+.ldx-chat { position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 100vw; z-index: 1030; display: flex; flex-direction: column;
+	background: var(--card-bg); border-left: 1px solid var(--border-color); box-shadow: -8px 0 24px rgba(0,0,0,.08); }
+.ldx-chat-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
+.ldx-chat-body { flex: 1; overflow-y: auto; padding: 12px 16px; background: var(--subtle-fg); }
+.ldx-chat-foot { padding: 10px 16px 14px; border-top: 1px solid var(--border-color); }
+.ldx-chat-file:not(:empty) { margin-bottom: 6px; }
+.ldx-chat-btns { display: flex; justify-content: space-between; margin-top: 8px; }
+.ldx-msg { max-width: 85%; margin-bottom: 10px; padding: 8px 10px; border-radius: 10px; background: var(--card-bg); border: 1px solid var(--border-color); font-size: 13px; }
+.ldx-msg.me { margin-left: auto; background: var(--bg-blue); border-color: var(--blue-200); }
+.ldx-msg-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+.ldx-msg-text { white-space: normal; word-break: break-word; }
+`);

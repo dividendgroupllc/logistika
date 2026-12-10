@@ -2425,3 +2425,29 @@ Yangi telefon (Face ID'siz) — admin tasdig'i kutilmoqda,Новый телеф�
 Face ID,Face ID
 Telefon kaliti,Ключ телефона
 Telefon kaliti — Face ID (passkey) ishlamaydigan telefon (iPhone'da iCloud Keychain o'chiq): brauzerda saqlangan maxfiy kalit,"Ключ телефона — для телефона без Face ID (passkey) (на iPhone выключен iCloud Keychain): секретный ключ, сохранённый в браузере"
+Peregruz qilinyapti,Делается перегруз
+Mijozdan invoice va pekin list kutilyapti,Ожидаются инвойс и пекин-лист от клиента
+ED va CMR qilinyapti,Делаются ED и CMR
+Tranzitniy oformleniya qilinyapti,Идёт транзитное оформление
+"Faqat ""{0}"" holatidagi hujjatni o'chirish mumkin",Удалить можно только документ в статусе «{0}»
+"Har pekin list (zavod invoice'i) — alohida qator: peregruz, invoice, ED, CMR","Каждый пекин-лист (инвойс завода) — отдельная строка: перегруз, инвойс, ED, CMR"
+Bizning xodim,Наш сотрудник
+Fayl shu hujjatga yuklanmagan,Файл не загружен в этот документ
+Fayl tanlanmagan,Файл не выбран
+Faylni yuklab bo'lmadi,Не удалось загрузить файл
+"Hujjatlarni ko'rib chiqing va ""Tayyor""ni bosing: Akt peregruz yoki TIR karnetni tanlang.",Проверьте документы и нажмите «Готово»: выберите Акт перегруза или TIR карнет.
+LD Xabar,Сообщение LD
+"Tanlansa — tashqi broker faqat ""Tayyor"" bosadi (Акт перегруза / Тир карнет), summani shu xodim keyin yozadi (""Mening ishim""da navbat). Bo'sh bo'lsa — broker summani o'zi yozadi","Если выбран — внешний брокер только нажимает «Готово» (Акт перегруза / Тир карнет), сумму позже вносит этот сотрудник (очередь в «Моя работа»). Если пусто — брокер вносит сумму сам"
+Tashqi broker va bizning xodimlar yozishmasi (LD formasidagi 💬),Переписка внешнего брокера и наших сотрудников (💬 в форме LD)
+"Tranzit rasmiylashtiruvi (Акт перегруза / Тир карнет). Tashqi broker hali ulanmagan bo'lsa — bizning xodimni (masalan CMR qiluvchini) tanlang: brokerga yuborilgan LD'lar unga ochiladi, u ""Tayyor"" bosadi va yozishmada javob beradi","Транзитное оформление (Акт перегруза / Тир карнет). Если внешний брокер ещё не подключён — выберите нашего сотрудника (например, того, кто делает CMR): LD, отправленные брокеру, откроются ему, он нажимает «Готово» и отвечает в переписке"
+Tranzit summasi,Сумма транзита
+Tranzit summasi hali yozilmagan.,Сумма транзита ещё не внесена.
+Tranzit summasi — yozilmagan,Сумма транзита — не внесена
+Tranzit summasini tuzatish,Исправить сумму транзита
+Tranzit summasini yozish,Внести сумму транзита
+Tranzit summasini yozuvchi,Кто вносит сумму транзита
+Yozishma LD tashqi brokerga yuborilgandan keyin ochiladi,Переписка откроется после отправки LD внешнему брокеру
+"broker hali ""Tayyor"" bosmagan",брокер ещё не нажал «Готово»
+summa yozilmagan,сумма не внесена
+tranzit rasmiylashtirildi ({0}) — summani yozing,транзит оформлен ({0}) — внесите сумму
+tranzit summasi: {0} {1},сумма транзита: {0} {1}

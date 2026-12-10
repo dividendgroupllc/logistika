@@ -47,3 +47,4 @@ logistika.patches.v1_1.mijoz_nomlari_moslash #2026-12-06 merge qilingan mijozlar
 logistika.patches.v1_1.kz_reys_xarajati_ajratish
 logistika.patches.v1_1.xeh_tolovchi_holati
 logistika.patches.v1_1.yetim_paketlar
+logistika.patches.v1_1.ld_holat_nomlari

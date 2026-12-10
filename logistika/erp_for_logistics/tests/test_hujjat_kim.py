@@ -37,7 +37,7 @@ class TestHujjatKim(tq.JarayonBase):
 	def test_ed_by_client_cmr_still_ours(self):
 		self.flags(ed_cmr_bizda=0)
 		self.ready_rows()
-		frappe.db.set_value(LD, self.ld, "status", "Hujjatlar tayyorlanmoqda")
+		frappe.db.set_value(LD, self.ld, "status", "ED va CMR qilinyapti")
 		with self.assertRaises(frappe.ValidationError):
 			ld_module._require_ready(frappe.get_doc(LD, self.ld))  # CMR tayyor deb belgilanmagan
 		self.as_(self.edc, ld_module.mark_ed_cmr_ready, self.ld)  # ED'siz — faqat CMR

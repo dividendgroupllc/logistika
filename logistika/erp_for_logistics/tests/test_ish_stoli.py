@@ -105,8 +105,8 @@ class TestIshStoli(FrappeTestCase):
 
 		own = make_ld(self.order.name, kz_truck="_T ISKZ1")
 		other = make_ld(self.order.name, kz_truck="_T ISKZ2")
-		frappe.db.set_value("Logistic Documentation", own, {"status": "Brokerda", "broker": self.users["tb"]})
-		frappe.db.set_value("Logistic Documentation", other, {"status": "Brokerda", "broker": "Administrator"})
+		frappe.db.set_value("Logistic Documentation", own, {"status": "Tranzitniy oformleniya qilinyapti", "broker": self.users["tb"]})
+		frappe.db.set_value("Logistic Documentation", other, {"status": "Tranzitniy oformleniya qilinyapti", "broker": "Administrator"})
 		rows = [r["route"][-1] for lst in self.sections("tb")["tb"]["lists"] for r in lst["rows"]]
 		self.assertIn(own, rows)
 		self.assertNotIn(other, rows)

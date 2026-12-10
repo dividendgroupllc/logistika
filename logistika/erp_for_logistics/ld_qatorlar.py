@@ -301,7 +301,7 @@ def clear_row_file(name, row, field):
 
 def invoice_arrived(doc):
 	"""Birinchi invoice — Order Detail'lar "Ожидания документа Клиент"; hamma faol qatorda
-	invoice bo'lsa — LD "Hujjatlar tayyorlanmoqda" va ED/CMR xodimiga xabar."""
+	invoice bo'lsa — LD "ED va CMR qilinyapti" va ED/CMR xodimiga xabar."""
 	m = _ld()
 	doc.reload()
 	rows = active_rows(doc)

@@ -89,6 +89,7 @@
   "cb_ld",
   "ld_co_xodimi",
   "ld_tashqi_broker",
+  "ld_tranzit_summa_xodimi",
   "ld_qaytarish_sabablari",
   "tab_mijozlar",
   "guruhlar_section",
@@ -623,11 +624,18 @@
    "hidden": 1
   },
   {
-   "description": "Tranzit rasmiylashtiruvi (Akt peregruza / TIR karnet)",
+   "description": "Tranzit rasmiylashtiruvi (Акт перегруза / Тир карнет). Tashqi broker hali ulanmagan bo'lsa — bizning xodimni (masalan CMR qiluvchini) tanlang: brokerga yuborilgan LD'lar unga ochiladi, u \"Tayyor\" bosadi va yozishmada javob beradi",
    "fieldname": "ld_tashqi_broker",
    "fieldtype": "Link",
    "label": "Tashqi broker",
    "options": "User"
+  },
+  {
+   "fieldname": "ld_tranzit_summa_xodimi",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Tranzit summasini yozuvchi",
+   "description": "Tanlansa — tashqi broker faqat \"Tayyor\" bosadi (Акт перегруза / Тир карнет), summani shu xodim keyin yozadi (\"Mening ishim\"da navbat). Bo'sh bo'lsa — broker summani o'zi yozadi"
   },
   {
    "fieldname": "ld_qaytarish_sabablari",
@@ -718,7 +726,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-09 20:00:00.000000",
+ "modified": "2026-12-10 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

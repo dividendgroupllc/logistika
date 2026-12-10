@@ -27,7 +27,7 @@ class TestLdSxema(FrappeTestCase):
 			self.assertTrue(meta.get_field(field), field)
 		self.assertEqual(
 			meta.get_field("status").options.split("\n"),
-			["Qoralama", "Invoice kutilmoqda", "Hujjatlar tayyorlanmoqda", "Brokerda", "Hujjat yetishmaydi", "Yakunlandi"],
+			["Peregruz qilinyapti", "Mijozdan invoice va pekin list kutilyapti", "ED va CMR qilinyapti", "Tranzitniy oformleniya qilinyapti", "Hujjat yetishmaydi", "Yakunlandi"],
 		)
 		self.assertEqual(meta.get_field("broker_fayl").options, "LD Yopiq Fayl")
 		for gone in (
@@ -106,7 +106,7 @@ class TestLdBrokerRuxsati(FrappeTestCase):
 
 
 class TestLdJarayon(FrappeTestCase):
-	"""Qoralama → Invoice kutilmoqda → Hujjatlar tayyorlanmoqda → Brokerda → (Hujjat yetishmaydi) → Yakunlandi."""
+	"""Peregruz qilinyapti → Mijozdan invoice va pekin list kutilyapti → ED va CMR qilinyapti → Tranzitniy oformleniya qilinyapti → (Hujjat yetishmaydi) → Yakunlandi."""
 
 	def setUp(self):
 		from unittest.mock import patch
@@ -179,16 +179,16 @@ class TestLdJarayon(FrappeTestCase):
 	def to_documents(self):
 		self.set_files(self.per, peregruz_hujjat=1)
 		self.call(self.per, "send_to_client")
-		self.assertEqual(self.status(), "Invoice kutilmoqda")
+		self.assertEqual(self.status(), "Mijozdan invoice va pekin list kutilyapti")
 		self.call(self.per, "upload_invoice", self.file("pekin_invoice", "inv.txt"))
-		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(self.status(), "ED va CMR qilinyapti")
 
 	def to_broker(self):
 		self.to_documents()
 		self.set_files(self.edc, ed=1, cmr=1)
 		self.call(self.edc, "mark_ed_cmr_ready")
 		self.call(self.edc, "send_to_broker")
-		self.assertEqual(self.status(), "Brokerda")
+		self.assertEqual(self.status(), "Tranzitniy oformleniya qilinyapti")
 
 	def od_status(self):
 		return frappe.db.get_value("Order Detail", self.od.name, "status")
@@ -218,11 +218,11 @@ class TestLdJarayon(FrappeTestCase):
 		self.chats.return_value = []
 		self.set_files(self.per, peregruz_hujjat=1)
 		self.call(self.per, "send_to_client")
-		self.assertEqual(self.status(), "Qoralama")
+		self.assertEqual(self.status(), "Peregruz qilinyapti")
 
 	def test_staff_uploads_invoice(self):
 		self.call(self.per, "upload_invoice", self.file("pekin_invoice", "inv.txt"))
-		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(self.status(), "ED va CMR qilinyapti")
 		with self.assertRaises(frappe.ValidationError):  # boshqa hujjatning fayli
 			other = make_ld(self.order.name, "_T LDKZ9").name
 			self.call(self.per, "upload_invoice", self.file("pekin_invoice", "x.txt", docname=other))
@@ -231,9 +231,9 @@ class TestLdJarayon(FrappeTestCase):
 		from logistika.erp_for_logistics import pekin_invoice
 		from logistika.erp_for_logistics.tests.test_telegram import pdf_bytes
 
-		frappe.db.set_value("Logistic Documentation", self.ld, {"peregruz_sent": 1, "status": "Invoice kutilmoqda"})
+		frappe.db.set_value("Logistic Documentation", self.ld, {"peregruz_sent": 1, "status": "Mijozdan invoice va pekin list kutilyapti"})
 		pekin_invoice.save_pekin_invoice(self.ld, [self.order.kliyent], "inv.pdf", pdf_bytes())
-		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(self.status(), "ED va CMR qilinyapti")
 		self.assertIn(self.edc, {c.kwargs.get("user") for c in self.publish.call_args_list})
 
 	def test_only_step_user_can_act(self):
@@ -251,7 +251,7 @@ class TestLdJarayon(FrappeTestCase):
 		self.set_files(self.edc, ed=1, cmr=1)
 		self.call(self.edc, "mark_ed_cmr_ready")
 		self.call(self.edc, "send_to_broker")  # CO yo'q (2026-12-09 dan yuritilmaydi)
-		self.assertEqual(self.status(), "Brokerda")
+		self.assertEqual(self.status(), "Tranzitniy oformleniya qilinyapti")
 
 	def test_broker_sees_only_invoice_cmr_pekin_driver(self):  # 2026-11-28
 		from frappe.core.doctype.file.utils import find_file_by_url
@@ -296,7 +296,7 @@ class TestLdJarayon(FrappeTestCase):
 		self.assertEqual((row.sabab, row.izoh, row.kim), ("CMR xato", "raqam noto'g'ri", self.broker))
 		self.set_files(self.edc, cmr=1)  # tuzatilgan CMR
 		self.call(self.edc, "resend_to_broker")
-		self.assertEqual(self.status(), "Brokerda")
+		self.assertEqual(self.status(), "Tranzitniy oformleniya qilinyapti")
 
 	def test_missing_step_user_message(self):
 		frappe.db.set_single_value("Logistika Settings", "ld_peregruz_xodimi", None)
@@ -425,7 +425,7 @@ class TestKzTransitJonash(FrappeTestCase):
 		from logistika.erp_for_logistics import kz_gps_tracking
 
 		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
-		self.finished_ld("Brokerda")
+		self.finished_ld("Tranzitniy oformleniya qilinyapti")
 		result = self.depart()
 		self.assertEqual(self.holati(), "Yo'lda")
 		self.assertFalse(result["ld_yakunlangan"])
@@ -688,3 +688,39 @@ class TestOmborchigaKorinsin(FrappeTestCase):
 
 		omborga_korinsin.execute()
 		self.assertEqual(frappe.db.get_value("Order Detail Fura", self.od.furalar[1].name, "omborga_korinsin"), 1)
+
+
+
+class TestLdHolatNomlari(FrappeTestCase):
+	"""2026-12-10: eski holat nomlari yangilariga patch bilan almashtiriladi."""
+
+	def setUp(self):
+		from logistika.erp_for_logistics.tests.utils import make_order
+
+		frappe.db.savepoint("ld_holat")
+		self.order = make_order(kliyent="_T LDH Mijoz").name
+
+	def tearDown(self):
+		frappe.db.rollback(save_point="ld_holat")
+
+	def test_old_status_names_renamed(self):
+		from logistika.patches.v1_1 import ld_holat_nomlari
+
+		cases = {}
+		for kz, old, new in (
+			("_T H1", "Qoralama", "Peregruz qilinyapti"),
+			("_T H2", "Invoice kutilmoqda", "Mijozdan invoice va pekin list kutilyapti"),
+			("_T H3", "Hujjatlar tayyorlanmoqda", "ED va CMR qilinyapti"),
+			("_T H4", "Brokerda", "Tranzitniy oformleniya qilinyapti"),
+			("_T H5", "Yakunlandi", "Yakunlandi"),
+		):
+			name = make_ld(self.order, kz).name
+			frappe.db.set_value("Logistic Documentation", name, "status", old, update_modified=False)
+			cases[name] = new
+		ld_holat_nomlari.execute()
+		ld_holat_nomlari.execute()  # qayta ishga tushirish xavfsiz
+		for name, new in cases.items():
+			self.assertEqual(frappe.db.get_value("Logistic Documentation", name, "status"), new)
+
+	def test_new_ld_starts_as_peregruz(self):
+		self.assertEqual(make_ld(self.order, "_T H6").status, "Peregruz qilinyapti")

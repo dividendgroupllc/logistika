@@ -455,7 +455,7 @@ def _tlb():
 	"""Tashqi logistika (2026-12-08): KZ Transit ochish, LD yakunlanmagan furalar, yo'ldagi furalar.
 	LD qadamlari (ED/CMR, peregruz) — "Logistic Documentation — mening qadamim" bo'limida."""
 	no_transit, blocked, road = _no_transit_rows(), _blocked_transits(), _road_rows()
-	ld = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in ("Brokerda", "Hujjat yetishmaydi")}
+	ld = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in (LD_BROKERDA, "Hujjat yetishmaydi")}
 	offline = sum(1 for r in road if r["tone"] == "amber")
 	return section(
 		"tlb", _("Tashqi logistika"), _("KZ furalar va tranzit hujjatlari"),
@@ -464,7 +464,7 @@ def _tlb():
 			kpi("blocked", _("LD yakunlanmagan"), len(blocked), "red" if blocked else "", target="blocked"),
 			kpi("road", _("Yo'lda"), len(road), "", target="road"),
 			kpi("gps", _("GPS offline"), offline, "amber" if offline else "", target="road"),
-			kpi("broker", _("Tashqi brokerda"), ld["Brokerda"]),
+			kpi("broker", _("Tashqi brokerda"), ld[LD_BROKERDA]),
 			kpi("missing", _("Tashqi broker qaytardi"), ld["Hujjat yetishmaydi"], "red" if ld["Hujjat yetishmaydi"] else ""),
 		],
 		[
@@ -507,7 +507,7 @@ def _br():
 
 def _tb():
 	docs = frappe.get_all(
-		"Logistic Documentation", filters={"broker": frappe.session.user, "status": "Brokerda"}, fields=["name", "order", "kz_truck", "modified"], order_by="modified asc"
+		"Logistic Documentation", filters={"broker": frappe.session.user, "status": LD_BROKERDA}, fields=["name", "order", "kz_truck", "modified"], order_by="modified asc"
 	)
 	done = frappe.db.count("Logistic Documentation", {"broker": frappe.session.user, "status": "Yakunlandi"})
 	return section(
@@ -600,11 +600,13 @@ def _zo():
 # ---------------------------------------------------------------- LD qadamlari (2026-12-04) ----
 
 LD = "Logistic Documentation"
-OPEN = ("Qoralama", "Invoice kutilmoqda", "Hujjatlar tayyorlanmoqda", "Hujjat yetishmaydi")
-DOCS = ("Hujjatlar tayyorlanmoqda", "Hujjat yetishmaydi")
+# LD holatlari (2026-12-10 nomlari; logistic_documentation.py bilan bir xil)
+LD_QORALAMA, LD_INVOICE, LD_TAYYORLASH, LD_BROKERDA = "Peregruz qilinyapti", "Mijozdan invoice va pekin list kutilyapti", "ED va CMR qilinyapti", "Tranzitniy oformleniya qilinyapti"
+OPEN = (LD_QORALAMA, LD_INVOICE, LD_TAYYORLASH, "Hujjat yetishmaydi")
+DOCS = (LD_TAYYORLASH, "Hujjat yetishmaydi")
 # CO 2026-12-09 dan yuritilmaydi.
-STEP_FIELDS = {"peregruz": "ld_peregruz_xodimi", "ed_cmr": "ld_ed_cmr_xodimi"}
-STEP_LABELS = {"peregruz": "Peregruz danniy xodimi", "ed_cmr": "ED va CMR xodimi"}
+STEP_FIELDS = {"peregruz": "ld_peregruz_xodimi", "ed_cmr": "ld_ed_cmr_xodimi", "summa": "ld_tranzit_summa_xodimi"}
+STEP_LABELS = {"peregruz": "Peregruz danniy xodimi", "ed_cmr": "ED va CMR xodimi", "summa": "Tranzit summasini yozuvchi"}
 
 
 def _ld_rows(statuses):
@@ -632,9 +634,9 @@ def _ld_tasks(step):
 		send, invoice = [], []
 		for d, rows in _ld_rows(OPEN):
 			if not d.qatorli:
-				if d.status == "Qoralama":
+				if d.status == LD_QORALAMA:
 					send.append(_cell(d, "", _("peregruz yuklanmagan") if not d.peregruz_hujjat else _("jo'natilmagan")))
-				elif d.status == "Invoice kutilmoqda":
+				elif d.status == LD_INVOICE:
 					invoice.append(_cell(d, "", _("invoice yo'q")))
 				continue
 			for r in rows:
@@ -659,6 +661,14 @@ def _ld_tasks(step):
 			if len(todo) == before:
 				todo.append(_cell(d, "", _("\"tayyor\" bosilmagan") if d.qatorli else _("ED va CMR")))
 		lists[_("ED va CMR — mening navbatim")] = todo
+	elif step == "summa":  # 2026-12-10: broker "Tayyor" bosgan, summa hali yozilmagan
+		from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m
+
+		todo = []
+		for d in frappe.get_all(LD, filters={"status": m.YAKUN, "tr_hujjat_turi": ["is", "set"]}, fields=["name", "order", "kz_truck", "status", "tr_hujjat_turi"], order_by="modified asc"):
+			if not m._fee_row(frappe.get_doc(LD, d.name), d.tr_hujjat_turi, required=False):
+				todo.append(_cell(d, d.tr_hujjat_turi, _("summa yozilmagan")))
+		lists[_("Tranzit summasi — yozilmagan")] = todo
 	return lists
 
 
@@ -703,8 +713,8 @@ def _admin():
 			people.append(row([frappe.db.get_value("User", user, "full_name") or user, _(STEP_LABELS[step]), count], ["List", LD, {}], "amber" if count else ""))
 	broker_queue = frappe.db.count("Xitoy Eksport Hujjati", {"status": "Brokerda"})
 	people.append(row([_("Broker (eksport)"), _("Xitoy eksport hujjati"), broker_queue], ["List", "Xitoy Eksport Hujjati", {"status": "Brokerda"}], "amber" if broker_queue else ""))
-	transit_queue = frappe.db.count(LD, {"status": "Brokerda"})
-	people.append(row([_("Tashqi broker"), _("Tranzit rasmiylashtiruvi"), transit_queue], ["List", LD, {"status": "Brokerda"}], "amber" if transit_queue else ""))
+	transit_queue = frappe.db.count(LD, {"status": LD_BROKERDA})
+	people.append(row([_("Tashqi broker"), _("Tranzit rasmiylashtiruvi"), transit_queue], ["List", LD, {"status": LD_BROKERDA}], "amber" if transit_queue else ""))
 	return section(
 		"admin", _("Rahbar"), _("Bugungi holat va kimda ish turibdi"),
 		[

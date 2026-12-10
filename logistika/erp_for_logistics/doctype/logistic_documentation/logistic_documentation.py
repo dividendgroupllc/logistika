@@ -18,8 +18,11 @@ from logistika.erp_for_logistics.api import assert_no_duplicate_document
 
 DOCTYPE = "Logistic Documentation"
 HOLDER = "LD Yopiq Fayl"
-QORALAMA, INVOICE, TAYYORLASH = "Qoralama", "Invoice kutilmoqda", "Hujjatlar tayyorlanmoqda"
-BROKERDA, YETISHMAYDI, YAKUN = "Brokerda", "Hujjat yetishmaydi", "Yakunlandi"
+# Holat nomlari (2026-12-10) — ish nima bo'layotganini aytadi; eski nomlar patch bilan almashtirildi
+# (logistika.patches.v1_1.ld_holat_nomlari).
+QORALAMA, INVOICE, TAYYORLASH = "Peregruz qilinyapti", "Mijozdan invoice va pekin list kutilyapti", "ED va CMR qilinyapti"
+BROKERDA, YETISHMAYDI, YAKUN = "Tranzitniy oformleniya qilinyapti", "Hujjat yetishmaydi", "Yakunlandi"
+ESKI_NOMLAR = {"Qoralama": QORALAMA, "Invoice kutilmoqda": INVOICE, "Hujjatlar tayyorlanmoqda": TAYYORLASH, "Brokerda": BROKERDA}
 TURLAR = ("Акт перегруза", "Тир карнет")
 REASONS_FIELD = "ld_qaytarish_sabablari"
 
@@ -28,6 +31,8 @@ STEPS = {
 	"peregruz": ("ld_peregruz_xodimi", "Peregruz danniy xodimi"),
 	"ed_cmr": ("ld_ed_cmr_xodimi", "ED va CMR xodimi"),
 	"broker": ("ld_tashqi_broker", "Tashqi broker"),
+	# 2026-12-10: tanlansa — broker faqat "Tayyor" bosadi, tranzit summasini shu xodim yozadi.
+	"summa": ("ld_tranzit_summa_xodimi", "Tranzit summasini yozuvchi"),
 }
 SYSTEM_FIELDS = (
 	"status", "broker", "broker_fayl", "tranzit_hujjat", "tr_hujjat_turi", "ed_cmr_tayyor", "co_tayyor", "co",
@@ -55,6 +60,11 @@ class LogisticDocumentation(Document):
 		self.set_onload("ld_steps", hujjat_belgisi.ld_steps(self.order))  # 2026-12-03
 		# Broker "valyuta"ni (permlevel 1) ko'rmaydi — "Tayyor" oynasidagi summa shu valyutada yoziladi.
 		self.set_onload("ld_valyuta", self.valyuta or tannarx.company_currency())
+		# 2026-12-10: summa alohida xodimda bo'lsa — broker oynasida summa so'ralmaydi.
+		summa_user = step_user("summa", required=False)
+		self.set_onload("ld_summa_alohida", bool(summa_user))
+		self.set_onload("ld_summa_meniki", bool(summa_user) and (frappe.session.user == summa_user or _is_admin()))
+		self.set_onload("ld_summa_yozilgan", bool(self.tr_hujjat_turi and _fee_row(self, self.tr_hujjat_turi, required=False)))
 
 	def validate(self):
 		assert_no_duplicate_document(self, ["order", "kz_truck"], "Bu order+fura uchun Logistic Documentation")
@@ -107,7 +117,7 @@ class LogisticDocumentation(Document):
 
 	def on_trash(self):
 		if self.status != QORALAMA:
-			frappe.throw(_("Faqat Qoralama holatidagi hujjatni o'chirish mumkin"))
+			frappe.throw(_("Faqat \"{0}\" holatidagi hujjatni o'chirish mumkin").format(_(QORALAMA)))
 		tannarx.cancel_source_costs(self.doctype, self.name, party=tannarx.ld_credit(self)[1])
 		tannarx.release_source_ledger(self)
 		for holder in frappe.get_all(HOLDER, filters={"hujjat": self.name}, pluck="name"):
@@ -305,22 +315,26 @@ def resend_to_broker(name):
 TUR_HISOB = {"Акт перегруза": ("ld_akt_peregruz_hisobi", "Akt peregruz xizmati (hisob)"), "Тир карнет": ("ld_tir_karnet_hisobi", "TIR karnet xizmati (hisob)")}
 
 
-@frappe.whitelist()
-def broker_done(name, turi, summa):
-	"""2026-12-09: broker tranzit hujjatini yuklamaydi — "Tayyor" bosadi, turini (Акт перегруза /
-	Тир карнет) tanlab summani yozadi. Summa — "Dokument xarajatlari"ga (Settings'dagi xizmat hisobi),
-	kontragent — tashqi broker; tannarx JE darhol yoziladi."""
-	doc = _load(name, (BROKERDA,), "broker")
-	if turi not in TURLAR:
-		frappe.throw(_("Hujjat turini tanlang: {0}").format(" / ".join(TURLAR)))
-	summa = flt(summa)
-	if summa <= 0:
-		frappe.throw(_("Summani kiriting"))
+def _fee_account(turi):
 	field, label = TUR_HISOB[turi]
 	account = frappe.db.get_single_value("Logistika Settings", field)
 	if not account:
 		frappe.throw(_("Logistika Settings'da \"{0}\" tanlanmagan").format(_(label)))
-	# Shu xizmat qatori (masalan buxgalter qo'lda kiritgan) bo'lsa — summasi yangilanadi, ikki marta yozilmaydi.
+	return account
+
+
+def _fee_row(doc, turi, required=True):
+	account = _fee_account(turi) if required else frappe.db.get_single_value("Logistika Settings", TUR_HISOB[turi][0])
+	return next((r for r in doc.get("xarajatlar") or [] if account and r.harajat_turi == account and flt(r.summa) > 0), None)
+
+
+def _apply_fee(doc, turi, summa):
+	"""Summa — "Dokument xarajatlari"ga (Settings'dagi xizmat hisobi), kontragent — tashqi broker.
+	Shu xizmat qatori (masalan buxgalter qo'lda kiritgan) bo'lsa — summasi yangilanadi, ikki marta yozilmaydi."""
+	summa = flt(summa)
+	if summa <= 0:
+		frappe.throw(_("Summani kiriting"))
+	account = _fee_account(turi)
 	row = next((r for r in doc.get("xarajatlar") or [] if r.harajat_turi == account), None)
 	if row:
 		row.update({"summa": summa, "izoh": turi})
@@ -329,10 +343,44 @@ def broker_done(name, turi, summa):
 	apply_default_kontragent(doc)
 	if not (doc.kontragent or doc.tolov_hisobi):
 		frappe.throw(_("Logistika Settings'da tashqi broker kontragenti tanlanmagan"))
+	return summa
+
+
+@frappe.whitelist()
+def broker_done(name, turi, summa=None):
+	"""2026-12-09: broker tranzit hujjatini yuklamaydi — "Tayyor" bosadi, turini (Акт перегруза /
+	Тир карнет) tanlab summani yozadi; tannarx JE darhol yoziladi. 2026-12-10: Settings'da "Tranzit
+	summasini yozuvchi" tanlangan bo'lsa — broker faqat turini tanlaydi, summani o'sha xodim yozadi."""
+	doc = _load(name, (BROKERDA,), "broker")
+	if turi not in TURLAR:
+		frappe.throw(_("Hujjat turini tanlang: {0}").format(" / ".join(TURLAR)))
+	summa_user = step_user("summa", required=False)
+	if summa_user:
+		_fee_account(turi)  # sozlama tekshiruvi — summa yozilganda xato chiqmasin
+		result = _move(doc, YAKUN, tr_hujjat_turi=turi)
+		_pipeline(doc, "Транзитний оформеления")
+		_notify(doc, [summa_user], _("tranzit rasmiylashtirildi ({0}) — summani yozing").format(turi))
+		_notify(doc, _step_users("peregruz", "ed_cmr"), _("tranzit rasmiylashtirildi: {0}").format(turi))
+		return result
+	summa = _apply_fee(doc, turi, summa)
 	result = _move(doc, YAKUN, tr_hujjat_turi=turi)
 	tannarx.sync_ld_costs(doc)  # holat o'tishi on_update'dagi sinxronni o'tkazib yuboradi
 	_pipeline(doc, "Транзитний оформеления")
 	_notify(doc, _step_users("peregruz", "ed_cmr"), _("tranzit rasmiylashtirildi: {0}, {1} {2}").format(turi, summa, doc.valyuta or ""))
+	return result
+
+
+@frappe.whitelist()
+def set_transit_summa(name, summa):
+	"""Tranzit summasi (2026-12-10) — broker "Tayyor" bosgandan keyin, Settings'dagi "Tranzit summasini
+	yozuvchi" (yoki System Manager). Qayta yozilsa — tuzatiladi (qator almashadi)."""
+	doc = _load(name, (YAKUN,), "summa")
+	if not doc.tr_hujjat_turi:
+		frappe.throw(_("Hujjat holati: {0}").format(_("broker hali \"Tayyor\" bosmagan")))
+	summa = _apply_fee(doc, doc.tr_hujjat_turi, summa)
+	result = _move(doc)
+	tannarx.sync_ld_costs(doc)
+	_notify(doc, _step_users("peregruz", "ed_cmr"), _("tranzit summasi: {0} {1}").format(summa, doc.valyuta or ""))
 	return result
 
 

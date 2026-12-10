@@ -273,7 +273,7 @@ class TestTelegramWebhook(FrappeTestCase):
 		from logistika.erp_for_logistics.tests.test_ld_jarayon import make_ld
 
 		name = make_ld(self.order.name, kz).name
-		frappe.db.set_value("Logistic Documentation", name, {"peregruz_sent": 1, "status": "Invoice kutilmoqda"})
+		frappe.db.set_value("Logistic Documentation", name, {"peregruz_sent": 1, "status": "Mijozdan invoice va pekin list kutilyapti"})
 		return name
 
 	def _buttons(self, send):
@@ -297,7 +297,7 @@ class TestTelegramWebhook(FrappeTestCase):
 		self.assertTrue(frappe.db.get_value("Logistic Documentation", ld2, "pekin_invoice"))
 		self.assertFalse(frappe.db.get_value("Logistic Documentation", ld1, "pekin_invoice"))
 		self.assertIn("✅", send.call_args.args[1])
-		self.assertEqual(frappe.db.get_value("Logistic Documentation", ld2, "status"), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(frappe.db.get_value("Logistic Documentation", ld2, "status"), "ED va CMR qilinyapti")
 
 	def test_forwarded_invoice_cannot_target_foreign_ld(self):
 		frappe.db.set_value("Contact", self.contact, "telegram_chat_id", "177")
@@ -306,7 +306,7 @@ class TestTelegramWebhook(FrappeTestCase):
 		from logistika.erp_for_logistics.tests.test_ld_jarayon import make_ld
 
 		foreign = make_ld(other.name, "_T TGKZ9").name
-		frappe.db.set_value("Logistic Documentation", foreign, {"peregruz_sent": 1, "status": "Invoice kutilmoqda"})
+		frappe.db.set_value("Logistic Documentation", foreign, {"peregruz_sent": 1, "status": "Mijozdan invoice va pekin list kutilyapti"})
 		with patch(SEND) as send:
 			wh.process_update(private_message(177, 450, document={"file_id": "F2", "file_name": "inv.pdf", "file_size": 100}), SECRET)
 		token = self._buttons(send)[0]["callback_data"].split(":")[1]

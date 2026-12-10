@@ -405,7 +405,7 @@ def hujjatlar():
 			"Xitoy Eksport Hujjati", ["Qoralama", "Brokerda", "Qo'shimcha hujjat kerak", "To'lovchi tanlanmoqda", "Yakunlandi", "Biz qilmaymiz"], [], closed=["Yakunlandi", "Biz qilmaymiz"]
 		),
 		"ld": _status_board(
-			"Logistic Documentation", ["Qoralama", "Invoice kutilmoqda", "Hujjatlar tayyorlanmoqda", "Brokerda", "Hujjat yetishmaydi", "Yakunlandi"], ["kz_truck"]
+			"Logistic Documentation", list(_ld_statuses()), ["kz_truck"]
 		),
 		"ichki_deklaratsiya": frappe.db.count("Ichki Deklaratsiya"),
 		"steps": {
@@ -518,3 +518,8 @@ def _telegram_ok():
 		return False
 	return bool(get_decrypted_password("Telegram Bot Settings", "Telegram Bot Settings", "bot_token", raise_exception=False))
 
+
+def _ld_statuses():
+	from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m
+
+	return (m.QORALAMA, m.INVOICE, m.TAYYORLASH, m.BROKERDA, m.YETISHMAYDI, m.YAKUN)

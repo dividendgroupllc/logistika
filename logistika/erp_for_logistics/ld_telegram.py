@@ -94,8 +94,8 @@ def deliver_ld_row(ld_name, row):
 		return 0
 	for x in group:
 		frappe.db.set_value("LD CO Zavod", x.name, "peregruz_sent", 1, update_modified=False)
-	if doc.status == "Qoralama":
-		doc.db_set("status", "Invoice kutilmoqda", update_modified=False)
+	if doc.status == _ld().QORALAMA:
+		doc.db_set("status", _ld().INVOICE, update_modified=False)
 	_advance_status(doc, "Перегруз данный")
 	if not doc.peregruz_sent:  # yo'riqnoma — LD uchun bir marta (sarlavha belgisi)
 		doc.db_set("peregruz_sent", 1, update_modified=False)
@@ -126,8 +126,8 @@ def deliver_ld_document(ld_name, fieldname):
 
 	if sent > 0:
 		doc.db_set(config["sent_field"], 1, update_modified=False)
-		if fieldname == "peregruz_hujjat" and doc.status == "Qoralama":
-			doc.db_set("status", "Invoice kutilmoqda", update_modified=False)
+		if fieldname == "peregruz_hujjat" and doc.status == _ld().QORALAMA:
+			doc.db_set("status", _ld().INVOICE, update_modified=False)
 		_advance_status(doc, config["target_status"])
 
 		if fieldname == "peregruz_hujjat":
@@ -172,3 +172,9 @@ def get_order_chat_ids(order_name):
 		pluck="telegram_chat_id",
 	)
 	return list(dict.fromkeys(chat_ids))  # bir xil chat ikki marta xabar olmasligi uchun
+
+
+def _ld():
+	from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation
+
+	return logistic_documentation

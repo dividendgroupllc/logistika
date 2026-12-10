@@ -128,7 +128,7 @@ class TestCoOlibTashlandi(JarayonBase):
 			self.assertTrue(frappe.get_meta(doctype).get_field(field).hidden, f"{doctype}.{field}")
 
 	def test_co_not_uploadable(self):
-		frappe.db.set_value(LD, self.ld, "status", "Hujjatlar tayyorlanmoqda")
+		frappe.db.set_value(LD, self.ld, "status", "ED va CMR qilinyapti")
 		with self.assertRaises(frappe.ValidationError):
 			self.q(self.co, "attach_row_file", self.rows[0], "co", self.file("co.pdf"))
 
@@ -191,7 +191,7 @@ class TestBrokerSumma(JarayonBase):
 		frappe.db.set_single_value("Logistika Settings", "ld_akt_peregruz_hisobi", None)
 		with self.assertRaises(frappe.ValidationError):
 			self.done(self.broker, "Акт перегруза", 100)
-		self.assertEqual(frappe.db.get_value(LD, self.ld, "status"), "Brokerda")
+		self.assertEqual(frappe.db.get_value(LD, self.ld, "status"), "Tranzitniy oformleniya qilinyapti")
 
 	def test_twice_rejected(self):
 		self.done(self.broker, "Акт перегруза", 90)
@@ -224,11 +224,11 @@ class TestLdTuzatish(TestBrokerSumma):
 		self.q(self.edc, "clear_row_file", self.rows[0], "cmr")
 		self.q(self.edc, "attach_selected", "cmr", self.file("cmr2.pdf"), [self.rows[0]])
 		self.as_(self.edc, ld_module().resend_to_broker, self.ld)
-		self.assertEqual(frappe.db.get_value(LD, self.ld, "status"), "Brokerda")
+		self.assertEqual(frappe.db.get_value(LD, self.ld, "status"), "Tranzitniy oformleniya qilinyapti")
 
 	def test_empty_slot_filled_after_ready(self):
 		""""Tayyor"dan keyin ortilgan pekin list qatori — bo'sh ED/CMR yuklanadi, to'lganlari o'zgarmaydi."""
-		frappe.db.set_value(LD, self.ld, "status", "Hujjatlar tayyorlanmoqda")  # tayyor, hali brokerga ketmagan
+		frappe.db.set_value(LD, self.ld, "status", "ED va CMR qilinyapti")  # tayyor, hali brokerga ketmagan
 		frappe.db.set_value(ROW, self.rows[1], {"ed": None, "cmr": None})
 		self.q(self.edc, "attach_row_file", self.rows[1], "ed", self.file("ed-late.pdf"))
 		self.q(self.edc, "attach_selected", "cmr", self.file("cmr-late.pdf"), [self.rows[1]])
@@ -263,7 +263,7 @@ class TestLdTuzatish(TestBrokerSumma):
 	def test_ed_must_be_private(self):
 		from frappe.utils.file_manager import save_file
 
-		frappe.db.set_value(LD, self.ld, {"status": "Hujjatlar tayyorlanmoqda", "ed_cmr_tayyor": 0})
+		frappe.db.set_value(LD, self.ld, {"status": "ED va CMR qilinyapti", "ed_cmr_tayyor": 0})
 		public = save_file("ochiq.txt", b"ochiq-ed", LD, self.ld, is_private=0).file_url
 		with self.assertRaises(frappe.ValidationError):
 			self.q(self.edc, "attach_selected", "ed", public, [self.rows[0]])

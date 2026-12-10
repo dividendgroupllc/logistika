@@ -84,7 +84,7 @@ def awaiting_pekin_invoice(orders):
 		"""select ld.name, r.name as `row`, ld.`order`, ld.kz_truck, r.zavod, r.pekin_raqami, r.ichki_deklaratsiya, r.peregruz
 		from `tabLD CO Zavod` r inner join `tabLogistic Documentation` ld on ld.name = r.parent and r.parenttype = 'Logistic Documentation'
 		where ld.qatorli = 1 and ld.`order` in %(orders)s and r.peregruz_sent = 1 and ifnull(r.invoice, '') = ''
-			and ld.status not in ('Brokerda', 'Yakunlandi')
+			and ld.status not in ('Tranzitniy oformleniya qilinyapti', 'Yakunlandi')
 		order by ld.creation desc, r.idx asc""",
 		{"orders": tuple(orders)},
 		as_dict=True,

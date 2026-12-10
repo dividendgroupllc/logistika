@@ -138,14 +138,14 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -5), fakt_kelish_sanasi=add_days(today(), -3))
 		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ, "omborga_kirish_sanasi": add_days(today(), -2)}, docstatus=0)
 		self.load_kz()
-		raw_insert({"doctype": "Logistic Documentation", "order": self.order.name, "kz_truck": KZ, "status": "Brokerda", "ed_cmr_tayyor": 1}, docstatus=0)
+		raw_insert({"doctype": "Logistic Documentation", "order": self.order.name, "kz_truck": KZ, "status": "Tranzitniy oformleniya qilinyapti", "ed_cmr_tayyor": 1}, docstatus=0)
 		raw_insert({"doctype": "Xitoy Eksport Hujjati", "order": self.order.name, "status": "Yakunlandi", "furalar": [{"fura": KZ, "order_detail": self.od.name}]}, docstatus=0)
 		raw_insert({"doctype": "KZ Transit", "order": self.order.name, "kz_truck": KZ, "holati": "Yo'lda", "yolga_chiqqan_vaqt": add_days(today(), -1),
 			"slijeniya": [{"sana": add_days(today(), -1), "joylashuv": "Almaty"}, {"sana": today(), "joylashuv": "Shymkent"}]}, docstatus=0)
 		r = self.row()
 		self.assertEqual(r["bosqich"], "kz_yolda")
 		k = r["kz"][0]
-		self.assertEqual((k["truck"], k["reja"], k["xeh"], k["ld"], k["ed"], k["joy"]), (KZ, False, "Yakunlandi", "Brokerda", 1, "Shymkent"))
+		self.assertEqual((k["truck"], k["reja"], k["xeh"], k["ld"], k["ed"], k["joy"]), (KZ, False, "Yakunlandi", "Tranzitniy oformleniya qilinyapti", 1, "Shymkent"))
 		self.assertEqual(str(k["chiqdi"]), add_days(today(), -1))
 		self.assertEqual((str(r["eta"]["sana"]), r["eta"]["fakt"]), (add_days(today(), 10), False))
 

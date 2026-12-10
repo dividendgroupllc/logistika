@@ -162,7 +162,7 @@ class TestLdQatorJarayon(JarayonBase):
 		self.send(0)
 		self.assertEqual(self.row(0).peregruz_sent, 1)
 		self.assertEqual(self.row(1).peregruz_sent, 0)
-		self.assertEqual(self.status(), "Invoice kutilmoqda")
+		self.assertEqual(self.status(), "Mijozdan invoice va pekin list kutilyapti")
 		self.assertIn(self.z1, self.sent.call_args.kwargs.get("caption") or self.sent.call_args.args[2])
 
 	def test_send_all_sends_rows_with_peregruz(self):
@@ -181,9 +181,9 @@ class TestLdQatorJarayon(JarayonBase):
 		self.send(0)
 		self.send(1)
 		self.invoice(0)
-		self.assertEqual(self.status(), "Invoice kutilmoqda")
+		self.assertEqual(self.status(), "Mijozdan invoice va pekin list kutilyapti")
 		self.invoice(1)
-		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(self.status(), "ED va CMR qilinyapti")
 
 	def test_cmr_needs_row_invoice(self):
 		self.send(0)
@@ -257,7 +257,7 @@ class TestLdQatorMijoz(JarayonBase):
 		self.assertTrue(url.startswith("/private/files/"))
 		self.assertFalse(self.row(0).invoice)
 		self.save(self.rows[0])
-		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(self.status(), "ED va CMR qilinyapti")
 
 	def test_client_row_rules(self):
 		with self.assertRaises(frappe.PermissionError):
@@ -488,7 +488,7 @@ class TestLdUmumiyPeregruz(JarayonBase):
 		inv = self.file("inv.pdf")
 		self.q(self.per, "attach_file_all", "invoice", inv)
 		self.assertEqual([self.row(0).invoice, self.row(1).invoice], [inv, inv])
-		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(self.status(), "ED va CMR qilinyapti")
 		cmr = self.file("cmr.pdf")
 		with self.assertRaises(frappe.PermissionError):
 			self.q(self.per, "attach_file_all", "cmr", cmr)  # CMR — ED/CMR xodimi
@@ -508,7 +508,7 @@ class TestLdUmumiyPeregruz(JarayonBase):
 		with patch("logistika.erp_for_logistics.pekin_invoice._advance_status"):
 			url = pekin_invoice.save_pekin_invoice(self.ld, [kliyent], "i.pdf", pdf_bytes(), row=pending[0]["row"])
 		self.assertEqual([self.row(0).invoice, self.row(1).invoice], [url, url])
-		self.assertEqual(self.status(), "Hujjatlar tayyorlanmoqda")
+		self.assertEqual(self.status(), "ED va CMR qilinyapti")
 
 
 class TestLdYetishmagan(LdQatorBase):

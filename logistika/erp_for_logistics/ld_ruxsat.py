@@ -46,6 +46,10 @@ def file_permission(doc, ptype=None, user=None, debug=False):
 	# Qatorli LD (2026-12-03): zavod qatorlarining invoice va CMR'i ham (peregruz, CO — yopiq).
 	for r in frappe.get_all("LD CO Zavod", filters={"parent": doc.attached_to_name, "parenttype": DOCTYPE}, fields=["invoice", "cmr"]):
 		allowed |= {r.invoice, r.cmr}
+	# Yozishmadagi fayllar (2026-12-10) — ikki tomon ham ochadi.
+	from logistika.erp_for_logistics import ld_xabar
+
+	allowed |= ld_xabar.chat_files(doc.attached_to_name)
 	allowed.discard(None)
 	return None if doc.file_url and doc.file_url in allowed else False
 
@@ -65,7 +69,10 @@ class LdFile(File):
 
 # Tashqi broker (faqat shu rol) ilovaning faqat LD metodlarini chaqira oladi — boshqa
 # logistika metodlari (ko'pi ichki xodimlar uchun, huquq tekshiruvisiz) unga yopiq.
-ALLOWED_PREFIXES = ("logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation.",)
+ALLOWED_PREFIXES = (
+	"logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation.",
+	"logistika.erp_for_logistics.ld_xabar.",  # yozishma (2026-12-10)
+)
 # Qatorli LD (2026-12-03): zavod qatorlari jadvali (broker uchun peregruz/CO yashirin).
 ALLOWED_METHODS = ("logistika.erp_for_logistics.ld_qatorlar.form_rows",)
 METHOD_PREFIXES = ("/api/method/", "/api/v1/method/", "/api/v2/method/")
