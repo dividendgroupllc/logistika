@@ -44,10 +44,18 @@ class WarehouseIntake(Document):
 
 	def validate_received(self):
 		"""Joy — asosiy birlik (2026-12-05): pekin listda joyi yo'q qatorga fakt kiritilmasa yoki hech
-		narsa qabul qilinmasa tasdiqlanmaydi (aks holda yuk omborga jim 0 bo'lib kirardi)."""
+		narsa qabul qilinmasa tasdiqlanmaydi (aks holda yuk omborga jim 0 bo'lib kirardi).
+		2026-12-11: pekin listdan farq qilsa ham birorta qatorda 0 (yoki manfiy) joy qabul qilinmaydi —
+		haqiqatda kelgan son yoziladi; umuman kelmagan mahsulot qatori o'chiriladi."""
 		for row in self.items:
 			if not flt(row.quantity) and not flt(row.fakt_qty):
 				frappe.throw(_("{0}-qator: pekin listda joy yo'q — fakt joyni kiriting").format(row.idx))
+			if flt(row.fakt_qty) <= 0:
+				frappe.throw(
+					_("{0}-qator ({1}): fakt joy 0 bo'lishi mumkin emas. Haqiqatda kelgan joy sonini kiriting (pekin listdan farq qilsa ham); umuman kelmagan bo'lsa — qatorni o'chiring.").format(
+						row.idx, row.part_name or row.order
+					)
+				)
 		if self.items and not any(flt(row.fakt_qty) > 0 for row in self.items):
 			frappe.throw(_("Hech qanday yuk qabul qilinmadi — fakt joylarni kiriting"))
 

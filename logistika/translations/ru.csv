@@ -2600,3 +2600,5 @@ KZ haydovchi yaratishga ruxsat yo'q,Нет права создавать вод�
 Truck Dispatch yaratish,Создать Truck Dispatch
 2. Tasdiqlash,2. Подтверждение
 3. Truck Dispatch (mashina),3. Truck Dispatch (машина)
+{0}-qator ({1}): fakt joy 0 bo'lishi mumkin emas. Haqiqatda kelgan joy sonini kiriting (pekin listdan farq qilsa ham); umuman kelmagan bo'lsa — qatorni o'chiring.,Строка {0} ({1}): фактическое количество мест не может быть 0. Введите реально прибывшее количество мест (даже если отличается от пекин-листа); если товар не прибыл совсем — удалите строку.
+{0}-qator: fakt joy 0 bo'lmasin — kelgan sonini yozing yoki qatorni o'chiring,Строка {0}: фактическое количество мест не должно быть 0 — введите прибывшее количество или удалите строку

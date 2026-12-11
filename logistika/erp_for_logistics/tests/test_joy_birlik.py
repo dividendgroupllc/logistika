@@ -102,6 +102,23 @@ class TestJoyIntake(JoyBase):
 		with self.assertRaises(frappe.ValidationError):
 			self.intake([(od.name, "P", 5, 0)])
 
+	def test_submit_blocked_zero_row_even_if_others_received(self):
+		"""2026-12-11: pekin listdan farq qilsa ham 0 joy qabul qilinmaydi — haqiqatda kelgan son yoziladi."""
+		od, _decl = self.od_with([pekin("P", 100, 10)])
+		with self.assertRaisesRegex(frappe.ValidationError, "1-qator"):
+			self.intake([(od.name, "P", 10, 0), (od.name, "Q", 5, 5)])
+		with self.assertRaisesRegex(frappe.ValidationError, "1-qator"):
+			self.intake([(od.name, "P", 10, -2), (od.name, "Q", 5, 5)])
+
+	def test_shortage_with_real_count_submits(self):
+		od, _decl = self.od_with([pekin("P", 100, 10)])
+		doc = self.intake([(od.name, "P", 10, 7)])
+		self.assertEqual((doc.docstatus, doc.holati, doc.items[0].farq), (1, "Nedostatka", -3))
+
+	def test_form_warns_zero_fakt(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "warehouse_intake", "warehouse_intake.js")).read()
+		self.assertIn("flt(row.fakt_qty) <= 0", js)
+
 	def test_fractional_plan_submits(self):
 		od, _decl = self.od_with([pekin("P", 100, 10)])
 		doc = self.intake([(od.name, "P", 1.6, 2)])

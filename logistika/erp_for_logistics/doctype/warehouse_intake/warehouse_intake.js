@@ -75,6 +75,9 @@ frappe.ui.form.on("Warehouse Intake Item", {
 		const row = locals[cdt][cdn];
 		frappe.model.set_value(cdt, cdn, "farq", flt(row.fakt_qty) - flt(row.quantity));
 		update_totals(frm);
+		// 2026-12-11: 0 joy qabul qilinmaydi (tasdiqlashda server ham to'xtatadi).
+		if (flt(row.fakt_qty) <= 0)
+			frappe.show_alert({ message: __("{0}-qator: fakt joy 0 bo'lmasin — kelgan sonini yozing yoki qatorni o'chiring", [row.idx]), indicator: "red" }, 7);
 	},
 	quantity(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];

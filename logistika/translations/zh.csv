@@ -2583,3 +2583,5 @@ KZ haydovchi yaratishga ruxsat yo'q,无权创建 KZ 司机
 Truck Dispatch yaratish,创建货车调度
 2. Tasdiqlash,2. 提交
 3. Truck Dispatch (mashina),3. 货车调度（车辆）
+{0}-qator ({1}): fakt joy 0 bo'lishi mumkin emas. Haqiqatda kelgan joy sonini kiriting (pekin listdan farq qilsa ham); umuman kelmagan bo'lsa — qatorni o'chiring.,第{0}行（{1}）：实际件数不能为0。请填写实际到货件数（即使与装箱单不同）；如果完全没有到货——请删除该行。
+{0}-qator: fakt joy 0 bo'lmasin — kelgan sonini yozing yoki qatorni o'chiring,第{0}行：实际件数不能为0——请填写到货件数或删除该行
