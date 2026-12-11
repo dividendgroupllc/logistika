@@ -403,7 +403,54 @@ class TestYuklarKuzatuviHujjatlar(TestYuklarKuzatuvi):
 		self.assertEqual(missing, [])
 
 
+class TestYuklarKuzatuviHavolalar(TestYuklarKuzatuvi):
+	"""2026-12-11: sahifadan har bir hujjatga kirish — qatorda Truck Dispatch, KZ ortish rejasi, KZ ortish
+	(yoki Peregruz), ED (XEH), tashqi hujjat (LD), KZ Transit, omborga tushirish (Warehouse Intake) raqami bor;
+	sahifa ularni havola qiladi (o'qish huquqi bo'lsa)."""
+
+	def test_kz_line_carries_document_names(self):
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -5), fakt_kelish_sanasi=add_days(today(), -3))
+		td = raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ, "ortish_rejasi": "_T KOR-1"}, docstatus=0)
+		kzl = raw_insert({"doctype": "KZ Truck Loading", "sana": today(), "order": self.order.name, "kz_truck": KZ, "ombor": self.ombor,
+			"yuklar": [{"order": self.od.name, "china_truck": PLATE, "part_name": "P0", "quantity": 10, "fakt_ortilgan": 10}]})
+		ld = raw_insert({"doctype": "Logistic Documentation", "order": self.order.name, "kz_truck": KZ, "status": "Yakunlandi"}, docstatus=0)
+		xeh = raw_insert({"doctype": "Xitoy Eksport Hujjati", "order": self.order.name, "status": "Yakunlandi",
+			"furalar": [{"fura": KZ, "order_detail": self.od.name}]}, docstatus=0)
+		tr = raw_insert({"doctype": "KZ Transit", "order": self.order.name, "kz_truck": KZ, "holati": "Yo'lda",
+			"yolga_chiqqan_vaqt": add_days(today(), -1)}, docstatus=0)
+		h = self.row()["kz"][0]["hujjat"]
+		self.assertEqual((h["td"], h["reja"], h["ld"], h["xeh"], h["transit"]), (td.name, "_T KOR-1", ld.name, xeh.name, tr.name))
+		self.assertEqual(h["ortish"], [{"doctype": "KZ Truck Loading", "name": kzl.name}])
+
+	def test_planned_line_links_dispatch_only(self):
+		td = raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ}, docstatus=0)
+		h = self.row()["kz"][0]["hujjat"]
+		self.assertEqual(h["td"], td.name)
+		self.assertEqual((h["ortish"], h["ld"], h["transit"]), ([], None, None))
+
+	def test_row_links_warehouse_intake(self):
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=add_days(today(), -1))
+		wi = raw_insert({"doctype": "Warehouse Intake", "sana": today(), "ombor": self.ombor, "fura": PLATE,
+			"items": [{"order": self.od.name}]})
+		self.assertEqual(self.row()["qayerda"]["wi"], wi.name)
+
+	def test_read_rights_sent_once(self):
+		ochish = yk.rows()["ochish"]
+		for dt in ("Order", "Order Detail", "Truck Dispatch", "KZ Ortish Rejasi", "KZ Truck Loading", "Peregruz",
+				"Xitoy Eksport Hujjati", "Logistic Documentation", "KZ Transit", "Warehouse Intake", "Ichki Deklaratsiya"):
+			self.assertTrue(ochish[dt], dt)  # Administrator
+
+	def test_page_links_every_document(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
+		self.assertIn("function doc_link(", js)
+		for key in ("h.td", "h.reja", "h.ld", "h.xeh", "h.transit", "h.ortish", "q.wi"):
+			self.assertIn(key, js)
+
+
 # TestYuklarKuzatuvi testlari shu yerda qayta ishlamasin.
 for _name in [n for n in dir(TestYuklarKuzatuvi) if n.startswith("test_")]:
 	if _name not in vars(TestYuklarKuzatuviHujjatlar):
 		setattr(TestYuklarKuzatuviHujjatlar, _name, None)
+for _name in [n for n in dir(TestYuklarKuzatuvi) if n.startswith("test_")]:
+	if _name not in vars(TestYuklarKuzatuviHavolalar):
+		setattr(TestYuklarKuzatuviHavolalar, _name, None)

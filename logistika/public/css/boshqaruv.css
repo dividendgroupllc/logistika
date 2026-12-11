@@ -181,6 +181,11 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .ykz-table .ykz-inner-wrap tr.ykz-nopekin td { background: color-mix(in srgb, var(--red-500) 16%, var(--card-bg)); }
 .ykz-table tr.ykz-docs-group td { font-weight: 600; background: var(--subtle-fg); padding: 6px 12px; }
 .ykz-docs-table td:first-child { white-space: nowrap; }
+/* Hujjat havolalari (2026-12-11): har hujjat yangi oynada ochiladi */
+.ykz-table a.ykz-doc { text-decoration: none; }
+.ykz-table a.ykz-doc:hover .bsh-pill, .ykz-table a.ykz-doc:hover .ykz-chip { box-shadow: 0 0 0 1px var(--primary); }
+.ykz-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ykz-chip { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--subtle-fg); color: var(--text-color); white-space: nowrap; }
 
 /* Yuklar kuzatuvi — xarita (2026-11-28) */
 .ykz-views { margin-left: auto; }

@@ -23,6 +23,8 @@ const YK_COLORS = 7;
 
 const YK_COLOR_VARS = ["--blue-500", "--green-500", "--orange-500", "--purple-500", "--pink-500", "--cyan-500", "--yellow-500"];
 const YK_KNOT = 1.852; // Traccar tezligi — tugunda
+// Hujjat turi bo'yicha o'qish huquqi (server "ochish") — huquq yo'q bo'lsa havola emas, oddiy matn.
+let YK_READ = {};
 
 const YK_STAGES = {
 	zavodda: __("Zavodda"),
@@ -141,6 +143,7 @@ class YuklarKuzatuvi {
 			.call("logistika.erp_for_logistics.yuklar_kuzatuvi.rows", { include_delivered: this.state.delivered ? 1 : 0 })
 			.then((r) => {
 				this.rows = (r.message && r.message.rows) || [];
+				YK_READ = (r.message && r.message.ochish) || {};
 				this.docs = {}; // hujjatlar ham yangilanadi (ochiqlari qayta yuklanadi)
 				this.colors = {};
 				this.rows.forEach((row) => {
@@ -432,22 +435,23 @@ class YuklarKuzatuvi {
 				const head =
 					i === 0
 						? `
-					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small></td>
+					<td${span}>${doc_link("Order Detail", r.order_detail, esc(r.plate || "—"))}<small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small></td>
 					<td${span}>${where(r.qayerda)}</td>
 					<td${span}>${r.ombor ? `<span class="bsh-pill">${esc(r.ombor)}</span>` : `<span class="ykz-muted">—</span>`}</td>
 					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}${(r.zavodlar || []).length ? `<small>🏭 ${esc(r.zavodlar.join(", "))}</small>` : ""}</td>
 					<td${span} class="ykz-num">${fmt_num(r.tonna)} t · ${fmt_num(r.kub)} m³<small>${r.fakt ? __("fakt (pekin list)") : __("taxminiy")}</small></td>`
 						: "";
+				const h = (k && k.hujjat) || {};
 				const kz_cells = k
 					? `
-					<td>${scale_badge(k.tarozi_farq)}${k.transit ? `<a href="#" class="ykz-route" data-transit="${esc(k.transit)}" data-order="${esc(r.order)}" title="${__("Yo'lni xaritada ko'rish")}">${esc(k.truck)} 🗺</a>` : esc(k.truck)}${k.reja ? ` <span class="bsh-pill">${__("reja")}</span>` : ""}${k.toldirish != null ? ` <span class="bsh-pill ${k.toldirish > 100 ? "red" : "blue"}" title="${__("KZ fura to'lishi (biriktirilgan Xitoy furalar)")}">${fmt_num(k.toldirish)}%</span>` : ""}<small>${k.kirish ? __("Omborga: {0}", [date(k.kirish)]) : __("kirish sanasi yo'q")}</small>${k.ortdi ? `<small>${__("Ortdi: {0}", [esc(k.ortdi)])}</small>` : ""}</td>`
+					<td>${scale_badge(k.tarozi_farq)}${k.transit ? `<a href="#" class="ykz-route" data-transit="${esc(k.transit)}" data-order="${esc(r.order)}" title="${__("Yo'lni xaritada ko'rish")}">${esc(k.truck)} 🗺</a>` : esc(k.truck)}${k.reja ? ` <span class="bsh-pill">${__("reja")}</span>` : ""}${k.toldirish != null ? ` <span class="bsh-pill ${k.toldirish > 100 ? "red" : "blue"}" title="${__("KZ fura to'lishi (biriktirilgan Xitoy furalar)")}">${fmt_num(k.toldirish)}%</span>` : ""}<small>${k.kirish ? __("Omborga: {0}", [date(k.kirish)]) : __("kirish sanasi yo'q")}</small>${k.ortdi ? `<small>${__("Ortdi: {0}", [esc(k.ortdi)])}</small>` : ""}${kz_links(h)}</td>`
 					: `<td class="ykz-muted">—</td>`;
-				const ichki = i === 0 ? `<td${span}>${r.ichki ? `<a href="/app/ichki-deklaratsiya/${encodeURIComponent(r.ichki)}" class="bsh-green">✓</a>` : `<span class="ykz-muted">—</span>`}</td>` : "";
+				const ichki = i === 0 ? `<td${span}>${r.ichki ? doc_link("Ichki Deklaratsiya", r.ichki, `<span class="bsh-green">✓ ${esc(r.ichki)}</span>`) : `<span class="ykz-muted">—</span>`}</td>` : "";
 				const docs = k
 					? `
-					<td>${k.xeh_mijozda ? `<span class="ykz-muted">${__("Mijozda")}</span>` : k.xeh ? pill(k.xeh) : `<span class="ykz-muted">—</span>`}</td>
-					<td>${k.ld ? `${pill(k.ld)}<small>CMR ${k.ed ? "✓" : "—"}${k.ed_mijozda ? ` · ${__("ED mijozda")}` : ` · ED ${k.ed_tayyor ? "✓" : "—"}`}</small>` : k.ed_mijozda ? `<small class="ykz-muted">${__("ED/CMR mijozda")}</small>` : `<span class="ykz-muted">—</span>`}</td>
-					<td>${k.chiqdi ? date(k.chiqdi) : `<span class="ykz-muted">—</span>`}</td>
+					<td>${k.xeh_mijozda ? `<span class="ykz-muted">${__("Mijozda")}</span>` : k.xeh ? doc_link("Xitoy Eksport Hujjati", h.xeh, pill(k.xeh)) : `<span class="ykz-muted">—</span>`}</td>
+					<td>${k.ld ? `${doc_link("Logistic Documentation", h.ld, pill(k.ld))}<small>CMR ${k.ed ? "✓" : "—"}${k.ed_mijozda ? ` · ${__("ED mijozda")}` : ` · ED ${k.ed_tayyor ? "✓" : "—"}`}</small>` : k.ed_mijozda ? `<small class="ykz-muted">${__("ED/CMR mijozda")}</small>` : `<span class="ykz-muted">—</span>`}</td>
+					<td>${k.chiqdi ? doc_link("KZ Transit", h.transit, date(k.chiqdi)) : h.transit ? doc_link("KZ Transit", h.transit, esc(h.transit)) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}${gps_badge(k)}</td>`
 					: `<td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td>`;
 				const cls = [r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i > 0 ? "ykz-cont" : "", r.bosqich === "yetkazildi" ? "ykz-done" : ""].join(" ");
@@ -500,6 +504,25 @@ function eta_cell(eta) {
 	return eta.fakt
 		? `<span class="bsh-green">✓ ${date(eta.sana)}</span><small>${__("fakt")}</small>${kech}`
 		: `<span class="${kech ? "bsh-red" : ""}">${date(eta.sana)}</span>${kech || `<small>${__("reja")}</small>`}`;
+}
+
+// Hujjatga havola (2026-12-11): sahifadan har hujjatni yangi oynada ochib, o'sha yerda boshqarish.
+function doc_link(doctype, name, label) {
+	if (!name) return label || "";
+	const title = esc(`${__(doctype)} · ${name}`);
+	if (!YK_READ[doctype]) return `<span title="${title}">${label || esc(name)}</span>`;
+	return `<a class="ykz-doc" href="/app/${frappe.router.slug(doctype)}/${encodeURIComponent(name)}" target="_blank" title="${title}">${label || esc(name)}</a>`;
+}
+
+// KZ fura hujjatlari: Truck Dispatch, KZ ortish rejasi, ortish (KZ Truck Loading / Peregruz).
+function kz_links(h) {
+	const chip = (doctype, name, icon) => doc_link(doctype, name, `<span class="ykz-chip">${icon} ${esc(name)}</span>`);
+	const links = [
+		chip("Truck Dispatch", h.td, "🚛"),
+		chip("KZ Ortish Rejasi", h.reja, "📋"),
+		...(h.ortish || []).map((o) => chip(o.doctype, o.name, "📦")),
+	].filter(Boolean);
+	return links.length ? `<div class="ykz-links">${links.join("")}</div>` : "";
 }
 
 function esc(v) {
@@ -564,7 +587,7 @@ function docs_html(docs) {
 function where(q) {
 	const last = q.joy ? `<div class="ykz-lastloc">📍 ${esc(q.joy)}</div><small>${date(q.joy_sana)}</small>` : "";
 	if (q.turi === "ombor")
-		return `${last}<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span><small>${__("Tushdi: {0}", [date(q.sana)])}</small>${
+		return `${last}${doc_link("Warehouse Intake", q.wi, `<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span>`)}<small>${__("Tushdi: {0}", [date(q.sana)])}</small>${
 			q.tushirdi ? `<small>${__("Tushirdi: {0}", [esc(q.tushirdi)])}</small>` : ""
 		}${scale_badge(q.tarozi_farq)}`;
 	if (q.turi === "yolda")

@@ -94,7 +94,7 @@ def rows(include_delivered=1):
 	intake = {
 		(r.order, r.fura): r
 		for r in frappe.db.sql(
-			"""select distinct it.`order`, w.fura, w.ombor, w.sana, w.tarozi_farq, ifnull(w.foydalanuvchi, w.owner) as kim
+			"""select distinct it.`order`, w.name, w.fura, w.ombor, w.sana, w.tarozi_farq, ifnull(w.foydalanuvchi, w.owner) as kim
 			from `tabWarehouse Intake Item` it
 			inner join `tabWarehouse Intake` w on w.name = it.parent
 			where w.docstatus = 1 and it.`order` in %(ods)s""",
@@ -103,19 +103,25 @@ def rows(include_delivered=1):
 		)
 	}
 	loaded = defaultdict(list)
+	# Qaysi hujjat bilan ortildi (2026-12-11, sahifadan ochish uchun): {(Order Detail, Xitoy fura, KZ fura): [{doctype, name}]}.
+	loaded_by = defaultdict(list)
 	for r in frappe.db.sql(
-		"""select li.`order` as od, li.china_truck, l.kz_truck from `tabKZ Load Item` li
+		"""select 'KZ Truck Loading' as dt, l.name, li.`order` as od, li.china_truck, l.kz_truck from `tabKZ Load Item` li
 		inner join `tabKZ Truck Loading` l on l.name = li.parent
 		where l.docstatus = 1 and li.`order` in %(ods)s
 		union
-		select pi.`order` as od, pi.china_truck, p.kz_truck from `tabPeregruz Item` pi
+		select 'Peregruz' as dt, p.name, pi.`order` as od, pi.china_truck, p.kz_truck from `tabPeregruz Item` pi
 		inner join `tabPeregruz` p on p.name = pi.parent
-		where p.docstatus = 1 and pi.`order` in %(ods)s and pi.fakt_transload > 0""",
+		where p.docstatus = 1 and pi.`order` in %(ods)s and pi.fakt_transload > 0
+		order by name""",
 		{"ods": tuple(od_names)},
 		as_dict=True,
 	):
 		if r.kz_truck and r.kz_truck not in loaded[(r.od, r.china_truck)]:
 			loaded[(r.od, r.china_truck)].append(r.kz_truck)
+		ref = {"doctype": r.dt, "name": r.name}
+		if r.kz_truck and ref not in loaded_by[(r.od, r.china_truck, r.kz_truck)]:
+			loaded_by[(r.od, r.china_truck, r.kz_truck)].append(ref)
 
 	order_names = list({d.order for d in details})
 	dispatch = defaultdict(dict)
@@ -127,10 +133,11 @@ def rows(include_delivered=1):
 	td_rows = frappe.get_all(
 		"Truck Dispatch",
 		filters={"order": ["in", order_names]},
-		fields=["name", "order", "mashina_raqami", "omborga_kirish_sanasi", "gps_device_id", "toldirish_foiz"],
+		fields=["name", "order", "mashina_raqami", "omborga_kirish_sanasi", "gps_device_id", "toldirish_foiz", "ortish_rejasi"],
 		order_by="creation asc",
 	)
 	td_plates = defaultdict(list)
+	td_doc = {}
 	for r in frappe.get_all(
 		"Truck Dispatch Fura",
 		filters={"parenttype": "Truck Dispatch", "parent": ["in", [t.name for t in td_rows] or [""]]},
@@ -142,24 +149,26 @@ def rows(include_delivered=1):
 		if r.mashina_raqami and r.gps_device_id:
 			devices[(r.order, r.mashina_raqami)] = r.gps_device_id.strip()
 		if r.mashina_raqami:
+			td_doc[(r.order, r.mashina_raqami)] = r
 			dispatch[r.order][r.mashina_raqami] = r.omborga_kirish_sanasi
 			assigned[r.order][r.mashina_raqami] = td_plates.get(r.name) or None
 			fill[(r.order, r.mashina_raqami)] = flt(r.toldirish_foiz, 1) if td_plates.get(r.name) else None
-	xeh = {}
+	xeh, xeh_name = {}, {}
 	for r in frappe.db.sql(
-		"""select h.`order`, f.fura, h.status from `tabXitoy Eksport Fura` f
+		"""select h.name, h.`order`, f.fura, h.status from `tabXitoy Eksport Fura` f
 		inner join `tabXitoy Eksport Hujjati` h on h.name = f.parent
 		where h.docstatus < 2 and h.`order` in %(orders)s order by h.creation""",
 		{"orders": tuple(order_names)},
 		as_dict=True,
 	):
 		xeh[(r.order, r.fura)] = r.status
+		xeh_name[(r.order, r.fura)] = r.name
 	ld = {
 		(r.order, r.kz_truck): r
 		for r in frappe.get_all(
 			"Logistic Documentation",
 			filters={"order": ["in", order_names], "docstatus": ["<", 2]},
-			fields=["order", "kz_truck", "status", "ed_cmr_tayyor", "ed_tayyor"],
+			fields=["name", "order", "kz_truck", "status", "ed_cmr_tayyor", "ed_tayyor"],
 			order_by="creation asc",
 		)
 	}
@@ -237,6 +246,15 @@ def rows(include_delivered=1):
 					"xeh_mijozda": o.xitoy_eksport_bizda == 0,
 					"ed_mijozda": o.ed_cmr_bizda == 0,
 					**_gps_state(tr, devices.get((d.order, truck)), fixes),
+					# Sahifadan har hujjatga kirish (2026-12-11).
+					"hujjat": {
+						"td": (td_doc.get((d.order, truck)) or frappe._dict()).name,
+						"reja": (td_doc.get((d.order, truck)) or frappe._dict()).ortish_rejasi,
+						"ortish": [] if planned else loaded_by.get((d.name, plate, truck), []),
+						"xeh": xeh_name.get((d.order, truck)),
+						"ld": doc.name,
+						"transit": tr.name,
+					},
 				}
 			)
 		row = _row(o, d, t, plate, kz, china_track, cargo, intake)
@@ -252,7 +270,18 @@ def rows(include_delivered=1):
 	out.sort(key=lambda r: (orders[r["order"]].creation, r["order"]), reverse=True)
 	# 2026-12-04: yetkazilganlar ham ko'rsatiladi — eng oxirida (barqaror sort: tartib saqlanadi).
 	out.sort(key=lambda r: r["bosqich"] == "yetkazildi")
-	return {"rows": out, "today": today()}
+	return {"rows": out, "today": today(), "ochish": _read_rights()}
+
+
+# Sahifadagi hujjat havolalari (2026-12-11): o'qish huquqi bo'lmagan hujjat turi — oddiy matn.
+LINK_DOCTYPES = (
+	"Order", "Order Detail", "Ichki Deklaratsiya", "Warehouse Intake", "Truck Dispatch", "KZ Ortish Rejasi",
+	"KZ Truck Loading", "Peregruz", "Xitoy Eksport Hujjati", "Logistic Documentation", "KZ Transit",
+)
+
+
+def _read_rights():
+	return {dt: bool(frappe.has_permission(dt, "read")) for dt in LINK_DOCTYPES}
 
 
 def _telegram_clients(customers):
@@ -325,6 +354,7 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 			"sana": wi.sana or t.fakt_kelish_sanasi,
 			"tarozi_farq": wi.tarozi_farq,
 			"tushirdi": get_fullname(wi.kim) if wi.kim else None,  # kim tushirib oldi (2026-11-30)
+			"wi": wi.name,  # Warehouse Intake — sahifadan ochish (2026-12-11)
 		}
 	elif t.fakt_chiqish_sanasi:
 		qayerda = {"turi": "yolda", "ombor": d.ombor, "sana": point.sana if point else t.fakt_chiqish_sanasi, "reja": t.kelish_sanasi}
