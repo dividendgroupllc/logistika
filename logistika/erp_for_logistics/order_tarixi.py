@@ -43,6 +43,7 @@ def related_documents(order):
 		"KZ Truck Loading": _via_items("KZ Truck Loading", "KZ Load Item", ods, order),
 		"Peregruz": _via_items("Peregruz", "Peregruz Item", ods, order),
 		"Xitoy Eksport Hujjati": by_order("Xitoy Eksport Hujjati"),
+		"Xitoy Eksport Paketi": by_order("Xitoy Eksport Paketi"),  # 2026-12-11
 		"Logistic Documentation": by_order("Logistic Documentation"),
 		"KZ Transit": by_order("KZ Transit"),
 	}

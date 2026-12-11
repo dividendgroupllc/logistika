@@ -367,6 +367,65 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 	}
 
 
+# ---------------------------------------------------------------- Order hujjatlari (2026-12-11) ---
+# Sahifada Order bir marta, ichma-ich ochiladi: ichida Xitoy furalar va Order'ning hamma hujjati — qaysi
+# holatda, kim qachon yaratdi, kim oxirgi o'zgartirdi. Pul maydonlari olinmaydi (faqat quyidagi maydonlar).
+HUJJAT_TURLARI = (
+	"Order", "Order Detail", "Ichki Deklaratsiya", "Truck Dispatch", "KZ Ortish Rejasi", "Warehouse Intake",
+	"KZ Truck Loading", "Peregruz", "Xitoy Eksport Hujjati", "Xitoy Eksport Paketi", "Logistic Documentation", "KZ Transit",
+)
+HOLAT_MAYDONLARI = ("status", "holat", "holati")
+MALUMOT_MAYDONLARI = ("xitoy_mashina_nomeri", "pekin_raqami", "fura", "mashina_raqami", "kz_truck", "ombor", "mahsulot_nomi")
+TASDIQ = {0: "Qoralama", 1: "Tasdiqlangan", 2: "Bekor qilingan"}
+
+
+@frappe.whitelist()
+def hujjatlar(order):
+	"""[{doctype, doctype_label, name, holat, holat_asl, tasdiq, malumot, yaratdi, yaratilgan, ozgartirdi,
+	ozgargan, ochish}] — jarayon tartibida (Order → ... → KZ Transit), har tur ichida yaratilgan vaqti bo'yicha."""
+	from logistika.erp_for_logistics import order_tarixi
+
+	_require_role()
+	if not frappe.db.exists("Order", order):
+		raise frappe.DoesNotExistError(_("Order topilmadi"))
+	docs = order_tarixi.related_documents(order)
+	names_cache = {}
+
+	def who(user):
+		if user not in names_cache:
+			names_cache[user] = get_fullname(user) if user else ""
+		return names_cache[user]
+
+	out = []
+	for doctype in HUJJAT_TURLARI:
+		names = docs.get(doctype) or []
+		if not names:
+			continue
+		meta = frappe.get_meta(doctype)
+		holat = next((f for f in HOLAT_MAYDONLARI if meta.has_field(f)), None)
+		info = [f for f in MALUMOT_MAYDONLARI if meta.has_field(f)]
+		fields = ["name", "docstatus", "owner", "creation", "modified_by", "modified", *([holat] if holat else []), *info]
+		for d in frappe.get_all(doctype, filters={"name": ["in", names]}, fields=fields, order_by="creation asc"):
+			value = d.get(holat) if holat else None
+			out.append(
+				{
+					"doctype": doctype,
+					"doctype_label": _(doctype),
+					"name": d.name,
+					"holat": _(value) if value else "",
+					"holat_asl": value or "",
+					"tasdiq": _(TASDIQ[d.docstatus]) if meta.is_submittable or d.docstatus == 2 else "",
+					"malumot": " · ".join(str(d.get(f)) for f in info if d.get(f)),
+					"yaratdi": who(d.owner),
+					"yaratilgan": str(d.creation),
+					"ozgartirdi": who(d.modified_by),
+					"ozgargan": str(d.modified),
+					"ochish": bool(frappe.has_permission(doctype, "read", doc=d.name)),
+				}
+			)
+	return out
+
+
 # ---------------------------------------------------------------- xarita (2026-11-28) ----------
 # "Xarita" ko'rinishi — hozir yo'lda turgan KZ furalar (KZ Transit "Yo'lda", yetib bormagan) va
 # bitta furaning to'liq yo'li (vaqt sirpang'ichi uchun vaqtli nuqtalar). Yo'l — Traccar'dan

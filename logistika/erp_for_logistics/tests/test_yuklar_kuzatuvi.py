@@ -280,3 +280,84 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 	def test_page_roles_match(self):
 		roles = {r.role for r in frappe.get_doc("Page", "yuklar-kuzatuvi").roles}
 		self.assertEqual(roles, set(yk.ROLES))
+
+
+class TestYuklarKuzatuviHujjatlar(TestYuklarKuzatuvi):
+	"""2026-12-11: sahifada Order bir marta (ichma-ich ochiladi): ichida Xitoy furalar va Order'ning hamma
+	hujjati — qaysi holatda, kim qachon yaratdi, kim oxirgi o'zgartirdi. Pul ko'rinmaydi. Xitoychada ham to'liq."""
+
+	KEYS = {"doctype", "doctype_label", "name", "holat", "holat_asl", "tasdiq", "malumot", "yaratdi", "yaratilgan", "ozgartirdi", "ozgargan", "ochish"}
+
+	def docs(self):
+		return {(d["doctype"], d["name"]): d for d in yk.hujjatlar(self.order.name)}
+
+	def test_documents_with_status_who_and_when(self):
+		docs = self.docs()
+		self.assertEqual(docs[("Order", self.order.name)]["tasdiq"], "Tasdiqlangan")
+		od = docs[("Order Detail", self.od.name)]
+		self.assertEqual(od["holat_asl"], frappe.db.get_value("Order Detail", self.od.name, "status"))
+		self.assertEqual(od["yaratdi"], frappe.utils.get_fullname("Administrator"))
+		self.assertTrue(od["yaratilgan"] and od["ozgargan"] and od["ozgartirdi"])
+		self.assertTrue(od["ochish"])
+		decl = docs[("Ichki Deklaratsiya", self.fura.ichki_deklaratsiya)]
+		self.assertIn(PLATE, decl["malumot"])
+
+	def test_documents_in_process_order(self):
+		kinds = list(dict.fromkeys(d["doctype"] for d in yk.hujjatlar(self.order.name)))
+		self.assertEqual(kinds[:3], ["Order", "Order Detail", "Ichki Deklaratsiya"])
+
+	def test_no_money_in_documents(self):
+		for d in yk.hujjatlar(self.order.name):
+			self.assertEqual(set(d), self.KEYS)
+
+	def test_documents_in_chinese(self):
+		from frappe.translate import get_all_translations
+
+		lang = frappe.local.lang
+		frappe.local.lang = "zh"
+		try:
+			od = self.docs()[("Order Detail", self.od.name)]
+		finally:
+			frappe.local.lang = lang
+		self.assertEqual(od["doctype_label"], get_all_translations("zh").get("Order Detail"))
+		if od["holat_asl"]:
+			self.assertNotEqual(od["holat"], od["holat_asl"])
+
+	def test_documents_need_tracking_role(self):
+		frappe.set_user("Guest")
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				yk.hujjatlar(self.order.name)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_page_groups_rows_by_order(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
+		self.assertIn("yuklar_kuzatuvi.hujjatlar", js)
+		self.assertIn("ykz-order", js)
+		self.assertIn("toggle_order", js)
+
+	def test_page_fully_translated_to_chinese(self):
+		import csv
+		import json
+		import re
+
+		zh = {r[0] for r in csv.reader(open(frappe.get_app_path("logistika", "translations", "zh.csv"))) if r}
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
+		missing = [s for s in re.findall(r'__\("((?:[^"\\]|\\.)*)"', js) if s not in zh]
+		py = open(frappe.get_app_path("logistika", "erp_for_logistics", "yuklar_kuzatuvi.py")).read()
+		missing += [s for s in re.findall(r'\b_\("((?:[^"\\]|\\.)*)"', py) if s not in zh]
+		for doctype in yk.HUJJAT_TURLARI:
+			missing += [doctype] if doctype not in zh else []
+			meta = frappe.get_meta(doctype)
+			for field in yk.HOLAT_MAYDONLARI:
+				df = meta.get_field(field)
+				if df and df.fieldtype == "Select":
+					missing += [o for o in (df.options or "").split("\n") if o and o not in zh]
+		self.assertEqual(missing, [])
+
+
+# TestYuklarKuzatuvi testlari shu yerda qayta ishlamasin.
+for _name in [n for n in dir(TestYuklarKuzatuvi) if n.startswith("test_")]:
+	if _name not in vars(TestYuklarKuzatuviHujjatlar):
+		setattr(TestYuklarKuzatuviHujjatlar, _name, None)

@@ -37,6 +37,9 @@ class YuklarKuzatuvi {
 		this.page = page;
 		this.state = { q: "", client: "", orders: [], stage: "", delivered: true, view: "table" };
 		this.rows = [];
+		// 2026-12-11: Order bir marta, ichma-ich ochiladi — ochiqlari va yuklangan hujjatlari.
+		this.open = new Set();
+		this.docs = {};
 		page.set_primary_action(__("Yangilash"), () => this.load(), "refresh");
 		page.add_button(__("Excel'ga yuklab olish"), () => this.export());
 		this.$root = $(`<div class="bsh ykz"></div>`).appendTo(page.main);
@@ -51,7 +54,13 @@ class YuklarKuzatuvi {
 				</div>
 			</div>
 			<div class="ykz-tableview">
-				<div class="bsh-chips ykz-stages"></div>
+				<div class="ykz-stagebar">
+					<div class="bsh-chips ykz-stages"></div>
+					<div class="ykz-expand">
+						<button type="button" class="btn btn-xs btn-default" data-expand="1">▼ ${__("Hammasini ochish")}</button>
+						<button type="button" class="btn btn-xs btn-default" data-expand="0">▶ ${__("Hammasini yopish")}</button>
+					</div>
+				</div>
 				<div class="bsh-card bsh-table ykz-table"></div>
 			</div>
 			<div class="bsh-card ykz-mapview" hidden>
@@ -81,6 +90,20 @@ class YuklarKuzatuvi {
 			this.$root.find(".ykz-tableview").prop("hidden", this.state.view !== "table");
 			this.$root.find(".ykz-mapview").prop("hidden", this.state.view !== "map");
 			if (this.state.view === "map") this.load_map();
+		});
+		this.$root.on("click", ".ykz-order", (e) => {
+			if ($(e.target).closest("a, button").length) return; // havola / tarix — o'z ishi
+			this.toggle_order($(e.currentTarget).data("order"));
+		});
+		this.$root.on("keydown", ".ykz-order", (e) => {
+			if (e.key !== "Enter" && e.key !== " ") return;
+			e.preventDefault();
+			this.toggle_order($(e.currentTarget).data("order"));
+		});
+		this.$root.on("click", ".ykz-expand [data-expand]", (e) => {
+			const open = $(e.currentTarget).data("expand") === 1;
+			this.open = new Set(open ? this.groups(this.visible()).map((g) => g.order) : []);
+			this.render();
 		});
 		this.$root.on("click", ".ykz-tarix", (e) => {
 			e.preventDefault();
@@ -118,6 +141,7 @@ class YuklarKuzatuvi {
 			.call("logistika.erp_for_logistics.yuklar_kuzatuvi.rows", { include_delivered: this.state.delivered ? 1 : 0 })
 			.then((r) => {
 				this.rows = (r.message && r.message.rows) || [];
+				this.docs = {}; // hujjatlar ham yangilanadi (ochiqlari qayta yuklanadi)
 				this.colors = {};
 				this.rows.forEach((row) => {
 					if (!(row.order in this.colors)) this.colors[row.order] = Object.keys(this.colors).length % YK_COLORS;
@@ -228,11 +252,28 @@ class YuklarKuzatuvi {
 		return this.rows.filter((r) => this.matches(r) && (!this.state.stage || r.bosqich === this.state.stage));
 	}
 
+	// Order bo'yicha guruhlar — sahifadagi tartibda (yangi Order'lar tepada).
+	groups(rows) {
+		const out = [];
+		const by = {};
+		rows.forEach((r) => {
+			if (!by[r.order]) out.push((by[r.order] = { order: r.order, rows: [] }));
+			by[r.order].rows.push(r);
+		});
+		return out;
+	}
+
+	toggle_order(order) {
+		if (this.open.has(order)) this.open.delete(order);
+		else this.open.add(order);
+		this.render();
+	}
+
 	render() {
 		const base = this.rows.filter((r) => this.matches(r));
-		const count = (stage) => base.filter((r) => r.bosqich === stage).length;
-		// Muammoli qatorlar soni — qizil miltillaydi: Xitoyda yo'lda — pekin list yo'q,
-		// KZ yo'lda — GPS offline/ulanmagan.
+		// Bosqich tugmalari — Order soni (Order'ning biror yuki shu bosqichda).
+		const orders_in = (stage) => new Set(base.filter((r) => !stage || r.bosqich === stage).map((r) => r.order)).size;
+		// Muammoli yuklar soni — qizil: Xitoyda yo'lda — pekin list yo'q, KZ yo'lda — GPS offline/ulanmagan.
 		const ALARMS = {
 			xitoy_yolda: [["pekin_yoq"], __("pekin list yo'q")],
 			omborda: [["tarozi_muammo"], __("tarozi farqi 10% dan ko'p")],
@@ -245,40 +286,120 @@ class YuklarKuzatuvi {
 		};
 		const stages = Object.keys(YK_STAGES).filter((s) => s !== "yetkazildi" || this.state.delivered);
 		this.$root.find(".ykz-stages").html(
-			[`<button type="button" data-stage="" class="${this.state.stage ? "" : "on"}">${__("Hammasi")} · ${base.length}</button>`]
+			[`<button type="button" data-stage="" class="${this.state.stage ? "" : "on"}">${__("Hammasi")} · ${orders_in("")}</button>`]
 				.concat(
 					stages.map(
 						(s) =>
-							`<button type="button" data-stage="${s}" class="${this.state.stage === s ? "on" : ""}">${YK_STAGES[s]} · ${count(s)}${alarm(s)}</button>`
+							`<button type="button" data-stage="${s}" class="${this.state.stage === s ? "on" : ""}">${YK_STAGES[s]} · ${orders_in(s)}${alarm(s)}</button>`
 					)
 				)
 				.join("")
 		);
-		const rows = this.visible();
-		if (!rows.length) {
+		const groups = this.groups(this.visible());
+		if (!groups.length) {
 			this.$root.find(".ykz-table").html(`<div class="bsh-empty">${__("Yuk topilmadi")}</div>`);
 			return;
 		}
+		// Qidiruv / bitta Order tanlansa — topilganlari o'zi ochiladi.
+		const auto = (this.state.q || this.state.orders.length) && groups.length <= 5;
 		this.$root.find(".ykz-table").html(`
-			<table>
+			<table class="ykz-orders-table">
 				<thead><tr>
 					<th>${__("Order")}</th>
-					<th>${__("Xitoy fura")}</th>
 					<th>${__("Qayerda")}</th>
-					<th>${__("Boradigan ombor")}</th>
-					<th>${__("Yuk")}</th>
+					<th>${__("Xitoy furalar")}</th>
+					<th>${__("KZ furalar")}</th>
 					<th>${__("Miqdori")}</th>
-					<th>${__("KZ fura · omborga kirishi")}</th>
-					<th>${__("Ichki deklaratsiya")}</th>
-					<th>${__("ED (Xitoy eksport)")}</th>
-					<th>${__("Tashqi hujjat")}</th>
-					<th>${__("KZ yo'lga chiqdi")}</th>
-					<th>${__("KZ oxirgi joyi")}</th>
 					<th>${__("Yetib borish")}</th>
 					<th>${__("Yetkazish manzili")}</th>
 				</tr></thead>
-				<tbody>${rows.map((r, i) => this.row_html(r, i === 0 || rows[i - 1].order !== r.order)).join("")}</tbody>
+				<tbody>${groups.map((g) => this.order_html(g, auto || this.open.has(g.order))).join("")}</tbody>
 			</table>`);
+		groups.filter((g) => auto || this.open.has(g.order)).forEach((g) => this.load_docs(g.order));
+	}
+
+	// Order qatori (yopiq holatda ham to'liq xulosa) + ochilsa — Xitoy furalar va hujjatlar.
+	order_html(g, open) {
+		const rows = g.rows;
+		const first = rows[0];
+		const color = `ykz-c${this.colors[g.order] || 0}`;
+		const count = {};
+		rows.forEach((r) => (count[r.bosqich] = (count[r.bosqich] || 0) + 1));
+		const stage_pills = Object.keys(YK_STAGES)
+			.filter((s) => count[s])
+			.map((s) => `<span class="bsh-pill ${s === "yetkazildi" ? "green" : s === "kz_yolda" ? "blue" : ""}">${YK_STAGES[s]}${rows.length > 1 ? " · " + count[s] : ""}</span>`)
+			.join(" ");
+		const alarms = [
+			rows.some((r) => r.pekin_yoq) ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : "",
+			rows.some((r) => r.gps_offline) ? `<span class="ykz-gps-off">📡 ${__("GPS offline")}</span>` : "",
+			rows.some((r) => r.tarozi_muammo) ? `<span class="ykz-scale">⚖️ ${__("Tarozi farqi")}</span>` : "",
+		].filter(Boolean);
+		const kz = {};
+		// KZ fura — hamma yukida faqat reja bo'lsa "reja" belgisi bilan.
+		rows.forEach((r) => r.kz.forEach((k) => (kz[k.truck] = (k.truck in kz ? kz[k.truck] : true) && !!k.reja)));
+		const kz_list = Object.keys(kz).length
+			? Object.keys(kz)
+					.map((t) => `<span class="bsh-pill">${esc(t)}${kz[t] ? " · " + __("reja") : ""}</span>`)
+					.join(" ")
+			: `<span class="ykz-muted">—</span>`;
+		const tonna = rows.reduce((a, r) => a + flt(r.tonna), 0);
+		const kub = rows.reduce((a, r) => a + flt(r.kub), 0);
+		const all_fakt = rows.every((r) => r.fakt);
+		const delivered = rows.every((r) => r.eta.fakt);
+		const eta = delivered
+			? { sana: rows.map((r) => r.eta.sana).sort().pop(), fakt: true }
+			: (rows.find((r) => !r.eta.fakt) || first).eta;
+		const eta_html = eta.sana
+			? eta.fakt
+				? `<span class="bsh-green">✓ ${date(eta.sana)}</span><small>${__("fakt")}</small>`
+				: `<span class="${eta.kech ? "bsh-red" : ""}">${date(eta.sana)}</span><small>${eta.kech ? __("kechikmoqda") : __("reja")}</small>`
+			: `<span class="ykz-muted">—</span>`;
+		const plates = [...new Set(rows.map((r) => r.plate).filter(Boolean))];
+		const head = `
+			<tr class="ykz-order ${color} ${alarms.length ? "ykz-order-alarm" : ""} ${delivered ? "ykz-done" : ""}" data-order="${esc(g.order)}" tabindex="0" aria-expanded="${open ? "true" : "false"}">
+				<td class="ykz-first"><span class="ykz-caret">${open ? "▼" : "▶"}</span>
+					<a href="/app/order/${encodeURIComponent(g.order)}">${esc(g.order)}</a>
+					<a href="#" class="ykz-tarix" data-order="${esc(g.order)}" title="${__("Order tarixi: har bir hujjat va bosqich, sana-vaqt")}">🕒</a>
+					<small>${esc(first.client || "")}</small>${first.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}</td>
+				<td>${stage_pills}${alarms.length ? `<div class="ykz-alarms">${alarms.join(" ")}</div>` : ""}</td>
+				<td>${__("{0} ta", [plates.length || rows.length])}<small>${esc(plates.slice(0, 3).join(", "))}${plates.length > 3 ? " …" : ""}</small></td>
+				<td>${kz_list}</td>
+				<td class="ykz-num">${fmt_num(tonna)} t · ${fmt_num(kub)} m³<small>${all_fakt ? __("fakt (pekin list)") : __("taxminiy")}</small></td>
+				<td>${eta_html}</td>
+				<td>${first.manzil ? esc(first.manzil) : `<span class="ykz-muted">—</span>`}</td>
+			</tr>`;
+		if (!open) return head;
+		return `${head}
+			<tr class="ykz-inner ${color}"><td colspan="7">
+				<div class="ykz-inner-wrap">
+					<div class="ykz-inner-title">🚚 ${__("Xitoy furalar")} · ${rows.length}</div>
+					<table class="ykz-trucks">
+						<thead><tr>
+							<th>${__("Xitoy fura")}</th>
+							<th>${__("Qayerda")}</th>
+							<th>${__("Boradigan ombor")}</th>
+							<th>${__("Yuk")}</th>
+							<th>${__("Miqdori")}</th>
+							<th>${__("KZ fura · omborga kirishi")}</th>
+							<th>${__("Ichki deklaratsiya")}</th>
+							<th>${__("ED (Xitoy eksport)")}</th>
+							<th>${__("Tashqi hujjat")}</th>
+							<th>${__("KZ yo'lga chiqdi")}</th>
+							<th>${__("KZ oxirgi joyi")}</th>
+						</tr></thead>
+						<tbody>${rows.map((r) => this.row_html(r)).join("")}</tbody>
+					</table>
+					<div class="ykz-docs" data-order="${esc(g.order)}">${this.docs[g.order] ? docs_html(this.docs[g.order]) : `<div class="ykz-muted">${__("Hujjatlar yuklanmoqda...")}</div>`}</div>
+				</div>
+			</td></tr>`;
+	}
+
+	load_docs(order) {
+		if (this.docs[order]) return;
+		frappe.call("logistika.erp_for_logistics.yuklar_kuzatuvi.hujjatlar", { order }).then((r) => {
+			this.docs[order] = r.message || [];
+			this.$root.find(`.ykz-docs[data-order="${CSS.escape(order)}"]`).html(docs_html(this.docs[order]));
+		});
 	}
 
 	// Order tarixi (2026-12-01): har bir hujjat va bosqich o'zgarishi — sana-vaqt, kim.
@@ -300,17 +421,16 @@ class YuklarKuzatuvi {
 		});
 	}
 
-	row_html(r, starts_order) {
+	// Ochilgan Order ichida — bitta Xitoy fura yuki; bir nechta KZ furaga bo'lingan bo'lsa KZ ustunlari qator-qator.
+	row_html(r) {
 		const lines = r.kz.length ? r.kz : [null];
 		const span = lines.length > 1 ? ` rowspan="${lines.length}"` : "";
-		const color = `ykz-c${this.colors[r.order] || 0}`;
 		return lines
 			.map((k, i) => {
 				const head =
 					i === 0
 						? `
-					<td${span} class="ykz-first"><a href="/app/order/${encodeURIComponent(r.order)}">${esc(r.order)}</a> <a href="#" class="ykz-tarix" data-order="${esc(r.order)}" title="${__("Order tarixi: har bir hujjat va bosqich, sana-vaqt")}">🕒</a><small>${esc(r.client || "")}</small>${r.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}</td>
-					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small></td>
+					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small></td>
 					<td${span}>${where(r.qayerda)}</td>
 					<td${span}>${r.ombor ? `<span class="bsh-pill">${esc(r.ombor)}</span>` : `<span class="ykz-muted">—</span>`}</td>
 					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}</td>
@@ -328,19 +448,8 @@ class YuklarKuzatuvi {
 					<td>${k.chiqdi ? date(k.chiqdi) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}${gps_badge(k)}</td>`
 					: `<td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td>`;
-				const eta =
-					i === 0
-						? `<td${span}>${
-								r.eta.sana
-									? r.eta.fakt
-										? `<span class="bsh-green">✓ ${date(r.eta.sana)}</span><small>${__("fakt")}</small>`
-										: `<span class="${r.eta.kech ? "bsh-red" : ""}">${date(r.eta.sana)}</span><small>${r.eta.kech ? __("kechikmoqda") : __("reja")}</small>`
-									: `<span class="ykz-muted">—</span>`
-						  }</td>`
-						: "";
-				const cls = [color, r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i === 0 && starts_order ? "ykz-start" : "", i > 0 ? "ykz-cont" : "", r.bosqich === "yetkazildi" ? "ykz-done" : ""].join(" ");
-				const manzil = i === 0 ? `<td${span}>${r.manzil ? esc(r.manzil) : `<span class="ykz-muted">—</span>`}</td>` : "";
-				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}${eta}${manzil}</tr>`;
+				const cls = [r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i > 0 ? "ykz-cont" : "", r.bosqich === "yetkazildi" ? "ykz-done" : ""].join(" ");
+				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}</tr>`;
 			})
 			.join("");
 	}
@@ -383,6 +492,46 @@ function pill(status) {
 	const done = ["Yakunlandi"].includes(status);
 	const bad = ["Qo'shimcha hujjat kerak", "Hujjat yetishmaydi"].includes(status);
 	return `<span class="bsh-pill ${done ? "green" : bad ? "red" : ""}">${esc(__(status))}</span>`;
+}
+
+// Order hujjatlari (2026-12-11): tur bo'yicha guruh — raqam, holati, kim qachon yaratdi, kim oxirgi o'zgartirdi.
+// Pul ko'rsatilmaydi (server faqat shu maydonlarni beradi).
+function docs_html(docs) {
+	if (!docs.length) return `<div class="ykz-muted">${__("Hujjat yo'q")}</div>`;
+	const when = (v) => (v ? esc(frappe.datetime.str_to_user(String(v).slice(0, 16))) : "");
+	const groups = [];
+	docs.forEach((d) => {
+		const last = groups[groups.length - 1];
+		if (last && last.doctype === d.doctype) last.items.push(d);
+		else groups.push({ doctype: d.doctype, label: d.doctype_label, items: [d] });
+	});
+	const state = (d) => {
+		const done = ["Yakunlandi", "Yakunlangan", "Клиент получил"].includes(d.holat_asl);
+		const main = d.holat ? `<span class="bsh-pill ${done ? "green" : ""}">${esc(d.holat)}</span>` : "";
+		const doc = d.tasdiq ? `<small class="${d.tasdiq === __("Bekor qilingan") ? "bsh-red" : ""}">${esc(d.tasdiq)}</small>` : "";
+		return main || doc ? main + doc : `<span class="ykz-muted">—</span>`;
+	};
+	const body = groups
+		.map(
+			(g) => `<tr class="ykz-docs-group"><td colspan="5">${esc(g.label)} · ${g.items.length}</td></tr>` +
+				g.items
+					.map(
+						(d) => `<tr>
+							<td>${d.ochish ? `<a href="/app/${frappe.router.slug(d.doctype)}/${encodeURIComponent(d.name)}" target="_blank">${esc(d.name)}</a>` : esc(d.name)}</td>
+							<td>${state(d)}</td>
+							<td>${d.malumot ? esc(d.malumot) : `<span class="ykz-muted">—</span>`}</td>
+							<td>${esc(d.yaratdi)}<small>${when(d.yaratilgan)}</small></td>
+							<td>${esc(d.ozgartirdi)}<small>${when(d.ozgargan)}</small></td>
+						</tr>`
+					)
+					.join("")
+		)
+		.join("");
+	return `<div class="ykz-inner-title">📄 ${__("Hujjatlar")} · ${docs.length}</div>
+		<table class="ykz-docs-table">
+			<thead><tr><th>${__("Hujjat")}</th><th>${__("Holati")}</th><th>${__("Ma'lumot")}</th><th>${__("Kim yaratdi")}</th><th>${__("Oxirgi o'zgarish")}</th></tr></thead>
+			<tbody>${body}</tbody>
+		</table>`;
 }
 
 // Oxirgi ichki logistika joyi (kunlik kuzatuv) va qaysi omborga tushadi.

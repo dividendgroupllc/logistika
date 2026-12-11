@@ -161,6 +161,26 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 }
 @media (max-width: 640px) { .ykz-bar .ykz-q, .ykz-bar .ykz-client, .ykz-bar .ykz-orders { max-width: none; flex-basis: 100%; } }
 
+/* Yuklar kuzatuvi (2026-12-11): Order bir marta — bosilsa ichida Xitoy furalar va hujjatlar. */
+.ykz-stagebar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ykz-expand { margin-left: auto; display: flex; gap: 6px; }
+.ykz-table table.ykz-orders-table { min-width: 1100px; }
+.ykz-table tr.ykz-order { cursor: pointer; }
+.ykz-table tr.ykz-order:hover td, .ykz-table tr.ykz-order:focus-visible td { filter: brightness(0.97); }
+.ykz-table tr.ykz-order td { border-top: 2px solid var(--gray-400); }
+.ykz-table tr.ykz-order-alarm td.ykz-first { color: var(--red-600); }
+.ykz-caret { display: inline-block; width: 16px; color: var(--text-muted); font-size: 11px; }
+.ykz-alarms { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.ykz-table tr.ykz-inner > td { padding: 4px 12px 16px 28px; }
+.ykz-inner-wrap { display: flex; flex-direction: column; gap: 10px; }
+.ykz-inner-title { font-weight: 600; margin: 4px 0; }
+.ykz-table .ykz-inner-wrap table { min-width: 0; width: 100%; background: var(--card-bg); border-radius: 8px; }
+.ykz-table .ykz-inner-wrap th { position: static; font-size: 12px; color: var(--text-muted); background: var(--card-bg); }
+.ykz-table .ykz-inner-wrap td { background: var(--card-bg); border-top: 1px solid var(--border-color); }
+.ykz-table .ykz-inner-wrap tr.ykz-nopekin td { background: color-mix(in srgb, var(--red-500) 16%, var(--card-bg)); }
+.ykz-table tr.ykz-docs-group td { font-weight: 600; background: var(--subtle-fg); padding: 6px 12px; }
+.ykz-docs-table td:first-child { white-space: nowrap; }
+
 /* Yuklar kuzatuvi — xarita (2026-11-28) */
 .ykz-views { margin-left: auto; }
 .ykz-mapview { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: calc(100vh - 220px); min-height: 460px; padding: 0; overflow: hidden; }
