@@ -113,6 +113,26 @@ class TestOmborTarozi(base.TestTannarx):
 		doc = self.loading_doc(od.reload(), bosh_vazn=15, chiqish_vazn=40)  # 25 t, hisob 20 t
 		self.assertEqual(round(doc.tarozi_farq), 25)
 
+	def test_loading_totals_from_rows(self):
+		"""Prod KZL-2026-00039 (2026-12-11): qatorlarda 37.764 t / 210 m³, sarlavhada "Jami" 0 edi."""
+		od = self._od(20)
+		self.intake_doc(od).submit()
+		doc = self.loading_doc(od.reload())
+		self.assertAlmostEqual(doc.jami_tonna, 20, 3)
+		self.assertAlmostEqual(doc.jami_tonna, sum(r.tonna for r in doc.yuklar), 3)
+		self.assertAlmostEqual(doc.jami_kub, sum(r.kub for r in doc.yuklar), 3)
+
+	def test_patch_fills_old_loading_totals(self):
+		from logistika.patches.v1_1 import kzl_jami
+
+		od = self._od(20)
+		self.intake_doc(od).submit()
+		doc = self.loading_doc(od.reload())
+		doc.submit()
+		frappe.db.set_value("KZ Truck Loading", doc.name, {"jami_tonna": 0, "jami_kub": 0})
+		kzl_jami.execute()
+		self.assertAlmostEqual(frappe.db.get_value("KZ Truck Loading", doc.name, "jami_tonna"), 20, 3)
+
 	def test_accountants_can_read(self):
 		for dt in ("Warehouse Intake", "KZ Truck Loading"):
 			self.assertIn("Buxgalter yordamchisi", [p.role for p in frappe.get_meta(dt).permissions if p.read], dt)

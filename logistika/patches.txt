@@ -52,3 +52,4 @@ logistika.patches.v1_1.ombor_xarajat_belgi
 logistika.patches.v1_1.yuklar_kuzatuvi_rollari
 logistika.patches.v1_1.ld_ed_tayyor
 logistika.patches.v1_1.kz_reja_yetkazish
+logistika.patches.v1_1.kzl_jami
