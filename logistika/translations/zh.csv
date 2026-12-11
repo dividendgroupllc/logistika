@@ -2541,3 +2541,4 @@ Sborniy zakaz Order Detail'iga biriktirish,关联到拼货订单的 Order Detail
 "Sborniy zakazda bitta qator bo'ladi — logistika kompaniyasi, narxi va taxminiy kelish sanasi",拼货订单只有一行——物流公司、运费和预计到达日期
 Taxminiy kelish sanasi,预计到达日期
 Yuki hali kelmagan sborniy zakazlar. Biriktirilsa — omborga qabul shu yuk bilan (shu sanada) tasdiqlanadi va narx logistika kompaniyasiga qarz bo'ladi.,货物尚未到达的拼货订单。关联后，将以此货物（此日期）确认入库，运费记为对物流公司的应付款。
+Xaritada belgilash (yetkazish nuqtasi),在地图上标记（交货点）

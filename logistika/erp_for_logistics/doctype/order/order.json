@@ -41,6 +41,7 @@
   "sec_yetkazish",
   "yetkazish_sanasi",
   "yetkazish_manzili",
+  "sec_xarita",
   "yetkazish_nuqtasi",
   "sec_hujjatlar",
   "xitoy_eksport_bizda",
@@ -358,6 +359,12 @@
    "fieldtype": "Link",
    "label": "Zavod narxi valyutasi",
    "options": "Currency"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sec_xarita",
+   "fieldtype": "Section Break",
+   "label": "Xaritada belgilash (yetkazish nuqtasi)"
   }
  ],
  "grid_page_length": 50,
@@ -389,7 +396,7 @@
    "link_fieldname": "order"
   }
  ],
- "modified": "2026-12-11 16:00:00.000000",
+ "modified": "2026-12-11 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order",

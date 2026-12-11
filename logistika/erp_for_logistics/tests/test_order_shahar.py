@@ -43,3 +43,12 @@ class TestOrderShahar(FrappeTestCase):
 		self.assertEqual(joy.fieldtype, "Data")
 		self.assertTrue(joy.allow_on_submit)
 		self.assertEqual(make_order(kliyent="_T Shahar Mijoz", yuklash_joyi="Foshan, Nanzhuang").yuklash_joyi, "Foshan, Nanzhuang")
+
+	def test_map_point_in_collapsible_section(self):
+		"""2026-12-11: xaritadan belgilanadigan joy (Yetkazish nuqtasi) — yopiladigan bo'limda, forma ixcham."""
+		meta = frappe.get_meta("Order")
+		names = [f.fieldname for f in meta.fields]
+		section = meta.fields[names.index("yetkazish_nuqtasi") - 1]
+		self.assertEqual(section.fieldtype, "Section Break")
+		self.assertTrue(section.collapsible)
+		self.assertTrue(section.label)
