@@ -2490,3 +2490,6 @@ Bu rasm shu hujjatga tegishli emas,Это фото не относится к д
 Rasm topilmadi,Фото не найдено
 Peregruz yuklash,Загрузить перегруз
 Invoice yuklash,Загрузить инвойс
+WeChat'da yuborildi,Отправлено в WeChat
+Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqichga o'tadi.,У клиента нет Telegram. Вы отправили перегруз в WeChat? Строка перейдёт на следующий этап.
+Peregruz mijozga WeChat'da yuborildi (Telegram'siz): {0},Перегруз отправлен клиенту в WeChat (без Telegram): {0}

@@ -76,6 +76,31 @@ def send_ld_row(doc, row):
 	return {"queued": 1}
 
 
+def peregruz_group(doc, r):
+	"""Umumiy peregruz (2026-12-03): shu fayl qo'yilgan hamma jo'natilmagan qator — bitta yuborish."""
+	return [x for x in doc.get("co_zavodlar") or [] if x.peregruz == r.peregruz and (x.name == r.name or not x.peregruz_sent)]
+
+
+def group_labels(group):
+	from logistika.erp_for_logistics.ld_qatorlar import row_label
+
+	return ", ".join(dict.fromkeys(row_label(x.zavod, x.pekin_raqami, x.ichki_deklaratsiya) for x in group))
+
+
+def peregruz_delivered(doc, group):
+	"""Peregruz mijozga yetdi (Telegram yoki xodim WeChat'da tashlagan, 2026-12-11): qatorlar "jo'natildi",
+	LD va Order Detail'lar keyingi bosqichga. LD'da birinchi marta bo'lsa — True (sarlavha belgisi)."""
+	for x in group:
+		frappe.db.set_value("LD CO Zavod", x.name, "peregruz_sent", 1, update_modified=False)
+	if doc.status == _ld().QORALAMA:
+		doc.db_set("status", _ld().INVOICE, update_modified=False)
+	_advance_status(doc, "Перегруз данный")
+	if doc.peregruz_sent:
+		return False
+	doc.db_set("peregruz_sent", 1, update_modified=False)
+	return True
+
+
 def deliver_ld_row(ld_name, row):
 	# Ota hujjat qulflanadi — xodimning qator saqlashi (_move) bu belgini eski qiymat bilan bosmasin.
 	doc = frappe.get_doc("Logistic Documentation", ld_name, for_update=True)
@@ -83,22 +108,12 @@ def deliver_ld_row(ld_name, row):
 	chat_ids = get_order_chat_ids(doc.order)
 	if not r or not r.peregruz or not chat_ids:
 		return 0
-	from logistika.erp_for_logistics.ld_qatorlar import row_label
-
-	# Umumiy peregruz (2026-12-03): shu fayl qo'yilgan hamma jo'natilmagan qator — bitta yuborish.
-	group = [x for x in doc.get("co_zavodlar") or [] if x.peregruz == r.peregruz and (x.name == r.name or not x.peregruz_sent)]
-	labels = ", ".join(dict.fromkeys(row_label(x.zavod, x.pekin_raqami, x.ichki_deklaratsiya) for x in group))
-	caption = f"Перегруз данный — {labels}"[:1000]
+	group = peregruz_group(doc, r)
+	caption = f"Перегруз данный — {group_labels(group)}"[:1000]
 	sent = sum(1 for chat_id in chat_ids if send_document(chat_id, r.peregruz, caption=caption, reply_markup=open_button(chat_language(chat_id), "#/hujjatlar")))
 	if not sent:
 		return 0
-	for x in group:
-		frappe.db.set_value("LD CO Zavod", x.name, "peregruz_sent", 1, update_modified=False)
-	if doc.status == _ld().QORALAMA:
-		doc.db_set("status", _ld().INVOICE, update_modified=False)
-	_advance_status(doc, "Перегруз данный")
-	if not doc.peregruz_sent:  # yo'riqnoma — LD uchun bir marta (sarlavha belgisi)
-		doc.db_set("peregruz_sent", 1, update_modified=False)
+	if peregruz_delivered(doc, group):  # yo'riqnoma — LD uchun bir marta
 		for chat_id in chat_ids:
 			send_message(
 				chat_id,

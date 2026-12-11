@@ -485,10 +485,15 @@ function ed_cmr_editable(frm, x, field) {
 
 // 2026-12-11: qatorni belgilash — peregruz, mijoz invoice'i, ED, CMR belgilanganlarga birdan (Xitoy eksport
 // paketi kabi; ikki-uch zavodga bitta fayl). Qoidalar — bitta qatorga yuklashdagidek (server ham tekshiradi).
+// Mijoz invoice'ini peregruz xodimi ham, CMR qiladigan (ED/CMR) xodim ham yuklaydi (2026-12-11).
+function can_invoice(frm) {
+	return is_step(frm, "peregruz") || is_step(frm, "ed_cmr");
+}
+
 function row_pickable(frm, x, field) {
-	const per = OPEN.includes(frm.doc.status) && !x.chiqgan && is_step(frm, "peregruz");
-	if (field === "peregruz") return per && !x.peregruz_sent;
-	if (field === "invoice") return per && !!x.peregruz && (!x.invoice || !frm.doc.ed_cmr_tayyor);
+	const live = OPEN.includes(frm.doc.status) && !x.chiqgan;
+	if (field === "peregruz") return live && is_step(frm, "peregruz") && !x.peregruz_sent;
+	if (field === "invoice") return live && can_invoice(frm) && !!x.peregruz && (!x.invoice || !frm.doc.ed_cmr_tayyor);
 	if (field) return ed_cmr_editable(frm, x, field);
 	return row_pickable(frm, x, "peregruz") || row_pickable(frm, x, "invoice") || ed_cmr_editable(frm, x);
 }
@@ -513,10 +518,10 @@ function rows_html(frm, rows) {
 	}
 	// Bitta invoice — hammasiga (bir furada bir nechta pekin list).
 	const need_inv = active.filter((x) => x.peregruz && (!x.invoice || !frm.doc.ed_cmr_tayyor)).length;
-	if (open && is_step(frm, "peregruz") && need_inv > 1) {
+	if (open && can_invoice(frm) && need_inv > 1) {
 		head += ` <button class="btn btn-xs btn-default ml-2" data-act="file_all" data-field="invoice" data-row="">📎 ${__("Bitta invoice — hammasiga")}</button>`;
 	}
-	if (to_send && open && is_step(frm, "peregruz")) {
+	if (to_send && open && is_step(frm, "peregruz") && !(frm.doc.__onload || {}).ld_telegram_yoq) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="send_all" data-row="">${__("Hammasini jo'natish ({0})", [to_send])}</button>`;
 	}
 	head += "</div>";
@@ -547,15 +552,17 @@ function rows_html(frm, rows) {
 			if (x.peregruz_sent) p += ` <span class="text-success">✓ ${__("jo'natildi")}</span>`;
 			else if (open && !x.chiqgan && is_step(frm, "peregruz")) {
 				// 2026-12-03: peregruz — xodim yuklagan hujjat (rasm bo'lsa PDF'ga aylanadi), "Jo'natish" uni yuboradi.
+				// 2026-12-11: mijoz Telegram'ga ulanmagan — xodim WeChat'da tashlaydi va shu yerda belgilaydi.
+				const wechat = (frm.doc.__onload || {}).ld_telegram_yoq;
 				p += `<div>${btn("upload", "📎 " + __("Yuklash"), x, "peregruz")}${
-					x.peregruz ? btn("send", __("Jo'natish"), x, "", "btn-primary") : ""
-				}</div>`;
+					x.peregruz && !wechat ? btn("send", __("Jo'natish"), x, "", "btn-primary") : ""
+				}${x.peregruz && wechat ? btn("wechat", "✓ " + __("WeChat'da yuborildi"), x, "", "btn-primary") : ""}</div>`;
 			}
 			cells.push(p || "—");
 			// Mijoz invoice'i
 			let inv = file(x.invoice, __("Invoice"));
 			// Mijozda Telegram bo'lmasa ham xodim yuklaydi — peregruz bo'lsa (2026-12-03).
-			if (open && !x.chiqgan && x.peregruz && is_step(frm, "peregruz") && (!x.invoice || !frm.doc.ed_cmr_tayyor)) {
+			if (open && !x.chiqgan && x.peregruz && can_invoice(frm) && (!x.invoice || !frm.doc.ed_cmr_tayyor)) {
 				inv += ` ${btn("upload", x.invoice ? __("Almashtirish") : "📎", x, "invoice")}`;
 			} else if (!x.invoice && x.peregruz_sent) inv = `<span class="text-muted">${__("mijozdan kutilmoqda")}</span>`;
 			cells.push(inv || "—");
@@ -626,6 +633,11 @@ function row_action(frm, act, row, field, picked = []) {
 			return frappe.confirm(__("{0} faylini olib tashlaysizmi?", [field.toUpperCase()]), () => call("clear_row_file", { row: row.name, field }));
 		}
 		if (act === "send") return call("send_row", { row: row.name }).then((r) => logistika.telegram_jobs.queued(r));
+		if (act === "wechat") {
+			return frappe.confirm(__("Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqichga o'tadi."), () =>
+				call("mark_row_sent", { row: row.name })
+			);
+		}
 		if (act === "pdf") return peregruz_pdf_dialog(frm, row);
 		if (act === "upload") {
 			new frappe.ui.FileUploader({

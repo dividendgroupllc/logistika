@@ -54,10 +54,12 @@ def apply_default_kontragent(doc):
 
 class LogisticDocumentation(Document):
 	def onload(self):
-		from logistika.erp_for_logistics import hujjat_belgisi
+		from logistika.erp_for_logistics import hujjat_belgisi, ld_telegram
 
 		self.set_onload("ld_users", {key: step_user(key, required=False) for key in ("peregruz", "ed_cmr")})
 		self.set_onload("ld_steps", hujjat_belgisi.ld_steps(self.order))  # 2026-12-03
+		# 2026-12-11: mijoz Telegram'ga ulanmagan — peregruz WeChat'da, formada "WeChat'da yuborildi".
+		self.set_onload("ld_telegram_yoq", bool(self.order) and not ld_telegram.get_order_chat_ids(self.order))
 		# Broker "valyuta"ni (permlevel 1) ko'rmaydi — "Tayyor" oynasidagi summa shu valyutada yoziladi.
 		self.set_onload("ld_valyuta", self.valyuta or tannarx.company_currency())
 		# 2026-12-10: summa alohida xodimda bo'lsa — broker oynasida summa so'ralmaydi.
@@ -140,14 +142,15 @@ def step_user(key, required=True):
 
 
 def require_step(doc, key):
-	"""Joriy foydalanuvchi shu qadamning egasi (yoki System Manager)."""
-	if key == "broker":
-		user = doc.broker
-	else:
-		user = step_user(key, required=not _is_admin())
-	if _is_admin() or frappe.session.user == user:
+	"""Joriy foydalanuvchi shu qadamning egasi (yoki System Manager). `key` — qadam yoki qadamlar
+	tuple'i (birortasining egasi yetadi: mijoz invoice'i — peregruz yoki ED/CMR xodimi, 2026-12-11)."""
+	keys = key if isinstance(key, tuple) else (key,)
+	if _is_admin():
 		return
-	frappe.throw(_("Bu qadamni {0} bajaradi").format(user or _(STEPS[key][1])), frappe.PermissionError)
+	users = [doc.broker if k == "broker" else step_user(k, required=len(keys) == 1) for k in keys]
+	if frappe.session.user in users:
+		return
+	frappe.throw(_("Bu qadamni {0} bajaradi").format(", ".join(filter(None, users)) or _(STEPS[keys[0]][1])), frappe.PermissionError)
 
 
 def _legacy_only(doc):

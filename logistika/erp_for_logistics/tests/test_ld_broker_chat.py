@@ -149,5 +149,6 @@ class TestPeregruzArxiv(FrappeTestCase):
 		decl = js.split("const PEREGRUZ_FAYL", 1)[1].split(";", 1)[0]
 		for ext in (".rar", ".zip", ".7z", ".pdf", ".xlsx"):
 			self.assertIn(f'"{ext}"', decl)
-		self.assertEqual(js.count("allowed_file_types: PEREGRUZ_FAYL"), 2)
+		# qatorga, hammasiga va belgilanganlarga (2026-12-11) peregruz yuklash — hammasi arxiv qabul qiladi
+		self.assertEqual(js.count("allowed_file_types: PEREGRUZ_FAYL"), 3)
 		self.assertNotIn('allowed_file_types: [".pdf"', js)

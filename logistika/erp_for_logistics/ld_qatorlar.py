@@ -70,7 +70,8 @@ def validate_manual(doc, before):
 
 LD = "Logistic Documentation"
 ROW = "LD CO Zavod"
-STEP_OF = {"peregruz": "peregruz", "invoice": "peregruz", "ed": "ed_cmr", "cmr": "ed_cmr"}
+# Mijoz invoice'ini CMR qiladigan xodim (ED/CMR) ham yuklaydi (2026-12-11).
+STEP_OF = {"peregruz": "peregruz", "invoice": ("peregruz", "ed_cmr"), "ed": "ed_cmr", "cmr": "ed_cmr"}
 
 
 def ed_needed(doc):
@@ -332,6 +333,24 @@ def send_row(name, row):
 	from logistika.erp_for_logistics import ld_telegram
 
 	return ld_telegram.send_ld_row(doc, r)
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_row_sent(name, row):
+	"""Mijoz Telegram'ga ulanmagan (2026-12-11): xodim peregruzni o'zi WeChat'da tashlagan — Telegram'siz
+	"jo'natildi" deb belgilanadi (shu fayl qo'yilgan qatorlar ham) va keyingi bosqichga o'tadi."""
+	doc, r = _load(name, row, _open_statuses(), "peregruz")
+	_require_active(doc, r)
+	if r.peregruz_sent:
+		frappe.throw(_("{0}: peregruz mijozga allaqachon jo'natilgan").format(_label(r)))
+	if not r.peregruz:
+		frappe.throw(_("{0}: avval peregruzni yuklang yoki PDF yasang").format(_label(r)))
+	from logistika.erp_for_logistics import ld_telegram
+
+	group = ld_telegram.peregruz_group(doc, r)
+	ld_telegram.peregruz_delivered(doc, group)
+	doc.add_comment("Info", _("Peregruz mijozga WeChat'da yuborildi (Telegram'siz): {0}").format(ld_telegram.group_labels(group)))
+	return {"rows": len(group)}
 
 
 @frappe.whitelist()

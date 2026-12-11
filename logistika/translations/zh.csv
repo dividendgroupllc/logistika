@@ -2473,3 +2473,6 @@ Bu rasm shu hujjatga tegishli emas,此照片不属于该单据
 Rasm topilmadi,未找到照片
 Peregruz yuklash,上传换装信息
 Invoice yuklash,上传发票
+WeChat'da yuborildi,已通过微信发送
+Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqichga o'tadi.,客户没有 Telegram。您已通过微信发送转运单了吗？该行将进入下一阶段。
+Peregruz mijozga WeChat'da yuborildi (Telegram'siz): {0},转运单已通过微信发送给客户（未经 Telegram）：{0}
