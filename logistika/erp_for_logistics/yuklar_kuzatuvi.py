@@ -159,7 +159,7 @@ def rows(include_delivered=1):
 		for r in frappe.get_all(
 			"Logistic Documentation",
 			filters={"order": ["in", order_names], "docstatus": ["<", 2]},
-			fields=["order", "kz_truck", "status", "ed_cmr_tayyor"],
+			fields=["order", "kz_truck", "status", "ed_cmr_tayyor", "ed_tayyor"],
 			order_by="creation asc",
 		)
 	}
@@ -222,7 +222,8 @@ def rows(include_delivered=1):
 					"kirish": dispatch.get(d.order, {}).get(truck),
 					"xeh": xeh.get((d.order, truck)),
 					"ld": doc.status,
-					"ed": doc.ed_cmr_tayyor or 0,
+					"ed": doc.ed_cmr_tayyor or 0,  # CMR tayyor (brokerga) — 2026-12-11: ED alohida, eng oxirida
+					"ed_tayyor": doc.ed_tayyor or 0,
 					"transit": tr.name,
 					"holati": tr.holati,
 					"chiqdi": getdate(tr.yolga_chiqqan_vaqt) if tr.yolga_chiqqan_vaqt else None,

@@ -2562,3 +2562,20 @@ Xaritada belgilash (yetkazish nuqtasi),Отметить на карте (точ�
 Tayyor deyish uchun yetishmaydi — {0},"Чтобы отметить готовность, не хватает — {0}"
 Tayyor deyish uchun yetishmaydi,"Чтобы отметить готовность, не хватает"
 {0} — {1} ta zavod,{0} — заводов: {1}
+CMR tayyor ✓,CMR готов ✓
+Hamma zavodda invoice va CMR — shundan keyin tashqi brokerga jo'natiladi (ED kutilmaydi),У всех заводов есть инвойс и CMR — после этого отправляется внешнему брокеру (ЭД не ждём)
+ED tayyor ✓,ЭД готова ✓
+"ED eng oxirida — brokerga jo'natilgandan keyin ham yuklanadi va alohida ""ED tayyor"" deb belgilanadi",ЭД — в самом конце: загружается даже после отправки брокеру и отдельно отмечается «ЭД готова»
+ED tayyor deb belgilangan — o'zgartirilmaydi,ЭД отмечена как готовая — изменить нельзя
+CMR tayyor deb belgilangan — o'zgartirilmaydi,CMR отмечен как готовый — изменить нельзя
+Bu Order'da ED'ni mijoz qiladi,В этом заказе ЭД делает клиент
+CMR — mening navbatim,CMR — моя очередь
+"ED — oxirida (""ED tayyor"")",ЭД — в конце («ЭД готова»)
+"""CMR tayyor"" bosilmagan",«CMR готов» не нажат
+"""ED tayyor"" bosilmagan",«ЭД готова» не нажата
+ED mijozda,ЭД у клиента
+ED oxirida — {0} ta zavodda hali yo'q,ЭД в конце — ещё нет у {0} заводов
+"Invoice va CMR'ni yuklang, ""CMR tayyor""ni bosing va tashqi brokerga jo'nating. ED — keyin, eng oxirida (alohida ""ED tayyor"").","Загрузите инвойс и CMR, нажмите «CMR готов» и отправьте внешнему брокеру. ЭД — позже, в самом конце (отдельно «ЭД готова»)."
+"ED hali tayyor emas — yuklab, ""ED tayyor""ni bosing.",ЭД ещё не готова — загрузите и нажмите «ЭД готова».
+{0}: CMR tayyor — invoice almashtirilmaydi,{0}: CMR готов — инвойс заменить нельзя
+"Avval ""CMR tayyor""ni bosing",Сначала нажмите «CMR готов»

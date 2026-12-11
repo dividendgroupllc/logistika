@@ -2545,3 +2545,20 @@ Xaritada belgilash (yetkazish nuqtasi),在地图上标记（交货点）
 Tayyor deyish uchun yetishmaydi — {0},标记为就绪尚缺 — {0}
 Tayyor deyish uchun yetishmaydi,标记为就绪尚缺
 {0} — {1} ta zavod,{0} — {1} 家工厂
+CMR tayyor ✓,CMR 已就绪 ✓
+Hamma zavodda invoice va CMR — shundan keyin tashqi brokerga jo'natiladi (ED kutilmaydi),所有工厂都有发票和 CMR — 之后发送给外部报关行（不等待 ED）
+ED tayyor ✓,ED 已就绪 ✓
+"ED eng oxirida — brokerga jo'natilgandan keyin ham yuklanadi va alohida ""ED tayyor"" deb belgilanadi",ED 最后处理 — 即使已发送给报关行也可上传，并单独标记为“ED 已就绪”
+ED tayyor deb belgilangan — o'zgartirilmaydi,ED 已标记为就绪 — 不能修改
+CMR tayyor deb belgilangan — o'zgartirilmaydi,CMR 已标记为就绪 — 不能修改
+Bu Order'da ED'ni mijoz qiladi,此订单的 ED 由客户办理
+CMR — mening navbatim,CMR — 我的待办
+"ED — oxirida (""ED tayyor"")",ED — 最后（“ED 已就绪”）
+"""CMR tayyor"" bosilmagan",未点击“CMR 已就绪”
+"""ED tayyor"" bosilmagan",未点击“ED 已就绪”
+ED mijozda,ED 由客户办理
+ED oxirida — {0} ta zavodda hali yo'q,ED 最后处理 — 还有 {0} 个工厂没有
+"Invoice va CMR'ni yuklang, ""CMR tayyor""ni bosing va tashqi brokerga jo'nating. ED — keyin, eng oxirida (alohida ""ED tayyor"").",上传发票和 CMR，点击“CMR 已就绪”并发送给外部报关行。ED 稍后在最后处理（单独点击“ED 已就绪”）。
+"ED hali tayyor emas — yuklab, ""ED tayyor""ni bosing.",ED 尚未就绪 — 请上传并点击“ED 已就绪”。
+{0}: CMR tayyor — invoice almashtirilmaydi,{0}：CMR 已就绪 — 不能更换发票
+"Avval ""CMR tayyor""ni bosing",请先点击“CMR 已就绪”

@@ -35,13 +35,13 @@ STEPS = {
 	"summa": ("ld_tranzit_summa_xodimi", "Tranzit summasini yozuvchi"),
 }
 SYSTEM_FIELDS = (
-	"status", "broker", "broker_fayl", "tranzit_hujjat", "tr_hujjat_turi", "ed_cmr_tayyor", "co_tayyor", "co",
+	"status", "broker", "broker_fayl", "tranzit_hujjat", "tr_hujjat_turi", "ed_cmr_tayyor", "ed_tayyor", "co_tayyor", "co",
 	"peregruz_sent", "pekin_invoice", "tannarx_je", "peregruz_malumot",
 )
 # maydon → (qaysi qadam o'zgartiradi, qaysi holatlarda)
 EDITABLE = {
 	"peregruz_hujjat": ("peregruz", (QORALAMA,)),
-	"ed": ("ed_cmr", (TAYYORLASH, YETISHMAYDI)),
+	"ed": ("ed_cmr", (TAYYORLASH, YETISHMAYDI, BROKERDA, YAKUN)),  # ED eng oxirida (2026-12-11)
 	"cmr": ("ed_cmr", (TAYYORLASH, YETISHMAYDI)),
 }
 
@@ -240,25 +240,36 @@ def upload_invoice(name, fayl):
 
 @frappe.whitelist()
 def mark_ed_cmr_ready(name):
+	doc = _load(name, (TAYYORLASH, YETISHMAYDI), "ed_cmr")
+	# 2026-12-11: "CMR tayyor" — invoice va CMR yetadi, keyin darhol brokerga; ED eng oxirida ("ED tayyor").
+	if doc.get("qatorli"):
+		ld_qatorlar.require_rows_ready(doc)
+	elif not doc.cmr:
+		frappe.throw(_("Avval CMR'ni yuklang"))
+	return _move(doc, ed_cmr_tayyor=1)
+
+
+@frappe.whitelist()
+def mark_ed_ready(name):
+	"""ED eng oxirida (2026-12-11): brokerga jo'natilgandan yoki LD yakunlangandan keyin ham — hamma zavodda ED
+	bo'lsa "ED tayyor". Holat o'zgarmaydi."""
 	from logistika.erp_for_logistics import hujjat_belgisi
 
-	doc = _load(name, (TAYYORLASH, YETISHMAYDI), "ed_cmr")
-	# 2026-12-03: CMR — har doim biz; ED — Order belgisiga qarab (mijoz qilsa talab yo'q).
-	if doc.get("qatorli"):  # 2026-12-09: ED ham, CMR ham — har zavod qatorida
-		ld_qatorlar.require_rows_ready(doc)
-	else:
-		if hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED) and not doc.ed:
-			frappe.throw(_("Avval ED'ni yuklang"))
-		if not doc.cmr:
-			frappe.throw(_("Avval CMR'ni yuklang"))
-	return _move(doc, ed_cmr_tayyor=1)
+	doc = _load(name, (TAYYORLASH, BROKERDA, YETISHMAYDI, YAKUN), "ed_cmr")
+	if not hujjat_belgisi.bizda(doc.order, hujjat_belgisi.ED):
+		frappe.throw(_("Bu Order'da ED'ni mijoz qiladi"))
+	if doc.get("qatorli"):
+		ld_qatorlar.require_ed_ready(doc)
+	elif not doc.ed:
+		frappe.throw(_("Avval ED'ni yuklang"))
+	return _move(doc, ed_tayyor=1)
 
 
 def _require_ready(doc):
 	# CO ixtiyoriy (2026-11-28): brokerga ED va CMR yetadi. ED/CMR'ni mijoz qilsa — talab yo'q (2026-11-30).
 	# 2026-12-03: CMR har doim biz qilamiz — "tayyor" belgisi doim kerak (ED mijozda bo'lsa ham).
 	if not doc.ed_cmr_tayyor:
-		frappe.throw(_("ED va CMR tayyor deb belgilanishi kerak"))
+		frappe.throw(_("Avval \"CMR tayyor\"ni bosing"))
 	if doc.get("qatorli"):  # keyin ortilgan pekin list qatori ham to'lishi kerak
 		ld_qatorlar.require_rows_ready(doc)
 

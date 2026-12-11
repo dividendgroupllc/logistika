@@ -92,6 +92,12 @@ def _open_statuses():
 	return (m.QORALAMA, m.INVOICE, m.TAYYORLASH, m.YETISHMAYDI)
 
 
+def _statuses_for(field):
+	"""ED eng oxirida (2026-12-11): brokerga jo'natilgandan va LD yakunlangandan keyin ham yuklanadi."""
+	m = _ld()
+	return _open_statuses() + ((m.BROKERDA, m.YAKUN) if field == "ed" else ())
+
+
 def row_label(zavod, pekin_raqami=None, ichki_deklaratsiya=None):
 	"""Zavod + pekin raqami; raqam bo'lmasa pekin list tartib raqami (bir zavodning ikki listi
 	adashmasin)."""
@@ -129,7 +135,7 @@ def attach_row_file(name, row, field, fayl):
 	m = _ld()
 	if field not in UPLOADABLE:
 		frappe.throw(_("Noto'g'ri maydon"))
-	doc, r = _load(name, row, _open_statuses(), STEP_OF[field])
+	doc, r = _load(name, row, _statuses_for(field), STEP_OF[field])
 	_check_row(doc, r, field)
 	m._require_attached(fayl, LD, doc.name, private=field == "ed")
 	if field == "peregruz":
@@ -151,7 +157,7 @@ def _check_row(doc, r, field):
 		if not r.peregruz:
 			frappe.throw(_("{0}: avval peregruzni yuklang yoki PDF yasang").format(_label(r)))
 		if r.invoice and doc.ed_cmr_tayyor:
-			frappe.throw(_("{0}: ED va CMR tayyor — invoice almashtirilmaydi").format(_label(r)))
+			frappe.throw(_("{0}: CMR tayyor — invoice almashtirilmaydi").format(_label(r)))
 	if field in SELECTABLE:
 		_require_ed_cmr_editable(doc, r, field)
 
@@ -244,16 +250,23 @@ def attach_file_all(name, field, fayl):
 	return {"ok": True, "rows": len(targets)}
 
 
-def _locked(doc):
-	"""ED/CMR "tayyor" — to'lgan fayllar o'zgarmaydi; broker qaytarsa ("Hujjat yetishmaydi") — ochiq."""
+def _locked(doc, field="cmr"):
+	"""CMR "tayyor" — to'lgan CMR o'zgarmaydi; broker qaytarsa ("Hujjat yetishmaydi") — ochiq. ED — alohida:
+	"ED tayyor"dan keyin (2026-12-11)."""
+	if field == "ed":
+		return bool(doc.get("ed_tayyor"))
 	return bool(doc.ed_cmr_tayyor) and doc.status != _ld().YETISHMAYDI
+
+
+def _locked_message(field):
+	return _("ED tayyor deb belgilangan — o'zgartirilmaydi") if field == "ed" else _("CMR tayyor deb belgilangan — o'zgartirilmaydi")
 
 
 def _require_ed_cmr_editable(doc, r, field):
 	if not r.invoice:
 		frappe.throw(_("{0}: avval mijoz invoice'i kerak").format(_label(r)))
-	if _locked(doc) and r.get(field):  # keyin ortilgan qatorning bo'sh joyi to'ldiriladi
-		frappe.throw(_("ED va CMR tayyor deb belgilangan — o'zgartirilmaydi"))
+	if _locked(doc, field) and r.get(field):  # keyin ortilgan qatorning bo'sh joyi to'ldiriladi
+		frappe.throw(_locked_message(field))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -272,7 +285,7 @@ def attach_selected(name, field, fayl, rows):
 	doc = frappe.get_doc(LD, name, for_update=True)
 	if not doc.get("qatorli"):
 		frappe.throw(_("Bu hujjat qatorli emas"))
-	if doc.status not in _open_statuses():
+	if doc.status not in _statuses_for(field):
 		frappe.throw(_("Hujjat holati: {0}").format(_(doc.status)))
 	m.require_step(doc, STEP_OF[field])
 	by_name = {x.name: x for x in doc.get(TABLE) or []}
@@ -300,9 +313,9 @@ def clear_row_file(name, row, field):
 	m = _ld()
 	if field not in SELECTABLE:
 		frappe.throw(_("Noto'g'ri maydon"))
-	doc, r = _load(name, row, _open_statuses(), STEP_OF[field])
-	if _locked(doc):
-		frappe.throw(_("ED va CMR tayyor deb belgilangan — o'zgartirilmaydi"))
+	doc, r = _load(name, row, _statuses_for(field), STEP_OF[field])
+	if _locked(doc, field):
+		frappe.throw(_locked_message(field))
 	r.set(field, None)
 	m._move(doc)
 	return {"ok": True}
@@ -433,15 +446,23 @@ def missing(doc, field):
 	return result
 
 
-def require_rows_ready(doc):
-	"""ED/CMR tayyor va brokerga: hamma faol qatorda invoice, CMR va (biz qilsak) ED."""
-	need = [("Invoice", "invoice"), ("CMR", "cmr")]
-	if ed_needed(doc) and not doc.get("ed"):  # eski oqim: sarlavhadagi bitta ED hamma qatorga yetadi
-		need.insert(1, ("ED", "ed"))
-	# 2026-12-11: qaysi hujjat, qaysi zavodda yetishmasligi aniq (prod: ED yo'q edi, xato tushunarsiz edi).
+def _require_present(doc, need):
+	# 2026-12-11: qaysi hujjat, qaysi zavodda yetishmasligi aniq.
 	parts = [f"{label}: {', '.join(sorted(lacking))}" for label, field in need for lacking in [missing(doc, field)] if lacking]
 	if parts:
 		frappe.throw(_("Tayyor deyish uchun yetishmaydi — {0}").format("; ".join(parts)))
+
+
+def require_rows_ready(doc):
+	"""CMR tayyor va brokerga: hamma faol qatorda invoice va CMR. ED kutilmaydi — u eng oxirida, alohida
+	"ED tayyor" (2026-12-11, prod LD-2026-00029)."""
+	_require_present(doc, [("Invoice", "invoice"), ("CMR", "cmr")])
+
+
+def require_ed_ready(doc):
+	"""ED tayyor: hamma faol qatorda ED (eski oqim: sarlavhadagi bitta ED hamma qatorga yetadi)."""
+	if not doc.get("ed"):
+		_require_present(doc, [("ED", "ed")])
 
 
 # ---------------------------------------------------------------- peregruz PDF ----------

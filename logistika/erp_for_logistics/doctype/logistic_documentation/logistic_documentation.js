@@ -108,8 +108,13 @@ function add_buttons(frm) {
 		frm.add_custom_button(__("Pekin invoice yuklash (mijoz o'rniga)"), () => upload_invoice(frm));
 	}
 	const st = steps(frm);
+	// 2026-12-11 (prod LD-2026-00029): "CMR tayyor" — faqat invoice va CMR; keyin darhol tashqi brokerga.
 	if (docs_step && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor) {
-		frm.add_custom_button(st.ed ? __("ED va CMR tayyor") : __("CMR tayyor"), () => run(frm, "mark_ed_cmr_ready"));
+		frm.add_custom_button(__("CMR tayyor"), () => run(frm, "mark_ed_cmr_ready"));
+	}
+	// ED — eng oxirida (brokerda yoki yakunlangandan keyin ham), alohida "ED tayyor".
+	if (ed_open(frm) && !frm.doc.ed_tayyor) {
+		frm.add_custom_button(__("ED tayyor"), () => run(frm, "mark_ed_ready"));
 	}
 	const ready = frm.doc.ed_cmr_tayyor;
 	if (s === S.tayyorlash && is_step(frm, "ed_cmr") && ready) {
@@ -149,7 +154,8 @@ function lock_fields(frm) {
 	frm.set_df_property("order", "read_only", s !== S.qoralama);
 	frm.set_df_property("kz_truck", "read_only", s !== S.qoralama);
 	frm.set_df_property("peregruz_hujjat", "read_only", !(s === S.qoralama && is_step(frm, "peregruz")));
-	["ed", "cmr"].forEach((f) => frm.set_df_property(f, "read_only", !(docs_step && is_step(frm, "ed_cmr"))));
+	frm.set_df_property("cmr", "read_only", !(docs_step && is_step(frm, "ed_cmr")));
+	frm.set_df_property("ed", "read_only", !(ed_open(frm) && !frm.doc.ed_tayyor));
 	// Zavod qatorlari jadvali — tizimniki (CO 2026-12-09 dan yuritilmaydi, eski fayllar faqat o'qiladi).
 	const co_rows = frm.doc.co_zavodlar || [];
 	if (frm.fields_dict.co_zavodlar && frm.fields_dict.co_zavodlar.grid) {
@@ -169,7 +175,7 @@ function show_intro(frm) {
 	if (s === S.invoice) {
 		frm.set_intro(__("Peregruz danniy mijozga yuborildi — Pekin invoice kutilmoqda."), "blue");
 	} else if (s === S.tayyorlash) {
-		frm.set_intro(__("Pekin invoice bo'yicha ED va CMR'ni yuklang (zavodlarni belgilab — birdan) va \"tayyor\" deb belgilang."), "blue");
+		frm.set_intro(__("Invoice va CMR'ni yuklang, \"CMR tayyor\"ni bosing va tashqi brokerga jo'nating. ED — keyin, eng oxirida (alohida \"ED tayyor\")."), "blue");
 	} else if (s === S.yetishmaydi && last) {
 		frm.set_intro(
 			__("Tashqi broker qaytardi: <b>{0}</b>{1}. Hujjatni tuzatib, qayta jo'nating.", [
@@ -191,6 +197,9 @@ function show_intro(frm) {
 		if (frm.doc.tr_hujjat_turi && ol.ld_summa_alohida && !ol.ld_summa_yozilgan && !only_broker()) {
 			frm.set_intro(__("Tranzit summasi hali yozilmagan."), "orange");
 		}
+	}
+	if (s !== S.tayyorlash && frm.doc.ed_cmr_tayyor && ed_open(frm) && !frm.doc.ed_tayyor) {
+		frm.set_intro(__("ED hali tayyor emas — yuklab, \"ED tayyor\"ni bosing."), "orange");
 	}
 }
 
@@ -476,11 +485,18 @@ function ed_cmr_locked(frm) {
 	return !!frm.doc.ed_cmr_tayyor && frm.doc.status !== S.yetishmaydi;
 }
 
+// ED (2026-12-11) — "CMR tayyor"dan keyin ham, brokerda va yakunlangandan keyin ham, "ED tayyor"gacha ochiq.
+const ED_OPEN = [S.tayyorlash, S.yetishmaydi, S.brokerda, S.yakun];
+
+function ed_open(frm) {
+	return steps(frm).ed && is_step(frm, "ed_cmr") && ED_OPEN.includes(frm.doc.status);
+}
+
 function ed_cmr_editable(frm, x, field) {
-	const base = OPEN.includes(frm.doc.status) && !x.chiqgan && x.invoice && is_step(frm, "ed_cmr");
-	if (!base) return false;
-	if (!field) return !ed_cmr_locked(frm) || !x.ed || !x.cmr;
-	return !ed_cmr_locked(frm) || !x[field];
+	if (x.chiqgan || !x.invoice || !is_step(frm, "ed_cmr")) return false;
+	if (field === "ed") return (OPEN.includes(frm.doc.status) || ed_open(frm)) && !frm.doc.ed_tayyor;
+	if (field === "cmr") return OPEN.includes(frm.doc.status) && (!ed_cmr_locked(frm) || !x.cmr);
+	return (x.ed_kerak && ed_cmr_editable(frm, x, "ed")) || ed_cmr_editable(frm, x, "cmr");
 }
 
 // 2026-12-11: qatorni belgilash — peregruz, mijoz invoice'i, ED, CMR belgilanganlarga birdan (Xitoy eksport
@@ -529,17 +545,16 @@ function rows_html(frm, rows) {
 	if (to_send && open && is_step(frm, "peregruz") && wechat) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="wechat_all" data-row="">✓ ${__("Hammasi WeChat'da yuborildi ({0})", [to_send])}</button>`;
 	}
-	// 2026-12-11: hamma qatorda invoice va CMR (kerak bo'lsa ED) — shu yerda ham "CMR tayyor", keyin brokerga.
+	// 2026-12-11: hamma qatorda invoice va CMR — shu yerda ham "CMR tayyor", keyin brokerga (ED kutilmaydi).
 	const st = steps(frm);
-	const all_docs = active.length && active.every((x) => x.invoice && x.cmr && (!x.ed_kerak || x.ed || frm.doc.ed));
+	const all_docs = active.length && active.every((x) => x.invoice && x.cmr);
 	if ((s === S.tayyorlash || s === S.yetishmaydi) && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor && all_docs) {
-		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="ed_cmr_ready" data-row="">✓ ${st.ed ? __("ED va CMR tayyor") : __("CMR tayyor")}</button>`;
+		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="ed_cmr_ready" data-row="">✓ ${__("CMR tayyor")}</button>`;
 	}
 	// 2026-12-11: hali "tayyor" deyolmaydi — nima yetishmasligi shu yerda (prod LD-2026-00029: ED yuklanmagan edi).
 	if ((s === S.tayyorlash || s === S.yetishmaydi) && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor && active.length && !all_docs) {
 		const lack = [
 			["Invoice", (x) => !x.invoice],
-			["ED", (x) => x.ed_kerak && !x.ed && !frm.doc.ed],
 			["CMR", (x) => !x.cmr],
 		]
 			.map(([label, test]) => [label, active.filter(test).length])
@@ -551,17 +566,22 @@ function rows_html(frm, rows) {
 	if (s === S.tayyorlash && is_step(frm, "ed_cmr") && frm.doc.ed_cmr_tayyor && st.tranzit) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="to_broker" data-row="">${__("Tashqi brokerga jo'natish")}</button>`;
 	}
+	// ED — oxirida: hammasi yuklansa "ED tayyor", bo'lmasa (CMR tayyor bo'lgach) nechta zavodda yo'qligi.
+	if (ed_open(frm) && !frm.doc.ed_tayyor && active.length) {
+		const ed_lack = active.filter((x) => x.ed_kerak && !x.ed && !frm.doc.ed).length;
+		if (!ed_lack) head += ` <button class="btn btn-xs btn-success ml-2" data-act="ed_ready" data-row="">✓ ${__("ED tayyor")}</button>`;
+		else if (frm.doc.ed_cmr_tayyor) head += ` <span class="text-muted small ml-2">${__("ED oxirida — {0} ta zavodda hali yo'q", [ed_lack])}</span>`;
+	}
 	head += "</div>";
 	// Belgilangan zavodlarga birdan: peregruz / invoice (2026-12-11), ED / CMR (2026-12-09).
 	if (pickable.length) {
 		const pick_btn = (field, label) =>
 			`<button class="btn btn-xs btn-primary ml-1" data-act="pick_upload" data-field="${field}" data-row="">📎 ${label}</button>`;
-		const ed_cmr = rows.some((x) => ed_cmr_editable(frm, x));
 		head += `<div class="mb-2">${__("Belgilanganlarga")}:
 			${rows.some((x) => row_pickable(frm, x, "peregruz")) ? pick_btn("peregruz", __("Peregruz yuklash")) : ""}
 			${rows.some((x) => row_pickable(frm, x, "invoice")) ? pick_btn("invoice", __("Invoice yuklash")) : ""}
-			${ed_cmr && show_ed && rows.some((x) => x.ed_kerak) ? pick_btn("ed", __("ED yuklash")) : ""}
-			${ed_cmr ? pick_btn("cmr", __("CMR yuklash")) : ""}
+			${show_ed && rows.some((x) => x.ed_kerak && ed_cmr_editable(frm, x, "ed")) ? pick_btn("ed", __("ED yuklash")) : ""}
+			${rows.some((x) => ed_cmr_editable(frm, x, "cmr")) ? pick_btn("cmr", __("CMR yuklash")) : ""}
 			${wechat && open && is_step(frm, "peregruz") && rows.some((x) => !x.chiqgan && x.peregruz && !x.peregruz_sent)
 				? `<button class="btn btn-xs btn-primary ml-1" data-act="pick_wechat" data-row="">✓ ${__("WeChat'da yuborildi")}</button>`
 				: ""}</div>`;
@@ -623,6 +643,7 @@ function row_action(frm, act, row, field, picked = []) {
 	const go = () => {
 		if (act === "send_all") return call("send_all").then((r) => logistika.telegram_jobs.queued(r));
 		if (act === "ed_cmr_ready") return run(frm, "mark_ed_cmr_ready");
+		if (act === "ed_ready") return run(frm, "mark_ed_ready");
 		if (act === "to_broker") return run(frm, "send_to_broker");
 		if (act === "file_all") {
 			return new frappe.ui.FileUploader({

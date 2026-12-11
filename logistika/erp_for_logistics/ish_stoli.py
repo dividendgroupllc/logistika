@@ -605,17 +605,18 @@ LD = "Logistic Documentation"
 LD_QORALAMA, LD_INVOICE, LD_TAYYORLASH, LD_BROKERDA = "Peregruz qilinyapti", "Mijozdan invoice va pekin list kutilyapti", "ED va CMR qilinyapti", "Tranzitniy oformleniya qilinyapti"
 OPEN = (LD_QORALAMA, LD_INVOICE, LD_TAYYORLASH, "Hujjat yetishmaydi")
 DOCS = (LD_TAYYORLASH, "Hujjat yetishmaydi")
+ED_STATUSES = (LD_TAYYORLASH, "Hujjat yetishmaydi", "Tranzitniy oformleniya qilinyapti", "Yakunlandi")  # ED eng oxirida
 # CO 2026-12-09 dan yuritilmaydi.
 STEP_FIELDS = {"peregruz": "ld_peregruz_xodimi", "ed_cmr": "ld_ed_cmr_xodimi", "summa": "ld_tranzit_summa_xodimi"}
 STEP_LABELS = {"peregruz": "Peregruz danniy xodimi", "ed_cmr": "ED va CMR xodimi", "summa": "Tranzit summasini yozuvchi"}
 
 
-def _ld_rows(statuses):
+def _ld_rows(statuses, **filters):
 	"""Ochiq LD'lar va ularning faol (shu furaga ortilgan) zavod qatorlari."""
 	from logistika.erp_for_logistics import ld_qatorlar
 
 	out = []
-	for d in frappe.get_all(LD, filters={"status": ["in", statuses]}, fields=["name", "order", "kz_truck", "status", "qatorli", "ed", "ed_cmr_tayyor", "peregruz_sent", "peregruz_hujjat"], order_by="creation asc"):
+	for d in frappe.get_all(LD, filters={"status": ["in", statuses], **filters}, fields=["name", "order", "kz_truck", "status", "qatorli", "ed", "ed_cmr_tayyor", "ed_tayyor", "peregruz_sent", "peregruz_hujjat"], order_by="creation asc"):
 		doc = frappe.get_doc(LD, d.name)
 		rows = ld_qatorlar.active_rows(doc) if d.qatorli else []
 		out.append((d, rows))
@@ -648,20 +649,28 @@ def _ld_tasks(step):
 		lists[_("Peregruz — yuklash va jo'natish")] = send
 		lists[_("Mijoz invoice'i kutilmoqda")] = invoice
 	elif step == "ed_cmr":
-		todo = []
+		# 2026-12-11: "CMR tayyor" — keyin brokerga; ED eng oxirida, "ED tayyor" bosilguncha alohida navbatda.
+		todo, ed_todo = [], []
 		for d, rows in _ld_rows(DOCS):
 			if d.ed_cmr_tayyor:
 				continue
 			before = len(todo)
-			ed_kerak = hujjat_belgisi.bizda(d.order, hujjat_belgisi.ED)
-			if d.qatorli:  # 2026-12-09: ED ham qatorda
-				todo += [_cell(d, _label(r), _("ED kerak")) for r in rows if ed_kerak and not d.ed and r.invoice and not r.ed]
+			if d.qatorli:
 				todo += [_cell(d, _label(r), _("CMR kerak")) for r in rows if r.invoice and not r.cmr]
-			elif ed_kerak and not d.ed:
-				todo.append(_cell(d, "", _("ED kerak")))
 			if len(todo) == before:
-				todo.append(_cell(d, "", _("\"tayyor\" bosilmagan") if d.qatorli else _("ED va CMR")))
-		lists[_("ED va CMR — mening navbatim")] = todo
+				todo.append(_cell(d, "", _("\"CMR tayyor\" bosilmagan") if d.qatorli else _("CMR")))
+		for d, rows in _ld_rows(ED_STATUSES, ed_tayyor=0):
+			if d.ed_tayyor or not hujjat_belgisi.bizda(d.order, hujjat_belgisi.ED):
+				continue
+			before = len(ed_todo)
+			if d.qatorli and not d.ed:
+				ed_todo += [_cell(d, _label(r), _("ED kerak")) for r in rows if r.invoice and not r.ed]
+			elif not d.ed:
+				ed_todo.append(_cell(d, "", _("ED kerak")))
+			if len(ed_todo) == before and (d.ed or rows):
+				ed_todo.append(_cell(d, "", _("\"ED tayyor\" bosilmagan")))
+		lists[_("CMR — mening navbatim")] = todo
+		lists[_("ED — oxirida (\"ED tayyor\")")] = ed_todo
 	elif step == "summa":  # 2026-12-10: broker "Tayyor" bosgan, summa hali yozilmagan
 		from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m
 

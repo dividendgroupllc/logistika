@@ -1,6 +1,7 @@
 """LD (2026-12-09, spec docs/superpowers/specs/2026-12-09-ld-ed-cmr-broker-design.md):
 - ED har zavod qatorida; ED/CMR belgilangan qatorlarga birdan (Xitoy eksport paketi kabi), almashtirish
-  va o'chirish — "ED va CMR tayyor"gacha; ED'ni mijoz qilsa — talab yo'q; broker ED'ni ko'rmaydi."""
+  va o'chirish — CMR "CMR tayyor"gacha, ED "ED tayyor"gacha (2026-12-11: ED oxirida, test_ld_ed_keyin);
+  ED'ni mijoz qilsa — talab yo'q; broker ED'ni ko'rmaydi."""
 
 import frappe
 
@@ -47,18 +48,18 @@ class TestLdEdCmr(JarayonBase):
 		with self.assertRaises(frappe.ValidationError):
 			self.q(self.edc, "attach_selected", "co", self.file("co.pdf"), [self.rows[0]])
 
-	# 2026-12-11 (prod LD-2026-00029): CMR yuklangan, ED (Order: "ED'ni biz qilamiz") yo'q — "tayyor" bosilganda
-	# xato aniq aytsin: qaysi hujjat, qaysi zavodda; jadval tepasida ham ko'rinsin.
+	# 2026-12-11 (prod LD-2026-00029): "tayyor" bosilganda xato aniq aytsin: qaysi hujjat, qaysi zavodda;
+	# jadval tepasida ham ko'rinsin. ED "CMR tayyor"ni to'xtatmaydi (u oxirida, alohida "ED tayyor").
 	def test_ready_error_names_missing_document(self):
 		from logistika.erp_for_logistics import ld_qatorlar
 
 		self._ready_rows()
-		self.q(self.edc, "attach_selected", "cmr", self.file("cmr.pdf"), self.rows)
+		self.q(self.edc, "attach_selected", "cmr", self.file("cmr.pdf"), [self.rows[1]])
 		with self.assertRaises(frappe.ValidationError) as e:
 			ld_qatorlar.require_rows_ready(frappe.get_doc(LD, self.ld))
 		msg = str(e.exception)
-		self.assertIn("ED: ", msg)
-		self.assertNotIn("CMR: ", msg)
+		self.assertIn("CMR: ", msg)
+		self.assertNotIn("ED: ", msg)
 		self.assertNotIn("Invoice: ", msg)
 		row = frappe.db.get_value(ROW, self.rows[0], ["zavod", "pekin_raqami", "ichki_deklaratsiya"], as_dict=True)
 		self.assertIn(ld_qatorlar._label(row), msg)  # qaysi zavod (pekin list)
@@ -83,20 +84,20 @@ class TestLdEdCmr(JarayonBase):
 		self.as_(self.edc, ld_module().mark_ed_cmr_ready, self.ld)
 		with self.assertRaises(frappe.ValidationError):
 			self.q(self.edc, "clear_row_file", self.rows[0], "cmr")
-		with self.assertRaises(frappe.ValidationError):
-			self.q(self.edc, "attach_selected", "ed", self.file("ed3.pdf"), self.rows)
+		self.q(self.edc, "attach_selected", "ed", self.file("ed3.pdf"), self.rows)  # ED — "ED tayyor"gacha ochiq
 		with self.assertRaises(frappe.ValidationError):
 			self.q(self.edc, "attach_row_file", self.rows[0], "cmr", self.file("c3.pdf"))
 
-	def test_ready_needs_row_ed_when_ours(self):
+	def test_ed_ready_needs_row_ed_when_ours(self):
 		self._ready_rows()
 		self.q(self.edc, "attach_selected", "cmr", self.file("cmr.pdf"), self.rows)
+		self.as_(self.edc, ld_module().mark_ed_cmr_ready, self.ld)  # ED'siz
 		self.q(self.edc, "attach_selected", "ed", self.file("ed.pdf"), [self.rows[0]])
 		with self.assertRaises(frappe.ValidationError):
-			self.as_(self.edc, ld_module().mark_ed_cmr_ready, self.ld)
+			self.as_(self.edc, ld_module().mark_ed_ready, self.ld)
 		self.q(self.edc, "attach_selected", "ed", self.file("ed1.pdf"), [self.rows[1]])
-		self.as_(self.edc, ld_module().mark_ed_cmr_ready, self.ld)
-		self.assertEqual(frappe.db.get_value(LD, self.ld, "ed_cmr_tayyor"), 1)
+		self.as_(self.edc, ld_module().mark_ed_ready, self.ld)
+		self.assertEqual(frappe.db.get_value(LD, self.ld, "ed_tayyor"), 1)
 
 	def test_ready_without_ed_when_client_does_it(self):
 		frappe.db.set_value("Order", self.order2.name, "ed_cmr_bizda", 0)
@@ -131,7 +132,7 @@ class TestLdEdCmr(JarayonBase):
 		with self.assertRaises(frappe.ValidationError) as e:
 			ld_qatorlar.require_rows_ready(frappe.get_doc(LD, self.ld))
 		self.assertTrue(decl)
-		self.assertIn("ED", str(e.exception))
+		self.assertIn("CMR", str(e.exception))
 
 
 class TestCoOlibTashlandi(JarayonBase):
@@ -253,7 +254,7 @@ class TestLdTuzatish(TestBrokerSumma):
 		self.q(self.edc, "attach_row_file", self.rows[1], "ed", self.file("ed-late.pdf"))
 		self.q(self.edc, "attach_selected", "cmr", self.file("cmr-late.pdf"), [self.rows[1]])
 		with self.assertRaises(frappe.ValidationError):
-			self.q(self.edc, "attach_row_file", self.rows[0], "ed", self.file("ed-x.pdf"))
+			self.q(self.edc, "attach_row_file", self.rows[0], "cmr", self.file("cmr-x.pdf"))
 
 	def test_header_ed_covers_rows(self):
 		"""Eski oqim: ED sarlavhada yuklangan qatorli LD — qatorlardan ED so'ralmaydi."""
