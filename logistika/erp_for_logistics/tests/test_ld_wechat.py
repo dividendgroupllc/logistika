@@ -53,6 +53,36 @@ class TestLdWechat(JarayonBase):
 		comments = frappe.get_all("Comment", filters={"reference_doctype": LD, "reference_name": self.ld, "comment_type": "Info"}, pluck="content")
 		self.assertTrue(any("WeChat" in (c or "") for c in comments))
 
+	# ---------- hammasi / belgilanganlar birdan (2026-12-11) ----------
+	def test_mark_all_sent_at_once(self):
+		self.peregruz(0)
+		self.peregruz(1)  # har xil fayl — ikkalasi ham
+		result = self.q(self.per, "mark_rows_sent")
+		self.assertEqual(result["rows"], 2)
+		self.assertEqual((self.row(0).peregruz_sent, self.row(1).peregruz_sent), (1, 1))
+		self.sent.assert_not_called()
+
+	def test_mark_selected_sent(self):
+		self.peregruz(0)
+		self.peregruz(1)
+		self.q(self.per, "mark_rows_sent", frappe.as_json([self.rows[1]]))
+		self.assertEqual((self.row(0).peregruz_sent, self.row(1).peregruz_sent), (0, 1))
+
+	def test_mark_all_shared_file_once(self):
+		self.q(self.per, "attach_selected", "peregruz", self.file("umumiy.pdf"), self.rows)
+		self.assertEqual(self.q(self.per, "mark_rows_sent")["rows"], 2)
+		comments = frappe.get_all("Comment", filters={"reference_doctype": LD, "reference_name": self.ld, "comment_type": "Info"}, pluck="content")
+		self.assertEqual(len([c for c in comments if "WeChat" in (c or "")]), 1)  # bitta fayl — bitta yozuv
+
+	def test_mark_all_needs_peregruz(self):
+		with self.assertRaises(frappe.ValidationError):
+			self.q(self.per, "mark_rows_sent")
+
+	def test_mark_all_only_peregruz_user(self):
+		self.peregruz(0)
+		with self.assertRaises(frappe.PermissionError):
+			self.q(self.edc, "mark_rows_sent")
+
 	def test_form_knows_client_has_no_telegram(self):
 		doc = frappe.get_doc(LD, self.ld)
 		doc.run_method("onload")
@@ -90,6 +120,9 @@ class TestLdWechat(JarayonBase):
 	def test_form_offers_wechat_button_and_invoice_to_ed_cmr(self):
 		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "logistic_documentation", "logistic_documentation.js")).read()
 		self.assertIn("mark_row_sent", js)
+		self.assertIn('"mark_rows_sent"', js)
+		self.assertIn('data-act="wechat_all"', js)
+		self.assertIn('data-act="pick_wechat"', js)
 		self.assertIn("ld_telegram_yoq", js)
 		self.assertIn("function can_invoice", js)
 

@@ -521,8 +521,13 @@ function rows_html(frm, rows) {
 	if (open && can_invoice(frm) && need_inv > 1) {
 		head += ` <button class="btn btn-xs btn-default ml-2" data-act="file_all" data-field="invoice" data-row="">📎 ${__("Bitta invoice — hammasiga")}</button>`;
 	}
-	if (to_send && open && is_step(frm, "peregruz") && !(frm.doc.__onload || {}).ld_telegram_yoq) {
+	const wechat = !!(frm.doc.__onload || {}).ld_telegram_yoq;
+	if (to_send && open && is_step(frm, "peregruz") && !wechat) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="send_all" data-row="">${__("Hammasini jo'natish ({0})", [to_send])}</button>`;
+	}
+	// 2026-12-11: Telegram'siz mijoz — hammasi birdan "WeChat'da yuborildi" (har qatorni alohida bosmasdan).
+	if (to_send && open && is_step(frm, "peregruz") && wechat) {
+		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="wechat_all" data-row="">✓ ${__("Hammasi WeChat'da yuborildi ({0})", [to_send])}</button>`;
 	}
 	head += "</div>";
 	// Belgilangan zavodlarga birdan: peregruz / invoice (2026-12-11), ED / CMR (2026-12-09).
@@ -534,7 +539,10 @@ function rows_html(frm, rows) {
 			${rows.some((x) => row_pickable(frm, x, "peregruz")) ? pick_btn("peregruz", __("Peregruz yuklash")) : ""}
 			${rows.some((x) => row_pickable(frm, x, "invoice")) ? pick_btn("invoice", __("Invoice yuklash")) : ""}
 			${ed_cmr && show_ed && rows.some((x) => x.ed_kerak) ? pick_btn("ed", __("ED yuklash")) : ""}
-			${ed_cmr ? pick_btn("cmr", __("CMR yuklash")) : ""}</div>`;
+			${ed_cmr ? pick_btn("cmr", __("CMR yuklash")) : ""}
+			${wechat && open && is_step(frm, "peregruz") && rows.some((x) => !x.chiqgan && x.peregruz && !x.peregruz_sent)
+				? `<button class="btn btn-xs btn-primary ml-1" data-act="pick_wechat" data-row="">✓ ${__("WeChat'da yuborildi")}</button>`
+				: ""}</div>`;
 	}
 	const doc_cell = (x, field, label) => {
 		let c = file(x[field], label);
@@ -553,7 +561,6 @@ function rows_html(frm, rows) {
 			else if (open && !x.chiqgan && is_step(frm, "peregruz")) {
 				// 2026-12-03: peregruz — xodim yuklagan hujjat (rasm bo'lsa PDF'ga aylanadi), "Jo'natish" uni yuboradi.
 				// 2026-12-11: mijoz Telegram'ga ulanmagan — xodim WeChat'da tashlaydi va shu yerda belgilaydi.
-				const wechat = (frm.doc.__onload || {}).ld_telegram_yoq;
 				p += `<div>${btn("upload", "📎 " + __("Yuklash"), x, "peregruz")}${
 					x.peregruz && !wechat ? btn("send", __("Jo'natish"), x, "", "btn-primary") : ""
 				}${x.peregruz && wechat ? btn("wechat", "✓ " + __("WeChat'da yuborildi"), x, "", "btn-primary") : ""}</div>`;
@@ -633,6 +640,18 @@ function row_action(frm, act, row, field, picked = []) {
 			return frappe.confirm(__("{0} faylini olib tashlaysizmi?", [field.toUpperCase()]), () => call("clear_row_file", { row: row.name, field }));
 		}
 		if (act === "send") return call("send_row", { row: row.name }).then((r) => logistika.telegram_jobs.queued(r));
+		if (act === "wechat_all" || act === "pick_wechat") {
+			if (act === "pick_wechat" && !picked.length) {
+				frappe.msgprint(__("Avval zavod qatorlarini belgilang"));
+				return;
+			}
+			const args = act === "pick_wechat" ? { rows: picked } : {};
+			return frappe.confirm(__("Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqichga o'tadi."), () =>
+				call("mark_rows_sent", args).then((r) =>
+					frappe.show_alert({ message: __("{0} ta zavod — WeChat'da yuborildi", [(r.message || {}).rows || 0]), indicator: "green" })
+				)
+			);
+		}
 		if (act === "wechat") {
 			return frappe.confirm(__("Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqichga o'tadi."), () =>
 				call("mark_row_sent", { row: row.name })

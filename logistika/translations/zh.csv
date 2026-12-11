@@ -2476,3 +2476,5 @@ Invoice yuklash,上传发票
 WeChat'da yuborildi,已通过微信发送
 Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqichga o'tadi.,客户没有 Telegram。您已通过微信发送转运单了吗？该行将进入下一阶段。
 Peregruz mijozga WeChat'da yuborildi (Telegram'siz): {0},转运单已通过微信发送给客户（未经 Telegram）：{0}
+Hammasi WeChat'da yuborildi ({0}),全部已通过微信发送（{0}）
+{0} ta zavod — WeChat'da yuborildi,{0} 个工厂 — 已通过微信发送

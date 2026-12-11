@@ -353,6 +353,34 @@ def mark_row_sent(name, row):
 	return {"rows": len(group)}
 
 
+@frappe.whitelist(methods=["POST"])
+def mark_rows_sent(name, rows=None):
+	"""Hammasi / belgilanganlar birdan "WeChat'da yuborildi" (2026-12-11): `rows` bo'sh — peregruzi bor, hali
+	jo'natilmagan hamma faol qator. Umumiy fayl bir marta belgilanadi (shu fayldagi qatorlar birga)."""
+	m = _ld()
+	doc = frappe.get_doc(LD, name)
+	if not doc.get("qatorli"):
+		frappe.throw(_("Bu hujjat qatorli emas"))
+	m.require_step(doc, "peregruz")
+	if rows:
+		try:
+			rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
+		except ValueError:
+			rows = None
+		if not isinstance(rows, list) or not all(isinstance(x, str) for x in rows):
+			frappe.throw(_("Kamida bitta zavod qatorini belgilang"))
+	targets = [r for r in active_rows(doc) if r.peregruz and not r.peregruz_sent and (not rows or r.name in rows)]
+	if not targets:
+		frappe.throw(_("Jo'natiladigan peregruz yo'q"))
+	done, seen = 0, set()
+	for r in targets:
+		if r.peregruz in seen:  # umumiy peregruz — shu fayldagi qatorlar birga belgilangan
+			continue
+		seen.add(r.peregruz)
+		done += mark_row_sent(name, r.name)["rows"]
+	return {"rows": done}
+
+
 @frappe.whitelist()
 def send_all(name):
 	m = _ld()

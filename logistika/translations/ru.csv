@@ -2493,3 +2493,5 @@ Invoice yuklash,Загрузить инвойс
 WeChat'da yuborildi,Отправлено в WeChat
 Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqichga o'tadi.,У клиента нет Telegram. Вы отправили перегруз в WeChat? Строка перейдёт на следующий этап.
 Peregruz mijozga WeChat'da yuborildi (Telegram'siz): {0},Перегруз отправлен клиенту в WeChat (без Telegram): {0}
+Hammasi WeChat'da yuborildi ({0}),Всё отправлено в WeChat ({0})
+{0} ta zavod — WeChat'da yuborildi,{0} заводов — отправлено в WeChat
