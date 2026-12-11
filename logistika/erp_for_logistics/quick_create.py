@@ -171,8 +171,11 @@ def create_cn_supplier(supplier_name, phone, kind, plate=None):
 @frappe.whitelist()
 def create_kz_driver(supplier_name, plate, phone):
 	"""Truck Dispatch'dagi "Haydovchi" → "Yangi yaratish": KZ haydovchi (ism, mashina raqami,
-	telefon) — raqam va telefon Truck Dispatch'ga o'zi tushadi."""
-	frappe.has_permission("Supplier", "create", throw=True)
+	telefon) — raqam va telefon Truck Dispatch'ga o'zi tushadi.
+	2026-12-11: Truck Dispatch'ni yurituvchi ("Tashqi logistika bo'limi") Supplier yaratish huquqisiz ham —
+	faqat shu oyna orqali, faqat KZ haydovchi guruhiga."""
+	if not (frappe.has_permission("Supplier", "create") or frappe.has_permission("Truck Dispatch", "write")):
+		raise frappe.PermissionError(_("KZ haydovchi yaratishga ruxsat yo'q"))
 	supplier_name = (supplier_name or "").strip()
 	plate = (plate or "").strip()
 	phone = _normalize_phone(phone)
@@ -193,7 +196,7 @@ def create_kz_driver(supplier_name, plate, phone):
 				"mobile_no": phone,
 			}
 		)
-		.insert()
+		.insert(ignore_permissions=True)
 		.name
 	)
 

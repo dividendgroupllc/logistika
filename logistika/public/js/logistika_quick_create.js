@@ -7,6 +7,7 @@ frappe.provide("logistika.quick_create");
 logistika.quick_create.attach = function (frm, fieldname, kind) {
 	const field = frm.fields_dict[fieldname];
 	if (!field) return;
+	field.__logistika_kind = kind;
 	field.new_doc = function () {
 		const typed = (this.get_input_value && this.get_input_value()) || "";
 		logistika.quick_create.open(kind, typed, (name) => frm.set_value(fieldname, name));
@@ -93,6 +94,28 @@ logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 	dialog.show();
 };
 
+
+// 2026-12-11: Supplier yaratish huquqi bo'lmasa Frappe "Haydovchi" ro'yxatida "+ yangi"ni ko'rsatmaydi
+// ("Tashqi logistika bo'limi" Truck Dispatch'ni yuritadi, Supplier'ni faqat o'qiydi). KZ haydovchi oynasi
+// serverda Truck Dispatch huquqini tekshiradi — shu band o'zimizniki bilan qo'shiladi.
+(function () {
+	const WITHOUT_SUPPLIER_RIGHT = ["kz_haydovchi"];
+	const previous = frappe.ui.form.ControlLink.link_options;
+	frappe.ui.form.ControlLink.link_options = function (link) {
+		const options = (previous && previous(link)) || [];
+		const kind = link.__logistika_kind;
+		if (WITHOUT_SUPPLIER_RIGHT.includes(kind) && !frappe.model.can_create(link.get_options()) && frappe.model.can_write("Truck Dispatch")) {
+			const label = __("Yangi KZ haydovchi");
+			options.push({
+				html: `<span class="link-option"><i class="fa fa-plus" style="margin-right: 5px;"></i> ${label}</span>`,
+				label,
+				value: "create_new__link_option",
+				action: link.new_doc,
+			});
+		}
+		return options.length ? options : null;
+	};
+})();
 
 // Order Detail "Furalar" jadvalidagi "Xitoy haydovchi" maydonining "+ Yangi yaratish" tugmasi
 // Supplier'ning to'liq formasi o'rniga 2 maydonli oynani ochadi (ism, telefon); mashina raqami — qatordan.

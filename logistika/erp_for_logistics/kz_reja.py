@@ -236,6 +236,18 @@ def set_destination(doc, orders=None):
 	)
 
 
+def missing_destination(doc):
+	"""Shahri yoki yetkazish sanasi yozilmagan Order'lar (eski Order'lar, 2026-12-11) — forma ogohlantiradi."""
+	orders = kz_fura.orders_of_rows(doc)
+	rows = frappe.get_all("Order", filters={"name": ["in", orders or [""]]}, fields=["name", "yetkazish_manzili", "yetkazish_sanasi"])
+	out = []
+	for o in sorted(rows, key=lambda o: orders.index(o.name)):
+		yoq = [k for k, v in (("shahar", o.yetkazish_manzili), ("sana", o.yetkazish_sanasi)) if not v]
+		if yoq:
+			out.append({"order": o.name, "yoq": yoq})
+	return out
+
+
 def refresh_destination(plan_name):
 	"""Saqlangan (tasdiqlangan ham) rejada shahar/sana — Order o'zgarganda yoki patch."""
 	doc = frappe.get_doc(DOCTYPE, plan_name)

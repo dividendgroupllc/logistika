@@ -63,6 +63,21 @@ class TestKzRejaYetkazish(TestKzRejaMashina):
 		self.assertEqual(plan.yetkazish_manzili, "Toshkent, Olmaota")
 		self.assertTrue(all(r.yetkazish_manzili for r in plan.yuklar))
 
+	def test_form_warns_when_order_has_no_city_or_date(self):
+		"""Prod KOR-2026-00010: eski Order'da shahar ham, sana ham yo'q — maydonlar bo'sh (yashirin), sababi ko'rinmasdi."""
+		frappe.db.set_value("Order", self.order2.name, {"yetkazish_manzili": None, "yetkazish_sanasi": None})
+		plan = self.mixed_plan()
+		plan.run_method("onload")
+		missing = plan.get_onload().get("yetkazish_yoq")
+		self.assertEqual([m["order"] for m in missing], [self.order2.name])
+		self.assertEqual(set(missing[0]["yoq"]), {"shahar", "sana"})
+		frappe.db.set_value("Order", self.order2.name, {"yetkazish_manzili": "Olmaota", "yetkazish_sanasi": self.d2})
+		plan = frappe.get_doc(KOR, plan.name)
+		plan.run_method("onload")
+		self.assertFalse(plan.get_onload().get("yetkazish_yoq"))
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "kz_ortish_rejasi", "kz_ortish_rejasi.js")).read()
+		self.assertIn("yetkazish_yoq", js)
+
 	def test_form_and_list_show_destination(self):
 		meta, item = frappe.get_meta(KOR), frappe.get_meta(f"{KOR} Item")
 		for f in ("yetkazish_manzili", "yetkazish_sanasi"):

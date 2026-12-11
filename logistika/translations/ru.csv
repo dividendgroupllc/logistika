@@ -2593,3 +2593,7 @@ Mijozlar bo'yicha: qayerga va qachon,По клиентам: куда и когд
 Qayerga,Куда
 Yetkazish sanasi,Дата доставки
 Qayerga va qachon,Куда и когда
+shahar,город
+yetkazish sanasi,дата доставки
+"Order'da yozilmagan: {0}. Order'ni ochib to'ldiring (""Update"") — reja o'zi yangilanadi.",В заказе не указано: {0}. Откройте заказ и заполните («Update») — план обновится сам.
+KZ haydovchi yaratishga ruxsat yo'q,Нет права создавать водителя KZ

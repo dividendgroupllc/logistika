@@ -11,6 +11,9 @@ from logistika.erp_for_logistics import kz_reja
 
 
 class KZOrtishRejasi(Document):
+	def onload(self):
+		self.set_onload("yetkazish_yoq", kz_reja.missing_destination(self))
+
 	def validate(self):
 		kz_reja.validate_plan(self)
 

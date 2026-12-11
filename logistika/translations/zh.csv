@@ -2576,3 +2576,7 @@ Mijozlar bo'yicha: qayerga va qachon,按客户：目的地和日期
 Qayerga,目的地
 Yetkazish sanasi,交付日期
 Qayerga va qachon,目的地和日期
+shahar,城市
+yetkazish sanasi,交付日期
+"Order'da yozilmagan: {0}. Order'ni ochib to'ldiring (""Update"") — reja o'zi yangilanadi.",订单中未填写：{0}。请打开订单填写（“Update”）— 计划会自动更新。
+KZ haydovchi yaratishga ruxsat yo'q,无权创建 KZ 司机

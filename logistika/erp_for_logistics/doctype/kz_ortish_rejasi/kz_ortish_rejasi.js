@@ -15,6 +15,7 @@ frappe.ui.form.on("KZ Ortish Rejasi", {
 	refresh(frm) {
 		set_departure_options(frm);
 		show_steps(frm);
+		warn_no_destination(frm);
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button("➕ " + __("Yuk qo'shish"), () => add_cargo(frm)).addClass("btn-primary");
 			if ((frm.doc.yuklar || []).length && !frm.doc.truck_dispatch) {
@@ -53,6 +54,22 @@ frappe.ui.form.on("KZ Ortish Rejasi Item", {
 		recompute(frm);
 	},
 });
+
+// 2026-12-11 (prod KOR-2026-00010): Order'da shahar / yetkazish sanasi yozilmagan bo'lsa — "Qayerga" va
+// "Yetkazish sanasi" bo'sh qoladi; sababi va qaysi Order'ni to'ldirish kerakligi ko'rinsin.
+function warn_no_destination(frm) {
+	const missing = (frm.doc.__onload || {}).yetkazish_yoq || [];
+	if (!missing.length) return;
+	const what = { shahar: __("shahar"), sana: __("yetkazish sanasi") };
+	const list = missing
+		.map((m) => `<a href="/app/order/${encodeURIComponent(m.order)}">${frappe.utils.escape_html(m.order)}</a> — ${m.yoq.map((k) => what[k]).join(", ")}`)
+		.join("; ");
+	frm.dashboard.add_comment(
+		"⚠️ " + __("Order'da yozilmagan: {0}. Order'ni ochib to'ldiring (\"Update\") — reja o'zi yangilanadi.", [list]),
+		"yellow",
+		true
+	);
+}
 
 // Qaysi qadamdamiz — formaning tepasida.
 function show_steps(frm) {

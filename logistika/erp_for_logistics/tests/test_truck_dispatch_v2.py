@@ -90,6 +90,40 @@ class TestKzDriver(FrappeTestCase):
 		self.assertTrue(meta.get_field("mashina_raqami").read_only)
 		self.assertTrue(meta.get_field("haydovchi_telefon").read_only)
 
+	def test_dispatch_editor_creates_driver_without_supplier_right(self):
+		"""2026-12-11: "Tashqi logistika bo'limi" Truck Dispatch'ni yuritadi, lekin Supplier yaratish huquqi yo'q —
+		"Haydovchi" ro'yxatidagi "+ yangi" yopilib qolardi. Truck Dispatch'ni tahrirlay olsa — KZ haydovchi yaratadi."""
+		from logistika.erp_for_logistics.quick_create import create_kz_driver
+		from logistika.erp_for_logistics.tests.test_ld_jarayon import ensure_user
+
+		user = ensure_user("_t_td_tlb@example.com", "Tashqi logistika bo'limi")
+		frappe.set_user(user)
+		try:
+			self.assertFalse(frappe.has_permission("Supplier", "create"))
+			self.assertTrue(frappe.has_permission("Truck Dispatch", "write"))
+			name = create_kz_driver("_T Bolat", "02 KZ 555", "+7 702 111 22 33")
+		finally:
+			frappe.set_user("Administrator")
+		group = frappe.db.get_single_value("Logistika Settings", "kz_haydovchi_supplier_group")
+		self.assertEqual(frappe.db.get_value("Supplier", name, ["supplier_group", "kz_mashina_raqami"]), (group, "02 KZ 555"))
+
+	def test_driver_create_needs_dispatch_right(self):
+		from logistika.erp_for_logistics.quick_create import create_kz_driver
+		from logistika.erp_for_logistics.tests.test_ld_jarayon import ensure_user
+
+		user = ensure_user("_t_td_omb@example.com", "Omborchi")  # Truck Dispatch'ni faqat o'qiydi
+		frappe.set_user(user)
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				create_kz_driver("_T Bolat", "02 KZ 556", "+7 702 111 22 34")
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_driver_field_offers_create_without_supplier_right(self):
+		js = open(frappe.get_app_path("logistika", "public", "js", "logistika_quick_create.js")).read()
+		self.assertIn("ControlLink.link_options", js)
+		self.assertIn('WITHOUT_SUPPLIER_RIGHT = ["kz_haydovchi"]', js)
+
 	def test_kz_driver_needs_plate_and_phone(self):
 		from logistika.erp_for_logistics.quick_create import create_kz_driver
 
