@@ -49,3 +49,4 @@ logistika.patches.v1_1.xeh_tolovchi_holati
 logistika.patches.v1_1.yetim_paketlar
 logistika.patches.v1_1.ld_holat_nomlari
 logistika.patches.v1_1.ombor_xarajat_belgi
+logistika.patches.v1_1.yuklar_kuzatuvi_rollari

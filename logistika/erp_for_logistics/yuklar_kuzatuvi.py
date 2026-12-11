@@ -19,19 +19,14 @@ from logistika.erp_for_logistics import traccar_client
 from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import kz_trucks_for_plate
 from logistika.mini_app import xarita
 
-ROLES = (
-	"System Manager",
-	"Ichki logistika bo'limi",
-	"Tashqi logistika bo'limi",
-	"Xitoy Ichki Logistikasi",
-	"Zakaz oluvchi",
-	"Omborchi",
-)
 BOSQICHLAR = ("zavodda", "xitoy_yolda", "omborda", "kz_yolda", "yetkazildi")
 
 
 def _require_role():
-	if not set(frappe.get_roles()) & set(ROLES):
+	# 2026-12-11: rollar Logistika Settings'dan (Custom Role) — sahifa ochiladigan har kim ma'lumotni ham oladi.
+	from logistika.erp_for_logistics import sahifa_ruxsat
+
+	if not sahifa_ruxsat.ruxsat_bor():
 		raise frappe.PermissionError(_("Bu sahifa logistika xodimlari uchun"))
 
 

@@ -2501,3 +2501,9 @@ Hujjat yo'q,没有单据
 Ma'lumot,信息
 Kim yaratdi,创建人
 Oxirgi o'zgarish,最后修改
+Yuklar kuzatuvi: kim ko'radi,货物跟踪：谁可以查看
+Belgilangan rollardagi xodimlar sahifani ochadi. System Manager doim ko'radi.,勾选角色的员工可以打开此页面。System Manager 始终可见。
+Saqlandi — xodimlar sahifani yangilasin,已保存 — 员工需刷新页面
+Bunday rol yo'q: {0},没有此角色：{0}
+Rollar ro'yxati noto'g'ri,角色列表无效
+Sahifa ruxsatlarini faqat System Manager o'zgartiradi,只有 System Manager 可以修改页面权限

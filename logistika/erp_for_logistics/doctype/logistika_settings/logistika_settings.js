@@ -50,4 +50,40 @@ frappe.ui.form.on("Logistika Settings", {
 			frm.set_query(field, () => ({ filters: { is_stock_item: 0, disabled: 0 } }));
 		});
 	},
+	refresh(frm) {
+		// 2026-12-11: "Yuklar kuzatuvi"ni kim ko'radi — rollar shu yerdan qo'shiladi / olib tashlanadi.
+		if (frappe.user.has_role("System Manager")) {
+			frm.add_custom_button(__("Yuklar kuzatuvi: kim ko'radi"), () => yuklar_kuzatuvi_rollari());
+		}
+	},
 });
+
+function yuklar_kuzatuvi_rollari() {
+	frappe.call({ method: "logistika.erp_for_logistics.sahifa_ruxsat.rollar" }).then((r) => {
+		const data = r.message || { tanlangan: [], hammasi: [] };
+		const d = new frappe.ui.Dialog({
+			title: __("Yuklar kuzatuvi: kim ko'radi"),
+			fields: [
+				{ fieldtype: "HTML", options: `<div class="text-muted small">${__("Belgilangan rollardagi xodimlar sahifani ochadi. System Manager doim ko'radi.")}</div>` },
+				{
+					fieldname: "rollar",
+					fieldtype: "MultiCheck",
+					columns: 2,
+					options: data.hammasi
+						.filter((role) => role !== "System Manager")
+						.map((role) => ({ label: __(role), value: role, checked: data.tanlangan.includes(role) })),
+				},
+			],
+			primary_action_label: __("Saqlash"),
+			primary_action(v) {
+				frappe
+					.call({ method: "logistika.erp_for_logistics.sahifa_ruxsat.saqlash", args: { rollar: v.rollar || [] }, freeze: true })
+					.then(() => {
+						d.hide();
+						frappe.show_alert({ message: __("Saqlandi — xodimlar sahifani yangilasin"), indicator: "green" });
+					});
+			},
+		});
+		d.show();
+	});
+}

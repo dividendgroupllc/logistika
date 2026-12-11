@@ -2518,3 +2518,9 @@ Hujjat yo'q,Нет документов
 Ma'lumot,Сведения
 Kim yaratdi,Кто создал
 Oxirgi o'zgarish,Последнее изменение
+Yuklar kuzatuvi: kim ko'radi,Отслеживание грузов: кто видит
+Belgilangan rollardagi xodimlar sahifani ochadi. System Manager doim ko'radi.,Сотрудники с отмеченными ролями смогут открыть страницу. System Manager видит всегда.
+Saqlandi — xodimlar sahifani yangilasin,Сохранено — сотрудникам нужно обновить страницу
+Bunday rol yo'q: {0},Такой роли нет: {0}
+Rollar ro'yxati noto'g'ri,Неверный список ролей
+Sahifa ruxsatlarini faqat System Manager o'zgartiradi,Права на страницу меняет только System Manager

@@ -278,8 +278,9 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 					fn(*args)
 
 	def test_page_roles_match(self):
+		# 2026-12-11: qolgan rollar Logistika Settings'dan (Custom Role) — test_sahifa_ruxsat.
 		roles = {r.role for r in frappe.get_doc("Page", "yuklar-kuzatuvi").roles}
-		self.assertEqual(roles, set(yk.ROLES))
+		self.assertEqual(roles, {"System Manager"})
 
 
 class TestYuklarKuzatuviHujjatlar(TestYuklarKuzatuvi):
