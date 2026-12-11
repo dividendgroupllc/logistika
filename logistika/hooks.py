@@ -87,6 +87,7 @@ app_include_js = [
 	_asset("js/telegram_jobs.js"),
 	_asset("js/ombor_xizmat.js"),
 	_asset("js/ombor_rasm.js"),
+	_asset("js/arxiv.js"),
 	_asset("js/rangli_royxat.js"),
 	_asset("js/order_detail_matn.js"),
 ]

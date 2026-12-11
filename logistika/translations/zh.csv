@@ -2478,3 +2478,17 @@ Mijozda Telegram yo'q. Peregruzni WeChat'da yubordingizmi? Qator keyingi bosqich
 Peregruz mijozga WeChat'da yuborildi (Telegram'siz): {0},转运单已通过微信发送给客户（未经 Telegram）：{0}
 Hammasi WeChat'da yuborildi ({0}),全部已通过微信发送（{0}）
 {0} ta zavod — WeChat'da yuborildi,{0} 个工厂 — 已通过微信发送
+Arxiv,压缩包
+Arxiv bo'sh,压缩包为空
+Arxivni yuklab olish,下载压缩包
+Chapdan faylni tanlang,请在左侧选择文件
+Jadval bo'sh,表格为空
+Bu turdagi faylni brauzer ko'rsata olmaydi,浏览器无法显示此类型的文件
+faylni ochish,打开文件
+Bu arxiv fayl emas,这不是压缩包文件
+Bu faylni ochishga ruxsat yo'q,无权打开此文件
+Serverda RAR / 7z ochuvchi dastur yo'q (sudo apt install libarchive-tools) — faylni yuklab oling,服务器未安装 RAR / 7z 解压程序（sudo apt install libarchive-tools）— 请下载文件
+Arxivda bunday fayl yo'q,压缩包中没有此文件
+Fayl juda katta — arxivni yuklab oling,文件太大 — 请下载压缩包
+Eski .xls formatini ko'rsatib bo'lmadi — faylni oching yoki yuklab oling,无法显示旧版 .xls 格式 — 请打开或下载文件
+Bu fayl jadval emas,此文件不是表格

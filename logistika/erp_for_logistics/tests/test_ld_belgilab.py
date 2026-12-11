@@ -48,3 +48,20 @@ class TestLdBelgilab(JarayonBase):
 		self.assertIn("function row_pickable", js)
 		self.assertIn('pick_btn("peregruz"', js)
 		self.assertIn('pick_btn("invoice"', js)
+
+
+class TestLdJadvalTugmalari(JarayonBase):
+	"""2026-12-11: hamma qatorga CMR yuklangach — "CMR tayyor", keyin "Tashqi brokerga jo'natish" zavodlar jadvali
+	ustida ham (CMR yuklangan joyda; tepadagi tugmalar bilan bir xil metod)."""
+
+	def test_table_offers_ready_and_broker_buttons(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "logistic_documentation", "logistic_documentation.js")).read()
+		self.assertIn('data-act="ed_cmr_ready"', js)
+		self.assertIn('data-act="to_broker"', js)
+		self.assertIn('run(frm, "mark_ed_cmr_ready")', js.split("function row_action", 1)[1])
+		self.assertIn('run(frm, "send_to_broker")', js.split("function row_action", 1)[1])
+
+
+for _name in [n for n in dir(JarayonBase) if n.startswith("test_")]:
+	if _name not in vars(TestLdJadvalTugmalari):
+		setattr(TestLdJadvalTugmalari, _name, None)

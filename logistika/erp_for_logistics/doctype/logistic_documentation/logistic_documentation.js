@@ -529,6 +529,15 @@ function rows_html(frm, rows) {
 	if (to_send && open && is_step(frm, "peregruz") && wechat) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="wechat_all" data-row="">✓ ${__("Hammasi WeChat'da yuborildi ({0})", [to_send])}</button>`;
 	}
+	// 2026-12-11: hamma qatorda invoice va CMR (kerak bo'lsa ED) — shu yerda ham "CMR tayyor", keyin brokerga.
+	const st = steps(frm);
+	const all_docs = active.length && active.every((x) => x.invoice && x.cmr && (!x.ed_kerak || x.ed || frm.doc.ed));
+	if ((s === S.tayyorlash || s === S.yetishmaydi) && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor && all_docs) {
+		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="ed_cmr_ready" data-row="">✓ ${st.ed ? __("ED va CMR tayyor") : __("CMR tayyor")}</button>`;
+	}
+	if (s === S.tayyorlash && is_step(frm, "ed_cmr") && frm.doc.ed_cmr_tayyor && st.tranzit) {
+		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="to_broker" data-row="">${__("Tashqi brokerga jo'natish")}</button>`;
+	}
 	head += "</div>";
 	// Belgilangan zavodlarga birdan: peregruz / invoice (2026-12-11), ED / CMR (2026-12-09).
 	if (pickable.length) {
@@ -600,6 +609,8 @@ function row_action(frm, act, row, field, picked = []) {
 		});
 	const go = () => {
 		if (act === "send_all") return call("send_all").then((r) => logistika.telegram_jobs.queued(r));
+		if (act === "ed_cmr_ready") return run(frm, "mark_ed_cmr_ready");
+		if (act === "to_broker") return run(frm, "send_to_broker");
 		if (act === "file_all") {
 			return new frappe.ui.FileUploader({
 				doctype: frm.doctype,
