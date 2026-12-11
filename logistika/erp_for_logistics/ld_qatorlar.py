@@ -156,7 +156,7 @@ def _check_row(doc, r, field):
 		# Mijozda Telegram bo'lmasa ham (jo'natib bo'lmaydi) xodim invoice'ni yuklay oladi — peregruz bo'lsa.
 		if not r.peregruz:
 			frappe.throw(_("{0}: avval peregruzni yuklang yoki PDF yasang").format(_label(r)))
-		if r.invoice and doc.ed_cmr_tayyor:
+		if r.invoice and _locked(doc):  # broker qaytarsa ("Invoice imzosiz") — almashtiriladi
 			frappe.throw(_("{0}: CMR tayyor — invoice almashtirilmaydi").format(_label(r)))
 	if field in SELECTABLE:
 		_require_ed_cmr_editable(doc, r, field)
@@ -236,7 +236,7 @@ def attach_file_all(name, field, fayl):
 		frappe.throw(_("Hujjat holati: {0}").format(_(doc.status)))
 	m.require_step(doc, STEP_OF[field])
 	if field == "invoice":
-		targets = [r for r in active_rows(doc) if r.peregruz and (not r.invoice or not doc.ed_cmr_tayyor)]
+		targets = [r for r in active_rows(doc) if r.peregruz and (not r.invoice or not _locked(doc))]
 	else:
 		targets = [r for r in active_rows(doc) if r.invoice and not (_locked(doc) and r.cmr)]
 	if not targets:

@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-11 20:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Erp for logistics",
+ "name": "LD Xabar Oqish",
+ "owner": "Administrator",
+ "modified": "2026-12-11 20:00:00.000000",
+ "modified_by": "Administrator",
+ "autoname": "hash",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "links": [],
+ "description": "LD yozishmasini kim qachongacha o'qigani — har odamga alohida (yangi xabar soni)",
+ "field_order": [
+  "logistic_documentation",
+  "user",
+  "oqilgan"
+ ],
+ "fields": [
+  {
+   "fieldname": "logistic_documentation",
+   "fieldtype": "Link",
+   "options": "Logistic Documentation",
+   "label": "Logistic Documentation",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Foydalanuvchi",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "oqilgan",
+   "fieldtype": "Datetime",
+   "label": "Shu vaqtgacha o'qilgan",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "read_only": 1,
+ "track_changes": 0
+}

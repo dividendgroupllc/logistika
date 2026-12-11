@@ -247,6 +247,24 @@ class TestLdTuzatish(TestBrokerSumma):
 		self.as_(self.edc, ld_module().resend_to_broker, self.ld)
 		self.assertEqual(frappe.db.get_value(LD, self.ld, "status"), "Tranzitniy oformleniya qilinyapti")
 
+	def test_returned_ld_lets_replace_invoice(self):
+		"""2026-12-11: broker "Invoice imzosiz" deb qaytarsa — ED/CMR xodimi invoice'ni almashtirib qayta jo'natadi;
+		brokerga qaytgach invoice yana qulf."""
+		settings = frappe.get_single("Logistika Settings")
+		settings.set("ld_qaytarish_sabablari", [{"sabab": "Invoice imzosiz"}])
+		settings.save(ignore_permissions=True)
+		self.as_(self.broker, ld_module().request_documents, self.ld, "Invoice imzosiz")
+		self.q(self.edc, "attach_row_file", self.rows[0], "invoice", self.file("inv-signed.pdf"))
+		url = self.file("inv-all.pdf")
+		self.q(self.edc, "attach_selected", "invoice", url, self.rows)
+		self.assertEqual(frappe.db.get_value(ROW, self.rows[0], "invoice"), url)
+		self.as_(self.edc, ld_module().resend_to_broker, self.ld)
+		self.assertEqual(frappe.db.get_value(LD, self.ld, "status"), "Tranzitniy oformleniya qilinyapti")
+		with self.assertRaises(frappe.ValidationError):
+			self.q(self.edc, "attach_row_file", self.rows[0], "invoice", self.file("inv-late.pdf"))
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "logistic_documentation", "logistic_documentation.js")).read()
+		self.assertNotIn("!x.invoice || !frm.doc.ed_cmr_tayyor", js)  # formada ham qaytarilganda ochiq
+
 	def test_empty_slot_filled_after_ready(self):
 		""""Tayyor"dan keyin ortilgan pekin list qatori — bo'sh ED/CMR yuklanadi, to'lganlari o'zgarmaydi."""
 		frappe.db.set_value(LD, self.ld, "status", "ED va CMR qilinyapti")  # tayyor, hali brokerga ketmagan

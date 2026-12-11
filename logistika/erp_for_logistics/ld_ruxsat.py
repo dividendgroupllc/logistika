@@ -74,7 +74,8 @@ ALLOWED_PREFIXES = (
 	"logistika.erp_for_logistics.ld_xabar.",  # yozishma (2026-12-10)
 )
 # Qatorli LD (2026-12-03): zavod qatorlari jadvali (broker uchun peregruz/CO yashirin).
-ALLOWED_METHODS = ("logistika.erp_for_logistics.ld_qatorlar.form_rows",)
+# "Mening ishim" (2026-12-11): broker bo'limi va LD yozishmasidagi yangi xabarlar — bo'limlar rol bo'yicha.
+ALLOWED_METHODS = ("logistika.erp_for_logistics.ld_qatorlar.form_rows", "logistika.erp_for_logistics.ish_stoli.ish_stoli")
 METHOD_PREFIXES = ("/api/method/", "/api/v1/method/", "/api/v2/method/")
 
 

@@ -2579,3 +2579,10 @@ ED oxirida — {0} ta zavodda hali yo'q,ЭД в конце — ещё нет у 
 "ED hali tayyor emas — yuklab, ""ED tayyor""ni bosing.",ЭД ещё не готова — загрузите и нажмите «ЭД готова».
 {0}: CMR tayyor — invoice almashtirilmaydi,{0}: CMR готов — инвойс заменить нельзя
 "Avval ""CMR tayyor""ni bosing",Сначала нажмите «CMR готов»
+LD yozishmasi — yangi xabarlar,Переписка LD — новые сообщения
+Shu LD'larda sizga yozishdi,В этих LD вам написали
+Yangi xabarli LD,LD с новыми сообщениями
+"LD'ni oching va ""💬 Yozishma""ni bosing — javob yozing yoki fayl biriktiring.",Откройте LD и нажмите «💬 Переписка» — ответьте или прикрепите файл.
+LD Xabar Oqish,Прочтение сообщений LD
+Shu vaqtgacha o'qilgan,Прочитано до
+LD yozishmasini kim qachongacha o'qigani — har odamga alohida (yangi xabar soni),Кто до какого момента прочитал переписку LD — отдельно для каждого (число новых сообщений)

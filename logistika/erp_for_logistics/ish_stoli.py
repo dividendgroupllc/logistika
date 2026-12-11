@@ -707,6 +707,30 @@ def _ld():
 	)
 
 
+def _ld_chat():
+	"""LD yozishmasi (2026-12-11): men qatnashadigan LD'larda hali o'qimagan xabarlarim — kim yozsa ham."""
+	from frappe.utils import get_fullname
+
+	from logistika.erp_for_logistics import ld_xabar
+
+	new = ld_xabar.unread_for(frappe.session.user)
+	if not new:
+		return None
+	info = {d.name: d for d in frappe.get_all(LD, filters={"name": ["in", list(new)]}, fields=["name", "order", "kz_truck"])}
+	rows = []
+	for name, m in sorted(new.items(), key=lambda kv: kv[1]["since"]):
+		if name in info:
+			rows.append(row([name, info[name].order, info[name].kz_truck, get_fullname(m["kim"]), m["oxirgi"], m["soni"], _wait(m["since"])[0]], ["Form", LD, name], "red"))
+	if not rows:
+		return None
+	return section(
+		"ld_chat", _("LD yozishmasi — yangi xabarlar"), _("Shu LD'larda sizga yozishdi"),
+		[kpi("ld_chat_n", _("Yangi xabarli LD"), len(rows), "red")],
+		[table(_("LD yozishmasi — yangi xabarlar"), [_("LD"), _("Order"), _("KZ fura"), _("Kim yozdi"), _("Oxirgi xabar"), _("Yangi"), _("Kutmoqda")], rows,
+			hint=_("LD'ni oching va \"💬 Yozishma\"ni bosing — javob yozing yoki fayl biriktiring."))],
+	)
+
+
 def _admin():
 	"""Rahbar: kun holati va kimda nechta ish turibdi."""
 	trucks = _open_trucks()
@@ -916,6 +940,9 @@ def ish_stoli():
 	ld = _ld()  # LD qadam egasi — rolidan qat'i nazar (2026-12-04)
 	if ld:
 		sections.append(ld)
+	chat = _ld_chat()  # LD yozishmasida yangi xabar — kimligidan qat'i nazar (2026-12-11)
+	if chat:
+		sections.append(chat)
 	for key, role in ROLE_KEYS:
 		if role in roles:
 			sections.append(BUILDERS[key]())

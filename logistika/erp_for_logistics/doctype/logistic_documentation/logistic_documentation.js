@@ -509,7 +509,7 @@ function can_invoice(frm) {
 function row_pickable(frm, x, field) {
 	const live = OPEN.includes(frm.doc.status) && !x.chiqgan;
 	if (field === "peregruz") return live && is_step(frm, "peregruz") && !x.peregruz_sent;
-	if (field === "invoice") return live && can_invoice(frm) && !!x.peregruz && (!x.invoice || !frm.doc.ed_cmr_tayyor);
+	if (field === "invoice") return live && can_invoice(frm) && !!x.peregruz && (!x.invoice || !ed_cmr_locked(frm));
 	if (field) return ed_cmr_editable(frm, x, field);
 	return row_pickable(frm, x, "peregruz") || row_pickable(frm, x, "invoice") || ed_cmr_editable(frm, x);
 }
@@ -533,7 +533,7 @@ function rows_html(frm, rows) {
 		head += ` <button class="btn btn-xs btn-default ml-2" data-act="upload_all" data-row="">📎 ${__("Bitta peregruz — hammasiga")}</button>`;
 	}
 	// Bitta invoice — hammasiga (bir furada bir nechta pekin list).
-	const need_inv = active.filter((x) => x.peregruz && (!x.invoice || !frm.doc.ed_cmr_tayyor)).length;
+	const need_inv = active.filter((x) => x.peregruz && (!x.invoice || !ed_cmr_locked(frm))).length;
 	if (open && can_invoice(frm) && need_inv > 1) {
 		head += ` <button class="btn btn-xs btn-default ml-2" data-act="file_all" data-field="invoice" data-row="">📎 ${__("Bitta invoice — hammasiga")}</button>`;
 	}
@@ -611,7 +611,7 @@ function rows_html(frm, rows) {
 			// Mijoz invoice'i
 			let inv = file(x.invoice, __("Invoice"));
 			// Mijozda Telegram bo'lmasa ham xodim yuklaydi — peregruz bo'lsa (2026-12-03).
-			if (open && !x.chiqgan && x.peregruz && can_invoice(frm) && (!x.invoice || !frm.doc.ed_cmr_tayyor)) {
+			if (open && !x.chiqgan && x.peregruz && can_invoice(frm) && (!x.invoice || !ed_cmr_locked(frm))) {
 				inv += ` ${btn("upload", x.invoice ? __("Almashtirish") : "📎", x, "invoice")}`;
 			} else if (!x.invoice && x.peregruz_sent) inv = `<span class="text-muted">${__("mijozdan kutilmoqda")}</span>`;
 			cells.push(inv || "—");
@@ -752,7 +752,7 @@ function chat_button(frm) {
 		frm.remove_custom_button(frm.__ldx_label || "");
 		frm.__ldx_label = "💬 " + __("Yozishma") + (n ? ` (${n})` : "");
 		const $b = frm.add_custom_button(frm.__ldx_label, () => open_chat(frm));
-		if (n) $b.addClass("btn-warning");
+		if (n) $b.removeClass("btn-default").addClass("btn-danger"); // o'qilmagan — qizil (2026-12-11)
 	});
 }
 
