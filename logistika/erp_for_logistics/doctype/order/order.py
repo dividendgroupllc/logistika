@@ -27,9 +27,30 @@ class Order(Document):
 		from logistika.erp_for_logistics.sana_tartibi import not_before
 
 		not_before(self.yetkazish_sanasi, self.zakaz_sanasi, _("Mijozga yetkazish sanasi"), _("Order sanasi"))
+		self.validate_shahar()
+		if self.sborniy_zakaz and self.zavod_yetkazadi:
+			frappe.throw(_("Order bir vaqtda ham \"Sborniy zakaz\", ham \"Zavod omborgacha o'zi yetkazadi\" bo'lolmaydi"))
+
+	def validate_shahar(self):
+		"""Qaysi shaharga borishi majburiy (2026-12-11). Shahri yozilmagan eski tasdiqlangan Order'lar boshqa
+		maydoni o'zgartirilganda to'xtab qolmaydi — faqat qoralama va tasdiqlash paytida so'raladi."""
+		self.yetkazish_manzili = (self.yetkazish_manzili or "").strip() or None
+		if not self.yetkazish_manzili and (self.docstatus == 0 or getattr(self, "_action", None) == "submit"):
+			frappe.throw(_("Yuk qaysi shaharga borishini yozing (\"Qaysi shaharga\" maydoni)"))
 
 	def before_update_after_submit(self):
 		zavodlar.sync_order(self, submitted=True)
+		self.lock_factory_price()
+
+	def lock_factory_price(self):
+		"""Zavod narxi (2026-12-11): yuk kelib, zavodga qarz yozilgandan keyin narx o'zgarmaydi."""
+		if not any(self.has_value_changed(f) for f in ("zavod_yetkazadi", "zavod_yetkazish_summasi", "zavod_yetkazish_valyuta")):
+			return
+		from logistika.erp_for_logistics import tannarx
+
+		debt = tannarx.zavod_debt(self.name)
+		if debt:
+			frappe.throw(_("Zavodga qarz allaqachon yozilgan ({0}) — narxni o'zgartirish uchun avval yuk qabulini bekor qiling").format(debt))
 
 	def on_update_after_submit(self):
 		# "Xitoy eksportini biz qilamiz" qayta yoqildi (2026-12-03): ortish paytida belgi o'chiq edi —

@@ -242,7 +242,7 @@ class YuklarKuzatuvi {
 		if (s.client && r.client !== s.client) return false;
 		if (!this.order_selected(r.order)) return false;
 		if (!s.q) return true;
-		const hay = [r.order, r.client, r.plate, r.order_detail, r.manzil, ...r.yuk.map((y) => y.nomi), ...r.kz.map((k) => k.truck)]
+		const hay = [r.order, r.client, r.plate, r.order_detail, r.manzil, r.yuklash_joyi, ...(r.zavodlar || []), ...r.yuk.map((y) => y.nomi), ...r.kz.map((k) => k.truck)]
 			.join(" ")
 			.toLowerCase();
 		return hay.includes(s.q);
@@ -347,20 +347,22 @@ class YuklarKuzatuvi {
 		const all_fakt = rows.every((r) => r.fakt);
 		const delivered = rows.every((r) => r.eta.fakt);
 		const eta = delivered
-			? { sana: rows.map((r) => r.eta.sana).sort().pop(), fakt: true }
+			? { sana: rows.map((r) => r.eta.sana).sort().pop(), fakt: true, kech_kun: Math.max(...rows.map((r) => r.eta.kech_kun || 0)) }
 			: (rows.find((r) => !r.eta.fakt) || first).eta;
-		const eta_html = eta.sana
-			? eta.fakt
-				? `<span class="bsh-green">✓ ${date(eta.sana)}</span><small>${__("fakt")}</small>`
-				: `<span class="${eta.kech ? "bsh-red" : ""}">${date(eta.sana)}</span><small>${eta.kech ? __("kechikmoqda") : __("reja")}</small>`
-			: `<span class="ykz-muted">—</span>`;
+		const eta_html = eta_cell(eta);
+		const zavodlar = [...new Set(rows.flatMap((r) => r.zavodlar || []))];
+		const info = [
+			first.yuklash_joyi ? `<small title="${__("Yuk qayerdan yuklanadi")}">📍 ${esc(first.yuklash_joyi)}</small>` : "",
+			zavodlar.length ? `<small title="${__("Zavod")}">🏭 ${esc(zavodlar.join(", "))}</small>` : "",
+		].join("");
 		const plates = [...new Set(rows.map((r) => r.plate).filter(Boolean))];
 		const head = `
 			<tr class="ykz-order ${color} ${alarms.length ? "ykz-order-alarm" : ""} ${delivered ? "ykz-done" : ""}" data-order="${esc(g.order)}" tabindex="0" aria-expanded="${open ? "true" : "false"}">
 				<td class="ykz-first"><span class="ykz-caret">${open ? "▼" : "▶"}</span>
 					<a href="/app/order/${encodeURIComponent(g.order)}">${esc(g.order)}</a>
 					<a href="#" class="ykz-tarix" data-order="${esc(g.order)}" title="${__("Order tarixi: har bir hujjat va bosqich, sana-vaqt")}">🕒</a>
-					<small>${esc(first.client || "")}</small>${first.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}</td>
+					<small>${esc(first.client || "")}</small>${first.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}
+					${flags_html(first.belgilar)}${info}</td>
 				<td>${stage_pills}${alarms.length ? `<div class="ykz-alarms">${alarms.join(" ")}</div>` : ""}</td>
 				<td>${__("{0} ta", [plates.length || rows.length])}<small>${esc(plates.slice(0, 3).join(", "))}${plates.length > 3 ? " …" : ""}</small></td>
 				<td>${kz_list}</td>
@@ -433,7 +435,7 @@ class YuklarKuzatuvi {
 					<td${span}><a href="/app/order-detail/${encodeURIComponent(r.order_detail)}">${esc(r.plate || "—")}</a><small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small></td>
 					<td${span}>${where(r.qayerda)}</td>
 					<td${span}>${r.ombor ? `<span class="bsh-pill">${esc(r.ombor)}</span>` : `<span class="ykz-muted">—</span>`}</td>
-					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}</td>
+					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}${(r.zavodlar || []).length ? `<small>🏭 ${esc(r.zavodlar.join(", "))}</small>` : ""}</td>
 					<td${span} class="ykz-num">${fmt_num(r.tonna)} t · ${fmt_num(r.kub)} m³<small>${r.fakt ? __("fakt (pekin list)") : __("taxminiy")}</small></td>`
 						: "";
 				const kz_cells = k
@@ -459,7 +461,8 @@ class YuklarKuzatuvi {
 		const data = [
 			[__("Order"), __("Mijoz"), __("Xitoy fura"), __("Bosqich"), __("Qayerda"), __("Boradigan ombor"), __("Yuk"), __("Tonna"), __("Kub"),
 				__("KZ fura"), __("Omborga kirishi"), __("Ichki deklaratsiya"), __("ED (Xitoy eksport)"), __("Tashqi hujjat"),
-				__("KZ yo'lga chiqdi"), __("KZ oxirgi joyi"), __("Yetib borish"), __("Yetkazish manzili")],
+				__("KZ yo'lga chiqdi"), __("KZ oxirgi joyi"), __("Yetib borish"), __("Necha kun kech"), __("Yetkazish manzili"),
+				__("Zavod"), __("Yuk qayerdan yuklanadi"), __("Belgilar")],
 		];
 		rows.forEach((r) => {
 			(r.kz.length ? r.kz : [{}]).forEach((k) => {
@@ -468,12 +471,35 @@ class YuklarKuzatuvi {
 					r.yuk.map((y) => `${y.nomi} (${y.soni})`).join("; "), r.tonna, r.kub,
 					k.truck || "", k.kirish || "", r.ichki || "", k.xeh || "", k.ld || "",
 					k.chiqdi || "", k.joy || "", r.eta.sana ? `${r.eta.sana}${r.eta.fakt ? "" : " (" + __("reja") + ")"}` : "",
-					r.manzil || "",
+					r.eta.kech_kun || "", r.manzil || "",
+					(r.zavodlar || []).join(", "), r.yuklash_joyi || "", (r.belgilar || []).map((b) => YK_FLAGS[b][1]).join(", "),
 				]);
 			});
 		});
 		frappe.tools.downloadify(data, null, "yuklar_kuzatuvi");
 	}
+}
+
+// Order belgilari (2026-12-11): xavfli yuk, zavod o'zi yetkazadi, sborniy zakaz.
+const YK_FLAGS = {
+	xavfli_yuk: ["☢", __("Xavfli yuk (opasniy gruz)"), "red"],
+	zavod_yetkazadi: ["🏭", __("Zavod o'zi yetkazadi"), "blue"],
+	sborniy_zakaz: ["📦", __("Sborniy zakaz"), "orange"],
+};
+
+function flags_html(belgilar) {
+	return (belgilar || []).length
+		? `<div class="ykz-flags">${belgilar.map((b) => `<span class="bsh-pill ${YK_FLAGS[b][2]}">${YK_FLAGS[b][0]} ${YK_FLAGS[b][1]}</span>`).join(" ")}</div>`
+		: "";
+}
+
+// Yetib borish: sana + reja / fakt; kechiksa — necha kun (2026-12-11).
+function eta_cell(eta) {
+	if (!eta.sana) return `<span class="ykz-muted">—</span>`;
+	const kech = eta.kech_kun > 0 ? `<small class="bsh-red">${__("{0} kun kech", [eta.kech_kun])}</small>` : "";
+	return eta.fakt
+		? `<span class="bsh-green">✓ ${date(eta.sana)}</span><small>${__("fakt")}</small>${kech}`
+		: `<span class="${kech ? "bsh-red" : ""}">${date(eta.sana)}</span>${kech || `<small>${__("reja")}</small>`}`;
 }
 
 function esc(v) {

@@ -78,6 +78,7 @@ def _open_trucks():
 		from `tabOrder Detail Fura` f
 		inner join `tabOrder Detail` od on od.name = f.parent
 		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1 and ifnull(o.zavod_yetkazadi, 0) = 0
+			and ifnull(o.sborniy_zakaz, 0) = 0
 		where f.parenttype = 'Order Detail' and f.fura_holati in ('Reja', 'Yo''lda') and ifnull(f.xitoy_mashina_nomeri, '') != ''
 		order by f.kelish_sanasi""",
 		as_dict=True,
@@ -344,7 +345,7 @@ def _pekin_rows():
 		where f.parenttype = 'Order Detail' and ifnull(f.xitoy_mashina_nomeri, '') != ''
 			and ifnull(f.fura_holati, '') not in ('KZ''ga ortildi', 'Bekor')
 			and not exists (select 1 from `tabIchki Deklaratsiya` d where d.order_detail = f.parent and d.xitoy_mashina_nomeri = f.xitoy_mashina_nomeri)
-			and not exists (select 1 from `tabOrder` o where o.name = od.`order` and o.zavod_yetkazadi = 1)
+			and not exists (select 1 from `tabOrder` o where o.name = od.`order` and (o.zavod_yetkazadi = 1 or o.sborniy_zakaz = 1))
 		order by f.kelish_sanasi is null, f.kelish_sanasi asc, f.creation asc limit 100""",
 		as_dict=True,
 	)

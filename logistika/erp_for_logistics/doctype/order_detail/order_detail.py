@@ -28,6 +28,7 @@ CNY = "CNY"  # Xitoy fura summalari valyutasi
 class OrderDetail(Document):
 	def validate(self):
 		self.validate_order_submitted()
+		self.validate_sborniy()
 		# Xitoy fura summalari har doim CNY (2026-12-06): forma defaulti foydalanuvchi ruxsatlari
 		# tufayli boshqa valyuta qo'yib yuborgan holatlar bo'ldi (prod: USD — "$ 25,000").
 		self.valyuta = CNY
@@ -55,6 +56,24 @@ class OrderDetail(Document):
 			row.mahsulot_nomi = (row.mahsulot_nomi or "").strip() or default
 		names = list(dict.fromkeys(r.mahsulot_nomi for r in self.get("furalar") or [] if r.mahsulot_nomi))
 		self.mahsulot_nomi = ", ".join(names) or default
+
+	def is_sborniy(self):
+		return bool(self.order and frappe.db.get_value("Order", self.order, "sborniy_zakaz"))
+
+	def validate_sborniy(self):
+		"""Sborniy zakaz (2026-12-11): bitta qator — logistika kompaniyasi (Supplier, haydovchilar guruhidan emas),
+		olib kelish narxi va taxminiy kelish sanasi. "Fura raqami" — Order Detail'ning o'z nomi (boshqa yuk bilan
+		aralashmaydi); yuk omborga "Egasiz yuk" bo'lib tushadi va unga shu Order Detail biriktiriladi."""
+		if not self.is_sborniy():
+			return
+		if len(self.get("furalar") or []) > 1:
+			frappe.throw(_("Sborniy zakazda bitta qator bo'ladi — logistika kompaniyasi, narxi va taxminiy kelish sanasi"))
+		for row in self.get("furalar") or []:
+			row.xitoy_mashina_nomeri = self.name
+			row.omborga_korinsin = 1
+
+	def onload(self):
+		self.set_onload("sborniy_zakaz", self.is_sborniy())
 
 	def set_plates(self):
 		"""Mashina raqami — haydovchidan (2026-12-03: haydovchi nomi — raqam); bo'sh qatorda
@@ -139,7 +158,8 @@ class OrderDetail(Document):
 						old.xitoy_mashina_nomeri
 					)
 				)
-		group = frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group")
+		# Sborniy zakazda qatorda logistika kompaniyasi — haydovchilar guruhidan emas (2026-12-11).
+		group = None if self.is_sborniy() else frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group")
 		manager = "System Manager" in frappe.get_roles()
 		seen = set()
 		for row in self.furalar:
@@ -420,6 +440,24 @@ def driver_query(doctype, txt, searchfield, start, page_len, filters):
 	furaga qo'shish" orqali."""
 	frappe.has_permission("Order Detail", "write", throw=True)
 	return []
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def logistika_kompaniya_query(doctype, txt, searchfield, start, page_len, filters):
+	"""Sborniy zakaz (2026-12-11): logistika kompaniyasi — haydovchi bo'lmagan istalgan Supplier."""
+	frappe.has_permission("Order Detail", "write", throw=True)
+	drivers = [
+		g for g in (frappe.db.get_single_value("Logistika Settings", f) for f in ("haydovchi_supplier_group", "kz_haydovchi_supplier_group")) if g
+	]
+	return frappe.db.sql(
+		"""select s.name, s.supplier_name from `tabSupplier` s
+		where s.disabled = 0 and s.supplier_group not in %(drivers)s
+			and (s.name like %(txt)s or s.supplier_name like %(txt)s)
+		order by s.supplier_name
+		limit %(start)s, %(page_len)s""",
+		{"drivers": tuple(drivers) or ("",), "txt": f"%{txt or ''}%", "start": int(start or 0), "page_len": int(page_len or 20)},
+	)
 
 
 @frappe.whitelist()

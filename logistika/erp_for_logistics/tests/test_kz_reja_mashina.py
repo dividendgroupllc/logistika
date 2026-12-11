@@ -56,6 +56,7 @@ class TestKzRejaMashina(base.TestKzReja):
 
 	def test_cargo_list_shows_warehouse_and_delivery_address(self):  # 2026-12-09
 		frappe.db.set_value("Order", self.order2.name, "yetkazish_manzili", "Olmaota, Alatau")
+		frappe.db.set_value("Order", self.order.name, "yetkazish_manzili", None)  # manzili yozilmagan eski Order
 		g = self.groups()
 		wh, road = g[(self.od1.name, base.base.PLATE)], g[(self.od2.name, ROAD)]
 		self.assertEqual(wh["ombor"], self.od1.ombor)

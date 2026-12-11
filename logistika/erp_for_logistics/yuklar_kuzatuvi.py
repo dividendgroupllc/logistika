@@ -20,6 +20,8 @@ from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import kz
 from logistika.mini_app import xarita
 
 BOSQICHLAR = ("zavodda", "xitoy_yolda", "omborda", "kz_yolda", "yetkazildi")
+# Order belgilari — sahifada Order yonida ko'rinib turadi (2026-12-11).
+BELGILAR = ("xavfli_yuk", "zavod_yetkazadi", "sborniy_zakaz")
 
 
 def _require_role():
@@ -43,10 +45,11 @@ def rows(include_delivered=1):
 	_require_role()
 	orders = {
 		o.name: o
-		for o in frappe.get_all("Order", filters={"docstatus": ["<", 2]}, fields=["name", "kliyent", "yetkazish_sanasi", "yetkazish_manzili", "creation", "xitoy_eksport_bizda", "ed_cmr_bizda"])
+		for o in frappe.get_all("Order", filters={"docstatus": ["<", 2]}, fields=["name", "kliyent", "yetkazish_sanasi", "yetkazish_manzili", "creation", "xitoy_eksport_bizda", "ed_cmr_bizda",
+			"xitoy_postavshik", "yuklash_joyi", *BELGILAR])
 	}
 	details = frappe.get_all(
-		"Order Detail", filters={"order": ["in", list(orders) or [""]]}, fields=["name", "order", "kliyent", "ombor"], order_by="name desc"
+		"Order Detail", filters={"order": ["in", list(orders) or [""]]}, fields=["name", "order", "kliyent", "ombor", "xitoy_postavshik"], order_by="name desc"
 	)
 	if not details:
 		return {"rows": [], "today": today()}
@@ -70,14 +73,24 @@ def rows(include_delivered=1):
 		lambda r: (r.parent, r.fura or ""),
 	)
 	cargo = defaultdict(list)
+	# Yuk qaysi zavoddan (2026-12-11): fura pekin listlarining zavodi; pekin list yo'q bo'lsa — Order Detail / Order zavodi.
+	zavodlar = defaultdict(list)
 	for r in frappe.db.sql(
-		"""select d.order_detail, d.xitoy_mashina_nomeri as plate, i.part_name, i.quantity
+		"""select d.order_detail, d.xitoy_mashina_nomeri as plate, d.xitoy_postavshik, i.part_name, i.quantity
 		from `tabInternal Logistics Item` i inner join `tabIchki Deklaratsiya` d on d.name = i.parent
 		where i.parenttype = 'Ichki Deklaratsiya' and d.order_detail in %(ods)s order by d.name, i.idx""",
 		{"ods": tuple(od_names)},
 		as_dict=True,
 	):
 		cargo[(r.order_detail, r.plate)].append({"nomi": r.part_name, "soni": flt(r.quantity, 3)})
+		if r.xitoy_postavshik and r.xitoy_postavshik not in zavodlar[(r.order_detail, r.plate)]:
+			zavodlar[(r.order_detail, r.plate)].append(r.xitoy_postavshik)
+	od_zavodlar = defaultdict(list)
+	for r in frappe.get_all(
+		"Order Detail Zavod", filters={"parenttype": "Order Detail", "parent": ["in", od_names]}, fields=["parent", "zavod"], order_by="parent asc, idx asc"
+	):
+		if r.zavod:
+			od_zavodlar[r.parent].append(r.zavod)
 	intake = {
 		(r.order, r.fura): r
 		for r in frappe.db.sql(
@@ -226,6 +239,9 @@ def rows(include_delivered=1):
 				}
 			)
 		row = _row(o, d, t, plate, kz, china_track, cargo, intake)
+		row["zavodlar"] = (
+			zavodlar.get((d.name, plate)) or od_zavodlar.get(d.name) or [z for z in (d.xitoy_postavshik or o.xitoy_postavshik,) if z]
+		)
 		row["telegram"] = row["client"] in telegram_clients
 		if row["bosqich"] == "yetkazildi" and not int(include_delivered or 0):
 			continue
@@ -328,11 +344,18 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 	else:
 		bosqich = "zavodda"
 
+	# Yetib borish (2026-12-11): necha kun kech — reja (Order "Mijozga yetkazish sanasi") bilan; yetkazilgan bo'lsa
+	# fakt sana bilan, hali yo'lda bo'lsa bugun bilan.
+	plan = o.yetkazish_sanasi
 	if bosqich == "yetkazildi":
-		eta = {"sana": max(getdate(k["fakt"]) for k in loaded), "fakt": True, "kech": False}
+		sana = max(getdate(k["fakt"]) for k in loaded)
+		kech_kun = (sana - getdate(plan)).days if plan else 0
+		eta = {"sana": sana, "fakt": True, "reja": plan}
 	else:
-		plan = o.yetkazish_sanasi
-		eta = {"sana": plan, "fakt": False, "kech": bool(plan and getdate(plan) < getdate(today()))}
+		kech_kun = (getdate(today()) - getdate(plan)).days if plan else 0
+		eta = {"sana": plan, "fakt": False, "reja": plan}
+	eta["kech_kun"] = max(kech_kun, 0)
+	eta["kech"] = eta["kech_kun"] > 0
 
 	fakt = flt(t.fakt_tonna) > 0
 	yuk = cargo.get((d.name, plate), [])
@@ -344,6 +367,8 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		"plate": plate,
 		"ombor": d.ombor,  # boradigan ombor (Order Detail'da kiritilgan) — alohida ustun
 		"manzil": o.get("yetkazish_manzili") or None,  # mijozga qayerda tushiriladi (Order), 2026-12-09
+		"yuklash_joyi": o.get("yuklash_joyi") or None,  # Xitoyda qayerdan yuklanadi (Order), 2026-12-11
+		"belgilar": [b for b in BELGILAR if o.get(b)],
 		"bosqich": bosqich,
 		"qayerda": qayerda,
 		"yuk": yuk,

@@ -106,6 +106,9 @@ class WarehouseIntake(Document):
 
 	def on_cancel(self):
 		furalar.unmark_arrived(self._order_details(), self.fura, self.sana, self)
+		from logistika.erp_for_logistics import egasiz_yuk_biriktirish
+
+		egasiz_yuk_biriktirish.on_intake_cancel(self)
 		tannarx.on_source_cancel(self)
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)
 

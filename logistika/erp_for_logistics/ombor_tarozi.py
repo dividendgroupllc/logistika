@@ -69,7 +69,8 @@ def validate_intake(doc):
 	# Tushirilgan yuk jadval bo'yicha (2026-12-02) — fakt soniga mutanosib tonna/kub.
 	doc.jami_tonna, doc.jami_kub = flt(intake_tonnage(doc), 3), flt(intake_kub(doc), 3)
 	_difference(doc, doc.tarozi_yuk_vazni, intake_tonnage(doc))
-	if doc.docstatus == 1 and _required():
+	# Egasiz yuk'dan (sborniy zakaz, 2026-12-11): yuk omborchi yozganda allaqachon tushirilgan — tarozi yo'q.
+	if doc.docstatus == 1 and _required() and not doc.flags.egasiz_yuk:
 		missing = _missing(
 			doc,
 			[

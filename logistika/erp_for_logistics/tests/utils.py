@@ -117,6 +117,7 @@ def make_order(kliyent="_T Mijoz", submit=True, **overrides):
 		"kliyent": kliyent,
 		"xitoy_postavshik": ensure_customer("_T Postavshik", "+8613800138000", settings.postavshik_customer_group),
 		"xizmat_olchovi": "Tonna",
+		"yetkazish_manzili": "Toshkent",  # 2026-12-11: qaysi shaharga — majburiy
 	}
 	data.update(overrides)
 	doc = frappe.get_doc(data).insert(ignore_permissions=True)

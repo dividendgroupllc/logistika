@@ -2524,3 +2524,37 @@ Saqlandi — xodimlar sahifani yangilasin,Сохранено — сотрудн�
 Bunday rol yo'q: {0},Такой роли нет: {0}
 Rollar ro'yxati noto'g'ri,Неверный список ролей
 Sahifa ruxsatlarini faqat System Manager o'zgartiradi,Права на страницу меняет только System Manager
+"Yuk qaysi shaharga borishini yozing (""Qaysi shaharga"" maydoni)","Укажите, в какой город едет груз (поле «В какой город»)"
+Zavodga qarz allaqachon yozilgan ({0}) — narxni o'zgartirish uchun avval yuk qabulini bekor qiling,"Долг заводу уже начислен ({0}) — чтобы изменить цену, сначала отмените приёмку груза"
+Zavod o'zi olib keldi: {0} ({1}) — {2} {3},Завод доставил сам: {0} ({1}) — {2} {3}
+"""{0}"" Order'ida zavod (Xitoy postavshik) tanlanmagan — qarz kimga yozilishini bilib bo'lmaydi","В заказе «{0}» не выбран завод (китайский поставщик) — неизвестно, кому начислить долг"
+Qaysi shaharga (yetkazish manzili),В какой город (адрес доставки)
+"Qaysi shaharga boradi (majburiy), kerak bo'lsa aniq manzil ham — mijoz kabinetidagi xaritada ko'rinadi","В какой город едет груз (обязательно), при необходимости и точный адрес — отображается на карте в кабинете клиента"
+Yuk qayerdan yuklanadi,Откуда грузится груз
+Xitoyda yuk qayerdan yuklanadi — shahar / zavod manzili (Yuklar kuzatuvida ko'rinadi),Откуда в Китае грузится груз — город / адрес завода (видно в «Отслеживании грузов»)
+Zavod necha pulga olib keladi,За сколько завод доставит
+"Yuk omborga kelganda (birinchi qabul tasdiqlanganda) shu summa furaga emas, zavodning o'ziga qarz bo'lib yoziladi","Когда груз прибудет на склад (при подтверждении первой приёмки), эта сумма начисляется долгом не машине, а самому заводу"
+Zavod narxi valyutasi,Валюта цены завода
+Necha kun kech,На сколько дней опаздывает
+Belgilar,Отметки
+Zavod o'zi yetkazadi,Завод доставляет сам
+Sborniy zakaz,Сборный заказ
+{0} kun kech,опоздание {0} дн.
+"Belgilansa — Order Detail'da faqat logistika kompaniyasi, olib kelish narxi va taxminiy kelish sanasi yoziladi; yuk omborga ""Egasiz yuk"" bo'lib tushadi va unga Order Detail biriktiriladi","Если отмечено — в Order Detail указываются только логистическая компания, цена доставки и ориентировочная дата прибытия; груз поступает на склад как «Бесхозный груз», и к нему привязывается Order Detail"
+"""Order Detail'ga biriktirish"" tugmasi bilan (Sborniy zakaz)",Кнопкой «Привязать к Order Detail» (сборный заказ)
+"""{0}"" Order Detail'da logistika kompaniyasi qatori yo'q",В Order Detail «{0}» нет строки логистической компании
+"""{0}"" Order Detail'ning yuki allaqachon omborga kelgan ({1})",Груз Order Detail «{0}» уже прибыл на склад ({1})
+"""{0}"" — sborniy zakaz Order Detail'i emas",«{0}» — не Order Detail сборного заказа
+Biriktirildi: {0},Привязано: {0}
+"Bu yuk allaqachon ""{0}"" Order Detail'ga biriktirilgan",Этот груз уже привязан к Order Detail «{0}»
+Egasiz yuk'da yuklar yo'q,В бесхозном грузе нет позиций
+Egasiz yuk'ka Order Detail biriktirishga ruxsat yo'q,Нет прав привязывать Order Detail к бесхозному грузу
+Logistika kompaniyasi,Логистическая компания
+Olib kelish narxi,Цена доставки
+Order Detail'ga biriktirish,Привязать к Order Detail
+"Order bir vaqtda ham ""Sborniy zakaz"", ham ""Zavod omborgacha o'zi yetkazadi"" bo'lolmaydi",Заказ не может быть одновременно «Сборным заказом» и «Завод сам доставляет до склада»
+Sborniy zakaz Order Detail'iga biriktirish,Привязка к Order Detail сборного заказа
+"Sborniy zakaz: faqat logistika kompaniyasi, narxi va taxminiy kelish sanasi. Yuk omborga ""Egasiz yuk"" bo'lib tushadi — o'shanda shu Order Detail biriktiriladi va narx kompaniyaga qarz bo'ladi.","Сборный заказ: только логистическая компания, цена и ориентировочная дата прибытия. Груз поступит на склад как «Бесхозный груз» — тогда к нему привяжут этот Order Detail, и цена станет долгом компании."
+"Sborniy zakazda bitta qator bo'ladi — logistika kompaniyasi, narxi va taxminiy kelish sanasi","В сборном заказе одна строка — логистическая компания, цена и ориентировочная дата прибытия"
+Taxminiy kelish sanasi,Ориентировочная дата прибытия
+Yuki hali kelmagan sborniy zakazlar. Biriktirilsa — omborga qabul shu yuk bilan (shu sanada) tasdiqlanadi va narx logistika kompaniyasiga qarz bo'ladi.,"Сборные заказы, груз которых ещё не прибыл. После привязки приёмка на склад подтверждается с этим грузом (этой датой), а цена становится долгом логистической компании."

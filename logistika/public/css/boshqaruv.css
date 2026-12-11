@@ -68,6 +68,7 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .bsh-pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--bg-blue); color: var(--blue-700); }
 .bsh-pill.red { background: var(--bg-red); color: var(--red-700); }
 .bsh-pill.green { background: var(--bg-green); color: var(--green-700); }
+.bsh-pill.orange { background: var(--bg-orange); color: var(--orange-700); }
 .bsh-red { color: var(--red-600); font-weight: 600; }
 .bsh-green { color: var(--green-600); font-weight: 600; }
 .bsh-amber { color: var(--orange-600); font-weight: 600; }
@@ -208,6 +209,7 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 /* Qayerda: oxirgi joy va qaysi omborga; Telegram ulanmagan mijoz (2026-11-29) */
 .ykz-lastloc { white-space: normal; }
 .ykz-notg { color: var(--orange-600) !important; font-weight: 600; }
+.ykz-flags { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 /* Bosqich tugmasidagi muammolar soni — qizil miltillaydi (2026-11-29) */
 @keyframes ykz-alarm-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .ykz-alarm {

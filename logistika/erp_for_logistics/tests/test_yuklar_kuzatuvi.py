@@ -90,6 +90,7 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		self.assertEqual((q["turi"], q["joy"], q["ombor"]), ("ombor", "Urumchi", self.ombor))
 
 	def test_delivery_address_from_order(self):  # 2026-12-09: qayerda tushiriladi — Order'dagi yetkazish manzili
+		frappe.db.set_value("Order", self.order.name, "yetkazish_manzili", None)
 		self.assertIsNone(self.row()["manzil"])
 		frappe.db.set_value("Order", self.order.name, "yetkazish_manzili", "Toshkent, Sergeli ombori")
 		self.assertEqual(self.row()["manzil"], "Toshkent, Sergeli ombori")
@@ -166,6 +167,50 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 	def test_late_plan_flagged(self):
 		frappe.db.set_value("Order", self.order.name, "yetkazish_sanasi", add_days(today(), -1))
 		self.assertTrue(self.row()["eta"]["kech"])
+
+	# ---------- 2026-12-11: zavod, qayerdan yuklanadi, belgilar, necha kun kech ----------
+	def test_days_late(self):
+		frappe.db.set_value("Order", self.order.name, "yetkazish_sanasi", add_days(today(), -3))
+		eta = self.row()["eta"]
+		self.assertEqual((eta["kech"], eta["kech_kun"]), (True, 3))
+
+	def test_on_time_has_no_delay(self):
+		eta = self.row()["eta"]  # reja: 10 kundan keyin
+		self.assertEqual((eta["kech"], eta["kech_kun"]), (False, 0))
+
+	def test_delivered_late_shows_days(self):
+		frappe.db.set_value("Order", self.order.name, "yetkazish_sanasi", add_days(today(), -4))
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -9), fakt_kelish_sanasi=add_days(today(), -7))
+		self.load_kz()
+		raw_insert({"doctype": "KZ Transit", "order": self.order.name, "kz_truck": KZ, "holati": "Yakunlangan",
+			"yolga_chiqqan_vaqt": add_days(today(), -5), "fakt_yetib_borgan": add_days(today(), -1)}, docstatus=0)
+		eta = self.row()["eta"]
+		self.assertEqual((eta["fakt"], eta["kech"], eta["kech_kun"]), (True, True, 3))
+
+	def test_factory_of_truck_from_pekin_list(self):
+		r = self.row()
+		self.assertEqual(r["zavodlar"], [self.order.xitoy_postavshik])
+
+	def test_factory_without_pekin_list_from_order(self):
+		bare = make_order_detail(self.order.name, xitoy_mashina_nomeri="粤B66002")
+		r = [r for r in yk.rows()["rows"] if r["order_detail"] == bare.name][0]
+		self.assertEqual(r["zavodlar"], [self.order.xitoy_postavshik])
+
+	def test_loading_place_from_order(self):
+		frappe.db.set_value("Order", self.order.name, "yuklash_joyi", "Foshan, Nanzhuang")
+		self.assertEqual(self.row()["yuklash_joyi"], "Foshan, Nanzhuang")
+
+	def test_order_flags_shown(self):
+		self.assertEqual(self.row()["belgilar"], [])
+		frappe.db.set_value("Order", self.order.name, {"xavfli_yuk": 1, "zavod_yetkazadi": 1})
+		self.assertEqual(self.row()["belgilar"], ["xavfli_yuk", "zavod_yetkazadi"])
+		frappe.db.set_value("Order", self.order.name, {"xavfli_yuk": 0, "zavod_yetkazadi": 0, "sborniy_zakaz": 1})
+		self.assertEqual(self.row()["belgilar"], ["sborniy_zakaz"])
+
+	def test_page_shows_factory_place_flags_and_delay(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
+		for key in ("kech_kun", "belgilar", "yuklash_joyi", "zavodlar"):
+			self.assertIn(key, js)
 
 	def test_same_order_rows_adjacent(self):
 		# Sahifada har Order o'z rangida — uning qatorlari yonma-yon turishi kerak.

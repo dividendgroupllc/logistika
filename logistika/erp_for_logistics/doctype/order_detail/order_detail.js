@@ -10,15 +10,22 @@ frappe.ui.form.on("Order Detail", {
 		// set_query("zavod", "zavodlar") yozilmaydi: MultiSelect'da grid yo'q, forma yiqiladi.
 		frm.set_query("truck_type", "furalar", () => ({ filters: { davlat: "China" } }));
 		// Settings'dagi guruh; yo'ldagi haydovchilar chiqmaydi (ular "Yo'ldagi furaga qo'shish"dan).
-		frm.set_query("xitoy_haydovchi", "furalar", () => ({
-			query: `${OD_METHOD}.driver_query`,
-			filters: { order_detail: frm.doc.name },
-		}));
+		// Sborniy zakaz (2026-12-11): qatorda logistika kompaniyasi — haydovchi bo'lmagan Supplier.
+		frm.set_query("xitoy_haydovchi", "furalar", () =>
+			frm.sborniy_zakaz
+				? { query: `${OD_METHOD}.logistika_kompaniya_query` }
+				: { query: `${OD_METHOD}.driver_query`, filters: { order_detail: frm.doc.name } }
+		);
 		// Konteyner Supplier'i — Settings'dagi guruhdan; fura kelganda unga qarz yoziladi.
 		frm.set_query("konteyner_kontragenti", "furalar", () => ({ query: `${OD_METHOD}.konteyner_supplier_query` }));
 	},
 
+	order(frm) {
+		sborniy_setup(frm);
+	},
+
 	refresh(frm) {
+		sborniy_setup(frm);
 		// Saqlangan o'zbekcha matnlar foydalanuvchi tilida (2026-12-06).
 		const holat = frm.fields_dict.holat_xulosa;
 		if (holat) holat.df.formatter = (value) => logistika.order_detail.holat_text(value);
@@ -65,7 +72,7 @@ frappe.ui.form.on("Order Detail", {
 		setTimeout(() => apply_tracking_row_states(frm), 200);
 		bind_tracking_row_clicks();
 		const pending = saved_rows.filter((r) => !r.jonatish_xabari_yuborildi);
-		if (!frm.is_new() && pending.length && frm.doc.status === "Внутринний фура") {
+		if (!frm.is_new() && pending.length && frm.doc.status === "Внутринний фура" && !frm.sborniy_zakaz) {
 			frm.add_custom_button(__("🚚 Zavoddan chiqdi (mijozga xabar)"), () => choose_dispatch_rows(frm, pending));
 		}
 	},
@@ -900,4 +907,34 @@ function set_tracking_plate_options(frm) {
 	if (!grid) return;
 	const plates = (frm.doc.furalar || []).map((r) => r.xitoy_mashina_nomeri).filter(Boolean);
 	grid.update_docfield_property("fura", "options", [""].concat(plates));
+}
+
+// Sborniy zakaz (2026-12-11): Order'da "Sborniy zakaz" belgisi bo'lsa — bitta qator: logistika kompaniyasi, olib kelish
+// narxi va taxminiy kelish sanasi. Fura raqami / zavoddan chiqish kerak emas: yuk omborga "Egasiz yuk" bo'lib tushadi
+// va unga shu Order Detail biriktiriladi.
+function sborniy_setup(frm) {
+	const known = frm.doc.__onload && "sborniy_zakaz" in frm.doc.__onload;
+	const ready = known
+		? Promise.resolve(frm.doc.__onload.sborniy_zakaz)
+		: frm.doc.order
+		? frappe.db.get_value("Order", frm.doc.order, "sborniy_zakaz").then((r) => (r.message || {}).sborniy_zakaz)
+		: Promise.resolve(0);
+	ready.then((value) => {
+		frm.sborniy_zakaz = cint(value);
+		const grid = frm.fields_dict.furalar && frm.fields_dict.furalar.grid;
+		if (!grid) return;
+		const sb = !!frm.sborniy_zakaz;
+		grid.update_docfield_property("xitoy_haydovchi", "label", sb ? __("Logistika kompaniyasi") : __("Xitoy haydovchi (mashina raqami)"));
+		grid.update_docfield_property("xitoy_fura_summasi", "label", sb ? __("Olib kelish narxi") : __("Fura olib kelish summasi"));
+		grid.update_docfield_property("kelish_sanasi", "label", sb ? __("Taxminiy kelish sanasi") : __("Kelish sanasi (reja)"));
+		["truck_type", "zavoddan_chiqish_sanasi", "xitoy_mashina_nomeri", "xitoy_fura_telefon"].forEach((f) => grid.update_docfield_property(f, "hidden", sb ? 1 : 0));
+		grid.cannot_add_rows = sb && (frm.doc.furalar || []).length >= 1;
+		grid.refresh();
+		if (sb) {
+			frm.dashboard.set_headline(
+				__("Sborniy zakaz: faqat logistika kompaniyasi, narxi va taxminiy kelish sanasi. Yuk omborga \"Egasiz yuk\" bo'lib tushadi — o'shanda shu Order Detail biriktiriladi va narx kompaniyaga qarz bo'ladi."),
+				"blue"
+			);
+		}
+	});
 }

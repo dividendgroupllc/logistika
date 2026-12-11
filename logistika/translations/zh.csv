@@ -2507,3 +2507,37 @@ Saqlandi — xodimlar sahifani yangilasin,已保存 — 员工需刷新页面
 Bunday rol yo'q: {0},没有此角色：{0}
 Rollar ro'yxati noto'g'ri,角色列表无效
 Sahifa ruxsatlarini faqat System Manager o'zgartiradi,只有 System Manager 可以修改页面权限
+"Yuk qaysi shaharga borishini yozing (""Qaysi shaharga"" maydoni)",请填写货物运往哪个城市（“目的城市”字段）
+Zavodga qarz allaqachon yozilgan ({0}) — narxni o'zgartirish uchun avval yuk qabulini bekor qiling,已记入对工厂的应付款（{0}）——如需修改价格，请先取消入库验收
+Zavod o'zi olib keldi: {0} ({1}) — {2} {3},工厂自行送货：{0}（{1}）— {2} {3}
+"""{0}"" Order'ida zavod (Xitoy postavshik) tanlanmagan — qarz kimga yozilishini bilib bo'lmaydi",订单“{0}”未选择工厂（中国供应商）——无法确定应付款记给谁
+Qaysi shaharga (yetkazish manzili),目的城市（交货地址）
+"Qaysi shaharga boradi (majburiy), kerak bo'lsa aniq manzil ham — mijoz kabinetidagi xaritada ko'rinadi",货物运往哪个城市（必填），需要时可填写详细地址——显示在客户中心的地图上
+Yuk qayerdan yuklanadi,装货地点
+Xitoyda yuk qayerdan yuklanadi — shahar / zavod manzili (Yuklar kuzatuvida ko'rinadi),货物在中国的装货地点——城市/工厂地址（在“货物跟踪”中显示）
+Zavod necha pulga olib keladi,工厂送货费用
+"Yuk omborga kelganda (birinchi qabul tasdiqlanganda) shu summa furaga emas, zavodning o'ziga qarz bo'lib yoziladi",货物到达仓库时（首次入库确认后），该金额记为对工厂本身（而非货车）的应付款
+Zavod narxi valyutasi,工厂费用币种
+Necha kun kech,延误天数
+Belgilar,标记
+Zavod o'zi yetkazadi,工厂自行送货
+Sborniy zakaz,拼货订单
+{0} kun kech,延误{0}天
+"Belgilansa — Order Detail'da faqat logistika kompaniyasi, olib kelish narxi va taxminiy kelish sanasi yoziladi; yuk omborga ""Egasiz yuk"" bo'lib tushadi va unga Order Detail biriktiriladi",勾选后——Order Detail 中只填写物流公司、运费和预计到达日期；货物以“无主货物”入库，再将 Order Detail 关联到该货物
+"""Order Detail'ga biriktirish"" tugmasi bilan (Sborniy zakaz)",通过“关联到 Order Detail”按钮（拼货订单）
+"""{0}"" Order Detail'da logistika kompaniyasi qatori yo'q",Order Detail“{0}”中没有物流公司行
+"""{0}"" Order Detail'ning yuki allaqachon omborga kelgan ({1})",Order Detail“{0}”的货物已到仓库（{1}）
+"""{0}"" — sborniy zakaz Order Detail'i emas",“{0}”不是拼货订单的 Order Detail
+Biriktirildi: {0},已关联：{0}
+"Bu yuk allaqachon ""{0}"" Order Detail'ga biriktirilgan",该货物已关联到 Order Detail“{0}”
+Egasiz yuk'da yuklar yo'q,无主货物中没有货物行
+Egasiz yuk'ka Order Detail biriktirishga ruxsat yo'q,无权将 Order Detail 关联到无主货物
+Logistika kompaniyasi,物流公司
+Olib kelish narxi,运费
+Order Detail'ga biriktirish,关联到 Order Detail
+"Order bir vaqtda ham ""Sborniy zakaz"", ham ""Zavod omborgacha o'zi yetkazadi"" bo'lolmaydi",订单不能同时是“拼货订单”和“工厂自行送到仓库”
+Sborniy zakaz Order Detail'iga biriktirish,关联到拼货订单的 Order Detail
+"Sborniy zakaz: faqat logistika kompaniyasi, narxi va taxminiy kelish sanasi. Yuk omborga ""Egasiz yuk"" bo'lib tushadi — o'shanda shu Order Detail biriktiriladi va narx kompaniyaga qarz bo'ladi.",拼货订单：只需填写物流公司、运费和预计到达日期。货物以“无主货物”入库——届时关联此 Order Detail，运费记为对该公司的应付款。
+"Sborniy zakazda bitta qator bo'ladi — logistika kompaniyasi, narxi va taxminiy kelish sanasi",拼货订单只有一行——物流公司、运费和预计到达日期
+Taxminiy kelish sanasi,预计到达日期
+Yuki hali kelmagan sborniy zakazlar. Biriktirilsa — omborga qabul shu yuk bilan (shu sanada) tasdiqlanadi va narx logistika kompaniyasiga qarz bo'ladi.,货物尚未到达的拼货订单。关联后，将以此货物（此日期）确认入库，运费记为对物流公司的应付款。

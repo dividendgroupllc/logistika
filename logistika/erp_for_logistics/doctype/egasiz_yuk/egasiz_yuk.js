@@ -8,8 +8,49 @@ const EY_MAX_AGE = 10 * 60 * 1000; // galereyadagi eski rasm rad etiladi
 frappe.ui.form.on("Egasiz Yuk", {
 	refresh(frm) {
 		frm.fields_dict.yuklar.grid.add_custom_button(__("📷 Rasm olish"), () => ey_take_photo(frm));
+		// Sborniy zakaz (2026-12-11): "Egasi" qismini yozadigan xodim yukni sborniy Order Detail'ga biriktiradi —
+		// qabul (Warehouse Intake) o'zi tasdiqlanadi, narx logistika kompaniyasiga qarz bo'ladi.
+		const can = frm.perm && frm.perm[1] && frm.perm[1].write;
+		if (can && !frm.is_new() && !frm.doc.warehouse_intake && (frm.doc.yuklar || []).length) {
+			frm.add_custom_button(__("Order Detail'ga biriktirish"), () => ey_attach(frm)).addClass("btn-primary");
+		}
 	},
 });
+
+function ey_attach(frm) {
+	const d = new frappe.ui.Dialog({
+		title: __("Sborniy zakaz Order Detail'iga biriktirish"),
+		fields: [
+			{
+				fieldtype: "Link",
+				fieldname: "order_detail",
+				label: __("Order Detail"),
+				options: "Order Detail",
+				reqd: 1,
+				get_query: () => ({ query: "logistika.erp_for_logistics.egasiz_yuk_biriktirish.sborniy_order_details" }),
+				description: __("Yuki hali kelmagan sborniy zakazlar. Biriktirilsa — omborga qabul shu yuk bilan (shu sanada) tasdiqlanadi va narx logistika kompaniyasiga qarz bo'ladi."),
+			},
+		],
+		primary_action_label: __("Biriktirish"),
+		primary_action: (values) => {
+			const run = frm.is_dirty() ? frm.save() : Promise.resolve();
+			run.then(() =>
+				frappe
+					.call({
+						method: "logistika.erp_for_logistics.egasiz_yuk_biriktirish.biriktirish",
+						args: { egasiz_yuk: frm.doc.name, order_detail: values.order_detail },
+						freeze: true,
+					})
+					.then((r) => {
+						d.hide();
+						frm.reload_doc();
+						frappe.show_alert({ message: __("Biriktirildi: {0}", [(r.message || {}).warehouse_intake]), indicator: "green" });
+					})
+			);
+		},
+	});
+	d.show();
+}
 
 function ey_take_photo(frm) {
 	const rows = frm.fields_dict.yuklar.grid.get_selected_children();

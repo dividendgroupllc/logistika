@@ -15,6 +15,7 @@
   "cb1",
   "xitoy_postavshik",
   "xitoy_zavod_raqami",
+  "yuklash_joyi",
   "izoh",
   "sec_yuk",
   "mahsulot_nomi",
@@ -24,6 +25,9 @@
   "yuk_fayli",
   "xavfli_yuk",
   "zavod_yetkazadi",
+  "zavod_yetkazish_summasi",
+  "zavod_yetkazish_valyuta",
+  "sborniy_zakaz",
   "sec_xizmat",
   "xizmat_olchovi",
   "cb2",
@@ -235,10 +239,11 @@
   },
   {
    "allow_on_submit": 1,
-   "description": "Mijoz kabinetidagi xaritada ko'rinadi",
+   "description": "Qaysi shaharga boradi (majburiy), kerak bo'lsa aniq manzil ham — mijoz kabinetidagi xaritada ko'rinadi",
    "fieldname": "yetkazish_manzili",
    "fieldtype": "Data",
-   "label": "Yetkazish manzili"
+   "label": "Qaysi shaharga (yetkazish manzili)",
+   "mandatory_depends_on": "eval:doc.docstatus==0"
   },
   {
    "allow_on_submit": 1,
@@ -320,6 +325,39 @@
    "fieldname": "zavod_yetkazadi",
    "fieldtype": "Check",
    "label": "Zavod omborgacha o'zi yetkazadi"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "0",
+   "description": "Belgilansa — Order Detail'da faqat logistika kompaniyasi, olib kelish narxi va taxminiy kelish sanasi yoziladi; yuk omborga \"Egasiz yuk\" bo'lib tushadi va unga Order Detail biriktiriladi",
+   "fieldname": "sborniy_zakaz",
+   "fieldtype": "Check",
+   "label": "Sborniy zakaz"
+  },
+  {
+   "allow_on_submit": 1,
+   "description": "Xitoyda yuk qayerdan yuklanadi — shahar / zavod manzili (Yuklar kuzatuvida ko'rinadi)",
+   "fieldname": "yuklash_joyi",
+   "fieldtype": "Data",
+   "label": "Yuk qayerdan yuklanadi"
+  },
+  {
+   "allow_on_submit": 1,
+   "depends_on": "eval:doc.zavod_yetkazadi",
+   "description": "Yuk omborga kelganda (birinchi qabul tasdiqlanganda) shu summa furaga emas, zavodning o'ziga qarz bo'lib yoziladi",
+   "fieldname": "zavod_yetkazish_summasi",
+   "fieldtype": "Currency",
+   "label": "Zavod necha pulga olib keladi",
+   "options": "zavod_yetkazish_valyuta"
+  },
+  {
+   "allow_on_submit": 1,
+   "default": "CNY",
+   "depends_on": "eval:doc.zavod_yetkazadi",
+   "fieldname": "zavod_yetkazish_valyuta",
+   "fieldtype": "Link",
+   "label": "Zavod narxi valyutasi",
+   "options": "Currency"
   }
  ],
  "grid_page_length": 50,
@@ -351,7 +389,7 @@
    "link_fieldname": "order"
   }
  ],
- "modified": "2026-12-09 18:10:00.000000",
+ "modified": "2026-12-11 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Order",

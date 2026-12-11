@@ -20,6 +20,8 @@
   "sec_egasi",
   "kliyent",
   "order",
+  "order_detail",
+  "warehouse_intake",
   "cb_egasi",
   "aniqlagan",
   "aniqlangan_vaqt"
@@ -118,6 +120,23 @@
    "permlevel": 1
   },
   {
+   "fieldname": "order_detail",
+   "fieldtype": "Link",
+   "label": "Order Detail",
+   "options": "Order Detail",
+   "permlevel": 1,
+   "read_only": 1,
+   "description": "\"Order Detail'ga biriktirish\" tugmasi bilan (Sborniy zakaz)"
+  },
+  {
+   "fieldname": "warehouse_intake",
+   "fieldtype": "Link",
+   "label": "Warehouse Intake",
+   "options": "Warehouse Intake",
+   "permlevel": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "cb_egasi",
    "fieldtype": "Column Break",
    "permlevel": 1
@@ -139,7 +158,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-09 11:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Egasiz Yuk",

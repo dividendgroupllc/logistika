@@ -734,6 +734,7 @@ def on_warehouse_intake_submit(doc):
 	aktiviga, qabul qilingan yuk bo'yicha bo'linib."""
 	measures = _ledger_measures("Warehouse Intake", doc.name, "Kirim")
 	create_fura_purchase_invoices(doc, list(measures), doc.fura)
+	create_zavod_purchase_invoices(doc, list(measures))
 	if doc.get("tushirish_xarajatlari"):
 		sync_ombor_costs(doc)
 
@@ -843,37 +844,10 @@ def create_fura_purchase_invoices(source_doc, order_details, plate):
 		_require_wip_settings()
 		posting_date = source_doc.get("sana") or today()
 		source_currency = frappe.db.get_value("Order Detail", name, "valyuta") or "CNY"
-		# Invoice valyutasi — haydovchining kreditor hisobi valyutasi (ERPNext boshqasini
-		# qabul qilmaydi); CNY summa kurs bo'yicha aylantiriladi.
-		currency = get_party_account_currency("Supplier", row.xitoy_haydovchi, get_company())
-		company_amount = to_company_amount(share, source_currency, posting_date)
-		rate_to_company = to_company_amount(1, currency, posting_date) if currency != company_currency() else 1
-		amount = flt(company_amount / rate_to_company, 2) if currency != source_currency else share
-		pi = frappe.new_doc("Purchase Invoice")
-		pi.supplier = row.xitoy_haydovchi
-		pi.company = get_company()
-		pi.posting_date = posting_date
-		pi.set_posting_time = 1
-		pi.bill_no = name
-		pi.currency = currency
-		pi.conversion_rate = rate_to_company
-		pi.remarks = _("Fura olib kelish: {0} ({1}) — {2} {3}").format(name, plate, share, source_currency)
+		remarks = _("Fura olib kelish: {0} ({1}) — {2} {3}").format(name, plate, share, source_currency)
 		if share != flt(row.xitoy_fura_summasi):
-			pi.remarks += " " + _("(umumiy fura {0} dan ulush)").format(flt(row.xitoy_fura_summasi))
-		pi.append(
-			"items",
-			{
-				"item_code": get_required_setting("fura_xizmat_item"),
-				"qty": 1,
-				"rate": amount,
-				"expense_account": xg.wip_for("ichki", settings.fura_xarajat_hisobi),
-				"order_detail": name,
-				"description": pi.remarks,
-			},
-		)
-		pi.flags.ignore_permissions = True
-		pi.insert()
-		pi.submit()
+			remarks += " " + _("(umumiy fura {0} dan ulush)").format(flt(row.xitoy_fura_summasi))
+		pi = _supplier_purchase_invoice(row.xitoy_haydovchi, share, source_currency, posting_date, name, name, remarks)
 		frappe.db.set_value(furalar.CHILD, row.name, "fura_pi", pi.name, update_modified=False)
 		direct = is_fully_delivered(name)
 		_insert_ledger(
@@ -886,6 +860,121 @@ def create_fura_purchase_invoices(source_doc, order_details, plate):
 				"summa_valyutada": flt(share, 2),
 				"valyuta": source_currency,
 				"turi": "Xarajat" if direct else "Kirim",
+			},
+			source_doc.doctype,
+			source_doc.name,
+			"Purchase Invoice",
+			pi.name,
+			posting_date,
+		)
+
+
+def _supplier_purchase_invoice(supplier, amount, source_currency, posting_date, bill_no, order_detail, remarks):
+	"""Supplier'ga qarz (Purchase Invoice, debet: "Yo'ldagi: Ichki logistika" aktivi). Invoice valyutasi —
+	Supplier kreditor hisobi valyutasi (ERPNext boshqasini qabul qilmaydi); summa kurs bo'yicha aylantiriladi."""
+	settings = frappe.get_single("Logistika Settings")
+	currency = get_party_account_currency("Supplier", supplier, get_company())
+	company_amount = to_company_amount(amount, source_currency, posting_date)
+	rate_to_company = to_company_amount(1, currency, posting_date) if currency != company_currency() else 1
+	rate = flt(company_amount / rate_to_company, 2) if currency != source_currency else amount
+	pi = frappe.new_doc("Purchase Invoice")
+	pi.supplier = supplier
+	pi.company = get_company()
+	pi.posting_date = posting_date
+	pi.set_posting_time = 1
+	pi.bill_no = bill_no
+	pi.currency = currency
+	pi.conversion_rate = rate_to_company
+	pi.remarks = remarks
+	pi.append(
+		"items",
+		{
+			"item_code": get_required_setting("fura_xizmat_item"),
+			"qty": 1,
+			"rate": rate,
+			"expense_account": xg.wip_for("ichki", settings.fura_xarajat_hisobi),
+			"order_detail": order_detail,
+			"description": remarks,
+		},
+	)
+	pi.flags.ignore_permissions = True
+	pi.insert()
+	pi.submit()
+	return pi
+
+
+# ------------------------------------------------- zavod o'zi olib keladi (2026-12-11) ---
+# Order'da "Zavod omborgacha o'zi yetkazadi" + "Zavod necha pulga olib keladi": yuk omborga birinchi kelganda
+# (qabul tasdiqlanganda) shu summa furaga emas, zavodning o'ziga qarz — zavod (Customer) nomidagi Supplier'ga.
+
+ZAVOD_SUPPLIER_GROUP = "Xitoy zavodlari"
+
+
+def zavod_supplier(zavod):
+	"""Zavod (Customer) nomidagi Supplier — bo'lmasa ochiladi ("Xitoy zavodlari" guruhida)."""
+	if frappe.db.exists("Supplier", zavod):
+		return zavod
+	if not frappe.db.exists("Supplier Group", ZAVOD_SUPPLIER_GROUP):
+		frappe.get_doc(
+			{"doctype": "Supplier Group", "supplier_group_name": ZAVOD_SUPPLIER_GROUP, "parent_supplier_group": "All Supplier Groups"}
+		).insert(ignore_permissions=True)
+	customer = frappe.db.get_value("Customer", zavod, ["customer_name", "mobile_no"], as_dict=True) or frappe._dict()
+	doc = frappe.get_doc(
+		{
+			"doctype": "Supplier",
+			"supplier_name": customer.customer_name or zavod,
+			"supplier_group": ZAVOD_SUPPLIER_GROUP,
+			"supplier_type": "Company",
+			"country": "China",
+			"mobile_no": customer.mobile_no,
+		}
+	)
+	doc.flags.ignore_permissions = True
+	doc.insert()
+	return doc.name
+
+
+def zavod_debt(order):
+	"""Order uchun zavodga yozilgan (bekor qilinmagan) qarz — Purchase Invoice nomi (bill_no = Order, qatori shu
+	Order'ning Order Detail'ida; fura PI'larida bill_no — Order Detail nomi)."""
+	rows = frappe.db.sql(
+		"""select pi.name from `tabPurchase Invoice` pi
+		inner join `tabPurchase Invoice Item` it on it.parent = pi.name
+		inner join `tabOrder Detail` od on od.name = it.order_detail
+		where pi.bill_no = %s and pi.docstatus = 1 and od.`order` = %s limit 1""",
+		(order, order),
+	)
+	return rows[0][0] if rows else None
+
+
+def create_zavod_purchase_invoices(source_doc, order_details):
+	posting_date = source_doc.get("sana") or today()
+	orders = {}
+	for od in order_details:
+		orders.setdefault(frappe.db.get_value("Order Detail", od, "order"), od)
+	for order, od in orders.items():
+		o = frappe.db.get_value(
+			"Order", order, ["zavod_yetkazadi", "zavod_yetkazish_summasi", "zavod_yetkazish_valyuta", "xitoy_postavshik"], as_dict=True
+		)
+		if not (o and o.zavod_yetkazadi and flt(o.zavod_yetkazish_summasi) > 0) or zavod_debt(order):
+			continue
+		if not o.xitoy_postavshik:
+			frappe.throw(_('"{0}" Order\'ida zavod (Xitoy postavshik) tanlanmagan — qarz kimga yozilishini bilib bo\'lmaydi').format(order))
+		_require_wip_settings()
+		amount, currency = flt(o.zavod_yetkazish_summasi), o.zavod_yetkazish_valyuta or "CNY"
+		remarks = _("Zavod o'zi olib keldi: {0} ({1}) — {2} {3}").format(order, o.xitoy_postavshik, amount, currency)
+		pi = _supplier_purchase_invoice(zavod_supplier(o.xitoy_postavshik), amount, currency, posting_date, order, od, remarks)
+		settings = frappe.get_single("Logistika Settings")
+		_insert_ledger(
+			{
+				"order_detail": od,
+				"kategoriya": xg.kategoriya("ichki"),
+				"wip_hisob": xg.wip_for("ichki", settings.fura_xarajat_hisobi),
+				"xarajat_hisob": settings.fura_xarajat_hisobi,
+				"summa": flt(pi.base_grand_total, 2),
+				"summa_valyutada": amount,
+				"valyuta": currency,
+				"turi": "Xarajat" if is_fully_delivered(od) else "Kirim",
 			},
 			source_doc.doctype,
 			source_doc.name,
