@@ -2559,3 +2559,6 @@ Sborniy zakaz Order Detail'iga biriktirish,Привязка к Order Detail сб
 Taxminiy kelish sanasi,Ориентировочная дата прибытия
 Yuki hali kelmagan sborniy zakazlar. Biriktirilsa — omborga qabul shu yuk bilan (shu sanada) tasdiqlanadi va narx logistika kompaniyasiga qarz bo'ladi.,"Сборные заказы, груз которых ещё не прибыл. После привязки приёмка на склад подтверждается с этим грузом (этой датой), а цена становится долгом логистической компании."
 Xaritada belgilash (yetkazish nuqtasi),Отметить на карте (точка доставки)
+Tayyor deyish uchun yetishmaydi — {0},"Чтобы отметить готовность, не хватает — {0}"
+Tayyor deyish uchun yetishmaydi,"Чтобы отметить готовность, не хватает"
+{0} — {1} ta zavod,{0} — заводов: {1}

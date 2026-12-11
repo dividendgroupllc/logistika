@@ -535,6 +535,19 @@ function rows_html(frm, rows) {
 	if ((s === S.tayyorlash || s === S.yetishmaydi) && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor && all_docs) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="ed_cmr_ready" data-row="">✓ ${st.ed ? __("ED va CMR tayyor") : __("CMR tayyor")}</button>`;
 	}
+	// 2026-12-11: hali "tayyor" deyolmaydi — nima yetishmasligi shu yerda (prod LD-2026-00029: ED yuklanmagan edi).
+	if ((s === S.tayyorlash || s === S.yetishmaydi) && is_step(frm, "ed_cmr") && !frm.doc.ed_cmr_tayyor && active.length && !all_docs) {
+		const lack = [
+			["Invoice", (x) => !x.invoice],
+			["ED", (x) => x.ed_kerak && !x.ed && !frm.doc.ed],
+			["CMR", (x) => !x.cmr],
+		]
+			.map(([label, test]) => [label, active.filter(test).length])
+			.filter(([, n]) => n)
+			.map(([label, n]) => __("{0} — {1} ta zavod", [label, n]))
+			.join("; ");
+		head += ` <span class="text-warning small ml-2">⚠ ${__("Tayyor deyish uchun yetishmaydi")}: ${frappe.utils.escape_html(lack)}</span>`;
+	}
 	if (s === S.tayyorlash && is_step(frm, "ed_cmr") && frm.doc.ed_cmr_tayyor && st.tranzit) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="to_broker" data-row="">${__("Tashqi brokerga jo'natish")}</button>`;
 	}

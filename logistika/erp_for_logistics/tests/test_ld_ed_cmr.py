@@ -47,6 +47,26 @@ class TestLdEdCmr(JarayonBase):
 		with self.assertRaises(frappe.ValidationError):
 			self.q(self.edc, "attach_selected", "co", self.file("co.pdf"), [self.rows[0]])
 
+	# 2026-12-11 (prod LD-2026-00029): CMR yuklangan, ED (Order: "ED'ni biz qilamiz") yo'q — "tayyor" bosilganda
+	# xato aniq aytsin: qaysi hujjat, qaysi zavodda; jadval tepasida ham ko'rinsin.
+	def test_ready_error_names_missing_document(self):
+		from logistika.erp_for_logistics import ld_qatorlar
+
+		self._ready_rows()
+		self.q(self.edc, "attach_selected", "cmr", self.file("cmr.pdf"), self.rows)
+		with self.assertRaises(frappe.ValidationError) as e:
+			ld_qatorlar.require_rows_ready(frappe.get_doc(LD, self.ld))
+		msg = str(e.exception)
+		self.assertIn("ED: ", msg)
+		self.assertNotIn("CMR: ", msg)
+		self.assertNotIn("Invoice: ", msg)
+		row = frappe.db.get_value(ROW, self.rows[0], ["zavod", "pekin_raqami", "ichki_deklaratsiya"], as_dict=True)
+		self.assertIn(ld_qatorlar._label(row), msg)  # qaysi zavod (pekin list)
+
+	def test_form_shows_what_blocks_ready(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "logistic_documentation", "logistic_documentation.js")).read()
+		self.assertIn("Tayyor deyish uchun yetishmaydi", js)
+
 	def test_only_ed_cmr_user(self):
 		self._ready_rows()
 		with self.assertRaises(frappe.PermissionError):

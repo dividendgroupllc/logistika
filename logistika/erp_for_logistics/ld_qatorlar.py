@@ -435,11 +435,13 @@ def missing(doc, field):
 
 def require_rows_ready(doc):
 	"""ED/CMR tayyor va brokerga: hamma faol qatorda invoice, CMR va (biz qilsak) ED."""
-	lacking = set(missing(doc, "invoice")) | set(missing(doc, "cmr"))
+	need = [("Invoice", "invoice"), ("CMR", "cmr")]
 	if ed_needed(doc) and not doc.get("ed"):  # eski oqim: sarlavhadagi bitta ED hamma qatorga yetadi
-		lacking |= set(missing(doc, "ed"))
-	if lacking:
-		frappe.throw(_("Invoice, ED yoki CMR yetishmaydi: {0}").format(", ".join(sorted(lacking))))
+		need.insert(1, ("ED", "ed"))
+	# 2026-12-11: qaysi hujjat, qaysi zavodda yetishmasligi aniq (prod: ED yo'q edi, xato tushunarsiz edi).
+	parts = [f"{label}: {', '.join(sorted(lacking))}" for label, field in need for lacking in [missing(doc, field)] if lacking]
+	if parts:
+		frappe.throw(_("Tayyor deyish uchun yetishmaydi — {0}").format("; ".join(parts)))
 
 
 # ---------------------------------------------------------------- peregruz PDF ----------
