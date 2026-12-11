@@ -45,6 +45,15 @@ class TestDoctypeFields(FrappeTestCase):
 	def test_truck_dispatch_skat_document(self):
 		self.assertEqual(field("Truck Dispatch", "skat_hujjat").fieldtype, "Attach")
 
+	def test_truck_dispatch_permit_document(self):
+		# 2026-12-11: ruxsat guvohnomasi — mashina hujjati, skat hujjatidan keyin; rejadagi hamma mijozga umumiy.
+		from logistika.erp_for_logistics import kz_reja
+
+		self.assertEqual(field("Truck Dispatch", "ruxsat_guvohnomasi").fieldtype, "Attach")
+		fields = [f.fieldname for f in frappe.get_meta("Truck Dispatch").fields]
+		self.assertEqual(fields.index("ruxsat_guvohnomasi"), fields.index("skat_hujjat") + 1)
+		self.assertIn("ruxsat_guvohnomasi", kz_reja.SHARED_TD_FIELDS)
+
 	def test_kz_truck_loading_responsible_employee(self):
 		self.assertIsNone(field("KZ Truck Loading", "yuklovchi_ismi"))
 		xodim = field("KZ Truck Loading", "masul_xodim")
