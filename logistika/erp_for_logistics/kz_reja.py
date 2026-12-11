@@ -18,7 +18,7 @@ from collections import defaultdict
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import flt, formatdate, getdate
 
 from logistika.erp_for_logistics import furalar, kz_fura
 
@@ -87,7 +87,7 @@ def available_cargo(current=None):
 	frappe.has_permission(DOCTYPE, "read", throw=True)
 	trucks = frappe.db.sql(
 		"""select f.parent as od, f.xitoy_mashina_nomeri as plate, f.kelish_sanasi, f.fakt_kelish_sanasi, od.`order`, o.kliyent,
-			od.ombor, o.yetkazish_manzili
+			od.ombor, o.yetkazish_manzili, o.yetkazish_sanasi
 		from `tabOrder Detail Fura` f
 		inner join `tabOrder Detail` od on od.name = f.parent and od.ortishga_ruxsat = 1
 		inner join `tabOrder` o on o.name = od.`order` and o.docstatus = 1
@@ -115,7 +115,7 @@ def available_cargo(current=None):
 				"od": t.od, "plate": t.plate, "order": t.order, "kliyent": t.kliyent, "manba": row["manba"],
 				"kelish": t.fakt_kelish_sanasi or t.kelish_sanasi,
 				# qaysi omborga tushadi va mijozga qayerda tushiriladi (Order — yetkazish manzili), 2026-12-09
-				"ombor": t.ombor, "manzil": t.yetkazish_manzili or None, "joy": 0, "tonna": 0, "kub": 0, "rows": [], "rejalar": plans.get(key, []),
+				"ombor": t.ombor, "manzil": t.yetkazish_manzili or None, "sana": t.yetkazish_sanasi, "joy": 0, "tonna": 0, "kub": 0, "rows": [], "rejalar": plans.get(key, []),
 			},
 		)
 		g["joy"] = flt(g["joy"] + row["mavjud"], 3)
@@ -215,8 +215,52 @@ def apply_plan(order, kz_truck, rows):
 	return rows
 
 
+def set_destination(doc, orders=None):
+	"""Yuk qayerga va qachon boradi (2026-12-11) — Order'dagi shahar va yetkazish sanasi: har qatorda o'z
+	mijoziniki, sarlavhada hammasi (sana — eng yaqini), bir nechta mijozda — Order bo'yicha ro'yxat."""
+	orders = orders if orders is not None else kz_fura.orders_of_rows(doc)
+	ods = list({r.order for r in doc.get("yuklar") or [] if r.order})
+	od_order = dict(frappe.get_all("Order Detail", filters={"name": ["in", ods or [""]]}, fields=["name", "order"], as_list=True))
+	info = {o.name: o for o in frappe.get_all("Order", filters={"name": ["in", orders or [""]]}, fields=["name", "yetkazish_manzili", "yetkazish_sanasi"])}
+	for r in doc.get("yuklar") or []:
+		o = info.get(od_order.get(r.order)) or {}
+		r.yetkazish_manzili, r.yetkazish_sanasi = o.get("yetkazish_manzili"), o.get("yetkazish_sanasi")
+	present = [info[o] for o in orders if o in info]
+	doc.yetkazish_manzili = ", ".join(dict.fromkeys(o.yetkazish_manzili for o in present if o.yetkazish_manzili)) or None
+	dates = [getdate(o.yetkazish_sanasi) for o in present if o.yetkazish_sanasi]
+	doc.yetkazish_sanasi = min(dates) if dates else None
+	doc.yetkazish = (
+		"\n".join(f"{o.name} → {o.yetkazish_manzili or '—'} · {formatdate(o.yetkazish_sanasi) if o.yetkazish_sanasi else '—'}" for o in present)
+		if len(present) > 1
+		else None
+	)
+
+
+def refresh_destination(plan_name):
+	"""Saqlangan (tasdiqlangan ham) rejada shahar/sana — Order o'zgarganda yoki patch."""
+	doc = frappe.get_doc(DOCTYPE, plan_name)
+	set_destination(doc)
+	doc.db_set({"yetkazish_manzili": doc.yetkazish_manzili, "yetkazish_sanasi": doc.yetkazish_sanasi, "yetkazish": doc.yetkazish}, update_modified=False)
+	for r in doc.yuklar:
+		r.db_set({"yetkazish_manzili": r.yetkazish_manzili, "yetkazish_sanasi": r.yetkazish_sanasi}, update_modified=False)
+
+
+def on_order_destination_change(order):
+	"""Order'da shahar yoki yetkazish sanasi o'zgardi — shu mijoz yuki bor (bekor qilinmagan) rejalar ham."""
+	plans = frappe.db.sql_list(
+		f"""select distinct p.name from `tab{DOCTYPE}` p
+		inner join `tab{DOCTYPE} Item` i on i.parent = p.name and i.parenttype = %(dt)s
+		inner join `tabOrder Detail` od on od.name = i.`order`
+		where p.docstatus < 2 and od.`order` = %(order)s""",
+		{"dt": DOCTYPE, "order": order},
+	)
+	for name in plans:
+		refresh_destination(name)
+
+
 def validate_plan(doc):
 	orders = kz_fura.set_header_order(doc)
+	set_destination(doc, orders)
 	if doc.is_new() and not doc.xodim:
 		doc.xodim = frappe.session.user
 	_set_departure(doc)

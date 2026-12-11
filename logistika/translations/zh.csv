@@ -2569,3 +2569,10 @@ Yangi xabarli LD,有新消息的 LD
 LD Xabar Oqish,LD 消息已读
 Shu vaqtgacha o'qilgan,已读至
 LD yozishmasini kim qachongacha o'qigani — har odamga alohida (yangi xabar soni),每个人各自读到 LD 对话的哪一条（新消息数量）
+Qayerga boradi (shahar),目的地（城市）
+"Order'dagi ""Qaysi shaharga"" — bir nechta mijoz bo'lsa hammasi",取自订单的“目的城市” — 多个客户时列出全部
+Order'dagi yetkazish sanasi — bir nechta mijoz bo'lsa eng yaqini,取自订单的交付日期 — 多个客户时取最近的
+Mijozlar bo'yicha: qayerga va qachon,按客户：目的地和日期
+Qayerga,目的地
+Yetkazish sanasi,交付日期
+Qayerga va qachon,目的地和日期

@@ -8,7 +8,7 @@
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi Item",
  "owner": "Administrator",
- "modified": "2026-12-05 12:00:00.000000",
+ "modified": "2026-12-11 21:00:00.000000",
  "modified_by": "Administrator",
  "permissions": [],
  "sort_field": "modified",
@@ -23,6 +23,8 @@
   "mavjud",
   "reja_miqdor",
   "tonna",
+  "yetkazish_manzili",
+  "yetkazish_sanasi",
   "kub",
   "mavjud_tonna",
   "mavjud_kub"
@@ -34,7 +36,8 @@
    "options": "Order Detail",
    "in_list_view": 1,
    "read_only": 1,
-   "label": "Order Detail"
+   "label": "Order Detail",
+   "columns": 2
   },
   {
    "fieldname": "ichki_deklaratsiya",
@@ -49,14 +52,16 @@
    "fieldtype": "Data",
    "in_list_view": 1,
    "read_only": 1,
-   "label": "Xitoy fura"
+   "label": "Xitoy fura",
+   "columns": 1
   },
   {
    "fieldname": "part_name",
    "fieldtype": "Data",
    "in_list_view": 1,
    "read_only": 1,
-   "label": "Mahsulot"
+   "label": "Mahsulot",
+   "columns": 2
   },
   {
    "fieldname": "manba",
@@ -71,21 +76,40 @@
    "fieldtype": "Float",
    "in_list_view": 1,
    "read_only": 1,
-   "label": "Mavjud (joy)"
+   "label": "Mavjud (joy)",
+   "columns": 1
   },
   {
    "fieldname": "reja_miqdor",
    "fieldtype": "Float",
    "in_list_view": 1,
    "reqd": 1,
-   "label": "Ortiladi (joy)"
+   "label": "Ortiladi (joy)",
+   "columns": 1
   },
   {
    "fieldname": "tonna",
    "fieldtype": "Float",
    "in_list_view": 1,
    "read_only": 1,
-   "label": "Tonna"
+   "label": "Tonna",
+   "columns": 1
+  },
+  {
+   "fieldname": "yetkazish_manzili",
+   "fieldtype": "Data",
+   "label": "Qayerga",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "yetkazish_sanasi",
+   "fieldtype": "Date",
+   "label": "Yetkazish sanasi",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "kub",

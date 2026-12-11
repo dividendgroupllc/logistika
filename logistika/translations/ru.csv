@@ -2586,3 +2586,10 @@ Yangi xabarli LD,LD с новыми сообщениями
 LD Xabar Oqish,Прочтение сообщений LD
 Shu vaqtgacha o'qilgan,Прочитано до
 LD yozishmasini kim qachongacha o'qigani — har odamga alohida (yangi xabar soni),Кто до какого момента прочитал переписку LD — отдельно для каждого (число новых сообщений)
+Qayerga boradi (shahar),Куда едет (город)
+"Order'dagi ""Qaysi shaharga"" — bir nechta mijoz bo'lsa hammasi",«В какой город» из заказа — при нескольких клиентах все города
+Order'dagi yetkazish sanasi — bir nechta mijoz bo'lsa eng yaqini,Дата доставки из заказа — при нескольких клиентах ближайшая
+Mijozlar bo'yicha: qayerga va qachon,По клиентам: куда и когда
+Qayerga,Куда
+Yetkazish sanasi,Дата доставки
+Qayerga va qachon,Куда и когда

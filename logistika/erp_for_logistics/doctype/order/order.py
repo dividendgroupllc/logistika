@@ -56,6 +56,11 @@ class Order(Document):
 		# "Xitoy eksportini biz qilamiz" qayta yoqildi (2026-12-03): ortish paytida belgi o'chiq edi —
 		# allaqachon ortilgan pekin listlarga eksport hujjati (va paket) endi ochiladi.
 		before = self.get_doc_before_save()
+		# KZ ortish rejasida yuk qayerga va qachon borishi (2026-12-11) — Order bilan bir xil.
+		if before and (before.yetkazish_manzili != self.yetkazish_manzili or str(before.yetkazish_sanasi or "") != str(self.yetkazish_sanasi or "")):
+			from logistika.erp_for_logistics import kz_reja
+
+			kz_reja.on_order_destination_change(self.name)
 		if self.xitoy_eksport_bizda and before and not before.xitoy_eksport_bizda:
 			from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksport_hujjati
 

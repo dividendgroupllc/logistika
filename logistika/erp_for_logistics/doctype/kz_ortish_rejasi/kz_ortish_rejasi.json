@@ -12,6 +12,9 @@
   "chiqish_joyi_xitoycha",
   "order",
   "orderlar",
+  "yetkazish_manzili",
+  "yetkazish_sanasi",
+  "yetkazish",
   "kz_truck",
   "truck_dispatch",
   "cb_top",
@@ -274,6 +277,33 @@
    "read_only": 1
   },
   {
+   "fieldname": "yetkazish_manzili",
+   "fieldtype": "Data",
+   "label": "Qayerga boradi (shahar)",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1,
+   "description": "Order'dagi \"Qaysi shaharga\" — bir nechta mijoz bo'lsa hammasi"
+  },
+  {
+   "fieldname": "yetkazish_sanasi",
+   "fieldtype": "Date",
+   "label": "Mijozga yetkazish sanasi",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1,
+   "description": "Order'dagi yetkazish sanasi — bir nechta mijoz bo'lsa eng yaqini"
+  },
+  {
+   "fieldname": "yetkazish",
+   "fieldtype": "Small Text",
+   "label": "Mijozlar bo'yicha: qayerga va qachon",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.yetkazish"
+  },
+  {
    "fieldname": "tarozi_farq_tonna",
    "fieldtype": "Float",
    "label": "Tarozi farqi (t)",
@@ -282,7 +312,7 @@
   }
  ],
  "is_submittable": 1,
- "modified": "2026-12-09 15:00:00.000000",
+ "modified": "2026-12-11 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi",
