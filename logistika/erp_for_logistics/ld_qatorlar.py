@@ -129,6 +129,19 @@ def attach_row_file(name, row, field, fayl):
 	if field not in UPLOADABLE:
 		frappe.throw(_("Noto'g'ri maydon"))
 	doc, r = _load(name, row, _open_statuses(), STEP_OF[field])
+	_check_row(doc, r, field)
+	m._require_attached(fayl, LD, doc.name, private=field == "ed")
+	if field == "peregruz":
+		fayl = _as_pdf(doc, r, fayl)  # mijozga PDF ketadi (2026-12-03)
+	r.set(field, fayl)
+	m._move(doc)
+	if field == "invoice":
+		invoice_arrived(doc)
+	return {"ok": True}
+
+
+def _check_row(doc, r, field):
+	"""Qatorga shu fayl qo'yilsa bo'ladimi (bitta qator ham, belgilanganlar ham — bir xil qoida)."""
 	_require_active(doc, r)
 	if field == "peregruz" and r.peregruz_sent:
 		frappe.throw(_("{0}: peregruz mijozga jo'natilgan — almashtirilmaydi").format(_label(r)))
@@ -140,14 +153,6 @@ def attach_row_file(name, row, field, fayl):
 			frappe.throw(_("{0}: ED va CMR tayyor — invoice almashtirilmaydi").format(_label(r)))
 	if field in SELECTABLE:
 		_require_ed_cmr_editable(doc, r, field)
-	m._require_attached(fayl, LD, doc.name, private=field == "ed")
-	if field == "peregruz":
-		fayl = _as_pdf(doc, r, fayl)  # mijozga PDF ketadi (2026-12-03)
-	r.set(field, fayl)
-	m._move(doc)
-	if field == "invoice":
-		invoice_arrived(doc)
-	return {"ok": True}
 
 
 IMAGE_TYPES = ("jpg", "jpeg", "png", "webp", "bmp")
@@ -252,10 +257,10 @@ def _require_ed_cmr_editable(doc, r, field):
 
 @frappe.whitelist(methods=["POST"])
 def attach_selected(name, field, fayl, rows):
-	"""2026-12-09: bitta ED yoki CMR fayli — belgilangan zavod qatorlariga birdan (Xitoy eksport
-	paketi kabi). Qator faol (shu furaga ortilgan) va invoice'li bo'lishi kerak."""
+	"""Bitta fayl — belgilangan zavod qatorlariga birdan (Xitoy eksport paketi kabi): ED / CMR (2026-12-09),
+	peregruz va mijoz invoice'i (2026-12-11). Har qator qoidasi — attach_row_file'dagidek."""
 	m = _ld()
-	if field not in SELECTABLE:
+	if field not in UPLOADABLE:
 		frappe.throw(_("Noto'g'ri maydon"))
 	try:
 		rows = frappe.parse_json(rows) if isinstance(rows, str) else rows
@@ -275,13 +280,16 @@ def attach_selected(name, field, fayl, rows):
 		r = by_name.get(name_)
 		if not r:
 			frappe.throw(_("Qator topilmadi"))
-		_require_active(doc, r)
-		_require_ed_cmr_editable(doc, r, field)
+		_check_row(doc, r, field)
 		targets.append(r)
 	m._require_attached(fayl, LD, doc.name, private=field == "ed")
+	if field == "peregruz":
+		fayl = _as_pdf(doc, targets[0], fayl)  # mijozga PDF ketadi; umumiy peregruz bir marta jo'natiladi
 	for r in targets:
 		r.set(field, fayl)
 	m._move(doc)
+	if field == "invoice":
+		invoice_arrived(doc)
 	return {"ok": True, "rows": len(targets)}
 
 

@@ -483,6 +483,16 @@ function ed_cmr_editable(frm, x, field) {
 	return !ed_cmr_locked(frm) || !x[field];
 }
 
+// 2026-12-11: qatorni belgilash — peregruz, mijoz invoice'i, ED, CMR belgilanganlarga birdan (Xitoy eksport
+// paketi kabi; ikki-uch zavodga bitta fayl). Qoidalar — bitta qatorga yuklashdagidek (server ham tekshiradi).
+function row_pickable(frm, x, field) {
+	const per = OPEN.includes(frm.doc.status) && !x.chiqgan && is_step(frm, "peregruz");
+	if (field === "peregruz") return per && !x.peregruz_sent;
+	if (field === "invoice") return per && !!x.peregruz && (!x.invoice || !frm.doc.ed_cmr_tayyor);
+	if (field) return ed_cmr_editable(frm, x, field);
+	return row_pickable(frm, x, "peregruz") || row_pickable(frm, x, "invoice") || ed_cmr_editable(frm, x);
+}
+
 function rows_html(frm, rows) {
 	if (!rows.length) return `<div class="text-muted">${__("Shu KZ furaga ortilgan pekin list topilmadi")}</div>`;
 	const s = frm.doc.status;
@@ -494,7 +504,7 @@ function rows_html(frm, rows) {
 	const done = active.filter((x) => x.yashil).length;
 	const to_send = active.filter((x) => x.peregruz && !x.peregruz_sent).length;
 	const show_ed = !only_broker() && rows.some((x) => x.ed_kerak || x.ed);
-	const pickable = rows.filter((x) => ed_cmr_editable(frm, x));
+	const pickable = rows.filter((x) => row_pickable(frm, x));
 	let head = `<div class="mb-2"><b>${__("{0} ta zavod qatori", [active.length])}</b> · ${__("tayyor")}: ${done}/${active.length}`;
 	const unsent = active.filter((x) => !x.peregruz_sent).length;
 	if (open && is_step(frm, "peregruz") && unsent > 1) {
@@ -510,11 +520,16 @@ function rows_html(frm, rows) {
 		head += ` <button class="btn btn-xs btn-primary ml-2" data-act="send_all" data-row="">${__("Hammasini jo'natish ({0})", [to_send])}</button>`;
 	}
 	head += "</div>";
-	// 2026-12-09: ED/CMR — belgilangan zavodlarga birdan (Xitoy eksport paketi kabi).
+	// Belgilangan zavodlarga birdan: peregruz / invoice (2026-12-11), ED / CMR (2026-12-09).
 	if (pickable.length) {
+		const pick_btn = (field, label) =>
+			`<button class="btn btn-xs btn-primary ml-1" data-act="pick_upload" data-field="${field}" data-row="">📎 ${label}</button>`;
+		const ed_cmr = rows.some((x) => ed_cmr_editable(frm, x));
 		head += `<div class="mb-2">${__("Belgilanganlarga")}:
-			${show_ed && rows.some((x) => x.ed_kerak) ? `<button class="btn btn-xs btn-primary ml-1" data-act="pick_upload" data-field="ed" data-row="">📄 ${__("ED yuklash")}</button>` : ""}
-			<button class="btn btn-xs btn-primary ml-1" data-act="pick_upload" data-field="cmr" data-row="">📄 ${__("CMR yuklash")}</button></div>`;
+			${rows.some((x) => row_pickable(frm, x, "peregruz")) ? pick_btn("peregruz", __("Peregruz yuklash")) : ""}
+			${rows.some((x) => row_pickable(frm, x, "invoice")) ? pick_btn("invoice", __("Invoice yuklash")) : ""}
+			${ed_cmr && show_ed && rows.some((x) => x.ed_kerak) ? pick_btn("ed", __("ED yuklash")) : ""}
+			${ed_cmr ? pick_btn("cmr", __("CMR yuklash")) : ""}</div>`;
 	}
 	const doc_cell = (x, field, label) => {
 		let c = file(x[field], label);
@@ -552,7 +567,7 @@ function rows_html(frm, rows) {
 					? esc(x.pekin_raqami || x.ichki_deklaratsiya)
 					: `<a href="/app/ichki-deklaratsiya/${encodeURIComponent(x.ichki_deklaratsiya)}" target="_blank">${esc(x.pekin_raqami || x.ichki_deklaratsiya)}</a>`
 				: "—";
-			const pick = pickable.length ? `<td>${ed_cmr_editable(frm, x) ? `<input type="checkbox" class="ld-pick" data-row="${esc(x.name)}">` : ""}</td>` : "";
+			const pick = pickable.length ? `<td>${row_pickable(frm, x) ? `<input type="checkbox" class="ld-pick" data-row="${esc(x.name)}">` : ""}</td>` : "";
 			return `<tr class="${cls}">${pick}<td>${x.idx}</td><td><b>${esc(x.zavod || "—")}</b>${x.chiqgan ? `<div class="small">${__("ortilmagan")}</div>` : ""}</td>
 				<td>${decl}</td>${cells.map((c) => `<td>${c}</td>`).join("")}<td>${x.chiqgan ? "" : x.yashil ? "✅" : "⏳"}</td></tr>`;
 		})
@@ -600,6 +615,7 @@ function row_action(frm, act, row, field, picked = []) {
 				docname: frm.doc.name,
 				allow_toggle_private: false,
 				make_attachments_public: false,
+				restrictions: field === "peregruz" ? { allowed_file_types: PEREGRUZ_FAYL } : {},
 				on_success: (file) =>
 					call("attach_selected", { field, fayl: file.file_url, rows: picked }).then((r) =>
 						frappe.show_alert({ message: __("{0} ta zavodga yuklandi", [(r.message || {}).rows || 0]), indicator: "green" })
