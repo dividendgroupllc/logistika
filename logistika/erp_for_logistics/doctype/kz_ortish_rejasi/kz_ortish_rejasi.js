@@ -18,9 +18,10 @@ frappe.ui.form.on("KZ Ortish Rejasi", {
 		warn_no_destination(frm);
 		if (frm.doc.docstatus === 0) {
 			frm.add_custom_button("➕ " + __("Yuk qo'shish"), () => add_cargo(frm)).addClass("btn-primary");
-			if ((frm.doc.yuklar || []).length && !frm.doc.truck_dispatch) {
-				frm.add_custom_button("🚛 " + __("Mashina biriktirish"), () => attach_truck(frm)).addClass("btn-primary");
-			}
+		}
+		// 2026-12-11: rejani tuzgan xodim tasdiqlaydi; mashinani keyin Tashqi logistika biriktiradi.
+		if (frm.doc.docstatus === 1 && !frm.doc.truck_dispatch && frappe.model.can_create("Truck Dispatch")) {
+			frm.add_custom_button("🚛 " + __("Truck Dispatch yaratish"), () => attach_truck(frm)).addClass("btn-primary");
 		}
 		if (frm.doc.truck_dispatch) {
 			frm.add_custom_button("🚛 " + __("Truck Dispatch"), () => frappe.set_route("Form", "Truck Dispatch", frm.doc.truck_dispatch));
@@ -80,9 +81,9 @@ function show_steps(frm) {
 	const truck = d.kz_truck ? ` (${frappe.utils.escape_html(d.kz_truck)}, ${format_number(d.toldirish_foiz, null, 1)}%)` : "";
 	const html = [
 		step(has_rows, !has_rows, __("1. Yuk qo'shish") + tons),
-		step(!!d.kz_truck, has_rows && !d.kz_truck, __("2. Mashina biriktirish") + truck),
-		step(d.docstatus === 1, d.kz_truck && d.docstatus === 0, __("3. Tasdiqlash")),
-		step(d.holat === "Ortildi", d.docstatus === 1 && d.holat !== "Ortildi", __("4. Omborchi ortadi")),
+		step(d.docstatus === 1, has_rows && d.docstatus === 0, __("2. Tasdiqlash")),
+		step(!!d.kz_truck, d.docstatus === 1 && !d.kz_truck, __("3. Truck Dispatch (mashina)") + truck),
+		step(d.holat === "Ortildi", d.docstatus === 1 && !!d.kz_truck && d.holat !== "Ortildi", __("4. Omborchi ortadi")),
 	].join("");
 	frm.set_intro(html, "blue");
 }

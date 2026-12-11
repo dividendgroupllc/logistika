@@ -2597,3 +2597,6 @@ shahar,город
 yetkazish sanasi,дата доставки
 "Order'da yozilmagan: {0}. Order'ni ochib to'ldiring (""Update"") — reja o'zi yangilanadi.",В заказе не указано: {0}. Откройте заказ и заполните («Update») — план обновится сам.
 KZ haydovchi yaratishga ruxsat yo'q,Нет права создавать водителя KZ
+Truck Dispatch yaratish,Создать Truck Dispatch
+2. Tasdiqlash,2. Подтверждение
+3. Truck Dispatch (mashina),3. Truck Dispatch (машина)

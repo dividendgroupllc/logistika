@@ -12,7 +12,8 @@ const TD_DUPLICATE_LABEL = "Bu Order va KZ fura uchun Truck Dispatch";
 frappe.ui.form.on("Truck Dispatch", {
 	setup(frm) {
 		frm.set_query("order", () => ({ filters: { docstatus: 1 } }));
-		frm.set_query("ortish_rejasi", () => ({ filters: { docstatus: 0 } }));
+		// 2026-12-11: reja mashinasiz tasdiqlanadi — hali Truck Dispatch'i yo'q (qoralama yoki tasdiqlangan) rejalar.
+		frm.set_query("ortish_rejasi", () => ({ filters: [["docstatus", "<", 2], ["truck_dispatch", "is", "not set"]] }));
 		// KZ fura — faqat KZ turlari (Xitoy turlari Order Detail'da tanlanadi).
 		frm.set_query("truck_type", () => ({ filters: { davlat: "KZ" } }));
 		frm.set_query("haydovchi_ismi", () => {

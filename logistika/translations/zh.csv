@@ -2580,3 +2580,6 @@ shahar,城市
 yetkazish sanasi,交付日期
 "Order'da yozilmagan: {0}. Order'ni ochib to'ldiring (""Update"") — reja o'zi yangilanadi.",订单中未填写：{0}。请打开订单填写（“Update”）— 计划会自动更新。
 KZ haydovchi yaratishga ruxsat yo'q,无权创建 KZ 司机
+Truck Dispatch yaratish,创建货车调度
+2. Tasdiqlash,2. 提交
+3. Truck Dispatch (mashina),3. 货车调度（车辆）

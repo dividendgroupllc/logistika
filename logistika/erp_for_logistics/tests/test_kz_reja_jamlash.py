@@ -35,8 +35,8 @@ class TestKzRejaJamlash(base.TestKzReja):
 		self.assertAlmostEqual(doc.jami_tonna, 37)
 		self.assertAlmostEqual(doc.jami_kub, 111)
 		self.assertFalse(doc.kz_truck)
-		with self.assertRaises(frappe.ValidationError):
-			doc.submit()
+		doc.submit()  # 2026-12-11: mashinasiz tasdiqlanadi — Truck Dispatch keyin (test_kz_reja_tasdiq)
+		self.assertEqual(doc.holat, kz_reja.REJA)
 
 	def test_dispatch_attached_after_plan(self):
 		self.multi((10, 12, 15))

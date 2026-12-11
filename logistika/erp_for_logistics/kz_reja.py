@@ -330,6 +330,9 @@ def prepare_dispatch(td):
 		frappe.throw(_("Bu rejaga {0} KZ furasi allaqachon biriktirilgan ({1})").format(plan.kz_truck, plan.truck_dispatch))
 	if plan.docstatus == 1 and plan.kz_truck and plan.kz_truck != td.mashina_raqami:
 		frappe.throw(_("Reja tasdiqlangan — mashinani almashtirish uchun avval rejani bekor qiling"))
+	if plan.docstatus == 1 and not plan.kz_truck:  # 2026-12-11: tasdiqlangan rejaga keyin mashina
+		plan.kz_truck = td.mashina_raqami
+		kz_fura.assert_no_overlap(plan, _("Bu Order + KZ fura uchun ortish rejasi"))
 	orders = kz_fura.orders_of_rows(plan)
 	if not orders:
 		frappe.throw(_("Rejada yuk yo'q — avval rejaga yuk qo'shing"))
@@ -350,11 +353,14 @@ def attach_dispatch(td):
 		plan.flags.ignore_permissions = True
 		plan.save()
 	else:
+		# 2026-12-11: reja mashinasiz tasdiqlanadi — Truck Dispatch keyin biriktiriladi (KZ fura rejaga shundan).
 		tonna, kub = flt(td.tonna), flt(td.kub)
 		frappe.db.set_value(
 			DOCTYPE,
 			plan.name,
 			{
+				"truck_dispatch": plan.truck_dispatch or td.name,
+				"kz_truck": plan.kz_truck or td.mashina_raqami,
 				"kz_tonna": tonna,
 				"kz_kub": kub,
 				"toldirish_foiz": flt(flt(plan.jami_tonna) / tonna * 100, 1) if tonna else 0,
@@ -387,8 +393,9 @@ def _sync_dispatches(td, plan):
 
 
 def before_submit(doc):
-	if not doc.kz_truck:
-		frappe.throw(_("Rejani tasdiqlashdan oldin Truck Dispatch (KZ fura) biriktiring"))
+	"""2026-12-11: rejani tuzgan xodim mashinasiz tasdiqlaydi — Truck Dispatch'ni keyin boshqa xodim biriktiradi."""
+	if not doc.yuklar:
+		frappe.throw(_("Rejada yuk yo'q — avval rejaga yuk qo'shing"))
 
 
 def _set_departure(doc):
