@@ -64,6 +64,31 @@ class TestFuraRaqam(tq.LdQatorBase):
 		messages = " ".join(str(m) for m in frappe.get_message_log())
 		self.assertIn(self.driver, messages)
 
+	def test_merge_into_other_card_updates_plate(self):
+		"""2026-12-12 (prod: 鲁H155E5 → 鲁H166E5): karta boshqa kartaga birlashtirilsa (Rename + Merge) — fura qatorlari
+		yangi kartaga o'tadi; raqam nusxalari ham hamma hujjatda o'sha kartaning raqamiga almashadi."""
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier
+
+		self._load()
+		frappe.db.set_value("Supplier", self.driver, "xitoy_mashina_nomeri", tz.PLATE)
+		before = self._counts(tz.PLATE)
+		target = ensure_supplier("_T FR Birlashgan", frappe.db.get_value("Supplier", self.driver, "supplier_group"), plate=NEW)
+		plate = frappe.db.get_value("Supplier", target, "xitoy_mashina_nomeri")
+		frappe.rename_doc("Supplier", self.driver, target, merge=True, force=True)
+		self.assertEqual(self._counts(plate), before)
+		self.assertFalse(any(self._counts(tz.PLATE).values()))
+
+	def test_patch_aligns_rows_left_by_old_merge(self):
+		"""Avvalgi merge'dan qolgan holat: qator yangi kartada, raqami eski — patch kartadagi raqamga almashtiradi."""
+		from logistika.patches.v1_1 import haydovchi_raqam_moslash
+
+		self._load()
+		before = self._counts(tz.PLATE)
+		frappe.db.set_value("Supplier", self.driver, "xitoy_mashina_nomeri", NEW)  # hook'siz — merge natijasidek
+		haydovchi_raqam_moslash.execute()
+		self.assertEqual(self._counts(NEW), before)
+		self.assertFalse(any(self._counts(tz.PLATE).values()))
+
 	def test_name_change_updates_plate(self):
 		self._load()
 		frappe.db.set_value("Supplier", self.driver, {"xitoy_mashina_nomeri": tz.PLATE, "supplier_name": tz.PLATE})
@@ -98,6 +123,25 @@ class TestKzFuraRaqam(tq.LdQatorBase):
 		self.assertTrue(frappe.get_all("KZ Truck Loading", filters={"kz_truck": new}))
 		self.assertFalse(frappe.get_all("Xitoy Eksport Fura", filters={"fura": old, "order_detail": ["like", f"{self.order2.name}%"]}))
 		self.assertEqual(frappe.db.get_value("Xitoy Eksport Paketi", {"order": self.order2.name}, "kz_truck"), new)
+
+	def test_kz_card_merge_updates_plate(self):
+		"""2026-12-12: KZ haydovchi kartasi boshqa kartaga birlashtirilsa — Truck Dispatch va KZ hujjatlarida raqam
+		o'sha kartaning KZ raqamiga almashadi."""
+		from logistika.erp_for_logistics import quick_create
+		from logistika.erp_for_logistics.tests import test_tannarx as base
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier_group
+
+		ld = self._load()
+		frappe.db.set_single_value("Logistika Settings", "kz_haydovchi_supplier_group", ensure_supplier_group("_T KZ haydovchilar"))
+		kz_driver = quick_create.create_kz_driver("_T KZ Haydovchi", "Alisher", "+77010000001")
+		target = quick_create.create_kz_driver("_T KZ Haydovchi 2", "Alisher", "+77010000002")
+		frappe.db.set_value("Supplier", kz_driver, "kz_mashina_raqami", base.KZ_A)
+		frappe.db.set_value("Supplier", target, "kz_mashina_raqami", "_T 01240XLA")
+		td = frappe.db.get_value("Truck Dispatch", {"order": self.order2.name, "mashina_raqami": base.KZ_A})
+		frappe.db.set_value("Truck Dispatch", td, "haydovchi_ismi", kz_driver)
+		frappe.rename_doc("Supplier", kz_driver, target, merge=True, force=True)
+		self.assertEqual(frappe.db.get_value("Truck Dispatch", td, ["haydovchi_ismi", "mashina_raqami"]), (target, "_T 01240XLA"))
+		self.assertEqual(frappe.db.get_value("Logistic Documentation", ld.name, "kz_truck"), "_T 01240XLA")
 
 
 class TestPlateNormalize(FrappeTestCase):

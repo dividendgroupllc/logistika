@@ -2649,3 +2649,4 @@ Joylashuvni yozish,Записать местоположение
 {0} ta yuk qatori tortildi. Bu fura uchun ortish rejasi yo'q — ortilganini yozing,Подтянуто строк груза: {0}. Для этой фуры нет плана погрузки — укажите погруженное
 "{0} raqamli fura hujjatlarda bu kartaga emas, {1} kartasiga bog'langan — hujjatlardagi raqam o'zgarmadi. Raqamni o'sha kartada {2} ga tuzating (avval bu kartadagi raqamni o'chiring, raqam ikki kartada bo'lmaydi).","Фура с номером {0} в документах привязана не к этой карточке, а к карточке {1} — номер в документах не изменился. Исправьте номер на {2} в той карточке (сначала удалите номер в этой карточке — номер не может быть в двух карточках)."
 Raqam hujjatlarda o'zgarmadi,Номер в документах не изменился
+Xitoy fura (raqam yoki haydovchi nomi),Китайская фура (номер или имя водителя)

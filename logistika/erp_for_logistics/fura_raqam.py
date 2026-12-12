@@ -53,6 +53,31 @@ def on_supplier_update(doc, method=None):
 			rename(doc.name, old, new)
 
 
+def on_supplier_rename(doc, method=None, old=None, new=None, merge=False):
+	"""Karta qayta nomlansa yoki boshqa kartaga birlashtirilsa (2026-12-12, prod: 鲁H155E5 → 鲁H166E5 merge):
+	Frappe bog'lanishlarni (haydovchi) yangi kartaga o'tkazadi, lekin hujjatlardagi raqam nusxalari eskicha
+	qoladi. Xitoy kartasi — bitta mashina: unga bog'langan, raqami boshqa fura qatorlari kartadagi raqamga almashadi.
+	KZ kartasi — haydovchi (mashinasi o'zgargan bo'lishi mumkin): faqat birlashtirilgan eski kartaning KZ raqami
+	(merge'da eski karta after_rename'dan keyin o'chiriladi — hali o'qiladi)."""
+	align_plates(doc.name)
+	kz = (doc.get("kz_mashina_raqami") or "").strip()
+	old_kz = (frappe.db.get_value("Supplier", old, "kz_mashina_raqami") or "").strip() if merge and old else ""
+	if kz and old_kz and old_kz != kz:
+		rename_kz_plate(doc.name, old_kz, kz)
+
+
+def align_plates(driver):
+	"""Xitoy haydovchi kartasiga bog'langan fura qatorlarida raqam kartadagidan farq qilsa — kartadagiga almashtiradi."""
+	plate = (frappe.db.get_value("Supplier", driver, "xitoy_mashina_nomeri") or "").strip()
+	if not plate:
+		return
+	rows = frappe.get_all(
+		FURA, filters={"parenttype": "Order Detail", "xitoy_haydovchi": driver, "xitoy_mashina_nomeri": ["!=", plate]}, pluck="xitoy_mashina_nomeri"
+	)
+	for old_plate in dict.fromkeys(r for r in rows if r):
+		rename_plate(driver, old_plate, plate)
+
+
 def rename_kz_plate(driver, old, new):
 	"""KZ fura raqami tuzatildi (KZ haydovchi kartasi): shu haydovchili Truck Dispatch'lar Order'lari
 	bo'yicha hamma KZ fura nusxasi — Truck Dispatch, KZ ortish rejasi, KZ ortish, Peregruz, LD, KZ

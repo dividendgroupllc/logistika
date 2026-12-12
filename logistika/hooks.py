@@ -249,6 +249,8 @@ doc_events = {
 		],
 		# Mashina raqami tuzatilsa — bog'langan hujjatlarda ham (2026-12-03).
 		"on_update": "logistika.erp_for_logistics.fura_raqam.on_supplier_update",
+		# Karta boshqa kartaga birlashtirilsa (Rename + Merge) — raqam ham o'sha kartanikiga (2026-12-12).
+		"after_rename": "logistika.erp_for_logistics.fura_raqam.on_supplier_rename",
 	},
 	"Account": {
 		# Yangi hisob qo'shilganda yoki nomi o'zgartirilganda, Chart of Accounts'ning

@@ -128,3 +128,35 @@ class WarehouseIntake(Document):
 def _factory_delivered(order_detail):
 	order = frappe.db.get_value("Order Detail", order_detail, "order")
 	return bool(order and frappe.db.get_value("Order", order, "zavod_yetkazadi"))
+
+
+@frappe.whitelist()
+def fura_qidiruv(q):
+	"""Ro'yxatdagi "Xitoy fura" filtri (2026-12-12): matn bilan topilgan fura raqamlari — raqamning bir qismi
+	yoki haydovchi kartasining nomi (oxirgi paytda raqam karta nomiga yozilgan, fura qatorida esa kartadagi
+	raqam turadi)."""
+	if not frappe.has_permission("Warehouse Intake", "read"):
+		frappe.throw(_("Ruxsat yo'q"), frappe.PermissionError)
+	q = (q or "").strip()
+	if not q:
+		return []
+	likes = {f"%{v}%" for v in (q, q.replace(" ", "").replace("-", "")) if v}
+	plates = set()
+	for like in likes:
+		plates.update(frappe.get_all("Warehouse Intake", filters={"fura": ["like", like]}, pluck="fura", distinct=True))
+	group = frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group")
+	cards = frappe.get_all(
+		"Supplier",
+		filters={"supplier_group": group} if group else {},
+		or_filters=[["name", "like", f"%{q}%"], ["supplier_name", "like", f"%{q}%"]],
+		fields=["name", "xitoy_mashina_nomeri"],
+		limit=200,
+	)
+	plates.update(c.xitoy_mashina_nomeri for c in cards)
+	if cards:
+		plates.update(
+			frappe.get_all(
+				"Order Detail Fura", filters={"xitoy_haydovchi": ["in", [c.name for c in cards]]}, pluck="xitoy_mashina_nomeri", distinct=True
+			)
+		)
+	return sorted(p for p in plates if p)

@@ -18,6 +18,8 @@
   "pekin_import_html",
   "pekin_list",
   "sec_pekin_jami",
+  "jami_joy",
+  "cb_pekin_joy",
   "jami_tonna",
   "cb_pekin",
   "jami_kub"
@@ -114,6 +116,17 @@
    "fieldtype": "Section Break"
   },
   {
+   "fieldname": "jami_joy",
+   "fieldtype": "Float",
+   "label": "Jami joy",
+   "read_only": 1,
+   "precision": "0"
+  },
+  {
+   "fieldname": "cb_pekin_joy",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "jami_tonna",
    "fieldtype": "Float",
    "in_list_view": 1,
@@ -134,7 +147,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-12 08:14:22.098363",
+ "modified": "2026-12-12 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Ichki Deklaratsiya",
