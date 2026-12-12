@@ -29,3 +29,4 @@ class KZOrtishRejasi(Document):
 	def on_cancel(self):
 		if self.kz_truck_loading and frappe.db.get_value("KZ Truck Loading", self.kz_truck_loading, "docstatus") == 1:
 			frappe.throw(_("Reja bo'yicha ortilgan ({0}) — avval KZ Truck Loading'ni bekor qiling").format(self.kz_truck_loading))
+		kz_reja.release_dispatches(self)

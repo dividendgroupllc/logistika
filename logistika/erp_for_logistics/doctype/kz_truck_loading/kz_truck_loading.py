@@ -11,6 +11,14 @@ from logistika.erp_for_logistics.doctype.xitoy_eksport_hujjati import xitoy_eksp
 
 
 class KZTruckLoading(Document):
+	def _validate_links(self):
+		# 2026-12-12 (prod KZL-2026-00041): bekor qilingan ortish Amend qilinsa, nusxada bekor qilingan reja havolasi
+		# qoladi va Frappe validate'dan oldin "Cannot link cancelled document" beradi — havola tashlanadi,
+		# validate amaldagi rejani (amend) o'zi qo'yadi.
+		if self.ortish_rejasi and frappe.db.get_value("KZ Ortish Rejasi", self.ortish_rejasi, "docstatus") == 2:
+			self.ortish_rejasi = None
+		super()._validate_links()
+
 	def before_validate(self):
 		xodimlar.fill_employee(self, "masul_xodim")
 

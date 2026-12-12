@@ -154,6 +154,7 @@ function pull_loads(frm) {
 					});
 				});
 			frm.refresh_field("yuklar");
+			update_jami_joy(frm);
 			frm.dirty();
 			const planned = frm.doc.yuklar.some((row) => flt(row.reja));
 			frappe.show_alert(
@@ -208,3 +209,15 @@ function set_china_truck_options(frm) {
 		});
 }
 
+
+// Pastdagi "Jami joy" (2026-12-12): ortilgan joy (shtuk) yig'indisi — qator o'zgarganda darhol yangilanadi (saqlanganda server ham hisoblaydi).
+function update_jami_joy(frm) {
+	if (frm.doc.docstatus !== 0) return;
+	const jami = (frm.doc.yuklar || []).reduce((s, r) => s + flt(r.fakt_ortilgan), 0);
+	if (flt(frm.doc.jami_joy) !== jami) frm.set_value("jami_joy", jami);
+}
+
+frappe.ui.form.on("KZ Load Item", {
+	fakt_ortilgan: (frm) => update_jami_joy(frm),
+	yuklar_remove: (frm) => update_jami_joy(frm),
+});

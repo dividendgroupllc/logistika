@@ -19,6 +19,7 @@
   "ombor",
   "yuklar",
   "sec_jami",
+  "jami_joy",
   "jami_kub",
   "jami_tonna",
   "sec_tarozi",
@@ -123,6 +124,14 @@
    "fieldname": "sec_jami",
    "fieldtype": "Section Break",
    "label": "Jami"
+  },
+  {
+   "description": "Ortilgan joy (karobka/pallet/qop) yig'indisi",
+   "fieldname": "jami_joy",
+   "fieldtype": "Float",
+   "label": "Jami joy",
+   "precision": "0",
+   "read_only": 1
   },
   {
    "fieldname": "jami_kub",
@@ -345,7 +354,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-12 18:00:00.000000",
+ "modified": "2026-12-12 13:50:27.496809",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Truck Loading",

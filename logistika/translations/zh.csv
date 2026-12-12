@@ -2658,3 +2658,8 @@ Jarayonda tashlab ketilgan qadami bor Order'lar,流程中有遗漏步骤的订�
 Muammolar,问题
 {0} ta muammo,{0} 个问题
 Jami dona (shtuk),总数量（件）
+Ortilgan joy (karobka/pallet/qop) yig'indisi,已装件数合计（箱/托盘/袋）
+Shu KZ fura reysi — hamma yuk (reja {0}),该哈萨克车辆本趟全部货物（计划 {0}）
+Shu KZ fura reysi — hamma yuk,该哈萨克车辆本趟全部货物
+"{0} ta Order, {1} ta Xitoy fura",{0} 个订单，{1} 辆中国车
+shu hujjat,本单据

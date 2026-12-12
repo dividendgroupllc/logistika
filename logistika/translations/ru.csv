@@ -2675,3 +2675,8 @@ Jarayonda tashlab ketilgan qadami bor Order'lar,Заказы с пропущен
 Muammolar,Проблемы
 {0} ta muammo,{0} проблем(ы)
 Jami dona (shtuk),Всего штук
+Ortilgan joy (karobka/pallet/qop) yig'indisi,Сумма погруженных мест (коробки/паллеты/мешки)
+Shu KZ fura reysi — hamma yuk (reja {0}),Рейс этой KZ фуры — весь груз (план {0})
+Shu KZ fura reysi — hamma yuk,Рейс этой KZ фуры — весь груз
+"{0} ta Order, {1} ta Xitoy fura","{0} заказ(ов), {1} китайских фур"
+shu hujjat,этот документ

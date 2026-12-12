@@ -29,6 +29,7 @@ frappe.ui.form.on("Truck Dispatch", {
 	refresh(frm) {
 		logistika.quick_create.attach(frm, "haydovchi_ismi", "kz_haydovchi");
 		render_order_cargo(frm);
+		render_reys(frm); // shu KZ fura reysining hamma yuki (2026-12-12)
 		if (frm.doc.ortish_rejasi) {
 			if (frm.is_new() && !frm.doc.order) frm.trigger("ortish_rejasi");
 			frm.set_intro(__("Bu mashina {0} rejasiga biriktirilgan: Xitoy furalar rejadan olinadi, haydovchi va mashina rejadagi hamma mijozlarga o'zi yoziladi", [frappe.utils.escape_html(frm.doc.ortish_rejasi)]), "blue");
@@ -172,5 +173,39 @@ function pick_china_trucks(frm) {
 		}
 		draw();
 		d.show();
+	});
+}
+
+// Bitta KZ fura reysi — hamma yuk (2026-12-12): bir KZ furada bir nechta Order (bir mijozning ikki zakazi ham) bo'lsa,
+// Truck Dispatch har Order uchun alohida — shu yerda reysning hamma Order'i, Xitoy furasi va yuki, boshqa Truck Dispatch'lar.
+function render_reys(frm) {
+	frm.dashboard.parent.find(".td-reys").remove();
+	if (frm.is_new() || !frm.doc.mashina_raqami) return;
+	frappe.call({ method: "logistika.erp_for_logistics.kz_reja.reys", args: { td_name: frm.doc.name } }).then((r) => {
+		const d = r.message || {};
+		const rows = d.yuklar || [];
+		frm.dashboard.parent.find(".td-reys").remove();
+		if (!rows.length) return;
+		const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+		const link = (dt, name) => (name ? `<a href="/app/${frappe.router.slug(dt)}/${encodeURIComponent(name)}">${esc(name)}</a>` : "—");
+		const n = (v, p = 3) => format_number(v || 0, null, p);
+		const orders = [...new Set(rows.map((x) => x.order))];
+		const body = `<table class="table table-bordered table-sm" style="margin: 0;">
+			<thead><tr><th>${__("Order")}</th><th>${__("Xitoy fura")}</th><th class="text-right">${__("Joy")}</th>
+				<th class="text-right">${__("Tonna")}</th><th class="text-right">${__("Kub")}</th><th>${__("Truck Dispatch")}</th></tr></thead>
+			<tbody>${rows
+				.map(
+					(x) => `<tr${x.td === frm.doc.name ? ' style="font-weight: 600;"' : ""}><td>${link("Order", x.order)}</td><td>${esc(x.china_truck)}</td>
+					<td class="text-right">${x.joy ? n(x.joy, 0) : "—"}</td><td class="text-right">${n(x.tonna)}</td><td class="text-right">${n(x.kub)}</td>
+					<td>${x.td === frm.doc.name ? `${esc(x.td)} (${__("shu hujjat")})` : link("Truck Dispatch", x.td)}</td></tr>`
+				)
+				.join("")}</tbody>
+			<tfoot><tr><th colspan="3">${__("Jami")} · ${__("{0} ta Order, {1} ta Xitoy fura", [orders.length, rows.length])}</th>
+				<th class="text-right">${n(d.jami_tonna)}</th><th class="text-right">${n(d.jami_kub)}</th>
+				<th>${d.toldirish != null ? `${__("To'lishi")}: ${n(d.toldirish, 1)}%` : ""}${d.toldirish_kub != null ? ` · ${n(d.toldirish_kub, 1)}% ${__("kub")}` : ""}</th></tr></tfoot>
+		</table>`;
+		const title = d.reja ? __("Shu KZ fura reysi — hamma yuk (reja {0})", [d.reja]) : __("Shu KZ fura reysi — hamma yuk");
+		frm.dashboard.add_section(body, title, "td-reys");
+		frm.dashboard.show();
 	});
 }

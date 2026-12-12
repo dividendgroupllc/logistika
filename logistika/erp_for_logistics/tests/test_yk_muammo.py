@@ -59,6 +59,27 @@ class TestYkMuammo(base.TestYuklarKuzatuvi):
 	def test_factory_row_has_no_problems(self):
 		self.assertEqual(self.row()["muammolar"], [])
 
+	def test_partly_loaded_truck_still_shows_planned_kz_truck(self):
+		"""2026-12-12 (prod AQ3060): Xitoy fura yukining bir qismi bir KZ furaga ortilgan, qolgani boshqa KZ furaga rejada —
+		rejadagi KZ fura ham ko'rinadi va yuk "yetkazildi" bo'lib qolmaydi (bir qismi hali omborda)."""
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -9), fakt_kelish_sanasi=add_days(today(), -7))
+		self.intake()
+		self.load_kz()
+		self.documents()
+		self.transit(fakt_yetib_borgan=add_days(today(), -1))  # ortilgan qismi yetib bordi
+		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": "_T YK KZ2", "xitoy_furalar": [{"china_truck": base.PLATE}]}, docstatus=0)
+		r = self.row()
+		self.assertEqual([(k["truck"], k["reja"]) for k in r["kz"]], [(KZ, False), ("_T YK KZ2", True)])
+		self.assertEqual(r["bosqich"], "omborda")
+
+	def test_general_dispatch_not_added_to_loaded_row(self):
+		"""Aniq Xitoy furalar biriktirilmagan (umumiy) Truck Dispatch ortilgan qatorga qo'shilmaydi."""
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -5), fakt_kelish_sanasi=add_days(today(), -3))
+		self.intake()
+		self.load_kz()
+		raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": "_T YK KZ3"}, docstatus=0)
+		self.assertEqual([k["truck"] for k in self.row()["kz"]], [KZ])
+
 	def test_page_filters_problems_and_links_documents(self):
 		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
 		self.assertIn('data-stage="muammo"', js)

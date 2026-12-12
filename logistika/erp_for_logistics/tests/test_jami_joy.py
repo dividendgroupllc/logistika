@@ -46,3 +46,14 @@ class TestJamiJoy(FrappeTestCase):
 		self.assertEqual((f.fieldtype, f.read_only), ("Int", 0))
 		self.assertIn("paddon_soni", omborchi.EDIT["Warehouse Intake"][0])
 		self.assertIn('count: "paddon_soni"', _js("page", "omborchi", "omborchi.js"))
+
+	def test_kz_loading_total_pieces(self):
+		"""KZ Truck Loading (2026-12-12): pastdagi "Jami"da ortilgan joy (shtuk) yig'indisi — tonna/kub yonida."""
+		doc = frappe.new_doc("KZ Truck Loading")
+		for fakt in (30, 12):
+			doc.append("yuklar", {"part_name": "_T", "fakt_ortilgan": fakt, "quantity": 50, "net_weight": 1000, "volume_cbm": 5})
+		ombor_tarozi.validate_loading(doc)
+		self.assertEqual(doc.jami_joy, 42)
+		f = frappe.get_meta("KZ Truck Loading").get_field("jami_joy")
+		self.assertTrue(f.read_only)
+		self.assertIn('frm.set_value("jami_joy"', _js("doctype", "kz_truck_loading", "kz_truck_loading.js"))

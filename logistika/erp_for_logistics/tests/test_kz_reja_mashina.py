@@ -68,6 +68,85 @@ class TestKzRejaMashina(base.TestKzReja):
 		self.assertAlmostEqual(sibling.toldirish_foiz, 60, 1)
 		self.assertAlmostEqual(plan.reload().toldirish_foiz, 60, 1)
 
+	def test_cancel_and_amend_moves_dispatch_to_new_plan(self):
+		"""2026-12-12 (prod TD-2026-00048): reja bekor qilinib amend qilinsa — Truck Dispatch'lar bekor qilingan rejada
+		qolmaydi: bekor qilinganda havola tozalanadi, yangi (amend) reja ularni o'ziga oladi."""
+		plan = self.mixed_plan()
+		td = self.dispatch_for(plan)
+		sibling = frappe.db.get_value(TD, {"order": self.order2.name, "mashina_raqami": base.KZ_A})
+		plan.reload().submit()
+		plan.cancel()
+		self.assertEqual([frappe.db.get_value(TD, n, "ortish_rejasi") for n in (td.name, sibling)], [None, None])
+		frappe.get_doc(TD, td.name).save(ignore_permissions=True)  # bekor qilingan rejaga bog'lanib qolmagan — saqlanadi
+		amended = frappe.copy_doc(plan)
+		amended.amended_from = plan.name
+		for d in [amended, *amended.get_all_children()]:
+			d.docstatus = 0  # Amend tugmasidagidek
+		amended.insert(ignore_permissions=True)
+		self.assertEqual(amended.truck_dispatch, td.name)
+		self.assertEqual([frappe.db.get_value(TD, n, "ortish_rejasi") for n in (td.name, sibling)], [amended.name, amended.name])
+
+	def test_amended_loading_follows_amended_plan(self):
+		"""2026-12-12 (prod KZL-2026-00041 + KOR-2026-00013 birga bekor qilingan, reja amend qilingan): bekor qilingan
+		ortish amend qilinsa — nusxadagi bekor qilingan reja havolasi "Cannot link cancelled document" bermaydi,
+		yangi ortish amaldagi (amend) rejaga bog'lanadi."""
+		plan = self.mixed_plan()
+		self.dispatch_for(plan)
+		plan.reload().submit()
+		pulled = ombor_ledger.pull_for_kz_loading(None, base.KZ_A)
+		kzl = frappe.get_doc(
+			{"doctype": "KZ Truck Loading", "sana": today(), "kz_truck": base.KZ_A, "yuklar": [{**r, "fakt_ortilgan": r["reja"]} for r in pulled]}
+		).insert(ignore_permissions=True)
+		self.assertEqual(kzl.ortish_rejasi, plan.name)
+		kzl.submit()
+		kzl.cancel()
+		plan.reload().cancel()
+		amended = frappe.copy_doc(plan)
+		amended.amended_from = plan.name
+		for d in [amended, *amended.get_all_children()]:
+			d.docstatus = 0
+		amended.insert(ignore_permissions=True).submit()
+		again = frappe.copy_doc(kzl)  # Amend tugmasidagidek: ortish_rejasi ham nusxalanadi
+		again.amended_from = kzl.name
+		for d in [again, *again.get_all_children()]:
+			d.docstatus = 0
+		again.insert(ignore_permissions=True)
+		self.assertEqual(again.ortish_rejasi, amended.name)
+
+	def test_patch_moves_dispatch_off_cancelled_plan(self):
+		"""Prod'dagi eski holat: TD bekor qilingan rejada, amend qilingani bor — patch amaldagi rejaga o'tkazadi."""
+		from logistika.patches.v1_1 import td_bekor_reja
+
+		plan = self.mixed_plan()
+		td = self.dispatch_for(plan)
+		plan.reload().submit()
+		frappe.db.set_value(KOR, plan.name, "docstatus", 2)  # eski kod: havola tozalanmagan
+		amended = frappe.copy_doc(plan)
+		amended.amended_from = plan.name
+		for d in [amended, *amended.get_all_children()]:
+			d.docstatus = 0
+		amended.flags.from_dispatch = True  # on_update'dagi sinxronlashsiz — eski holatdagidek
+		amended.insert(ignore_permissions=True)
+		frappe.db.set_value(TD, td.name, "ortish_rejasi", plan.name)
+		td_bekor_reja.execute()
+		self.assertEqual(frappe.db.get_value(TD, td.name, "ortish_rejasi"), amended.name)
+
+	def test_dispatch_shows_whole_kz_trip(self):
+		"""2026-12-12: bitta KZ furada bir nechta Order (bir mijozning ikki zakazi ham) — har Truck Dispatch'da shu reysning
+		hamma yuki: barcha Order'lar, Xitoy furalar va boshqa Truck Dispatch'lar."""
+		plan = self.mixed_plan()
+		td = self.dispatch_for(plan)
+		sibling = frappe.db.get_value(TD, {"order": self.order2.name, "mashina_raqami": base.KZ_A})
+		for name in (td.name, sibling):
+			r = kz_reja.reys(name)
+			self.assertEqual(r["reja"], plan.name)
+			self.assertEqual({(x["order"], x["china_truck"]) for x in r["yuklar"]}, {(self.order.name, base.base.PLATE), (self.order2.name, ROAD)})
+			self.assertEqual({x["td"] for x in r["yuklar"]}, {td.name, sibling})
+			self.assertAlmostEqual(r["jami_tonna"], 28, 3)
+			self.assertAlmostEqual(r["toldirish"], 93.3, 1)
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "truck_dispatch", "truck_dispatch.js")).read()
+		self.assertIn("logistika.erp_for_logistics.kz_reja.reys", js)
+
 	def test_cargo_list_shows_warehouse_and_delivery_address(self):  # 2026-12-09
 		frappe.db.set_value("Order", self.order2.name, "yetkazish_manzili", "Olmaota, Alatau")
 		frappe.db.set_value("Order", self.order.name, "yetkazish_manzili", None)  # manzili yozilmagan eski Order

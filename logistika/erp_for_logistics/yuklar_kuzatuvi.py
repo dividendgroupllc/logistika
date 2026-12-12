@@ -228,11 +228,14 @@ def rows(include_delivered=1):
 		o = orders[d.order]
 		plate = t.xitoy_mashina_nomeri or ""
 		kz_trucks = loaded.get((d.name, plate), [])
-		planned = not kz_trucks
-		if planned:
-			kz_trucks = kz_trucks_for_plate(assigned.get(d.order, {}), plate)
+		if kz_trucks:
+			# 2026-12-12 (prod AQ3060): yukning bir qismi ortilgan, qolgani boshqa KZ furaga rejada — shu Xitoy furaga aniq
+			# biriktirilgan, hali ortilmagan KZ furalar ham (umumiy Truck Dispatch — yo'q, u hamma qatorga tegishli).
+			extra = [kt for kt, plates in assigned.get(d.order, {}).items() if plates and plate in plates and kt not in kz_trucks]
+		else:
+			extra = kz_trucks_for_plate(assigned.get(d.order, {}), plate)
 		kz = []
-		for truck in kz_trucks:
+		for truck, planned in [(kt, False) for kt in kz_trucks] + [(kt, True) for kt in extra]:
 			doc = ld.get((d.order, truck)) or frappe._dict()
 			tr = transits.get((d.order, truck)) or frappe._dict()
 			point = kz_track.get(tr.name) if tr.name else None
@@ -417,7 +420,11 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 	qayerda["joy_sana"] = point.sana if point else None
 
 	loaded = [k for k in kz if not k["reja"]]
-	if loaded and all(k["fakt"] for k in loaded):
+	# Rejadagi, hali yo'lga chiqmagan KZ fura bor — yukning bir qismi omborda, "yetkazildi" emas (2026-12-12).
+	kutmoqda = any(k["reja"] and not _ketdi(k) for k in kz)
+	if loaded and all(k["fakt"] for k in loaded) and kutmoqda and t.fakt_kelish_sanasi:
+		bosqich = "omborda"  # ortilgan qismi yetib bordi, qolgani omborda rejada
+	elif loaded and all(k["fakt"] for k in loaded):
 		bosqich = "yetkazildi"
 	elif any(k["chiqdi"] or k["holati"] == "Yo'lda" for k in loaded):
 		bosqich = "kz_yolda"

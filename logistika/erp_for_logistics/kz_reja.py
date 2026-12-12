@@ -396,7 +396,18 @@ def attach_dispatch(td):
 		)
 
 
+def release_dispatches(plan):
+	"""Reja bekor qilindi (2026-12-12, prod TD-2026-00048): Truck Dispatch'lar bekor qilingan rejaga bog'lanib qolmasin —
+	havola tozalanadi (aks holda Truck Dispatch saqlanmaydi); amend qilingan yangi reja ularni o'ziga oladi."""
+	for name in frappe.get_all(TD, filters={"ortish_rejasi": plan.name}, pluck="name"):
+		frappe.db.set_value(TD, name, "ortish_rejasi", None)
+
+
 def _sync_dispatches(td, plan):
+	# Amend qilingan reja (2026-12-12): asosiy Truck Dispatch bo'sh yoki bekor qilingan rejada turgan bo'lsa — shu rejaga.
+	if td.ortish_rejasi != plan.name and (not td.ortish_rejasi or frappe.db.get_value(DOCTYPE, td.ortish_rejasi, "docstatus") == 2):
+		frappe.db.set_value(TD, td.name, "ortish_rejasi", plan.name)
+		td.ortish_rejasi = plan.name
 	shared = {f: td.get(f) for f in SHARED_TD_FIELDS}
 	keep = {td.name}
 	for order in kz_fura.orders_of_rows(plan):
@@ -482,3 +493,38 @@ def on_loading_cancel(loading):
 			name,
 			{"holat": REJA, "kz_truck_loading": None, "fakt_tonna": 0, "reja_farq": 0, "tarozi_yuk_vazni": 0, "tarozi_farq": 0, "tarozi_farq_tonna": 0},
 		)
+
+
+@frappe.whitelist()
+def reys(td_name):
+	"""Bitta KZ fura reysi — hamma yuk (2026-12-12): bir KZ furada bir nechta Order (bir mijozning ikki zakazi ham) bo'lsa,
+	Truck Dispatch har Order uchun alohida, lekin har birida shu reysning hamma Order'i, Xitoy furasi va yuki ko'rinadi.
+	Reja bo'lsa — rejadagi yuk, bo'lmasa — shu KZ furaning joriy reysidagi Truck Dispatch'lar."""
+	td = frappe.get_doc(TD, td_name)
+	td.check_permission("read")
+	agg, plan = {}, None
+
+	def add(order, od, plate, joy, tonna, kub, td_of):
+		x = agg.setdefault((order, plate), {"order": order, "order_detail": od, "china_truck": plate, "joy": 0, "tonna": 0, "kub": 0, "td": td_of})
+		x["joy"], x["tonna"], x["kub"] = flt(x["joy"] + flt(joy), 3), flt(x["tonna"] + flt(tonna), 3), flt(x["kub"] + flt(kub), 3)
+
+	if td.ortish_rejasi and frappe.db.get_value(DOCTYPE, td.ortish_rejasi, "docstatus") in (0, 1):  # bekor qilingan reja o'qilmaydi
+		plan = frappe.get_doc(DOCTYPE, td.ortish_rejasi)
+		od_order = dict(frappe.get_all("Order Detail", filters={"name": ["in", [r.order for r in plan.yuklar] or [""]]}, fields=["name", "order"], as_list=True))
+		tds = dict(frappe.get_all(TD, filters={"ortish_rejasi": plan.name}, fields=["order", "name"], as_list=True))
+		for r in plan.yuklar:
+			order = od_order.get(r.order)
+			add(order, r.order, r.china_truck, r.reja_miqdor, r.tonna, r.kub, tds.get(order))
+	else:
+		orders = kz_fura.active_orders(td.mashina_raqami) if td.mashina_raqami else []
+		orders = list(dict.fromkeys([td.order, *orders])) if td.order else orders
+		for t in frappe.get_all(TD, filters={"mashina_raqami": td.mashina_raqami or td.name, "order": ["in", orders or [""]]}, fields=["name", "order"]) or [td]:
+			for r in frappe.get_all("Truck Dispatch Fura", filters={"parent": t.name, "parenttype": TD}, fields=["order_detail", "china_truck", "tonna", "kub"], order_by="idx asc"):
+				add(t.order, r.order_detail, r.china_truck, 0, r.tonna, r.kub, t.name)
+	rows = list(agg.values())
+	jami_t, jami_k = flt(sum(r["tonna"] for r in rows), 3), flt(sum(r["kub"] for r in rows), 3)
+	return {
+		"kz_truck": td.mashina_raqami, "reja": plan.name if plan else None, "yuklar": rows, "jami_tonna": jami_t, "jami_kub": jami_k,
+		"toldirish": flt(jami_t / flt(td.tonna) * 100, 1) if flt(td.tonna) else None,
+		"toldirish_kub": flt(jami_k / flt(td.kub) * 100, 1) if flt(td.kub) else None,
+	}

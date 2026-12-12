@@ -93,6 +93,7 @@ def validate_loading(doc):
 	# Sarlavhadagi "Jami" — qatorlar yig'indisi (2026-12-11, prod KZL-2026-00039: 0 qolardi).
 	doc.jami_tonna = flt(sum(flt(r.tonna) for r in doc.get("yuklar") or []), 3)
 	doc.jami_kub = flt(sum(flt(r.kub) for r in doc.get("yuklar") or []), 3)
+	doc.jami_joy = flt(sum(flt(r.fakt_ortilgan) for r in doc.get("yuklar") or []), 3)  # ortilgan joy (shtuk) (2026-12-12)
 	doc.tarozi_yuk_vazni = flt(doc.chiqish_vazn) - flt(doc.bosh_vazn) if flt(doc.chiqish_vazn) and flt(doc.bosh_vazn) else 0
 	if flt(doc.chiqish_vazn) and flt(doc.bosh_vazn) and flt(doc.chiqish_vazn) <= flt(doc.bosh_vazn):
 		frappe.throw(_("Chiqish vazni bo'sh fura vaznidan katta bo'lishi kerak"))
