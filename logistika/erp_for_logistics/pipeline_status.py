@@ -29,15 +29,17 @@ def resolve_order_details_for_kz_truck(order, kz_truck):
 	"""Logistic Documentation / KZ Transit'da faqat `order` (mijoz Order'i) va `kz_truck`
 	bor — shu KZ furaga yuk ortilgan Order Detail'larni submit qilingan KZ Truck
 	Loading / Peregruz qatorlaridan (qator `order` = Order Detail) yig'adi."""
-	if not order or not kz_truck:
-		return []
 	from logistika.erp_for_logistics import kz_fura
+	from logistika.erp_for_logistics.ld_order import as_list
 
+	orders = as_list(order)  # LD'da bir nechta Order bo'lishi mumkin (2026-12-12)
+	if not orders or not kz_truck:
+		return []
 	# Bitta KZ furada bir nechta mijoz bo'lishi mumkin (2026-12-01) — faqat shu Order'ning qatorlari.
-	own = set(frappe.get_all("Order Detail", filters={"order": order}, pluck="name"))
+	own = set(frappe.get_all("Order Detail", filters={"order": ["in", orders]}, pluck="name"))
 	names = set()
 	for parent_doctype, child_doctype in ((kz_fura.KZL, "KZ Load Item"), (kz_fura.PEREGRUZ, "Peregruz Item")):
-		parents = kz_fura.names(parent_doctype, order, kz_truck)
+		parents = list(dict.fromkeys(p for o in orders for p in kz_fura.names(parent_doctype, o, kz_truck)))
 		if parents:
 			names.update(
 				od

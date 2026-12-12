@@ -113,6 +113,35 @@ class TestKzRejaMashina(base.TestKzReja):
 		again.insert(ignore_permissions=True)
 		self.assertEqual(again.ortish_rejasi, amended.name)
 
+	def test_plan_row_shows_factory(self):
+		"""2026-12-12: reja qatorida Xitoy fura va mahsulot oralig'ida — qaysi zavoddan (pekin list "Zavod")."""
+		decl = frappe.db.get_value("Ichki Deklaratsiya", {"order_detail": self.od2.name}, "name")
+		frappe.db.set_value("Ichki Deklaratsiya", decl, "xitoy_postavshik", self.order.kliyent)
+		self.assertEqual(self.groups()[(self.od2.name, ROAD)]["rows"][0]["zavod"], self.order.kliyent)  # saqlashdan oldin ham
+		plan = self.mixed_plan()
+		self.assertEqual([r.zavod for r in plan.yuklar if r.china_truck == ROAD], [self.order.kliyent])
+		meta = frappe.get_meta("KZ Ortish Rejasi Item")
+		order = [f.fieldname for f in meta.fields]
+		self.assertEqual(order.index("zavod"), order.index("china_truck") + 1)
+		self.assertEqual(order.index("part_name"), order.index("zavod") + 1)
+		self.assertTrue(meta.get_field("zavod").in_list_view)
+		self.assertLessEqual(sum(f.columns or 1 for f in meta.fields if f.in_list_view), 10)  # jadvalda hammasi ko'rinsin
+
+	def test_empty_row_not_kept_above_cargo(self):
+		"""2026-12-12: yangi rejada Frappe majburiy jadvalga bo'sh qator qo'yadi — yuk qo'shilganda u tepada qolib,
+		saqlashda "1-qator: miqdorni kiriting" berardi. Bo'sh qator tashlanadi (formada ham, serverda ham)."""
+		rows = self.groups()[(self.od1.name, base.base.PLATE)]["rows"]
+		doc = frappe.new_doc("KZ Ortish Rejasi")
+		doc.sana = today()
+		doc.append("yuklar", {})
+		for r in rows:
+			doc.append("yuklar", r)
+		doc.insert(ignore_permissions=True)
+		self.assertEqual([r.order for r in doc.yuklar], [self.od1.name] * len(rows))
+		self.assertEqual(doc.yuklar[0].idx, 1)
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "kz_ortish_rejasi", "kz_ortish_rejasi.js")).read()
+		self.assertIn("drop_empty_rows(frm);", js)
+
 	def test_patch_moves_dispatch_off_cancelled_plan(self):
 		"""Prod'dagi eski holat: TD bekor qilingan rejada, amend qilingani bor — patch amaldagi rejaga o'tkazadi."""
 		from logistika.patches.v1_1 import td_bekor_reja

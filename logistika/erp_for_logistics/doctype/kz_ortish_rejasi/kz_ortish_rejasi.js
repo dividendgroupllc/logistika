@@ -173,6 +173,7 @@ function add_cargo(frm) {
 					frappe.msgprint(__("Kamida bitta yukni belgilang"));
 					return;
 				}
+				drop_empty_rows(frm);
 				picked.forEach((g) => g.rows.forEach((row) => frm.add_child("yuklar", row)));
 				frm.refresh_field("yuklar");
 				recompute(frm);
@@ -205,4 +206,13 @@ function add_cargo(frm) {
 		total();
 		d.show();
 	});
+}
+
+// 2026-12-12: yangi rejada Frappe majburiy jadvalga bitta bo'sh qator qo'yadi — yuk qo'shilganda u tepada qolmasin.
+function drop_empty_rows(frm) {
+	const empty = (frm.doc.yuklar || []).filter((r) => !r.order && !r.part_name && !flt(r.reja_miqdor));
+	if (!empty.length) return;
+	empty.forEach((r) => frappe.model.clear_doc(r.doctype, r.name));
+	frm.doc.yuklar = (frm.doc.yuklar || []).filter((r) => !empty.includes(r));
+	frm.doc.yuklar.forEach((r, i) => (r.idx = i + 1));
 }

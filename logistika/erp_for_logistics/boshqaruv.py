@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 
-from logistika.erp_for_logistics import furalar
+from logistika.erp_for_logistics import furalar, ld_order
 from logistika.erp_for_logistics.xarajat_guruhlari import GROUPS
 from logistika.mini_app.stages import STAGE_LABELS, customer_stage
 
@@ -288,7 +288,7 @@ def buyurtma(name):
 		],
 		"docs": {
 			"xeh": frappe.get_all("Xitoy Eksport Hujjati", filters={"order": name}, fields=["name", "status"]),
-			"ld": frappe.get_all("Logistic Documentation", filters={"order": name}, fields=["name", "status", "kz_truck"]),
+			"ld": frappe.get_all("Logistic Documentation", filters={"name": ["in", ld_order.names(name) or [""]]}, fields=["name", "status", "kz_truck"]),
 			"ichki_deklaratsiya": frappe.db.count("Ichki Deklaratsiya", {"order": name}),
 			"kz_transit": frappe.get_all("KZ Transit", filters={"order": name}, fields=["name", "kz_truck", "holati"]),
 		},

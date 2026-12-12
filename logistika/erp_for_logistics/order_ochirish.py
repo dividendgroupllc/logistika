@@ -13,6 +13,7 @@
 import frappe
 from frappe import _
 
+from logistika.erp_for_logistics import ld_order
 from logistika.erp_for_logistics.tozalash import _remove_from_disk
 
 ROLE = "System Manager"
@@ -132,10 +133,15 @@ def _collect(order):
 			add(parent_dt, frappe.get_all(child, filters={"order": ["in", list(ods)], "parenttype": parent_dt}, pluck="parent", distinct=True))
 		add("Ombor Harakati", frappe.get_all("Ombor Harakati", filters={"order": ["in", list(ods)]}, pluck="name"))
 		add("Order Item Status Log", frappe.get_all("Order Item Status Log", filters={"order": ["in", list(ods)]}, pluck="name"))
+	add("Logistic Documentation", ld_order.names(order))  # bitta mijoz + bitta KZ fura = bitta LD (2026-12-12)
 	add("LD Yopiq Fayl", frappe.get_all("LD Yopiq Fayl", filters={"hujjat": ["in", list(docs.get("Logistic Documentation", ())) or [""]]}, pluck="name"))
 	add("Xitoy Eksport Yopiq Fayl", frappe.get_all("Xitoy Eksport Yopiq Fayl", filters={"hujjat": ["in", list(docs.get("Xitoy Eksport Hujjati", ())) or [""]]}, pluck="name"))
 
 	blockers = []
+	for name in sorted(docs.get("Logistic Documentation", ())):
+		others = [o for o in ld_order.orders_of(frappe.db.get_value("Logistic Documentation", name, ["order", "orderlar"], as_dict=True)) if o != order]
+		if others:
+			blockers.append(_("{0} {1}: boshqa Order yuki ham bor ({2})").format(_("Logistic Documentation"), name, ", ".join(others)))
 	for parent_dt, child in SHARED:
 		for name in sorted(docs.get(parent_dt, ())):
 			others = {r for r in frappe.get_all(child, filters={"parent": name, "parenttype": parent_dt}, pluck="order") if r and r not in ods}

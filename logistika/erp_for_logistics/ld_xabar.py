@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_fullname
 
-from logistika.erp_for_logistics import ld_ruxsat, topshiriq
+from logistika.erp_for_logistics import ld_order, ld_ruxsat, topshiriq
 
 DOCTYPE = "LD Xabar"
 READ = "LD Xabar Oqish"
@@ -146,7 +146,7 @@ def send(name, matn=None, fayl=None):
 
 	text = matn[:80] if matn else "📎 " + _file_names([fayl]).get(fayl, fayl.rsplit("/", 1)[-1])
 	to = [u for u in participants(doc) if u != frappe.session.user]
-	topshiriq.notify_users(LD, doc.name, to, f"💬 {doc.name} ({doc.order}, {doc.kz_truck}) — {get_fullname(frappe.session.user)}: {text}")
+	topshiriq.notify_users(LD, doc.name, to, f"💬 {doc.name} ({ld_order.label(doc)}, {doc.kz_truck}) — {get_fullname(frappe.session.user)}: {text}")
 	frappe.publish_realtime(REALTIME_EVENT, {"ld": doc.name}, doctype=LD, docname=doc.name, after_commit=True)
 	return {"name": msg.name}
 

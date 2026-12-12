@@ -12,7 +12,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cstr, flt, now_datetime
 
-from logistika.erp_for_logistics import ld_qatorlar, ld_zavodlar, sana_tartibi, tannarx, topshiriq
+from logistika.erp_for_logistics import ld_order, ld_qatorlar, ld_zavodlar, sana_tartibi, tannarx, topshiriq
 from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.api import assert_no_duplicate_document
 
@@ -37,6 +37,7 @@ STEPS = {
 SYSTEM_FIELDS = (
 	"status", "broker", "broker_fayl", "tranzit_hujjat", "tr_hujjat_turi", "ed_cmr_tayyor", "ed_tayyor", "co_tayyor", "co",
 	"peregruz_sent", "pekin_invoice", "tannarx_je", "peregruz_malumot",
+	"orderlar",  # 2026-12-12: bitta mijoz + bitta KZ fura — Order'larni tizim qo'shadi
 )
 # maydon → (qaysi qadam o'zgartiradi, qaysi holatlarda)
 EDITABLE = {
@@ -70,6 +71,7 @@ class LogisticDocumentation(Document):
 
 	def validate(self):
 		assert_no_duplicate_document(self, ["order", "kz_truck"], "Bu order+fura uchun Logistic Documentation")
+		ld_order.assert_unique(self)  # Order boshqa LD'ning `orderlar`ida ham bo'lmasin (2026-12-12)
 		sana_tartibi.logistic_documentation(self)
 		for row in self.get("xarajatlar") or []:
 			if row.harajat_turi:
@@ -80,6 +82,7 @@ class LogisticDocumentation(Document):
 			frappe.throw(_("Dokument xarajatlari uchun kontragentni tanlang (kimdan qarz bo'lamiz)"))
 		if not self.flags.status_transition:
 			self.validate_manual_changes()
+		ld_order.normalize(self, self.get_doc_before_save())
 		ld_zavodlar.sync_co_rows(self)  # CO — har zavodga (2026-12-02)
 
 	def validate_manual_changes(self):
@@ -177,7 +180,7 @@ def _move(doc, status=None, **values):
 
 
 def _notify(doc, users, message):
-	topshiriq.notify_users(DOCTYPE, doc.name, users, f"{doc.name} ({doc.order}, {doc.kz_truck}): {message}")
+	topshiriq.notify_users(DOCTYPE, doc.name, users, f"{doc.name} ({ld_order.label(doc)}, {doc.kz_truck}): {message}")
 
 
 def _step_users(*keys):
@@ -412,7 +415,7 @@ def peregruz_rows(name):
 	saved = frappe.parse_json(doc.peregruz_malumot) if doc.get("peregruz_malumot") else None
 	if saved:
 		return {"rows": saved.get("rows") or [], "izoh": saved.get("izoh"), "saved": True}
-	return {"rows": peregruz_pdf.loaded_rows(doc.order, doc.kz_truck), "izoh": None, "saved": False}
+	return {"rows": peregruz_pdf.loaded_rows(ld_order.orders_of(doc), doc.kz_truck), "izoh": None, "saved": False}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -465,11 +468,11 @@ def form_info(name):
 	with topshiriq.as_system():
 		# 2026-12-02: faqat shu KZ furaga ortilgan Xitoy furalarning pekin listlari; zavod bo'yicha ham.
 		pekin = []
-		for decl in ld_zavodlar.truck_declarations(doc.order, doc.kz_truck):
+		for decl in ld_zavodlar.truck_declarations(ld_order.orders_of(doc), doc.kz_truck):
 			rows = frappe.get_all("Internal Logistics Item", filters={"parent": decl.name, "parenttype": "Ichki Deklaratsiya"}, fields=PEKIN_FIELDS, order_by="idx asc")
 			if rows:
 				pekin.append({"order_detail": decl.order_detail, "plate": decl.xitoy_mashina_nomeri, "zavod": decl.xitoy_postavshik, "rows": rows})
-		zavodlar = ld_zavodlar.groups(doc.order, doc.kz_truck, doc.get("co_zavodlar"))
+		zavodlar = ld_zavodlar.groups(ld_order.orders_of(doc), doc.kz_truck, doc.get("co_zavodlar"))
 		driver = api.truck_dispatch_driver_info(doc.order, doc.kz_truck)
 		if driver and driver.get("haydovchi_ismi"):
 			driver["haydovchi_nomi"] = frappe.db.get_value("Supplier", driver["haydovchi_ismi"], "supplier_name")

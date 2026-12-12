@@ -8,6 +8,7 @@
 
 import frappe
 
+from logistika.erp_for_logistics import ld_order
 from logistika.erp_for_logistics.pipeline_status import advance_order_detail_status, resolve_order_details_for_kz_truck
 from logistika.telegram.i18n import chat_language
 from logistika.telegram.keyboards import open_button
@@ -117,7 +118,7 @@ def deliver_ld_row(ld_name, row):
 		for chat_id in chat_ids:
 			send_message(
 				chat_id,
-				render(PEKIN_LIST_GUIDANCE, chat_language(chat_id), order=doc.order),
+				render(PEKIN_LIST_GUIDANCE, chat_language(chat_id), order=ld_order.label(doc)),
 				reply_markup=open_button(chat_language(chat_id), "#/hujjatlar"),
 			)
 	return sent
@@ -151,7 +152,7 @@ def deliver_ld_document(ld_name, fieldname):
 			for chat_id in chat_ids:
 				send_message(
 					chat_id,
-					render(PEKIN_LIST_GUIDANCE, chat_language(chat_id), order=doc.order),
+					render(PEKIN_LIST_GUIDANCE, chat_language(chat_id), order=ld_order.label(doc)),
 					reply_markup=open_button(chat_language(chat_id), "#/hujjatlar"),
 				)
 
@@ -163,7 +164,7 @@ def _advance_status(doc, target_status):
 	furaga ortilgan Order Detail'larni topib, keyin ularning statusini suramiz."""
 	if not doc.kz_truck:
 		return
-	advance_order_detail_status(resolve_order_details_for_kz_truck(doc.order, doc.kz_truck), target_status)
+	advance_order_detail_status(resolve_order_details_for_kz_truck(ld_order.orders_of(doc), doc.kz_truck), target_status)
 
 
 def get_order_chat_ids(order_name):

@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 
 from logistika.erp_for_logistics import ld_zavodlar
+from logistika.erp_for_logistics.ld_order import orders_of
 
 TABLE = "co_zavodlar"
 ROW_FILES = ("peregruz", "invoice", "ed", "cmr", "co")
@@ -26,7 +27,7 @@ def _key(row):
 def sync_rows(doc):
 	"""Qatorlar — shu KZ furaga ortilgan pekin listlar (tartib bilan). Ro'yxatdan chiqqan qator
 	fayli bo'lmasa o'chadi, fayli bo'lsa qoladi (kulrang, hisobga kirmaydi)."""
-	declarations = ld_zavodlar.truck_declarations(doc.order, doc.kz_truck)
+	declarations = ld_zavodlar.truck_declarations(orders_of(doc), doc.kz_truck)
 	current = list(doc.get(TABLE) or [])
 	before = [_key(r) for r in current]
 	by_decl = {r.ichki_deklaratsiya: r for r in current if r.ichki_deklaratsiya}
@@ -48,7 +49,7 @@ def sync_rows(doc):
 
 def active_names(doc):
 	"""Hozir shu KZ furaga ortilgan pekin listlar (qator kaliti)."""
-	return {d.name for d in ld_zavodlar.truck_declarations(doc.order, doc.kz_truck)}
+	return {d.name for d in ld_zavodlar.truck_declarations(orders_of(doc), doc.kz_truck)}
 
 
 def active_rows(doc):
@@ -438,7 +439,7 @@ def attach_peregruz_all(name, fayl):
 def missing(doc, field):
 	"""Faol qatorlardan `field`i bo'shlari + ortilgan, lekin hali qatori yo'q pekin listlar."""
 	names = active_names(doc)
-	declarations = [d for d in ld_zavodlar.truck_declarations(doc.order, doc.kz_truck) if d.name in names]
+	declarations = [d for d in ld_zavodlar.truck_declarations(orders_of(doc), doc.kz_truck) if d.name in names]
 	rows = [r for r in doc.get(TABLE) or [] if r.ichki_deklaratsiya in names]
 	have = {r.ichki_deklaratsiya for r in rows}
 	result = [_label(r) for r in rows if not r.get(field)]
@@ -476,7 +477,7 @@ def row_peregruz_rows(name, row):
 	saved = frappe.parse_json(r.peregruz_malumot) if r.get("peregruz_malumot") else None
 	if saved:
 		return {"rows": saved.get("rows") or [], "izoh": saved.get("izoh"), "saved": True}
-	return {"rows": peregruz_pdf.loaded_rows(doc.order, doc.kz_truck, decl=r.ichki_deklaratsiya), "izoh": None, "saved": False}
+	return {"rows": peregruz_pdf.loaded_rows(orders_of(doc), doc.kz_truck, decl=r.ichki_deklaratsiya), "izoh": None, "saved": False}
 
 
 @frappe.whitelist(methods=["POST"])

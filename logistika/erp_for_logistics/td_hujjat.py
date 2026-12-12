@@ -33,11 +33,18 @@ def _source(doctype, name):
 
 
 def _files(doc):
-	td = kz_reja.dispatch_name(doc.order, doc.kz_truck)
-	if not td:
+	"""Shu Order(lar) + KZ furaning Truck Dispatch fayllari. LD'da bir nechta Order bo'lsa (2026-12-12) —
+	har Order'ning TD'si; birinchi TD — havola uchun, fayllar takrorsiz."""
+	from logistika.erp_for_logistics.ld_order import orders_of
+
+	tds = [td for td in dict.fromkeys(kz_reja.dispatch_name(o, doc.kz_truck) for o in orders_of(doc)) if td]
+	if not tds:
 		return None, []
-	values = frappe.db.get_value(TD, td, [f for f, _label in FIELDS], as_dict=True) or {}
-	return td, [(label, values.get(f)) for f, label in FIELDS if values.get(f)]
+	files = []
+	for td in tds:
+		values = frappe.db.get_value(TD, td, [f for f, _label in FIELDS], as_dict=True) or {}
+		files += [(label, values.get(f)) for f, label in FIELDS if values.get(f) and values.get(f) not in {u for _l, u in files}]
+	return tds[0], files
 
 
 @frappe.whitelist()

@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, flt, fmt_money, getdate, today
 
-from logistika.erp_for_logistics import hujjat_belgisi
+from logistika.erp_for_logistics import hujjat_belgisi, ld_order
 
 ROLE_KEYS = (
 	("xil", "Xitoy Ichki Logistikasi"),
@@ -434,7 +434,7 @@ def _blocked_transits():
 	tugamasa ham jo'naydi, lekin tranzit hujjatini tugatish kerak)."""
 	out = []
 	for t in frappe.get_all("KZ Transit", filters={"holati": ["in", ["Jo'nashga tayyor", "Yo'lda"]]}, fields=["name", "order", "kz_truck"], order_by="creation asc"):
-		ld = frappe.db.get_value("Logistic Documentation", {"order": t.order, "kz_truck": t.kz_truck}, ["name", "status"], as_dict=True)
+		ld = ld_order.find(t.order, t.kz_truck, ["name", "status"])  # LD `orderlar`ida bo'lsa ham (2026-12-12)
 		if ld and ld.status == "Yakunlandi":
 			continue
 		route = ["Form", "Logistic Documentation", ld.name] if ld else ["Form", "KZ Transit", t.name]
@@ -598,14 +598,14 @@ def _br():
 
 def _tb():
 	docs = frappe.get_all(
-		"Logistic Documentation", filters={"broker": frappe.session.user, "status": LD_BROKERDA}, fields=["name", "order", "kz_truck", "modified"], order_by="modified asc"
+		"Logistic Documentation", filters={"broker": frappe.session.user, "status": LD_BROKERDA}, fields=["name", "order", "orderlar", "kz_truck", "modified"], order_by="modified asc"
 	)
 	done = frappe.db.count("Logistic Documentation", {"broker": frappe.session.user, "status": "Yakunlandi"})
 	return section(
 		"tb", _("Tashqi broker"), _("Nimani rasmiylashtirishim kerak?"),
 		[kpi("queue", _("Ko'rib chiqish kerak"), len(docs), "blue" if docs else ""), kpi("done", _("Bajarilgan"), done)],
 		[table(_("Menga yuborilgan hujjatlar"), [_("LD"), _("Order"), _("KZ fura"), _("Kutmoqda")],
-			[row([d.name, d.order, d.kz_truck, _("{0} kun").format(date_diff(today(), d.modified))], ["Form", "Logistic Documentation", d.name]) for d in docs])],
+			[row([d.name, ld_order.label(d), d.kz_truck, _("{0} kun").format(date_diff(today(), d.modified))], ["Form", "Logistic Documentation", d.name]) for d in docs])],
 	)
 
 
@@ -706,7 +706,7 @@ def _ld_rows(statuses, **filters):
 	from logistika.erp_for_logistics import ld_qatorlar
 
 	out = []
-	for d in frappe.get_all(LD, filters={"status": ["in", statuses], **filters}, fields=["name", "order", "kz_truck", "status", "qatorli", "ed", "ed_cmr_tayyor", "ed_tayyor", "peregruz_sent", "peregruz_hujjat"], order_by="creation asc"):
+	for d in frappe.get_all(LD, filters={"status": ["in", statuses], **filters}, fields=["name", "order", "orderlar", "kz_truck", "status", "qatorli", "ed", "ed_cmr_tayyor", "ed_tayyor", "peregruz_sent", "peregruz_hujjat"], order_by="creation asc"):
 		doc = frappe.get_doc(LD, d.name)
 		rows = ld_qatorlar.active_rows(doc) if d.qatorli else []
 		out.append((d, rows))
@@ -714,7 +714,7 @@ def _ld_rows(statuses, **filters):
 
 
 def _cell(d, label, what):
-	return row([d.name, d.order, d.kz_truck, label, what], ["Form", LD, d.name], "red" if d.status == "Hujjat yetishmaydi" else "")
+	return row([d.name, ld_order.label(d), d.kz_truck, label, what], ["Form", LD, d.name], "red" if d.status == "Hujjat yetishmaydi" else "")
 
 
 def _ld_tasks(step):
@@ -765,7 +765,7 @@ def _ld_tasks(step):
 		from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m
 
 		todo = []
-		for d in frappe.get_all(LD, filters={"status": m.YAKUN, "tr_hujjat_turi": ["is", "set"]}, fields=["name", "order", "kz_truck", "status", "tr_hujjat_turi"], order_by="modified asc"):
+		for d in frappe.get_all(LD, filters={"status": m.YAKUN, "tr_hujjat_turi": ["is", "set"]}, fields=["name", "order", "orderlar", "kz_truck", "status", "tr_hujjat_turi"], order_by="modified asc"):
 			if not m._fee_row(frappe.get_doc(LD, d.name), d.tr_hujjat_turi, required=False):
 				todo.append(_cell(d, d.tr_hujjat_turi, _("summa yozilmagan")))
 		lists[_("Tranzit summasi — yozilmagan")] = todo
@@ -806,11 +806,11 @@ def _ld_chat():
 	new = ld_xabar.unread_for(frappe.session.user)
 	if not new:
 		return None
-	info = {d.name: d for d in frappe.get_all(LD, filters={"name": ["in", list(new)]}, fields=["name", "order", "kz_truck"])}
+	info = {d.name: d for d in frappe.get_all(LD, filters={"name": ["in", list(new)]}, fields=["name", "order", "orderlar", "kz_truck"])}
 	rows = []
 	for name, m in sorted(new.items(), key=lambda kv: kv[1]["since"]):
 		if name in info:
-			rows.append(row([name, info[name].order, info[name].kz_truck, get_fullname(m["kim"]), m["oxirgi"], m["soni"], _wait(m["since"])[0]], ["Form", LD, name], "red"))
+			rows.append(row([name, ld_order.label(info[name]), info[name].kz_truck, get_fullname(m["kim"]), m["oxirgi"], m["soni"], _wait(m["since"])[0]], ["Form", LD, name], "red"))
 	if not rows:
 		return None
 	return section(

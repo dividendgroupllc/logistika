@@ -154,22 +154,23 @@ def peregruz_tonnage(order_detail, kz_truck=None):
 	return sum(_prorate_kub_tonna(r.fakt_transload, r.quantity, r.volume_cbm, r.net_weight)[1] for r in rows)
 
 
-def kz_truck_measures(order_detail, mijoz_order, kz_truck):
-	"""Shu KZ furaga shu Order Detail'dan ortilgan (tonna, kub)."""
+def kz_truck_measures(order_detail, kz_truck):
+	"""Shu KZ furaga shu Order Detail'dan ortilgan (tonna, kub). Order Detail bitta Order'niki — sarlavha
+	Order'iga qaralmaydi (bir nechta Orderli ortishda u bo'sh, 2026-12-12)."""
 	row = frappe.db.sql(
 		"""select coalesce(sum(oh.tonna), 0), coalesce(sum(oh.kub), 0)
 		from `tabOmbor Harakati` oh
 		inner join `tabKZ Truck Loading` kzl on kzl.name = oh.reference_name
 		where oh.reference_doctype = 'KZ Truck Loading' and oh.harakat_turi = 'Chiqim'
-			and oh.`order` = %(od)s and kzl.`order` = %(order)s and kzl.kz_truck = %(kz)s and kzl.docstatus = 1""",
-		{"od": order_detail, "order": mijoz_order, "kz": kz_truck},
+			and oh.`order` = %(od)s and kzl.kz_truck = %(kz)s and kzl.docstatus = 1""",
+		{"od": order_detail, "kz": kz_truck},
 	)[0]
 	tonna, kub = flt(row[0]), flt(row[1])
 	prg = frappe.db.sql(
 		"""select pi.fakt_transload, pi.quantity, pi.volume_cbm, pi.net_weight
 		from `tabPeregruz Item` pi inner join `tabPeregruz` p on p.name = pi.parent
-		where pi.`order` = %(od)s and p.`order` = %(order)s and p.kz_truck = %(kz)s and p.docstatus = 1""",
-		{"od": order_detail, "order": mijoz_order, "kz": kz_truck},
+		where pi.`order` = %(od)s and p.kz_truck = %(kz)s and p.docstatus = 1""",
+		{"od": order_detail, "kz": kz_truck},
 		as_dict=True,
 	)
 	for r in prg:
@@ -998,10 +999,11 @@ def cancel_fura_purchase_invoices(source_doc):
 
 
 def kz_transit_order_details(doc):
-	return {
-		od: kz_truck_measures(od, doc.order, doc.kz_truck)
-		for od in resolve_order_details_for_kz_truck(doc.order, doc.kz_truck)
-	}
+	"""KZ Transit / LD: shu KZ furaga ortilgan Order Detail'lar -> (tonna, kub). LD'da bir mijozning
+	hamma Order'lari (2026-12-12) — xarajat ular o'rtasida ulushga bo'linadi."""
+	from logistika.erp_for_logistics.ld_order import orders_of
+
+	return {od: kz_truck_measures(od, doc.kz_truck) for od in resolve_order_details_for_kz_truck(orders_of(doc), doc.kz_truck)}
 
 
 def kz_driver(doc):
@@ -1204,7 +1206,9 @@ def resync_ld_costs(order, kz_truck):
 	if not order or not kz_truck:
 		return
 	# Ombor hujjati LD xatosi (kurs, hisob) tufayli to'xtamasin — xato yoziladi va ogohlantiriladi.
-	for name in frappe.get_all("Logistic Documentation", filters={"order": order, "kz_truck": kz_truck}, pluck="name"):
+	from logistika.erp_for_logistics import ld_order
+
+	for name in ld_order.names(order, kz_truck):  # LD `orderlar`ida bo'lsa ham (2026-12-12)
 		frappe.db.savepoint("ld_resync")
 		try:
 			sync_ld_costs(frappe.get_doc("Logistic Documentation", name))

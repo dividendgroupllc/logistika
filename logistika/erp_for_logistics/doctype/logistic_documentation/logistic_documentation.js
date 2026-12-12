@@ -152,8 +152,10 @@ function run(frm, method, args = {}) {
 function lock_fields(frm) {
 	const s = frm.doc.status || S.qoralama;
 	const docs_step = s === S.tayyorlash || s === S.yetishmaydi;
-	frm.set_df_property("order", "read_only", s !== S.qoralama);
-	frm.set_df_property("kz_truck", "read_only", s !== S.qoralama);
+	// 2026-12-12: bitta mijozning bir nechta Order'i bitta LD'da — asosiy Order o'zgarmaydi.
+	const shared = (frm.doc.orderlar || "").includes(",");
+	frm.set_df_property("order", "read_only", s !== S.qoralama || shared);
+	frm.set_df_property("kz_truck", "read_only", s !== S.qoralama || shared);
 	frm.set_df_property("peregruz_hujjat", "read_only", !(s === S.qoralama && is_step(frm, "peregruz")));
 	frm.set_df_property("cmr", "read_only", !(docs_step && is_step(frm, "ed_cmr")));
 	frm.set_df_property("ed", "read_only", !(ed_open(frm) && !frm.doc.ed_tayyor));
@@ -788,7 +790,7 @@ function upload_chat_file(frm, file) {
 
 function open_chat(frm) {
 	$(".ldx-chat").remove();
-	const title = [frm.doc.order, frm.doc.kz_truck].filter(Boolean).join(" · ");
+	const title = [frm.doc.orderlar || frm.doc.order, frm.doc.kz_truck].filter(Boolean).join(" · ");
 	const $p = $(`<div class="ldx-chat" data-ld="${xe(frm.doc.name)}">
 		<div class="ldx-chat-head">
 			<div><b>💬 ${__("Yozishma")}</b><div class="small text-muted">${xe(frm.doc.name)}${title ? " · " + xe(title) : ""}</div></div>

@@ -8,7 +8,7 @@
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi Item",
  "owner": "Administrator",
- "modified": "2026-12-11 21:00:00.000000",
+ "modified": "2026-12-12 15:30:27.676493",
  "modified_by": "Administrator",
  "permissions": [],
  "sort_field": "modified",
@@ -18,6 +18,7 @@
   "order",
   "ichki_deklaratsiya",
   "china_truck",
+  "zavod",
   "part_name",
   "manba",
   "mavjud",
@@ -37,7 +38,7 @@
    "in_list_view": 1,
    "read_only": 1,
    "label": "Order Detail",
-   "columns": 2
+   "columns": 1
   },
   {
    "fieldname": "ichki_deklaratsiya",
@@ -54,6 +55,16 @@
    "read_only": 1,
    "label": "Xitoy fura",
    "columns": 1
+  },
+  {
+   "columns": 1,
+   "fetch_from": "ichki_deklaratsiya.xitoy_postavshik",
+   "fieldname": "zavod",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Zavod",
+   "options": "Customer",
+   "read_only": 1
   },
   {
    "fieldname": "part_name",

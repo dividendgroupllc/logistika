@@ -2681,3 +2681,7 @@ Shu KZ fura reysi — hamma yuk,Рейс этой KZ фуры — весь гр�
 "{0} ta Order, {1} ta Xitoy fura","{0} заказ(ов), {1} китайских фур"
 shu hujjat,этот документ
 "KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport paketi yo'q","KZ фура {0} уже в пути, но нет китайского экспортного пакета"
+Order'lar,Заказы
+Bitta mijozning shu KZ furadagi hamma Order'lari — bitta LD (2026-12-12). Tizim yozadi.,Все заказы одного клиента в этой КЗ фуре — один LD (2026-12-12). Заполняет система.
+Bu LD'da bir nechta Order bor ({0}) — asosiy Order va KZ fura o'zgartirilmaydi,В этом LD несколько заказов ({0}) — основной заказ и КЗ фура не меняются
+{0} + {1} uchun Logistic Documentation allaqachon mavjud: {2}. Yangisini yaratish o'rniga o'sha hujjatni oching.,Logistic Documentation для {0} + {1} уже существует: {2}. Откройте этот документ вместо создания нового.

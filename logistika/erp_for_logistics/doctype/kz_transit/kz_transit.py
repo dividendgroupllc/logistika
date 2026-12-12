@@ -74,7 +74,9 @@ def depart(doc):
 	"""Jo'natish (huquqni chaqiruvchi tekshiradi): KZ Transit tugmasi va KZ Truck Loading'dagi tugma (2026-12-12)."""
 	if doc.holati != "Jo'nashga tayyor":
 		frappe.throw(_("Fura allaqachon yo'lga chiqqan"))
-	ld_done = bool(frappe.db.exists("Logistic Documentation", {"order": doc.order, "kz_truck": doc.kz_truck, "status": "Yakunlandi"}))
+	from logistika.erp_for_logistics import ld_order
+
+	ld_done = bool(ld_order.names(doc.order, doc.kz_truck, {"status": "Yakunlandi"}))  # LD `orderlar`ida bo'lsa ham
 	doc.holati = "Yo'lda"
 	doc.yolga_chiqqan_vaqt = now_datetime()
 	doc.flags.departure = True

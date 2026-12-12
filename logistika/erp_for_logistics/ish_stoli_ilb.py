@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, get_fullname
 
-from logistika.erp_for_logistics import hujjat_belgisi, kz_reja
+from logistika.erp_for_logistics import hujjat_belgisi, kz_reja, ld_order
 
 XEH, PAKET, QATOR = "Xitoy Eksport Hujjati", "Xitoy Eksport Paketi", "Xitoy Eksport Paketi Qator"
 LD = "Logistic Documentation"
@@ -143,7 +143,7 @@ def ld_table():
 	rows = []
 	for d in frappe.get_all(
 		LD, filters={"docstatus": ["<", 2]},
-		fields=["name", "order", "kz_truck", "status", "broker", "ed_tayyor", "tr_hujjat_turi", "modified"], order_by="modified asc",
+		fields=["name", "order", "orderlar", "kz_truck", "status", "broker", "ed_tayyor", "tr_hujjat_turi", "modified"], order_by="modified asc",
 	):
 		if d.status == m.YAKUN and frappe.utils.date_diff(frappe.utils.today(), d.modified) > 60:
 			continue  # eski yakunlangan LD — qolgan ishi bo'lsa ham bu ro'yxatni to'ldirmasin
@@ -151,7 +151,7 @@ def ld_table():
 		if not holder:
 			continue
 		waiting, tone = _wait(d.modified)
-		rows.append(row([d.name, d.order, d.kz_truck, _(d.status), holder, waiting], ["Form", LD, d.name], "red" if d.status == m.YETISHMAYDI else tone))
+		rows.append(row([d.name, ld_order.label(d), d.kz_truck, _(d.status), holder, waiting], ["Form", LD, d.name], "red" if d.status == m.YETISHMAYDI else tone))
 	return table(
 		_("Tashqi hujjatlar (LD)"), [_("LD"), _("Order"), _("KZ fura"), _("Holat"), _("Kimda"), _("Kutmoqda")], rows,
 		_("Ochiq LD yo'q"), key="ld_all", hint=_("Qaysi LD qaysi bosqichda va kimda turibdi; qatorni bosing — LD ochiladi."),

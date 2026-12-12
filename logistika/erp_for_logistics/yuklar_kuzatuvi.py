@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, get_fullname, getdate, today
 
-from logistika.erp_for_logistics import traccar_client
+from logistika.erp_for_logistics import ld_order, traccar_client
 from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import kz_trucks_for_plate
 from logistika.mini_app import xarita
 
@@ -170,14 +170,19 @@ def rows(include_delivered=1):
 		xep_name[(r.order, r.kz_truck)] = r.name
 		if r.holat:
 			xeh[(r.order, r.kz_truck)] = r.holat
+	# 2026-12-12: bitta mijoz + bitta KZ fura = bitta LD — ikkinchi Order `orderlar`da (vergulli ro'yxat).
 	ld = {
-		(r.order, r.kz_truck): r
-		for r in frappe.get_all(
-			"Logistic Documentation",
-			filters={"order": ["in", order_names], "docstatus": ["<", 2]},
-			fields=["name", "order", "kz_truck", "status", "ed_cmr_tayyor", "ed_tayyor"],
-			order_by="creation asc",
+		(o, r.kz_truck): r
+		for o, r in ld_order.expand(
+			frappe.get_all(
+				"Logistic Documentation",
+				filters={"docstatus": ["<", 2]},
+				or_filters={"order": ["in", order_names], "orderlar": ["like", "%,%"]},
+				fields=["name", "order", "orderlar", "kz_truck", "status", "ed_cmr_tayyor", "ed_tayyor"],
+				order_by="creation asc",
+			)
 		)
+		if o in order_names
 	}
 	transits = {
 		(r.order, r.kz_truck): r

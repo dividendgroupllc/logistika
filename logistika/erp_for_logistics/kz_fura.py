@@ -103,11 +103,11 @@ def loaded_trucks(order, doctypes=(KZL, PEREGRUZ)):
 def resync_lds(doc):
 	"""Keyin ortilgan pekin list (2026-12-03): shu KZ furadagi mavjud qatorli LD'larga qator qo'shiladi
 	(KZ ortish va Peregruz submit'ida)."""
-	for name in frappe.get_all(
-		"Logistic Documentation",
-		filters={"order": ["in", orders_of_rows(doc) or [""]], "kz_truck": doc.kz_truck, "qatorli": 1, "status": ["not in", ["Yakunlandi"]]},
-		pluck="name",
-	):
+	from logistika.erp_for_logistics import ld_order
+
+	filters = {"qatorli": 1, "status": ["not in", ["Yakunlandi"]]}
+	names = [n for order in orders_of_rows(doc) for n in ld_order.names(order, doc.kz_truck, filters)]
+	for name in dict.fromkeys(names):
 		ld = frappe.get_doc("Logistic Documentation", name, for_update=True)
 		before = len(ld.get("co_zavodlar") or [])
 		ld_zavodlar_sync(ld)
@@ -124,17 +124,36 @@ def ld_zavodlar_sync(ld):
 
 
 def ensure_lds(doc):
-	"""Ortish tugadi — har mijoz Order'i uchun LD bo'lmasa yaratiladi (2026-12-03: har doim —
-	peregruz, pekin invoice va CMR'ni biz qilamiz)."""
+	"""Ortish tugadi — LD bo'lmasa yaratiladi (2026-12-03: har doim — peregruz, pekin invoice va CMR'ni
+	biz qilamiz). 2026-12-12: bitta mijoz + bitta KZ fura = bitta LD — shu furada shu mijozning (hujjat
+	belgilari bir xil) LD'si bo'lsa, Order unga qo'shiladi."""
+	from logistika.erp_for_logistics import ld_order
+
 	created = []
 	resync_lds(doc)
+	groups = {}
 	for order in orders_of_rows(doc):
-		if frappe.db.exists("Logistic Documentation", {"order": order, "kz_truck": doc.kz_truck}):
+		groups.setdefault(ld_order.group_key(order), []).append(order)
+	for key, orders in groups.items():
+		missing = [o for o in orders if not ld_order.names(o, doc.kz_truck)]
+		if not missing:
 			continue
-		ld = frappe.get_doc({"doctype": "Logistic Documentation", "sana": doc.sana, "order": order, "kz_truck": doc.kz_truck, "qatorli": 1})
-		ld.flags.ignore_permissions = True
-		ld.insert()
-		created.append(ld.name)
+		target = next(
+			(
+				name
+				for name, primary in frappe.get_all("Logistic Documentation", filters={"kz_truck": doc.kz_truck, "docstatus": ["<", 2]}, fields=["name", "order"], order_by="creation asc", as_list=True)
+				if primary and ld_order.group_key(primary) == key
+			),
+			None,
+		)
+		if not target:
+			ld = frappe.get_doc({"doctype": "Logistic Documentation", "sana": doc.sana, "order": missing[0], "kz_truck": doc.kz_truck, "qatorli": 1})
+			ld.flags.ignore_permissions = True
+			ld.insert()
+			created.append(ld.name)
+			target, missing = ld.name, missing[1:]
+		if missing:
+			ld_order.add_orders(target, missing)
 	if created:
 		frappe.msgprint(frappe._("Logistic Documentation yaratildi: {0}").format(", ".join(created)), alert=True, indicator="green")
 	return created

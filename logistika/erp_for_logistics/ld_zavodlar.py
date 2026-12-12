@@ -15,8 +15,8 @@ XEH = "Xitoy Eksport Hujjati"
 PEKIN_FIELDS = ["part_name", "quantity", "total_boxes", "net_weight", "gross_weight", "volume_cbm"]
 
 
-def _loaded(order, kz_truck):
-	"""Shu Order yukidan shu KZ furaga ortilgani (ortish, Peregruz): (pekin listlar, (Order Detail,
+def _loaded(orders, kz_truck):
+	"""Shu Order(lar) yukidan shu KZ furaga ortilgani (ortish, Peregruz): (pekin listlar, (Order Detail,
 	Xitoy fura) juftlari). 2026-12-02: qatorda pekin list izi bo'lsa — aynan o'sha pekin list (qolib
 	ketgan zavod LD'ga kirmaydi); izsiz eski qator — juftlik bo'yicha."""
 	decls, pairs = set(), set()
@@ -26,8 +26,8 @@ def _loaded(order, kz_truck):
 			f"""select distinct i.`order`, {china}, ifnull(i.ichki_deklaratsiya, '') from `tab{item}` i
 			inner join `tab{parent}` p on p.name = i.parent and i.parenttype = %(dt)s
 			inner join `tabOrder Detail` od on od.name = i.`order`
-			where p.docstatus = 1 and p.kz_truck = %(kz)s and od.`order` = %(order)s and i.{qty} > 0""",
-			{"dt": parent, "kz": kz_truck, "order": order},
+			where p.docstatus = 1 and p.kz_truck = %(kz)s and od.`order` in %(orders)s and i.{qty} > 0""",
+			{"dt": parent, "kz": kz_truck, "orders": tuple(orders)},
 		):
 			if decl:
 				decls.add(decl)
@@ -36,12 +36,16 @@ def _loaded(order, kz_truck):
 	return decls, pairs
 
 
-def truck_declarations(order, kz_truck):
+def truck_declarations(orders, kz_truck):
 	"""Shu KZ furaga ortilgan yukning pekin listlari (yuklanish tartibida). Hali ortilmagan bo'lsa —
-	Order'ning hamma pekin listlari (eski xatti-harakat)."""
-	if not order:
+	Order'ning hamma pekin listlari (eski xatti-harakat). `orders` — Order yoki ro'yxat (bir mijozning
+	shu furadagi Order'lari bitta LD'da, 2026-12-12)."""
+	from logistika.erp_for_logistics.ld_order import as_list
+
+	orders = as_list(orders)
+	if not orders:
 		return []
-	details = frappe.get_all("Order Detail", filters={"order": order}, pluck="name")
+	details = frappe.get_all("Order Detail", filters={"order": ["in", orders]}, pluck="name")
 	if not details:
 		return []
 	docs = frappe.get_all(
@@ -50,14 +54,14 @@ def truck_declarations(order, kz_truck):
 		fields=["name", "order_detail", "xitoy_mashina_nomeri", "xitoy_postavshik", "pekin_raqami", "jami_tonna", "jami_kub"],
 		order_by="creation asc",
 	)
-	decls, pairs = _loaded(order, kz_truck) if kz_truck else (set(), set())
+	decls, pairs = _loaded(orders, kz_truck) if kz_truck else (set(), set())
 	if decls or pairs:
 		docs = [d for d in docs if d.name in decls or (d.order_detail, d.xitoy_mashina_nomeri) in pairs]
 	return docs
 
 
-def truck_zavodlar(order, kz_truck):
-	return list(dict.fromkeys(d.xitoy_postavshik for d in truck_declarations(order, kz_truck) if d.xitoy_postavshik))
+def truck_zavodlar(orders, kz_truck):
+	return list(dict.fromkeys(d.xitoy_postavshik for d in truck_declarations(orders, kz_truck) if d.xitoy_postavshik))
 
 
 def sync_co_rows(doc):
@@ -68,7 +72,9 @@ def sync_co_rows(doc):
 
 		ld_qatorlar.sync_rows(doc)
 		return
-	wanted = truck_zavodlar(doc.order, doc.kz_truck)
+	from logistika.erp_for_logistics.ld_order import orders_of
+
+	wanted = truck_zavodlar(orders_of(doc), doc.kz_truck)
 	existing = {r.zavod: r.co for r in doc.get("co_zavodlar") or []}
 	rows = [{"zavod": z, "co": existing.get(z)} for z in wanted]
 	rows += [{"zavod": z, "co": co} for z, co in existing.items() if z not in wanted and co]
@@ -103,9 +109,9 @@ def missing_co(doc):
 	return [r.zavod for r in rows if not r.co] if rows else [_("CO")]
 
 
-def groups(order, kz_truck, co_rows=None):
+def groups(orders, kz_truck, co_rows=None):
 	"""LD formasi uchun: zavod bo'yicha pekin list, jami, Xitoy eksport hujjatlari va CO."""
-	declarations = truck_declarations(order, kz_truck)
+	declarations = truck_declarations(orders, kz_truck)
 	names = [d.name for d in declarations]
 	xeh = {}
 	for x in frappe.get_all(XEH, filters={"ichki_deklaratsiya": ["in", names or [""]]}, fields=["name", "ichki_deklaratsiya", "status", "kim_tolaydi"], order_by="creation asc"):

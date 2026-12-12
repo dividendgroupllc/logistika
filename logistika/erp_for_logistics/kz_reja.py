@@ -44,6 +44,8 @@ def _item(od, plate, part_name, manba, qty, tonna, kub, decl=None):
 		"order": od,
 		"china_truck": plate,
 		"ichki_deklaratsiya": decl or None,
+		# 2026-12-12: qaysi zavoddan — pekin list "Zavod" (saqlanganda fetch_from ham yozadi).
+		"zavod": frappe.get_cached_value("Ichki Deklaratsiya", decl, "xitoy_postavshik") if decl else None,
 		"part_name": part_name,
 		"manba": manba,
 		"mavjud": flt(qty, 6),
@@ -447,6 +449,12 @@ def _set_departure(doc):
 
 
 def _validate_rows(doc):
+	# 2026-12-12: yangi formada Frappe majburiy jadvalga qo'ygan bo'sh qator (yuk qo'shilganda tepada qolardi) tashlanadi.
+	empty = [r for r in doc.yuklar if not r.order and not r.part_name and not flt(r.reja_miqdor)]
+	if empty and len(empty) < len(doc.yuklar):
+		doc.yuklar = [r for r in doc.yuklar if r not in empty]
+		for i, r in enumerate(doc.yuklar, 1):
+			r.idx = i
 	for row in doc.yuklar:
 		if flt(row.reja_miqdor) <= 0:
 			frappe.throw(_("{0}-qator: ortiladigan miqdorni kiriting").format(row.idx))

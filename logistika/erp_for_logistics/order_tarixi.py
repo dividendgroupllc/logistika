@@ -12,6 +12,8 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime, get_fullname
 
+from logistika.erp_for_logistics import ld_order
+
 # Holat sifatida ko'rsatiladigan maydonlar (Version'dagi o'zgarishlardan).
 STATE_FIELDS = ("status", "holat", "holati", "kim_tolaydi", "ed_cmr_tayyor", "ed_tayyor", "co_tayyor", "fakt_yetib_borgan", "ortishga_ruxsat")
 DOCSTATUS = {1: "tasdiqlandi", 2: "bekor qilindi"}
@@ -44,7 +46,7 @@ def related_documents(order):
 		"Peregruz": _via_items("Peregruz", "Peregruz Item", ods, order),
 		"Xitoy Eksport Hujjati": by_order("Xitoy Eksport Hujjati"),
 		"Xitoy Eksport Paketi": by_order("Xitoy Eksport Paketi"),  # 2026-12-11
-		"Logistic Documentation": by_order("Logistic Documentation"),
+		"Logistic Documentation": ld_order.names(order),  # `orderlar`ida bo'lsa ham (2026-12-12)
 		"KZ Transit": by_order("KZ Transit"),
 	}
 

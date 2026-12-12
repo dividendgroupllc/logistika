@@ -2664,3 +2664,7 @@ Shu KZ fura reysi — hamma yuk,该哈萨克车辆本趟全部货物
 "{0} ta Order, {1} ta Xitoy fura",{0} 个订单，{1} 辆中国车
 shu hujjat,本单据
 "KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport paketi yo'q",哈萨克车辆 {0} 已出发，但没有中国出口资料包
+Order'lar,订单
+Bitta mijozning shu KZ furadagi hamma Order'lari — bitta LD (2026-12-12). Tizim yozadi.,同一客户在该哈萨克斯坦货车上的所有订单——一个物流单证（2026-12-12）。由系统填写。
+Bu LD'da bir nechta Order bor ({0}) — asosiy Order va KZ fura o'zgartirilmaydi,该物流单证包含多个订单（{0}）——主订单和哈萨克斯坦货车不可更改
+{0} + {1} uchun Logistic Documentation allaqachon mavjud: {2}. Yangisini yaratish o'rniga o'sha hujjatni oching.,{0} + {1} 的物流单证已存在：{2}。请打开该单证，不要新建。

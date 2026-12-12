@@ -12,6 +12,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from logistika.erp_for_logistics.ld_order import orders_of
+
 SOURCES = ("Logistic Documentation", "Xitoy Eksport Paketi")
 LOADING = "KZ Truck Loading"
 
@@ -24,17 +26,21 @@ def _source(doctype, name):
 	return doc
 
 
-def _loadings(order, kz_truck):
-	"""Shu KZ furaga shu Order yuki ortilgan (submit) hujjatlar — bitta furada bir nechta mijoz bo'lishi mumkin."""
-	if not order or not kz_truck:
+def _loadings(orders, kz_truck):
+	"""Shu KZ furaga shu Order(lar) yuki ortilgan (submit) hujjatlar — bitta furada bir nechta mijoz bo'lishi
+	mumkin; LD'da bir mijozning bir nechta Order'i (2026-12-12)."""
+	from logistika.erp_for_logistics.ld_order import as_list
+
+	orders = as_list(orders)
+	if not orders or not kz_truck:
 		return []
 	return frappe.db.sql(
 		f"""select distinct l.name, l.sana, l.bosh_vazn, l.chiqish_vazn, l.tarozi_yuk_vazni, l.jami_tonna from `tab{LOADING}` l
 		left join `tabKZ Load Item` i on i.parent = l.name and i.parenttype = %(dt)s
 		left join `tabOrder Detail` od on od.name = i.`order`
-		where l.docstatus = 1 and l.kz_truck = %(kz)s and (l.`order` = %(order)s or od.`order` = %(order)s)
+		where l.docstatus = 1 and l.kz_truck = %(kz)s and (l.`order` in %(orders)s or od.`order` in %(orders)s)
 		order by l.sana, l.name""",
-		{"dt": LOADING, "kz": kz_truck, "order": order},
+		{"dt": LOADING, "kz": kz_truck, "orders": tuple(orders)},
 		as_dict=True,
 	)
 
@@ -52,7 +58,7 @@ def _photos(loading):
 def ortish_rasmlari(doctype, name):
 	doc = _source(doctype, name)
 	result = []
-	for loading in _loadings(doc.order, doc.kz_truck):
+	for loading in _loadings(orders_of(doc), doc.kz_truck):
 		direct = frappe.has_permission(LOADING, "read", doc=loading.name)
 		rows = []
 		for r in _photos(loading.name):
@@ -71,7 +77,7 @@ def ortish_rasmlari(doctype, name):
 def rasm(doctype, name, fayl):
 	"""Yopiq ortish rasmi — LD / paketni o'qiy oladiganga (rasm shu hujjatning ortishlariga tegishli bo'lsa)."""
 	doc = _source(doctype, name)
-	allowed = {r.rasm for loading in _loadings(doc.order, doc.kz_truck) for r in _photos(loading.name)}
+	allowed = {r.rasm for loading in _loadings(orders_of(doc), doc.kz_truck) for r in _photos(loading.name)}
 	if fayl not in allowed:
 		raise frappe.PermissionError(_("Bu rasm shu hujjatga tegishli emas"))
 	file_name = frappe.db.get_value("File", {"file_url": fayl}, "name")

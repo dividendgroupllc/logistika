@@ -18,22 +18,28 @@ NUMBERS = ("joy", "soni", "vazn_kg", "kub")
 SOURCES = (("KZ Truck Loading", "KZ Load Item", "fakt_ortilgan"), ("Peregruz", "Peregruz Item", "fakt_transload"))
 
 
-def loaded_rows(order, kz_truck, decl=None):
-	"""Shu Order + KZ furaga haqiqatda ortilgan qatorlar (submit qilingan hujjatlardan). `decl`
+def loaded_rows(orders, kz_truck, decl=None):
+	"""Shu Order(lar) + KZ furaga haqiqatda ortilgan qatorlar (submit qilingan hujjatlardan). `orders` —
+	Order yoki ro'yxat (bitta mijoz + bitta KZ fura = bitta LD, 2026-12-12); qator Order Detail'i orqali —
+	bir nechta Orderli ortishda sarlavhada Order bo'sh. `decl`
 	(2026-12-03, qatorli LD) — faqat shu pekin list qatorlari: izli qator — iz bo'yicha, izsiz eski
 	qator — (Order Detail, Xitoy fura)ning birinchi pekin listiga."""
 	rows = []
 	first_decl = {}
-	if not order or not kz_truck:
+	from logistika.erp_for_logistics.ld_order import as_list
+
+	orders = as_list(orders)
+	if not orders or not kz_truck:
 		return rows
 	for parent, child, qty_field in SOURCES:
 		for r in frappe.db.sql(
 			f"""select i.`order` as order_detail, i.china_truck, i.part_name, i.quantity, i.net_weight, i.volume_cbm,
 				i.{qty_field} as qty, i.ichki_deklaratsiya
-			from `tab{parent}` p inner join `tab{child}` i on i.parent = p.name
-			where p.`order` = %s and p.kz_truck = %s and p.docstatus = 1 and i.{qty_field} > 0
+			from `tab{parent}` p inner join `tab{child}` i on i.parent = p.name and i.parenttype = %(dt)s
+			inner join `tabOrder Detail` od on od.name = i.`order`
+			where od.`order` in %(orders)s and p.kz_truck = %(kz)s and p.docstatus = 1 and i.{qty_field} > 0
 			order by p.sana, p.name, i.idx""",
-			(order, kz_truck),
+			{"dt": parent, "orders": tuple(orders), "kz": kz_truck},
 			as_dict=True,
 		):
 			if decl and (r.ichki_deklaratsiya or joy_birlik.first_decl(r.order_detail, r.china_truck, first_decl)) != decl:
