@@ -422,6 +422,21 @@ class TestYuklarKuzatuviHavolalar(TestYuklarKuzatuvi):
 		self.assertEqual((h["td"], h["reja"], h["ld"], h["xeh"], h["transit"]), (td.name, "_T KOR-1", ld.name, xeh.name, tr.name))
 		self.assertEqual(h["ortish"], [{"doctype": "KZ Truck Loading", "name": kzl.name}])
 
+	def test_kz_line_shows_export_package(self):
+		"""2026-12-12: Xitoy eksport — ish paketda (Order + KZ fura) yuradi: qatorda paket raqami va holati
+		(zavod hujjati emas); paket bo'lmagan eski yozuvda — XEH."""
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -5), fakt_kelish_sanasi=add_days(today(), -3))
+		raw_insert({"doctype": "Xitoy Eksport Hujjati", "order": self.order.name, "status": "Yakunlandi",
+			"furalar": [{"fura": KZ, "order_detail": self.od.name}]}, docstatus=0)
+		raw_insert({"doctype": "KZ Truck Loading", "sana": today(), "order": self.order.name, "kz_truck": KZ, "ombor": self.ombor,
+			"yuklar": [{"order": self.od.name, "china_truck": PLATE, "part_name": "P0", "quantity": 10, "fakt_ortilgan": 10}]})
+		xep = raw_insert({"doctype": "Xitoy Eksport Paketi", "order": self.order.name, "kz_truck": KZ, "holat": "Brokerda"}, docstatus=0)
+		k = self.row()["kz"][0]
+		self.assertEqual((k["xeh"], k["hujjat"]["xep"]), ("Brokerda", xep.name))
+		self.assertTrue(yk.rows()["ochish"]["Xitoy Eksport Paketi"])
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
+		self.assertIn('"Xitoy Eksport Paketi", h.xep', js)
+
 	def test_planned_line_links_dispatch_only(self):
 		td = raw_insert({"doctype": "Truck Dispatch", "order": self.order.name, "mashina_raqami": KZ}, docstatus=0)
 		h = self.row()["kz"][0]["hujjat"]

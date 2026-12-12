@@ -2680,3 +2680,4 @@ Shu KZ fura reysi — hamma yuk (reja {0}),Рейс этой KZ фуры — в�
 Shu KZ fura reysi — hamma yuk,Рейс этой KZ фуры — весь груз
 "{0} ta Order, {1} ta Xitoy fura","{0} заказ(ов), {1} китайских фур"
 shu hujjat,этот документ
+"KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport paketi yo'q","KZ фура {0} уже в пути, но нет китайского экспортного пакета"

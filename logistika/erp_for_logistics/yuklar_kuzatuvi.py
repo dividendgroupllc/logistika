@@ -163,6 +163,13 @@ def rows(include_delivered=1):
 	):
 		xeh[(r.order, r.fura)] = r.status
 		xeh_name[(r.order, r.fura)] = r.name
+	# Xitoy eksport paketi (2026-12-12): ish paketda (Order + KZ fura) yuradi — holati paketdan (zavodlarning eng
+	# shoshilinchisi); paket bo'lmagan eski yozuvda XEH holati qoladi.
+	xep_name = {}
+	for r in frappe.get_all("Xitoy Eksport Paketi", filters={"order": ["in", order_names]}, fields=["name", "order", "kz_truck", "holat"], order_by="creation asc"):
+		xep_name[(r.order, r.kz_truck)] = r.name
+		if r.holat:
+			xeh[(r.order, r.kz_truck)] = r.holat
 	ld = {
 		(r.order, r.kz_truck): r
 		for r in frappe.get_all(
@@ -267,6 +274,7 @@ def rows(include_delivered=1):
 						"reja": (td_doc.get((d.order, truck)) or frappe._dict()).ortish_rejasi,
 						"ortish": [] if planned else loaded_by.get((d.name, plate, truck), []),
 						"xeh": xeh_name.get((d.order, truck)),
+						"xep": xep_name.get((d.order, truck)),
 						"ld": doc.name,
 						"transit": tr.name,
 					},
@@ -321,7 +329,7 @@ def _muammolar(row, t, qabul_bor):
 		if not k["ld"] and not k["ed_mijozda"]:
 			add("ld_yoq", _("KZ fura {0} yo'lga chiqqan, lekin LD yo'q").format(k["truck"]))
 		if not k["xeh"] and not k["xeh_mijozda"]:
-			add("xeh_yoq", _("KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport hujjati yo'q").format(k["truck"]))
+			add("xeh_yoq", _("KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport paketi yo'q").format(k["truck"]))
 	if row["gps_offline"]:
 		add("gps", _("KZ fura yo'lda, GPS signali yo'q"))
 	if row["tarozi_muammo"]:
@@ -332,7 +340,7 @@ def _muammolar(row, t, qabul_bor):
 # Sahifadagi hujjat havolalari (2026-12-11): o'qish huquqi bo'lmagan hujjat turi — oddiy matn.
 LINK_DOCTYPES = (
 	"Order", "Order Detail", "Ichki Deklaratsiya", "Warehouse Intake", "Truck Dispatch", "KZ Ortish Rejasi",
-	"KZ Truck Loading", "Peregruz", "Xitoy Eksport Hujjati", "Logistic Documentation", "KZ Transit",
+	"KZ Truck Loading", "Peregruz", "Xitoy Eksport Hujjati", "Xitoy Eksport Paketi", "Logistic Documentation", "KZ Transit",
 )
 
 

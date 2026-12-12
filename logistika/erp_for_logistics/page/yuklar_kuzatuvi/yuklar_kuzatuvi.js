@@ -449,7 +449,7 @@ class YuklarKuzatuvi {
 				const ichki = i === 0 ? `<td${span}>${r.ichki ? doc_link("Ichki Deklaratsiya", r.ichki, `<span class="bsh-green">✓ ${esc(r.ichki)}</span>`) : `<span class="ykz-muted">—</span>`}</td>` : "";
 				const docs = k
 					? `
-					<td>${k.xeh_mijozda ? `<span class="ykz-muted">${__("Mijozda")}</span>` : k.xeh ? doc_link("Xitoy Eksport Hujjati", h.xeh, pill(k.xeh)) : `<span class="ykz-muted">—</span>`}</td>
+					<td>${k.xeh_mijozda ? `<span class="ykz-muted">${__("Mijozda")}</span>` : k.xeh ? xep_link(h, pill(k.xeh)) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.ld ? `${doc_link("Logistic Documentation", h.ld, pill(k.ld))}<small>CMR ${k.ed ? "✓" : "—"}${k.ed_mijozda ? ` · ${__("ED mijozda")}` : ` · ED ${k.ed_tayyor ? "✓" : "—"}`}</small>` : k.ed_mijozda ? `<small class="ykz-muted">${__("ED/CMR mijozda")}</small>` : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.chiqdi ? doc_link("KZ Transit", h.transit, date(k.chiqdi)) : h.transit ? doc_link("KZ Transit", h.transit, esc(h.transit)) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}${gps_badge(k)}</td>`
@@ -582,6 +582,11 @@ function muammo_list(r) {
 }
 
 // Hujjatga havola (2026-12-11): sahifadan har hujjatni yangi oynada ochib, o'sha yerda boshqarish.
+// Xitoy eksport (2026-12-12): ish paketda yuradi — paket bo'lsa paketga, bo'lmasa (eski yozuv) zavod hujjatiga (XEH).
+function xep_link(h, label) {
+	return h.xep ? doc_link("Xitoy Eksport Paketi", h.xep, label) : doc_link("Xitoy Eksport Hujjati", h.xeh, label);
+}
+
 function doc_link(doctype, name, label) {
 	if (!name) return label || "";
 	const title = esc(`${__(doctype)} · ${name}`);
@@ -596,7 +601,7 @@ function kz_links(h) {
 		chip("Truck Dispatch", h.td, "🚛"),
 		chip("KZ Ortish Rejasi", h.reja, "📋"),
 		...(h.ortish || []).map((o) => chip(o.doctype, o.name, "📦")),
-		chip("Xitoy Eksport Hujjati", h.xeh, "🇨🇳"), // 2026-12-12
+		h.xep ? chip("Xitoy Eksport Paketi", h.xep, "🇨🇳") : chip("Xitoy Eksport Hujjati", h.xeh, "🇨🇳"), // 2026-12-12: paket, yo'q bo'lsa XEH
 		chip("Logistic Documentation", h.ld, "📑"),
 	].filter(Boolean);
 	return links.length ? `<div class="ykz-links">${links.join("")}</div>` : "";

@@ -84,7 +84,7 @@ class TestYkMuammo(base.TestYuklarKuzatuvi):
 		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
 		self.assertIn('data-stage="muammo"', js)
 		self.assertIn("r.muammolar", js)
-		self.assertIn('chip("Xitoy Eksport Hujjati", h.xeh', js)
+		self.assertIn('chip("Xitoy Eksport Paketi", h.xep', js)
 		self.assertIn('chip("Logistic Documentation", h.ld', js)
 
 
