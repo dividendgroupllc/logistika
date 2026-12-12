@@ -21,7 +21,8 @@ EDIT = {
 }
 BOSQICHLAR = {
 	WI: ("Kirish", "Yuk kelgan", "Tushirilgan", "Chiqish tarozi"),
-	KZL: ("Bo'sh tarozi", "Ortish", "Chiqish tarozi"),
+	# 2026-12-12: KZ fura kirishida 1 ta old (车头) va 1 ta orqa (车尾) rasm — eski "Bo'sh tarozi" o'rniga.
+	KZL: ("Fura oldi", "Fura orqasi", "Ortish", "Chiqish tarozi"),
 }
 
 

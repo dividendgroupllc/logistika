@@ -47,6 +47,20 @@ class TestOrtishRasmlar(base.TestTannarx):
 			self.assertEqual([r["bosqich"] for r in groups[0]["rasmlar"]], ["Ortish"])
 			self.assertEqual(groups[0]["rasmlar"][0]["rasm"], self.url)  # o'qiy oladi — to'g'ridan-to'g'ri
 
+	def test_package_shows_warehouse_loading_weight(self):
+		"""2026-12-12: 报关部 (Xitoy eksport brokeri) ombordagi ortish og'irligini ko'rishi kerak — tarozi bo'yicha yuk,
+		bo'sh / chiqish vazni va hisob bo'yicha tonna."""
+		frappe.db.set_value("KZ Truck Loading", self.loading.name, {"bosh_vazn": 16.94, "chiqish_vazn": 28.8, "tarozi_yuk_vazni": 11.86})
+		g = ombor_rasm.ortish_rasmlari(XEP, self.xep)[0]
+		self.assertEqual((g["bosh_vazn"], g["chiqish_vazn"], g["tarozi_yuk_vazni"]), (16.94, 28.8, 11.86))
+		self.assertEqual(g["jami_tonna"], frappe.db.get_value("KZ Truck Loading", self.loading.name, "jami_tonna"))
+
+	def test_weight_shown_without_photos(self):
+		frappe.db.delete("Ombor Rasm", {"parent": self.loading.name})
+		frappe.db.set_value("KZ Truck Loading", self.loading.name, "tarozi_yuk_vazni", 11.86)
+		g = ombor_rasm.ortish_rasmlari(XEP, self.xep)[0]
+		self.assertEqual((g["rasmlar"], g["tarozi_yuk_vazni"]), ([], 11.86))
+
 	def test_other_truck_photos_not_shown(self):
 		other = self._ld(base.KZ_B, [])
 		self.assertEqual(ombor_rasm.ortish_rasmlari(LD, other.name), [])

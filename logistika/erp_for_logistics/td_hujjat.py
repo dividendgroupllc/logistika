@@ -1,0 +1,68 @@
+# Copyright (c) 2026, sardorbek qamchibekov and contributors
+# For license information, please see license.txt
+
+# Truck Dispatch hujjatlari (2026-12-12): prava, tex passport, skat va ruxsat bitta faylda keladi — bitta joyga
+# ("hujjatlar_fayl") yuklanadi. LD va Xitoy Eksport Paketi formasida shu order + KZ furaning Truck Dispatch
+# hujjatlari havola bo'lib chiqadi. Truck Dispatch'ni o'qiy olmaydigan xodimga (masalan, tashqi broker — faqat
+# o'ziga yuborilgan LD orqali) yopiq fayl `fayl` orqali shu LD / paket huquqi bilan beriladi.
+
+from urllib.parse import urlencode
+
+import frappe
+from frappe import _
+
+from logistika.erp_for_logistics import kz_reja
+
+SOURCES = ("Logistic Documentation", "Xitoy Eksport Paketi")
+TD = "Truck Dispatch"
+FIELDS = (
+	("hujjatlar_fayl", "Haydovchi va mashina hujjatlari"),
+	("prava", "Prava / guvohnoma"),
+	("teh_passport", "Tex passport"),
+	("skat_hujjat", "Skat hujjati"),
+	("ruxsat_guvohnomasi", "Ruxsat guvohnomasi"),
+)
+
+
+def _source(doctype, name):
+	if doctype not in SOURCES:
+		raise frappe.PermissionError(_("Bu hujjat uchun Truck Dispatch hujjatlari yo'q"))
+	doc = frappe.get_doc(doctype, name)
+	doc.check_permission("read")
+	return doc
+
+
+def _files(doc):
+	td = kz_reja.dispatch_name(doc.order, doc.kz_truck)
+	if not td:
+		return None, []
+	values = frappe.db.get_value(TD, td, [f for f, _label in FIELDS], as_dict=True) or {}
+	return td, [(label, values.get(f)) for f, label in FIELDS if values.get(f)]
+
+
+@frappe.whitelist()
+def hujjatlar(doctype, name):
+	doc = _source(doctype, name)
+	td, files = _files(doc)
+	direct = bool(td) and frappe.has_permission(TD, "read", doc=td)
+	out = []
+	for label, url in files:
+		if not direct and url.startswith("/private/"):
+			url = "/api/method/logistika.erp_for_logistics.td_hujjat.fayl?" + urlencode({"doctype": doctype, "name": name, "fayl": url})
+		out.append({"label": _(label), "url": url})
+	return {"truck_dispatch": td, "ochish": direct, "fayllar": out}
+
+
+@frappe.whitelist(methods=["GET"])
+def fayl(doctype, name, fayl):
+	"""Yopiq Truck Dispatch hujjati — LD / paketni o'qiy oladiganga (fayl shu order + KZ furaning TD'siga tegishli bo'lsa)."""
+	doc = _source(doctype, name)
+	if fayl not in {url for _label, url in _files(doc)[1]}:
+		raise frappe.PermissionError(_("Bu fayl shu hujjatga tegishli emas"))
+	file_name = frappe.db.get_value("File", {"file_url": fayl}, "name")
+	if not file_name:
+		raise frappe.DoesNotExistError(_("Fayl topilmadi"))
+	f = frappe.get_doc("File", file_name)
+	frappe.local.response.filename = f.file_name
+	frappe.local.response.filecontent = f.get_content()
+	frappe.local.response.type = "download"

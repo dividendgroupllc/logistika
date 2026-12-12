@@ -2650,3 +2650,15 @@ Joylashuvni yozish,Записать местоположение
 "{0} raqamli fura hujjatlarda bu kartaga emas, {1} kartasiga bog'langan — hujjatlardagi raqam o'zgarmadi. Raqamni o'sha kartada {2} ga tuzating (avval bu kartadagi raqamni o'chiring, raqam ikki kartada bo'lmaydi).","Фура с номером {0} в документах привязана не к этой карточке, а к карточке {1} — номер в документах не изменился. Исправьте номер на {2} в той карточке (сначала удалите номер в этой карточке — номер не может быть в двух карточках)."
 Raqam hujjatlarda o'zgarmadi,Номер в документах не изменился
 Xitoy fura (raqam yoki haydovchi nomi),Китайская фура (номер или имя водителя)
+Ombor tarozisi bo'yicha yuk,Груз по весам склада
+Ombordan ortish: og'irlik va rasmlar,Погрузка на складе: вес и фото
+Fura oldi,Фура спереди
+Fura orqasi,Фура сзади
+Fura oldi rasmi,Фото фуры спереди
+Fura orqasi rasmi,Фото фуры сзади
+Haydovchi va mashina hujjatlari,Документы водителя и машины
+"Prava, tex passport, skat va ruxsat guvohnomasi — bitta faylda. LD va Xitoy eksport paketida ham ko'rinadi.","Права, техпаспорт, скат и разрешение — одним файлом. Также виден в LD и пакете экспорта Китая."
+Hujjat hali yuklanmagan,Документ ещё не загружен
+KZ fura hujjatlari,Документы KZ фуры
+Bu hujjat uchun Truck Dispatch hujjatlari yo'q,Для этого документа нет документов Truck Dispatch
+Bu fayl shu hujjatga tegishli emas,Этот файл не относится к данному документу

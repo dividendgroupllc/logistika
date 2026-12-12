@@ -32,6 +32,7 @@
   "gps_device_id",
   "omborga_kirish_sanasi",
   "cb_driver",
+  "hujjatlar_fayl",
   "prava",
   "teh_passport",
   "skat_hujjat",
@@ -168,24 +169,34 @@
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "hujjatlar_fayl",
+   "fieldtype": "Attach",
+   "label": "Haydovchi va mashina hujjatlari",
+   "description": "Prava, tex passport, skat va ruxsat guvohnomasi — bitta faylda. LD va Xitoy eksport paketida ham ko'rinadi."
+  },
+  {
    "fieldname": "prava",
    "fieldtype": "Attach",
-   "label": "Prava / guvohnoma"
+   "label": "Prava / guvohnoma",
+   "depends_on": "eval:doc.prava"
   },
   {
    "fieldname": "teh_passport",
    "fieldtype": "Attach",
-   "label": "Tex passport"
+   "label": "Tex passport",
+   "depends_on": "eval:doc.teh_passport"
   },
   {
    "fieldname": "skat_hujjat",
    "fieldtype": "Attach",
-   "label": "Skat hujjati"
+   "label": "Skat hujjati",
+   "depends_on": "eval:doc.skat_hujjat"
   },
   {
    "fieldname": "ruxsat_guvohnomasi",
    "fieldtype": "Attach",
-   "label": "Ruxsat guvohnomasi"
+   "label": "Ruxsat guvohnomasi",
+   "depends_on": "eval:doc.ruxsat_guvohnomasi"
   },
   {
    "fieldname": "yuklar_html",
@@ -231,7 +242,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-11 13:00:00.000000",
+ "modified": "2026-12-12 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Dispatch",

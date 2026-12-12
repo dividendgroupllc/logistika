@@ -29,7 +29,7 @@ TD = "Truck Dispatch"
 # Rejaga biriktirilgan mashina — rejadagi hamma mijozlarning Truck Dispatch'larida bir xil.
 SHARED_TD_FIELDS = (
 	"hujjat_sanasi", "truck_type", "kub", "tonna", "haydovchi_ismi", "haydovchi_telefon", "vositachi", "mashina_raqami",
-	"omborga_kirish_sanasi", "prava", "teh_passport", "skat_hujjat", "ruxsat_guvohnomasi", "gps_device_id",
+	"omborga_kirish_sanasi", "hujjatlar_fayl", "prava", "teh_passport", "skat_hujjat", "ruxsat_guvohnomasi", "gps_device_id",
 )
 
 

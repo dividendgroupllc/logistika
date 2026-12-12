@@ -2633,3 +2633,15 @@ Joylashuvni yozish,记录位置
 "{0} raqamli fura hujjatlarda bu kartaga emas, {1} kartasiga bog'langan — hujjatlardagi raqam o'zgarmadi. Raqamni o'sha kartada {2} ga tuzating (avval bu kartadagi raqamni o'chiring, raqam ikki kartada bo'lmaydi).",车牌 {0} 的货车在单据中关联的不是此卡片，而是卡片 {1} — 单据中的车牌未改变。请在那张卡片上把车牌改为 {2}（先删除此卡片上的车牌，同一车牌不能在两张卡片上）。
 Raqam hujjatlarda o'zgarmadi,单据中的车牌未改变
 Xitoy fura (raqam yoki haydovchi nomi),中国卡车（车牌号或司机姓名）
+Ombor tarozisi bo'yicha yuk,库房过磅装货重量
+Ombordan ortish: og'irlik va rasmlar,库房装车：重量和照片
+Fura oldi,车头
+Fura orqasi,车尾
+Fura oldi rasmi,车头照片
+Fura orqasi rasmi,车尾照片
+Haydovchi va mashina hujjatlari,司机和车辆证件
+"Prava, tex passport, skat va ruxsat guvohnomasi — bitta faylda. LD va Xitoy eksport paketida ham ko'rinadi.",驾照、行驶证、斯卡特文件和许可证——合成一个文件。在LD和中国出口包中也可查看。
+Hujjat hali yuklanmagan,文件尚未上传
+KZ fura hujjatlari,哈萨克斯坦货车证件
+Bu hujjat uchun Truck Dispatch hujjatlari yo'q,此单据没有 Truck Dispatch 证件
+Bu fayl shu hujjatga tegishli emas,该文件不属于此单据

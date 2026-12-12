@@ -9,7 +9,7 @@ const OMB = "logistika.erp_for_logistics.omborchi";
 const OMB_WI = "Warehouse Intake";
 const OMB_KZL = "KZ Truck Loading";
 
-// hujjat → qadamlar: {title, weight?: maydon, photo?: bosqich, rows?: true, confirm?: true}
+// hujjat → qadamlar: {title, weight?: maydon, photo?: bosqich (yoki bosqichlar ro'yxati), rows?: true, confirm?: true}
 const OMB_STEPS = {
 	// Xitoy fura: kirishda (yuk bilan) tarozi → tushirish → chiqishda (bo'sh) tarozi; farqi — yuk.
 	[OMB_WI]: [
@@ -19,7 +19,8 @@ const OMB_STEPS = {
 		{ title: __("Tasdiqlash"), confirm: true },
 	],
 	[OMB_KZL]: [
-		{ title: __("Bo'sh fura: tarozi va rasm"), weight: "bosh_vazn", weight_label: __("Bo'sh fura vazni (t)"), photo: "Bo'sh tarozi" },
+		// 2026-12-12: kirishda 2 ta rasm — 1 ta old (车头), 1 ta orqa (车尾).
+		{ title: __("Bo'sh fura: tarozi va rasm"), weight: "bosh_vazn", weight_label: __("Bo'sh fura vazni (t)"), photo: ["Fura oldi", "Fura orqasi"] },
 		{ title: __("Ortish jarayoni"), photo: "Ortish", rows: true },
 		{ title: __("Chiqish: tarozi va rasm"), weight: "chiqish_vazn", weight_label: __("Chiqish vazni (t)"), photo: "Chiqish tarozi", net: true,
 			text: "gps_device_id", text_label: __("Traccar ID (haydovchi telefonidagi)") },
@@ -84,7 +85,10 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			)
 		);
 		this.$body.on("input", ".omb-qty", () => this.update_tonnage());
-		on("[data-shot]", () => this.$body.find(".omb-camera").trigger("click"));
+		on("[data-shot]", ($b) => {
+			this.shot = $b.attr("data-shot") || null; // qaysi bosqich rasmi (bir qadamda bir nechta bo'lsa)
+			this.$body.find(".omb-camera").trigger("click");
+		});
 		this.$body.on("change", ".omb-camera", (e) => this.upload(e.target.files));
 	}
 
@@ -174,7 +178,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 
 	first_open_step() {
 		const steps = OMB_STEPS[this.doc.doctype];
-		const i = steps.findIndex((s) => (s.weight && !this.doc[s.weight]) || (s.photo && !this.photos(s.photo).length));
+		const i = steps.findIndex((s) => (s.weight && !this.doc[s.weight]) || omb_bosqichlar(s).some((b) => !this.photos(b).length));
 		return i < 0 ? steps.length - 1 : i;
 	}
 
@@ -197,7 +201,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			${s.weight ? this.weight_html(s) : ""}
 			${s.text ? this.text_html(s) : ""}
 			${s.net ? this.net_html() : ""}
-			${s.photo ? this.photo_html(s.photo) : ""}
+			${omb_bosqichlar(s).map((b) => this.photo_html(b, omb_bosqichlar(s).length > 1)).join("")}
 			${s.rows ? this.rows_html() : ""}
 			${s.confirm ? this.confirm_html() : ""}
 			<div class="omb-nav">
@@ -240,11 +244,11 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			}</small>` : ""}</div>`;
 	}
 
-	photo_html(bosqich) {
+	photo_html(bosqich, titled) {
 		const list = this.photos(bosqich);
-		return `<div class="omb-photos">
+		return `${titled ? `<div class="omb-label">${esc(__(bosqich))}</div>` : ""}<div class="omb-photos">
 			${list.map((p) => `<a href="${esc(p.rasm)}" target="_blank"><img src="${esc(p.rasm)}" alt="${esc(bosqich)}" loading="lazy"></a>`).join("")}
-			<button class="omb-shot" data-shot>📷<small>${__("Rasm olish")}</small></button>
+			<button class="omb-shot" data-shot="${esc(bosqich)}">📷<small>${__("Rasm olish")}</small></button>
 		</div><div class="omb-hint">${__("{0} ta rasm", [list.length])}</div>`;
 	}
 
@@ -266,7 +270,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 
 	confirm_html() {
 		const d = this.doc;
-		const counts = OMB_STEPS[d.doctype].filter((s) => s.photo).map((s) => `${esc(s.photo)}: ${this.photos(s.photo).length}`);
+		const counts = OMB_STEPS[d.doctype].flatMap(omb_bosqichlar).map((b) => `${esc(__(b))}: ${this.photos(b).length}`);
 		const weights = OMB_STEPS[d.doctype].filter((s) => s.weight).map((s) => `${esc(s.weight_label)}: ${d[s.weight] || "—"}`);
 		return `<div class="omb-summary">${weights.concat(counts).map((x) => `<div>${x}</div>`).join("")}${this.net_html()}</div>
 			<button class="btn btn-success btn-lg omb-submit" data-submit>✔ ${__("Tasdiqlash")}</button>`;
@@ -292,7 +296,8 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 
 	// ---------- rasm ----------
 	upload(files) {
-		const bosqich = OMB_STEPS[this.doc.doctype][this.step].photo;
+		const own = omb_bosqichlar(OMB_STEPS[this.doc.doctype][this.step]);
+		const bosqich = own.includes(this.shot) ? this.shot : own[0];
 		if (!files || !files.length || !bosqich) return;
 		// 2026-12-09: faqat kamera — hozir olingan rasm. Galereyadan tanlangan eski fayl rad etiladi.
 		const fresh = Array.from(files).filter((f) => !f.lastModified || Date.now() - f.lastModified < OMB_PHOTO_MAX_AGE);
@@ -319,6 +324,11 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 };
 
 const OMB_PHOTO_MAX_AGE = 10 * 60 * 1000; // 10 daqiqa
+
+// Qadamning rasm bosqichlari: photo — bitta bosqich yoki ro'yxat (2026-12-12).
+function omb_bosqichlar(s) {
+	return s.photo ? [].concat(s.photo) : [];
+}
 
 function esc(v) {
 	return frappe.utils.escape_html(v == null ? "" : String(v));

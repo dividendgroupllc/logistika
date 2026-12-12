@@ -66,6 +66,7 @@ frappe.ui.form.on("Logistic Documentation", {
 	},
 	refresh(frm) {
 		logistika.ombor_rasm.ortish_paneli(frm); // ombordan ortish rasmlari (2026-12-10)
+		logistika.td_hujjat.panel(frm); // KZ fura hujjatlari — Truck Dispatch'dan (2026-12-12)
 		const s = frm.doc.status || S.qoralama;
 		if (s === S.qoralama) logistika.truck_options.apply(frm, { kz: "kz_truck" });
 		hide_for_broker(frm);

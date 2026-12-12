@@ -65,13 +65,33 @@ class TestOmborTarozi(base.TestTannarx):
 		wi.append("rasmlar", photo("Chiqish tarozi"))
 		wi.save(ignore_permissions=True)
 		wi.submit()  # endi o'tadi
-		kz = self.loading_doc(od.reload(), bosh_vazn=15, chiqish_vazn=35, rasmlar=[photo("Bo'sh tarozi")])
+		kz = self.loading_doc(od.reload(), bosh_vazn=15, chiqish_vazn=35, rasmlar=[photo("Fura oldi"), photo("Fura orqasi")])
 		with self.assertRaisesRegex(frappe.ValidationError, "Chiqish tarozi"):
 			kz.submit()
 		kz.reload()
 		kz.append("rasmlar", photo("Chiqish tarozi"))
 		kz.save(ignore_permissions=True)
 		kz.submit()
+
+	def test_kz_entry_needs_front_and_rear_photo(self):
+		"""2026-12-12: 车辆进场照片 — KZ fura kirishida 1 ta old (kabina) va 1 ta orqa rasm."""
+		od = self._od(20)
+		self.intake_doc(od).submit()
+		self.required()
+		kz = self.loading_doc(od.reload(), bosh_vazn=15, chiqish_vazn=35, rasmlar=[photo("Fura oldi"), photo("Chiqish tarozi")])
+		with self.assertRaisesRegex(frappe.ValidationError, frappe._("Fura orqasi rasmi")):
+			kz.submit()
+		kz.reload()
+		kz.append("rasmlar", photo("Fura orqasi"))
+		kz.save(ignore_permissions=True)
+		kz.submit()
+
+	def test_omborchi_kz_entry_step_has_two_photos(self):
+		from logistika.erp_for_logistics import omborchi
+
+		self.assertEqual(omborchi.BOSQICHLAR["KZ Truck Loading"][:2], ("Fura oldi", "Fura orqasi"))
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi", "omborchi.js")).read()
+		self.assertIn('photo: ["Fura oldi", "Fura orqasi"]', js)
 
 	def test_not_required_when_disabled(self):
 		od = self._od(20)

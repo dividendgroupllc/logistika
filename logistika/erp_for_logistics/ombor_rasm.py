@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 
 SOURCES = ("Logistic Documentation", "Xitoy Eksport Paketi")
 LOADING = "KZ Truck Loading"
@@ -28,7 +29,7 @@ def _loadings(order, kz_truck):
 	if not order or not kz_truck:
 		return []
 	return frappe.db.sql(
-		f"""select distinct l.name, l.sana from `tab{LOADING}` l
+		f"""select distinct l.name, l.sana, l.bosh_vazn, l.chiqish_vazn, l.tarozi_yuk_vazni, l.jami_tonna from `tab{LOADING}` l
 		left join `tabKZ Load Item` i on i.parent = l.name and i.parenttype = %(dt)s
 		left join `tabOrder Detail` od on od.name = i.`order`
 		where l.docstatus = 1 and l.kz_truck = %(kz)s and (l.`order` = %(order)s or od.`order` = %(order)s)
@@ -59,8 +60,10 @@ def ortish_rasmlari(doctype, name):
 			if not direct and url.startswith("/private/"):
 				url = "/api/method/logistika.erp_for_logistics.ombor_rasm.rasm?" + urlencode({"doctype": doctype, "name": name, "fayl": r.rasm})
 			rows.append({"bosqich": r.bosqich, "vaqt": r.vaqt, "rasm": url})
-		if rows:
-			result.append({"kz_truck_loading": loading.name, "sana": loading.sana, "ochish": bool(direct), "rasmlar": rows})
+		# 2026-12-12: 报关部 (eksport brokeri) ombordagi ortish og'irligini ham ko'radi — rasm bo'lmasa ham.
+		weights = {f: flt(loading.get(f), 3) for f in ("bosh_vazn", "chiqish_vazn", "tarozi_yuk_vazni", "jami_tonna")}
+		if rows or any(weights.values()):
+			result.append({"kz_truck_loading": loading.name, "sana": loading.sana, "ochish": bool(direct), "rasmlar": rows, **weights})
 	return result
 
 

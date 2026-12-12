@@ -72,6 +72,7 @@ class LdFile(File):
 ALLOWED_PREFIXES = (
 	"logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation.",
 	"logistika.erp_for_logistics.ld_xabar.",  # yozishma (2026-12-10)
+	"logistika.erp_for_logistics.td_hujjat.",  # KZ fura hujjatlari — faqat o'ziga yuborilgan LD orqali (2026-12-12)
 )
 # Qatorli LD (2026-12-03): zavod qatorlari jadvali (broker uchun peregruz/CO yashirin).
 # "Mening ishim" (2026-12-11): broker bo'limi va LD yozishmasidagi yangi xabarlar — bo'limlar rol bo'yicha.

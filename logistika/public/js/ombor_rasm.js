@@ -49,9 +49,14 @@ logistika.ombor_rasm.ortish_paneli = function (frm) {
 					? `<a href="/app/kz-truck-loading/${encodeURIComponent(g.kz_truck_loading)}">${esc(g.kz_truck_loading)}</a>`
 					: esc(g.kz_truck_loading);
 				$body.append(`<div class="text-muted small" style="margin-bottom: 4px;">${title} · ${esc(frappe.datetime.str_to_user(g.sana))}</div>`);
-				$body.append(logistika.ombor_rasm._galereya(g.rasmlar));
+				// 2026-12-12: ombordagi ortish og'irligi (tarozi) — eksport brokeri (报关部) uchun.
+				const t = (v) => `${format_number(v || 0, null, 3)} t`;
+				if (g.tarozi_yuk_vazni || g.jami_tonna)
+					$body.append(`<div style="margin-bottom: 6px;">${__("Ombor tarozisi bo'yicha yuk")}: <b>${t(g.tarozi_yuk_vazni)}</b>
+						<span class="text-muted small">(${__("Bo'sh fura vazni")}: ${t(g.bosh_vazn)} · ${__("Chiqish vazni")}: ${t(g.chiqish_vazn)} · ${__("Hisobda")}: ${t(g.jami_tonna)})</span></div>`);
+				if (g.rasmlar.length) $body.append(logistika.ombor_rasm._galereya(g.rasmlar));
 			});
-			$(frm.dashboard.add_section("", __("Ombordan ortish rasmlari"), "custom ortish-rasmlar")).append($body);
+			$(frm.dashboard.add_section("", __("Ombordan ortish: og'irlik va rasmlar"), "custom ortish-rasmlar")).append($body);
 			frm.dashboard.show();
 		})
 		.catch(() => {});
@@ -170,3 +175,28 @@ frappe.dom.set_style(`
 .ortish-pekin-item { display: block; padding: 4px 0; cursor: pointer; text-decoration: none; }
 .ortish-pekin-item:hover b { text-decoration: underline; }
 `);
+
+// Truck Dispatch hujjatlari (2026-12-12): LD va Xitoy Eksport Paketi formasida shu order + KZ furaning haydovchi va
+// mashina hujjatlari (bitta fayl; eski hujjatlarda — alohida fayllar) havolasi.
+frappe.provide("logistika.td_hujjat");
+
+logistika.td_hujjat.panel = function (frm) {
+	if (frm.is_new() || !frm.doc.order || !frm.doc.kz_truck) return;
+	frappe
+		.call({ method: "logistika.erp_for_logistics.td_hujjat.hujjatlar", args: { doctype: frm.doctype, name: frm.doc.name } })
+		.then((r) => {
+			const res = r.message || {};
+			frm.dashboard.parent.find(".td-hujjatlar").remove();
+			if (!res.truck_dispatch) return;
+			const esc = logistika.ombor_rasm._esc;
+			const td = res.ochish
+				? `<a href="/app/truck-dispatch/${encodeURIComponent(res.truck_dispatch)}">${esc(res.truck_dispatch)}</a>`
+				: esc(res.truck_dispatch);
+			const files = (res.fayllar || []).length
+				? res.fayllar.map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.label)}</a>`).join(" &nbsp; ")
+				: `<span class="text-muted">${__("Hujjat hali yuklanmagan")}</span>`;
+			$(frm.dashboard.add_section(`<div>${td} · ${files}</div>`, __("KZ fura hujjatlari"), "custom td-hujjatlar"));
+			frm.dashboard.show();
+		})
+		.catch(() => {});
+};

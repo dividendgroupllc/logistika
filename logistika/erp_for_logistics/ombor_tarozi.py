@@ -101,7 +101,9 @@ def validate_loading(doc):
 			doc,
 			[
 				(flt(doc.bosh_vazn) > 0, _("Bo'sh fura vazni")),
-				(has_photo(doc, "Bo'sh tarozi"), _("Bo'sh tarozi rasmi")),
+				# 2026-12-12: kirishda old (车头) va orqa (车尾) rasm.
+				(has_photo(doc, "Fura oldi"), _("Fura oldi rasmi")),
+				(has_photo(doc, "Fura orqasi"), _("Fura orqasi rasmi")),
 				(flt(doc.chiqish_vazn) > 0, _("Chiqish vazni")),
 				(has_photo(doc, "Chiqish tarozi"), _("Chiqish tarozi rasmi")),
 			],

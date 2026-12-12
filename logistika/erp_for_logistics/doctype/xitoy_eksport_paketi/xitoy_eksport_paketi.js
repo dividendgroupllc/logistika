@@ -25,6 +25,7 @@ function xesc(v) {
 frappe.ui.form.on("Xitoy Eksport Paketi", {
 	refresh(frm) {
 		logistika.ombor_rasm.ortish_paneli(frm); // ombordan ortish rasmlari (2026-12-10)
+		logistika.td_hujjat.panel(frm); // KZ fura hujjatlari — Truck Dispatch'dan (2026-12-12)
 		frm.disable_save();
 		if (frm.is_new()) return;
 		// Holat (2026-12-12): zavodlar holatidan eng shoshilinchi — sarlavhada.
