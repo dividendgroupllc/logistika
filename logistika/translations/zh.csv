@@ -2630,3 +2630,5 @@ Joylashuv yozildi,位置已记录
 Joylashuvni yozish,记录位置
 {0} ta yuk qatori reja bo'yicha tortildi — ortilgan miqdor rejadan; farq bo'lsa tuzating,已按计划拉取 {0} 行货物 — 装车数量取自计划；如有差异请修改
 {0} ta yuk qatori tortildi. Bu fura uchun ortish rejasi yo'q — ortilganini yozing,已拉取 {0} 行货物。此车没有装车计划 — 请填写实际装车数量
+"{0} raqamli fura hujjatlarda bu kartaga emas, {1} kartasiga bog'langan — hujjatlardagi raqam o'zgarmadi. Raqamni o'sha kartada {2} ga tuzating (avval bu kartadagi raqamni o'chiring, raqam ikki kartada bo'lmaydi).",车牌 {0} 的货车在单据中关联的不是此卡片，而是卡片 {1} — 单据中的车牌未改变。请在那张卡片上把车牌改为 {2}（先删除此卡片上的车牌，同一车牌不能在两张卡片上）。
+Raqam hujjatlarda o'zgarmadi,单据中的车牌未改变

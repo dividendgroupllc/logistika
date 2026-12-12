@@ -46,6 +46,24 @@ class TestFuraRaqam(tq.LdQatorBase):
 		self.assertTrue(self._counts(tz.PLATE)["od_fura"])
 		self.assertFalse(self._counts(NEW)["od_fura"])
 
+	def test_plate_fix_on_other_card_points_to_linked_card(self):
+		"""2026-12-12 (prod: J5418): ikkita kartada bir xil raqam — fura qatori boshqa kartaga bog'langan; bog'lanmagan
+		kartada raqam o'zgarsa qatorlar o'zgarmaydi, lekin qaysi kartada tuzatish kerakligi aytiladi."""
+		from logistika.erp_for_logistics.tests.utils import ensure_supplier
+
+		self._load()
+		frappe.db.set_value("Supplier", self.driver, "xitoy_mashina_nomeri", tz.PLATE)
+		other = ensure_supplier("_T FR Ikkinchi karta", frappe.db.get_value("Supplier", self.driver, "supplier_group"))
+		frappe.db.set_value("Supplier", other, "xitoy_mashina_nomeri", tz.PLATE)
+		frappe.clear_messages()
+		card = frappe.get_doc("Supplier", other)
+		card.xitoy_mashina_nomeri = NEW
+		card.save(ignore_permissions=True)
+		self.assertTrue(self._counts(tz.PLATE)["od_fura"])
+		self.assertFalse(self._counts(NEW)["od_fura"])
+		messages = " ".join(str(m) for m in frappe.get_message_log())
+		self.assertIn(self.driver, messages)
+
 	def test_name_change_updates_plate(self):
 		self._load()
 		frappe.db.set_value("Supplier", self.driver, {"xitoy_mashina_nomeri": tz.PLATE, "supplier_name": tz.PLATE})

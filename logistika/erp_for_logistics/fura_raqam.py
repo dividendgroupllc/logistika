@@ -87,6 +87,7 @@ def rename_plate(driver, old, new):
 	ods = frappe.get_all(FURA, filters={"parenttype": "Order Detail", "xitoy_haydovchi": driver, "xitoy_mashina_nomeri": old}, pluck="parent")
 	ods = list(dict.fromkeys(ods))
 	if not ods:
+		_warn_linked_elsewhere(driver, old, new)
 		return 0
 	rename_in_order_details(ods, old, new)
 	frappe.msgprint(_("Mashina raqami {0} → {1}: {2} ta Order Detail hujjatlarida almashtirildi").format(old, new, len(ods)), alert=True, indicator="green")
@@ -134,3 +135,24 @@ def rename_in_order_details(ods, old, new):
 		doc = frappe.get_doc("Order Detail", name)
 		set_title(doc)
 		frappe.db.set_value("Order Detail", name, {"title": doc.title, "fura_raqamlari": doc.fura_raqamlari}, update_modified=False)
+
+
+def _warn_linked_elsewhere(driver, old, new):
+	"""Raqam shu kartada o'zgardi, lekin eski raqamli fura qatorlari boshqa kartaga bog'langan (2026-12-12, prod:
+	ikki kartada bir xil raqam) — qatorlar o'sha kartadan olinadi, shuning uchun o'zgarmaydi; qayerda tuzatish aytiladi."""
+	cards = sorted(
+		set(
+			frappe.get_all(
+				FURA, filters={"parenttype": "Order Detail", "xitoy_mashina_nomeri": old, "xitoy_haydovchi": ["not in", [driver]]}, pluck="xitoy_haydovchi"
+			)
+		)
+		- {None, ""}
+	)
+	if cards:
+		frappe.msgprint(
+			_("{0} raqamli fura hujjatlarda bu kartaga emas, {1} kartasiga bog'langan — hujjatlardagi raqam o'zgarmadi. Raqamni o'sha kartada {2} ga tuzating (avval bu kartadagi raqamni o'chiring, raqam ikki kartada bo'lmaydi).").format(
+				old, ", ".join(cards), new
+			),
+			indicator="orange",
+			title=_("Raqam hujjatlarda o'zgarmadi"),
+		)
