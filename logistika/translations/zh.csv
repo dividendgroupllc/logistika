@@ -2616,3 +2616,17 @@ Kimi o'qigan asl fayl — pekin list shu fayldan olingan,Kimi识别的原始文�
 Pekin list fayli (Kimi o'qigan),装箱单文件（Kimi识别）
 Pekin list faylini shu oynada qayta yuklang,请在此窗口重新上传装箱单文件
 Zavodlar holatidan eng shoshilinchi,各工厂状态中最紧急的一项
+Rejaga KZ fura kerak,计划需要KZ车
+Rejaga KZ fura biriktirish kerak,需要为装车计划指派KZ车
+Hamma rejaga fura biriktirilgan,所有计划都已指派车辆
+"Ortish rejasi tayyor, mashina yo'q — qatorni bosing: Truck Dispatch shu reja bilan ochiladi, KZ fura va haydovchini yozing.",装车计划已就绪但没有车辆 — 点击该行：将按此计划打开 Truck Dispatch，填写KZ车和司机。
+Slijeniya,跟踪
+📍 GPS — joylashuvni GPS'dan yangilash; ✍ Joylashuv — haydovchidan bilib qo'lda yozish (mijozga yuborsa bo'ladi). GPS offline — sariq.,📍 GPS — 通过GPS更新位置；✍ 位置 — 向司机询问后手动填写（可发送给客户）。GPS离线 — 黄色。
+Joylashuvni yozing,请填写位置
+GPS so'ralmoqda…,正在获取GPS…
+GPS joylashuvi yangilandi,GPS位置已更新
+GPS offline — joylashuv olinmadi. Haydovchidan bilib qo'lda yozing.,GPS离线 — 未获取到位置。请向司机询问后手动填写。
+Joylashuv yozildi,位置已记录
+Joylashuvni yozish,记录位置
+{0} ta yuk qatori reja bo'yicha tortildi — ortilgan miqdor rejadan; farq bo'lsa tuzating,已按计划拉取 {0} 行货物 — 装车数量取自计划；如有差异请修改
+{0} ta yuk qatori tortildi. Bu fura uchun ortish rejasi yo'q — ortilganini yozing,已拉取 {0} 行货物。此车没有装车计划 — 请填写实际装车数量

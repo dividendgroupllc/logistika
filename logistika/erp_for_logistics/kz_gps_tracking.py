@@ -63,6 +63,28 @@ def refresh_today(kz_transit_name):
 
 
 @frappe.whitelist()
+def write_location(kz_transit_name, joylashuv, send=0):
+	"""Mening ishim → Yo'ldagi KZ furalar → "✍ Joylashuv" (2026-12-12): haydovchidan bilingan joyni qo'lda
+	yozish — bugungi slijeniya qatori (bo'lmasa qo'shiladi); send=1 bo'lsa mijozga ham yuboriladi."""
+	from frappe.utils import cint
+
+	doc = frappe.get_doc("KZ Transit", kz_transit_name)
+	doc.check_permission("write")
+	joylashuv = (joylashuv or "").strip()
+	if not joylashuv:
+		frappe.throw(frappe._("Joylashuvni yozing"))
+	row = _find_row_by_date(doc, today()) or doc.append("slijeniya", {"sana": today()})
+	row.vaqt = nowtime()
+	row.joylashuv = joylashuv
+	row.tasdiqlangan = 0
+	row.latitude = row.longitude = 0
+	doc.save()
+	if cint(send):
+		send_row(doc.name, row.name)
+	return row.name
+
+
+@frappe.whitelist()
 def refresh_row(kz_transit_name, row_name):
 	""""Obnovit" tugmasi (har bir qatorda) — o'sha qatorni joriy GPS bilan qayta yozadi.
 	Muvaffaqiyatli bo'lsa qator "Saqlangan" deb belgilanadi va tugma qayta chiqmaydi."""

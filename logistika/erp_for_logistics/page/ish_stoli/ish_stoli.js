@@ -61,6 +61,43 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 				.call({ method: "logistika.erp_for_logistics.kz_reja.create_plan", args: { pairs }, freeze: true })
 				.then((r) => r.message && frappe.set_route("Form", "KZ Ortish Rejasi", r.message));
 		});
+		// Katakdagi harakat tugmalari (2026-12-12: yo'ldagi furalar — GPS yangilash, joylashuvni qo'lda yozish).
+		this.$body.on("click", "[data-action]", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			const run = this.actions[e.currentTarget.dataset.action];
+			if (run) run(JSON.parse(e.currentTarget.dataset.args || "{}"));
+		});
+		this.actions = {
+			gps: (args) =>
+				frappe
+					.call({ method: "logistika.erp_for_logistics.kz_gps_tracking.refresh_gps_for_kz_transit", args, freeze: true, freeze_message: __("GPS so'ralmoqda…") })
+					.then((r) => {
+						frappe.show_alert(
+							r.message
+								? { message: __("GPS joylashuvi yangilandi"), indicator: "green" }
+								: { message: __("GPS offline — joylashuv olinmadi. Haydovchidan bilib qo'lda yozing."), indicator: "orange" },
+							8
+						);
+						this.load();
+					}),
+			joy: (args) =>
+				frappe.prompt(
+					[
+						{ fieldname: "joylashuv", fieldtype: "Data", label: __("Joylashuv"), reqd: 1 },
+						{ fieldname: "send", fieldtype: "Check", label: __("Mijozga yuborish") },
+					],
+					(v) =>
+						frappe
+							.call({ method: "logistika.erp_for_logistics.kz_gps_tracking.write_location", args: { ...args, ...v }, freeze: true })
+							.then(() => {
+								frappe.show_alert({ message: __("Joylashuv yozildi"), indicator: "green" });
+								this.load();
+							}),
+					__("Joylashuvni yozish"),
+					__("Saqlash")
+				),
+		};
 		this.$body.on("click", "[data-section]", (e) => {
 			e.preventDefault();
 			this.current = e.currentTarget.dataset.section;
@@ -268,7 +305,14 @@ function cell(l, c, i) {
 	// Katak ichida havola (2026-12-12): {t, route} yoki ularning ro'yxati.
 	if (c && typeof c === "object") {
 		const links = (Array.isArray(c) ? c : [c]).filter((x) => x && x.t);
-		return `<td ${label}>${links.map((x) => (x.route ? `<a href="#" ${r(x.route)}>${esc(x.t)}</a>` : esc(x.t))).join("<br>")}</td>`;
+		const one = (x) =>
+			x.action
+				? `<button class="btn btn-xs btn-default bsh-act" data-action="${esc(x.action)}" data-args='${esc(JSON.stringify(x.args || {}))}'>${esc(x.t)}</button>`
+				: x.route
+				? `<a href="#" ${r(x.route)}>${esc(x.t)}</a>`
+				: esc(x.t);
+		const sep = links.some((x) => x.action) ? " " : "<br>";
+		return `<td ${label}>${links.map(one).join(sep)}</td>`;
 	}
 	if (i === 0) return `<td ${label}><b>${esc(c)}</b></td>`;
 	if ((l.tel || []).includes(i) && c) {

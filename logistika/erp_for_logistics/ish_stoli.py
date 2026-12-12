@@ -461,39 +461,108 @@ def _no_transit_rows():
 	return out
 
 
-def _road_rows():
-	out = []
-	for t in frappe.get_all(
-		"KZ Transit", filters={"holati": ["in", ["Jo'nashga tayyor", "Yo'lda"]]}, fields=["name", "order", "kz_truck", "holati", "gps_offline", "yolga_chiqqan_vaqt"], order_by="yolga_chiqqan_vaqt asc"
+def _last_points(transits):
+	"""{KZ Transit: "joy · sana vaqt"} — oxirgi slijeniya (joylashuvi yozilgan qator)."""
+	out = {}
+	if not transits:
+		return out
+	for p in frappe.db.sql(
+		"""select parent, sana, vaqt, joylashuv from `tabKZ Route Point`
+		where parenttype = 'KZ Transit' and parent in %(t)s and ifnull(joylashuv, '') != ''
+		order by sana desc, vaqt desc, idx desc""",
+		{"t": tuple(transits)},
+		as_dict=True,
 	):
+		if p.parent not in out:
+			when = " ".join(v for v in (_d(p.sana), str(p.vaqt or "")[:5]) if v)
+			out[p.parent] = " · ".join(v for v in (p.joylashuv.strip(), when) if v)
+	return out
+
+
+def _road_rows():
+	"""Yo'ldagi KZ furalar (2026-12-12): oxirgi slijeniya, qayerga va qachon; shu yerdan GPS yangilash yoki
+	joylashuvni qo'lda yozish (sahifa — "action" kataklari)."""
+	transits = frappe.get_all(
+		"KZ Transit", filters={"holati": ["in", ["Jo'nashga tayyor", "Yo'lda"]]}, fields=["name", "order", "kz_truck", "holati", "gps_offline", "yolga_chiqqan_vaqt"], order_by="yolga_chiqqan_vaqt asc"
+	)
+	points = _last_points([t.name for t in transits])
+	dest = {
+		o.name: o
+		for o in frappe.get_all("Order", filters={"name": ["in", list({t.order for t in transits}) or [""]]}, fields=["name", "yetkazish_manzili", "yetkazish_sanasi"])
+	}
+	out = []
+	for t in transits:
 		days = _("{0} kun").format(_days(t.yolga_chiqqan_vaqt)) if t.yolga_chiqqan_vaqt else ""
-		out.append(row([t.kz_truck, t.order, _(t.holati), days, _("offline") if t.gps_offline else _("bor")], ["Form", "KZ Transit", t.name], "amber" if t.gps_offline else ""))
+		o = dest.get(t.order) or frappe._dict()
+		args = {"kz_transit_name": t.name}
+		actions = [{"t": "📍 " + _("GPS"), "action": "gps", "args": args}, {"t": "✍ " + _("Joylashuv"), "action": "joy", "args": args}]
+		out.append(
+			row(
+				[t.kz_truck, t.order, _(t.holati), days, points.get(t.name) or "—", o.yetkazish_manzili, _d(o.yetkazish_sanasi), _("offline") if t.gps_offline else _("bor"), actions],
+				["Form", "KZ Transit", t.name],
+				"amber" if t.gps_offline else "",
+			)
+		)
+	return out
+
+
+def _need_truck_rows():
+	"""Ortish rejasi tuzilgan, lekin KZ fura (Truck Dispatch) biriktirilmagan (2026-12-12) — qator bosilsa
+	Truck Dispatch shu reja bilan ochiladi (Order va Xitoy furalar rejadan olinadi)."""
+	out = []
+	for p in frappe.get_all(
+		"KZ Ortish Rejasi",
+		filters={"docstatus": ["<", 2], "holat": ["!=", "Ortildi"], "truck_dispatch": ["is", "not set"]},
+		fields=["name", "orderlar", "jami_tonna", "jami_kub", "yetkazish_manzili", "yetkazish_sanasi", "holat", "creation"],
+		order_by="creation asc",
+	):
+		waiting, tone = _wait(p.creation)
+		out.append(
+			row(
+				[p.name, (p.orderlar or "").replace("\n", ", "), _("{0} t · {1} m³").format(flt(p.jami_tonna, 2), flt(p.jami_kub, 2)), p.yetkazish_manzili, _d(p.yetkazish_sanasi), _(p.holat) if p.holat else "", waiting],
+				["new_doc", "Truck Dispatch", {"ortish_rejasi": p.name}],
+				tone,
+			)
+		)
 	return out
 
 
 def _tlb():
-	"""Tashqi logistika (2026-12-08): KZ Transit ochish, LD yakunlanmagan furalar, yo'ldagi furalar.
-	LD qadamlari (ED/CMR, peregruz) — "Logistic Documentation — mening qadamim" bo'limida."""
-	no_transit, blocked, road = _no_transit_rows(), _blocked_transits(), _road_rows()
+	"""Tashqi logistika (2026-12-08; 2026-12-12: ombordagi yuklar, rejaga fura biriktirish, LD filtrlari,
+	yo'ldagi furalar slijeniyasi). LD qadamlari (ED/CMR, peregruz) — "mening qadamim" bo'limida."""
+	from logistika.erp_for_logistics import ish_stoli_ilb
+
+	cargo = ish_stoli_ilb.cargo_panel()
+	jami = cargo["jami"]
+	need_truck, no_transit, blocked, road = _need_truck_rows(), _no_transit_rows(), _blocked_transits(), _road_rows()
 	ld = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in (LD_BROKERDA, "Hujjat yetishmaydi")}
 	offline = sum(1 for r in road if r["tone"] == "amber")
 	return section(
 		"tlb", _("Tashqi logistika"), _("KZ furalar va tranzit hujjatlari"),
 		[
+			kpi("ombor", _("Omborda (fura) — {0}").format(_("{0} t · {1} m³").format(flt(jami["ombor"]["tonna"], 1), flt(jami["ombor"]["kub"], 1))),
+				jami["ombor"]["soni"], "amber" if jami["ombor"]["soni"] else "", target="cargo"),
+			kpi("need_truck", _("Rejaga KZ fura kerak"), len(need_truck), "blue" if need_truck else "", target="need_truck"),
 			kpi("no_transit", _("KZ Transit ochish kerak"), len(no_transit), "blue" if no_transit else "", target="no_transit"),
 			kpi("blocked", _("LD yakunlanmagan"), len(blocked), "red" if blocked else "", target="blocked"),
 			kpi("road", _("Yo'lda"), len(road), "", target="road"),
 			kpi("gps", _("GPS offline"), offline, "amber" if offline else "", target="road"),
-			kpi("broker", _("Tashqi brokerda"), ld[LD_BROKERDA]),
-			kpi("missing", _("Tashqi broker qaytardi"), ld["Hujjat yetishmaydi"], "red" if ld["Hujjat yetishmaydi"] else ""),
+			kpi("broker", _("Tashqi brokerda"), ld[LD_BROKERDA], target="ld_all"),
+			kpi("missing", _("Tashqi broker qaytardi"), ld["Hujjat yetishmaydi"], "red" if ld["Hujjat yetishmaydi"] else "", target="ld_all"),
 		],
 		[
+			cargo,
+			table(_("Rejaga KZ fura biriktirish kerak"), [_("Reja"), _("Order"), _("Yuk"), _("Qayerga"), _("Qachon"), _("Holat"), _("Kutmoqda")], need_truck,
+				_("Hamma rejaga fura biriktirilgan"), key="need_truck",
+				hint=_("Ortish rejasi tayyor, mashina yo'q — qatorni bosing: Truck Dispatch shu reja bilan ochiladi, KZ fura va haydovchini yozing.")),
 			table(_("KZ Transit ochish kerak"), [_("KZ fura"), _("Order"), _("Ortilgan"), _("Kutmoqda")], no_transit, _("Hamma ortilgan furaning KZ Transit'i bor"), key="no_transit",
 				hint=_("Fura KZ'ga ortildi — qatorni bosing: KZ Transit shu Order va fura bilan ochiladi.")),
-			table(_("LD yakunlanmagan KZ furalar"), [_("KZ fura"), _("Order"), _("LD"), _("Holat")], blocked, _("Hammasi yakunlangan"), key="blocked",
+			table(_("Yo'ldagi KZ furalar"), [_("KZ fura"), _("Order"), _("Holat"), _("Yo'lda"), _("Oxirgi slijeniya"), _("Qayerga"), _("Qachon"), _("GPS"), _("Slijeniya")],
+				road, _("Yo'lda fura yo'q"), key="road", filters=[2, 7],
+				hint=_("📍 GPS — joylashuvni GPS'dan yangilash; ✍ Joylashuv — haydovchidan bilib qo'lda yozish (mijozga yuborsa bo'ladi). GPS offline — sariq.")),
+			table(_("LD yakunlanmagan KZ furalar"), [_("KZ fura"), _("Order"), _("LD"), _("Holat")], blocked, _("Hammasi yakunlangan"), key="blocked", filters=[3], half=True,
 				hint=_("Fura jo'nagan yoki jo'nashga tayyor, tranzit hujjati (LD) tugamagan — LD'ni oching va qadamni bajaring.")),
-			table(_("Yo'ldagi KZ furalar"), [_("KZ fura"), _("Order"), _("Holat"), _("Yo'lda"), _("GPS")], road, _("Yo'lda fura yo'q"), key="road",
-				hint=_("GPS offline furalar — sariq: haydovchi bilan bog'lanib joylashuvni yangilang.")),
+			ish_stoli_ilb.ld_table(),
 		],
 		[_new("Truck Dispatch"), _new("KZ Transit")],
 	)

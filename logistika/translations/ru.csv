@@ -2633,3 +2633,17 @@ Kimi o'qigan asl fayl — pekin list shu fayldan olingan,"Исходный фа�
 Pekin list fayli (Kimi o'qigan),Файл пекин-листа (прочитан Kimi)
 Pekin list faylini shu oynada qayta yuklang,Загрузите файл пекин-листа заново в этом окне
 Zavodlar holatidan eng shoshilinchi,Самый срочный из статусов заводов
+Rejaga KZ fura kerak,Плану нужна KZ фура
+Rejaga KZ fura biriktirish kerak,Нужно назначить KZ фуру на план
+Hamma rejaga fura biriktirilgan,Всем планам назначена фура
+"Ortish rejasi tayyor, mashina yo'q — qatorni bosing: Truck Dispatch shu reja bilan ochiladi, KZ fura va haydovchini yozing.","План погрузки готов, машины нет — нажмите на строку: Truck Dispatch откроется с этим планом, укажите KZ фуру и водителя."
+Slijeniya,Слежение
+📍 GPS — joylashuvni GPS'dan yangilash; ✍ Joylashuv — haydovchidan bilib qo'lda yozish (mijozga yuborsa bo'ladi). GPS offline — sariq.,📍 GPS — обновить местоположение по GPS; ✍ Местоположение — узнать у водителя и записать вручную (можно отправить клиенту). GPS offline — жёлтые.
+Joylashuvni yozing,Укажите местоположение
+GPS so'ralmoqda…,Запрос GPS…
+GPS joylashuvi yangilandi,Местоположение GPS обновлено
+GPS offline — joylashuv olinmadi. Haydovchidan bilib qo'lda yozing.,GPS offline — местоположение не получено. Узнайте у водителя и запишите вручную.
+Joylashuv yozildi,Местоположение записано
+Joylashuvni yozish,Записать местоположение
+{0} ta yuk qatori reja bo'yicha tortildi — ortilgan miqdor rejadan; farq bo'lsa tuzating,"Подтянуто строк груза по плану: {0} — погруженное количество взято из плана; если есть расхождение, исправьте"
+{0} ta yuk qatori tortildi. Bu fura uchun ortish rejasi yo'q — ortilganini yozing,Подтянуто строк груза: {0}. Для этой фуры нет плана погрузки — укажите погруженное

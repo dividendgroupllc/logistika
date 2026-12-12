@@ -147,14 +147,21 @@ function pull_loads(frm) {
 						quantity: item.quantity,
 						ombor_fakt: item.ombor_fakt,
 						reja: item.reja || 0,
-						fakt_ortilgan: 0,
+						// 2026-12-12: omborchi reja bo'yicha ortadi — reja bo'lsa fakt darhol reja miqdori (ombordagidan oshmaydi).
+						fakt_ortilgan: item.reja ? Math.min(flt(item.reja), flt(item.ombor_fakt)) : 0,
 						volume_cbm: item.volume_cbm,
 						net_weight: item.net_weight,
 					});
 				});
 			frm.refresh_field("yuklar");
 			frm.dirty();
-			frappe.show_alert({ message: __("{0} ta yuk qatori tortildi", [frm.doc.yuklar.length]), indicator: "green" });
+			const planned = frm.doc.yuklar.some((row) => flt(row.reja));
+			frappe.show_alert(
+				planned
+					? { message: __("{0} ta yuk qatori reja bo'yicha tortildi — ortilgan miqdor rejadan; farq bo'lsa tuzating", [frm.doc.yuklar.length]), indicator: "green" }
+					: { message: __("{0} ta yuk qatori tortildi. Bu fura uchun ortish rejasi yo'q — ortilganini yozing", [frm.doc.yuklar.length]), indicator: "orange" },
+				8
+			);
 		},
 	});
 }
