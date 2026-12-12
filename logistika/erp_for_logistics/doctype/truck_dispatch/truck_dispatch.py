@@ -61,10 +61,22 @@ class TruckDispatch(Document):
 			info = own[row.china_truck]
 			row.order_detail = info["order_details"][0]
 			row.tonna, row.kub = info["tonna"], info["kub"]
-		# Bitta KZ furada bir nechta mijoz (2026-12-01) — to'lish hammasi bo'yicha.
-		self.boshqa_mijozlar_tonna, self.boshqa_mijozlar_kub = other_clients_load(self.mashina_raqami, self.order)
-		own_t, own_k = sum(flt(r.tonna) for r in rows), sum(flt(r.kub) for r in rows)
-		total_t, total_k = own_t + flt(self.boshqa_mijozlar_tonna), own_k + flt(self.boshqa_mijozlar_kub)
+		if self.ortish_rejasi:
+			# 2026-12-12 (prod TD-2026-00051: 213%, rejada 47%): rejaga bog'langan mashina — to'lish rejadagi yukdan
+			# (Xitoy furaning rejaga olingan qismi), butun Xitoy fura yuki va boshqa mijozlarning hamma furasi emas.
+			from logistika.erp_for_logistics import kz_reja
+
+			plan_own, total_t, total_k = kz_reja.plan_load(self.ortish_rejasi, self.order)
+			for row in rows:
+				if row.china_truck in plan_own:
+					row.tonna, row.kub = (flt(v, 3) for v in plan_own[row.china_truck])
+			own_t, own_k = sum(t for t, _k in plan_own.values()), sum(k for _t, k in plan_own.values())
+			self.boshqa_mijozlar_tonna, self.boshqa_mijozlar_kub = flt(total_t - own_t, 3), flt(total_k - own_k, 3)
+		else:
+			# Bitta KZ furada bir nechta mijoz (2026-12-01) — to'lish hammasi bo'yicha.
+			self.boshqa_mijozlar_tonna, self.boshqa_mijozlar_kub = other_clients_load(self.mashina_raqami, self.order)
+			own_t, own_k = sum(flt(r.tonna) for r in rows), sum(flt(r.kub) for r in rows)
+			total_t, total_k = own_t + flt(self.boshqa_mijozlar_tonna), own_k + flt(self.boshqa_mijozlar_kub)
 		self.toldirish_foiz = _percent(total_t, self.tonna) if total_t else 0
 		self.toldirish_kub_foiz = _percent(total_k, self.kub) if total_k else 0
 		if flt(self.toldirish_foiz) > 100 or flt(self.toldirish_kub_foiz) > 100:

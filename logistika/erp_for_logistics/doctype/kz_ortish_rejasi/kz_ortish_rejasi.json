@@ -25,6 +25,7 @@
   "sec_yuklar",
   "yuklar",
   "sec_jami",
+  "jami_joy",
   "jami_tonna",
   "jami_kub",
   "cb_jami",
@@ -149,6 +150,13 @@
    "fieldname": "sec_jami",
    "fieldtype": "Section Break",
    "label": "Jami"
+  },
+  {
+   "fieldname": "jami_joy",
+   "fieldtype": "Float",
+   "label": "Jami joy",
+   "read_only": 1,
+   "precision": "0"
   },
   {
    "fieldname": "jami_tonna",
@@ -312,7 +320,7 @@
   }
  ],
  "is_submittable": 1,
- "modified": "2026-12-11 21:00:00.000000",
+ "modified": "2026-12-12 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Ortish Rejasi",

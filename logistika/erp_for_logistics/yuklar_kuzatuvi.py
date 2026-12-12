@@ -275,6 +275,7 @@ def rows(include_delivered=1):
 		)
 		row["telegram"] = row["client"] in telegram_clients
 		row["rejalar"] = plans.get((d.name, plate), [])
+		row["muammolar"] = _muammolar(row, t, (d.name, plate) in intake)
 		if row["bosqich"] == "yetkazildi" and not int(include_delivered or 0):
 			continue
 		out.append(row)
@@ -284,6 +285,45 @@ def rows(include_delivered=1):
 	# 2026-12-04: yetkazilganlar ham ko'rsatiladi — eng oxirida (barqaror sort: tartib saqlanadi).
 	out.sort(key=lambda r: r["bosqich"] == "yetkazildi")
 	return {"rows": out, "today": today(), "ochish": _read_rights()}
+
+
+# ---------------------------------------------------------------- Muammolar (2026-12-12) ----
+# Jarayonda tashlab ketilgan qadam — sahifada qizil, "Muammolar" tugmasi bilan hammasi birdan (prod: Ulugbek Jihozvent-2 —
+# KZ furalar yetib borgan, lekin KZ Truck Loading qilinmagan). Keyingi qadam bor, oldingisi yo'q bo'lsa — muammo.
+TRANSIT_KETDI = ("Yo'lda", "Yakunlangan")
+
+
+def _ketdi(k):
+	return bool(k.get("chiqdi") or k.get("fakt") or k.get("holati") in TRANSIT_KETDI)
+
+
+def _muammolar(row, t, qabul_bor):
+	out = []
+
+	def add(kod, matn):
+		if not any(m["kod"] == kod and m["matn"] == matn for m in out):
+			out.append({"kod": kod, "matn": matn})
+
+	kz = row["kz"]
+	if row["bosqich"] != "zavodda" and not row["yuk"]:
+		add("pekin_yoq", _("Pekin list yo'q"))
+	kzl = any(o["doctype"] == "KZ Truck Loading" for k in kz for o in (k["hujjat"]["ortish"] or []))
+	if not qabul_bor and (t.fakt_kelish_sanasi or kzl):
+		add("qabul_yoq", _("Omborga qabul (Warehouse Intake) tasdiqlanmagan, lekin yuk omborga kelgan yoki ortilgan"))
+	for k in kz:
+		if not _ketdi(k):
+			continue
+		if k["reja"]:
+			add("ortish_yoq", _("KZ fura {0} yo'lga chiqqan, lekin ombordan ortish (KZ Truck Loading) qilinmagan").format(k["truck"]))
+		if not k["ld"] and not k["ed_mijozda"]:
+			add("ld_yoq", _("KZ fura {0} yo'lga chiqqan, lekin LD yo'q").format(k["truck"]))
+		if not k["xeh"] and not k["xeh_mijozda"]:
+			add("xeh_yoq", _("KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport hujjati yo'q").format(k["truck"]))
+	if row["gps_offline"]:
+		add("gps", _("KZ fura yo'lda, GPS signali yo'q"))
+	if row["tarozi_muammo"]:
+		add("tarozi", _("Tarozi va hisob farqi 10% dan ko'p"))
+	return out
 
 
 # Sahifadagi hujjat havolalari (2026-12-11): o'qish huquqi bo'lmagan hujjat turi — oddiy matn.

@@ -68,6 +68,7 @@ def validate_intake(doc):
 	doc.tarozi_yuk_vazni = flt(doc.kirish_vazni) - flt(doc.chiqish_vazni) if flt(doc.kirish_vazni) and flt(doc.chiqish_vazni) else 0
 	# Tushirilgan yuk jadval bo'yicha (2026-12-02) — fakt soniga mutanosib tonna/kub.
 	doc.jami_tonna, doc.jami_kub = flt(intake_tonnage(doc), 3), flt(intake_kub(doc), 3)
+	doc.jami_joy = flt(sum(flt(r.fakt_qty) for r in doc.get("items") or []), 3)  # 2026-12-12: tushirilgan jami joy (shtuk)
 	_difference(doc, doc.tarozi_yuk_vazni, intake_tonnage(doc))
 	# Egasiz yuk'dan (sborniy zakaz, 2026-12-11): yuk omborchi yozganda allaqachon tushirilgan — tarozi yo'q.
 	if doc.docstatus == 1 and _required() and not doc.flags.egasiz_yuk:

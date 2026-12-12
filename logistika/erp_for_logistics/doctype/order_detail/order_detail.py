@@ -298,6 +298,7 @@ def compute_pekin_totals(doc):
 	doc.jami_tonna = sum(vazn_kg(row) for row in doc.pekin_list) / 1000
 	doc.jami_kub = sum(flt(row.volume_cbm) for row in doc.pekin_list)
 	doc.jami_joy = sum(flt(row.total_boxes) for row in doc.pekin_list)  # 2026-12-12: jami joy (karobka/pallet/qop)
+	doc.jami_dona = sum(flt(row.quantity) for row in doc.pekin_list)  # 2026-12-12: jami dona (shtuk)
 
 	mismatched = []
 	for row in doc.pekin_list:

@@ -54,6 +54,20 @@ class TestKzRejaMashina(base.TestKzReja):
 		self.assertAlmostEqual(plan.jami_tonna, 28, 3)
 		self.assertEqual(sorted(plan.orderlar.split(", ")), sorted([self.order.name, self.order2.name]))
 
+	def test_dispatch_fill_follows_plan_not_whole_china_truck(self):
+		"""2026-12-12 (prod TD-2026-00051: 213%, rejada 47%): rejaga bog'langan Truck Dispatch to'lishi — rejadagi yuk
+		(Xitoy furaning rejaga olingan qismi), butun Xitoy fura yuki emas."""
+		g = self.groups()
+		half = [{**r, "reja_miqdor": r["reja_miqdor"] / 2} for r in g[(self.od1.name, base.base.PLATE)]["rows"]]  # 20 t dan 10 t
+		plan = frappe.get_doc({"doctype": KOR, "sana": today(), "yuklar": half + g[(self.od2.name, ROAD)]["rows"]}).insert(ignore_permissions=True)
+		td = self.dispatch_for(plan)  # 30 t
+		self.assertAlmostEqual(td.xitoy_furalar[0].tonna, 10, 3)
+		self.assertAlmostEqual(td.boshqa_mijozlar_tonna, 8, 3)
+		self.assertAlmostEqual(td.toldirish_foiz, 60, 1)  # (10 + 8) / 30
+		sibling = frappe.get_doc(TD, {"order": self.order2.name, "mashina_raqami": base.KZ_A})
+		self.assertAlmostEqual(sibling.toldirish_foiz, 60, 1)
+		self.assertAlmostEqual(plan.reload().toldirish_foiz, 60, 1)
+
 	def test_cargo_list_shows_warehouse_and_delivery_address(self):  # 2026-12-09
 		frappe.db.set_value("Order", self.order2.name, "yetkazish_manzili", "Olmaota, Alatau")
 		frappe.db.set_value("Order", self.order.name, "yetkazish_manzili", None)  # manzili yozilmagan eski Order

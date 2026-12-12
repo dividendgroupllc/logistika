@@ -2662,3 +2662,16 @@ Hujjat hali yuklanmagan,Документ ещё не загружен
 KZ fura hujjatlari,Документы KZ фуры
 Bu hujjat uchun Truck Dispatch hujjatlari yo'q,Для этого документа нет документов Truck Dispatch
 Bu fayl shu hujjatga tegishli emas,Этот файл не относится к данному документу
+Jami joy (tushirilgan),Всего мест (выгружено)
+Shu fura yuki omborda nechta paddonda (pallet) turibdi,На скольких поддонах (паллетах) стоит груз этой фуры на складе
+Pekin list yo'q,Нет пекин-листа
+"Omborga qabul (Warehouse Intake) tasdiqlanmagan, lekin yuk omborga kelgan yoki ortilgan","Приёмка на склад (Warehouse Intake) не подтверждена, но груз уже на складе или погружен"
+"KZ fura {0} yo'lga chiqqan, lekin ombordan ortish (KZ Truck Loading) qilinmagan","KZ фура {0} уже выехала, но погрузка со склада (KZ Truck Loading) не оформлена"
+"KZ fura {0} yo'lga chiqqan, lekin LD yo'q","KZ фура {0} уже выехала, но LD нет"
+"KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport hujjati yo'q","KZ фура {0} уже выехала, но нет экспортного документа Китая"
+"KZ fura yo'lda, GPS signali yo'q","KZ фура в пути, нет сигнала GPS"
+Tarozi va hisob farqi 10% dan ko'p,Разница весов и учёта больше 10%
+Jarayonda tashlab ketilgan qadami bor Order'lar,Заказы с пропущенным шагом процесса
+Muammolar,Проблемы
+{0} ta muammo,{0} проблем(ы)
+Jami dona (shtuk),Всего штук

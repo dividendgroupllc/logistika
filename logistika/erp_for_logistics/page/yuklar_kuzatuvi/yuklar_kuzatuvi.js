@@ -252,7 +252,9 @@ class YuklarKuzatuvi {
 	}
 
 	visible() {
-		return this.rows.filter((r) => this.matches(r) && (!this.state.stage || r.bosqich === this.state.stage));
+		// "Muammolar" (2026-12-12) — tashlab ketilgan qadami bor yuklar, bosqichidan qat'i nazar.
+		const stage_ok = (r) => !this.state.stage || (this.state.stage === "muammo" ? (r.muammolar || []).length : r.bosqich === this.state.stage);
+		return this.rows.filter((r) => this.matches(r) && stage_ok(r));
 	}
 
 	// Order bo'yicha guruhlar — sahifadagi tartibda (yangi Order'lar tepada).
@@ -290,6 +292,14 @@ class YuklarKuzatuvi {
 		const stages = Object.keys(YK_STAGES).filter((s) => s !== "yetkazildi" || this.state.delivered);
 		this.$root.find(".ykz-stages").html(
 			[`<button type="button" data-stage="" class="${this.state.stage ? "" : "on"}">${__("Hammasi")} · ${orders_in("")}</button>`]
+				.concat(
+					(() => {
+						const n = new Set(base.filter((r) => (r.muammolar || []).length).map((r) => r.order)).size;
+						return n || this.state.stage === "muammo"
+							? [`<button type="button" data-stage="muammo" class="ykz-muammo-btn ${this.state.stage === "muammo" ? "on" : ""}" title="${__("Jarayonda tashlab ketilgan qadami bor Order'lar")}">⛔ ${__("Muammolar")} · ${n}</button>`]
+							: [];
+					})()
+				)
 				.concat(
 					stages.map(
 						(s) =>
@@ -335,6 +345,7 @@ class YuklarKuzatuvi {
 			rows.some((r) => r.pekin_yoq) ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : "",
 			rows.some((r) => r.gps_offline) ? `<span class="ykz-gps-off">📡 ${__("GPS offline")}</span>` : "",
 			rows.some((r) => r.tarozi_muammo) ? `<span class="ykz-scale">⚖️ ${__("Tarozi farqi")}</span>` : "",
+			muammo_tag(rows),
 		].filter(Boolean);
 		const tonna = rows.reduce((a, r) => a + flt(r.tonna), 0);
 		const kub = rows.reduce((a, r) => a + flt(r.kub), 0);
@@ -424,7 +435,7 @@ class YuklarKuzatuvi {
 				const head =
 					i === 0
 						? `
-					<td${span}>${doc_link("Order Detail", r.order_detail, esc(r.plate || "—"))}<small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small></td>
+					<td${span}>${doc_link("Order Detail", r.order_detail, esc(r.plate || "—"))}<small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small>${muammo_list(r)}</td>
 					<td${span}>${where(r.qayerda)}</td>
 					<td${span}>${r.ombor ? `<span class="bsh-pill">${esc(r.ombor)}</span>` : `<span class="ykz-muted">—</span>`}</td>
 					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}${(r.zavodlar || []).length ? `<small>🏭 ${esc(r.zavodlar.join(", "))}</small>` : ""}</td>
@@ -443,7 +454,7 @@ class YuklarKuzatuvi {
 					<td>${k.chiqdi ? doc_link("KZ Transit", h.transit, date(k.chiqdi)) : h.transit ? doc_link("KZ Transit", h.transit, esc(h.transit)) : `<span class="ykz-muted">—</span>`}</td>
 					<td>${k.joy ? `${esc(k.joy)}<small>${date(k.joy_sana)}</small>` : `<span class="ykz-muted">—</span>`}${gps_badge(k)}</td>`
 					: `<td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td><td class="ykz-muted">—</td>`;
-				const cls = [r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i > 0 ? "ykz-cont" : "", r.bosqich === "yetkazildi" ? "ykz-done" : ""].join(" ");
+				const cls = [(r.muammolar || []).length ? "ykz-muammo" : "", r.pekin_yoq ? "ykz-nopekin" : "", r.gps_offline ? "ykz-offline" : "", i > 0 ? "ykz-cont" : "", r.bosqich === "yetkazildi" ? "ykz-done" : ""].join(" ");
 				return `<tr class="${cls}">${head}${kz_cells}${ichki}${docs}</tr>`;
 			})
 			.join("");
@@ -559,6 +570,17 @@ function head_cells(rows) {
 	return [zavodda, yolda, ombor, reja, kirish, ortildi, ld, chiqdi, joy].map(td).join("");
 }
 
+// Muammolar (2026-12-12): jarayonda tashlab ketilgan qadam — Order qatorida soni, Xitoy fura qatorida ro'yxati (qizil).
+function muammo_tag(rows) {
+	const all = [...new Set(rows.flatMap((r) => (r.muammolar || []).map((m) => m.matn)))];
+	return all.length ? `<span class="ykz-muammo-tag" title="${esc(all.join("\n"))}">⛔ ${__("{0} ta muammo", [all.length])}</span>` : "";
+}
+
+function muammo_list(r) {
+	const list = r.muammolar || [];
+	return list.length ? `<div class="ykz-muammo-list">${list.map((m) => `<div>⛔ ${esc(m.matn)}</div>`).join("")}</div>` : "";
+}
+
 // Hujjatga havola (2026-12-11): sahifadan har hujjatni yangi oynada ochib, o'sha yerda boshqarish.
 function doc_link(doctype, name, label) {
 	if (!name) return label || "";
@@ -574,6 +596,8 @@ function kz_links(h) {
 		chip("Truck Dispatch", h.td, "🚛"),
 		chip("KZ Ortish Rejasi", h.reja, "📋"),
 		...(h.ortish || []).map((o) => chip(o.doctype, o.name, "📦")),
+		chip("Xitoy Eksport Hujjati", h.xeh, "🇨🇳"), // 2026-12-12
+		chip("Logistic Documentation", h.ld, "📑"),
 	].filter(Boolean);
 	return links.length ? `<div class="ykz-links">${links.join("")}</div>` : "";
 }

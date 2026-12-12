@@ -67,6 +67,7 @@ function update_totals(frm) {
 	});
 	frm.set_value("jami_tonna", flt(tonna, 3));
 	frm.set_value("jami_kub", flt(kub, 3));
+	frm.set_value("jami_joy", flt((frm.doc.items || []).reduce((s, r) => s + flt(r.fakt_qty), 0), 3)); // 2026-12-12: jami joy (shtuk)
 }
 
 // Fakt soni pekin list'dan (reja) tortiladi; xodim faqat farqli qatorni o'zgartiradi.

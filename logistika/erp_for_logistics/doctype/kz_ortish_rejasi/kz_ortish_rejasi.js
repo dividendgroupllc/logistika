@@ -94,6 +94,7 @@ function recompute(frm) {
 	const kub = rows.reduce((s, r) => s + flt(r.kub), 0);
 	frm.set_value("jami_tonna", flt(tonna, 3));
 	frm.set_value("jami_kub", flt(kub, 3));
+	frm.set_value("jami_joy", flt(rows.reduce((s, r) => s + flt(r.reja_miqdor), 0), 3)); // 2026-12-12: jami joy (shtuk)
 	frm.set_value("toldirish_foiz", frm.doc.kz_tonna ? flt((tonna / frm.doc.kz_tonna) * 100, 1) : 0);
 	frm.set_value("toldirish_kub_foiz", frm.doc.kz_kub ? flt((kub / frm.doc.kz_kub) * 100, 1) : 0);
 }

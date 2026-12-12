@@ -16,7 +16,7 @@ WI, KZL = "Warehouse Intake", "KZ Truck Loading"
 TEXT_FIELDS = ("gps_device_id",)  # raqam emas — matn sifatida saqlanadi
 # hujjat → (o'zgartiriladigan maydonlar, qatorlar jadvali, qator fakt maydoni)
 EDIT = {
-	WI: (("kirish_vazni", "chiqish_vazni"), "items", "fakt_qty"),
+	WI: (("kirish_vazni", "chiqish_vazni", "paddon_soni"), "items", "fakt_qty"),  # paddon soni — 2026-12-12
 	KZL: (("bosh_vazn", "chiqish_vazn", "gps_device_id"), "yuklar", "fakt_ortilgan"),
 }
 BOSQICHLAR = {

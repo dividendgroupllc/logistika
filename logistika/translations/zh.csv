@@ -2645,3 +2645,16 @@ Hujjat hali yuklanmagan,文件尚未上传
 KZ fura hujjatlari,哈萨克斯坦货车证件
 Bu hujjat uchun Truck Dispatch hujjatlari yo'q,此单据没有 Truck Dispatch 证件
 Bu fayl shu hujjatga tegishli emas,该文件不属于此单据
+Jami joy (tushirilgan),总件数（已卸货）
+Shu fura yuki omborda nechta paddonda (pallet) turibdi,该车货物在库房共放在几个托盘上
+Pekin list yo'q,没有箱单
+"Omborga qabul (Warehouse Intake) tasdiqlanmagan, lekin yuk omborga kelgan yoki ortilgan",仓库收货（Warehouse Intake）未确认，但货物已到库或已装车
+"KZ fura {0} yo'lga chiqqan, lekin ombordan ortish (KZ Truck Loading) qilinmagan",哈萨克斯坦货车 {0} 已出发，但未做库房装车（KZ Truck Loading）
+"KZ fura {0} yo'lga chiqqan, lekin LD yo'q",哈萨克斯坦货车 {0} 已出发，但没有LD
+"KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport hujjati yo'q",哈萨克斯坦货车 {0} 已出发，但没有中国出口报关单
+"KZ fura yo'lda, GPS signali yo'q",哈萨克斯坦货车在途中，没有GPS信号
+Tarozi va hisob farqi 10% dan ko'p,过磅与账面差异超过10%
+Jarayonda tashlab ketilgan qadami bor Order'lar,流程中有遗漏步骤的订单
+Muammolar,问题
+{0} ta muammo,{0} 个问题
+Jami dona (shtuk),总数量（件）

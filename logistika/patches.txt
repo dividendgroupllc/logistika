@@ -56,3 +56,6 @@ logistika.patches.v1_1.kzl_jami
 logistika.patches.v1_1.xep_holat
 logistika.patches.v1_1.pekin_jami_joy
 logistika.patches.v1_1.haydovchi_raqam_moslash
+logistika.patches.v1_1.reja_wi_jami_joy
+logistika.patches.v1_1.td_toldirish_rejadan
+logistika.patches.v1_1.pekin_jami_dona

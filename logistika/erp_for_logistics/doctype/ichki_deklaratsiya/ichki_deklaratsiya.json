@@ -19,6 +19,7 @@
   "pekin_list",
   "sec_pekin_jami",
   "jami_joy",
+  "jami_dona",
   "cb_pekin_joy",
   "jami_tonna",
   "cb_pekin",
@@ -123,6 +124,13 @@
    "precision": "0"
   },
   {
+   "fieldname": "jami_dona",
+   "fieldtype": "Float",
+   "label": "Jami dona (shtuk)",
+   "read_only": 1,
+   "precision": "0"
+  },
+  {
    "fieldname": "cb_pekin_joy",
    "fieldtype": "Column Break"
   },
@@ -147,7 +155,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-12 19:00:00.000000",
+ "modified": "2026-12-12 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Ichki Deklaratsiya",

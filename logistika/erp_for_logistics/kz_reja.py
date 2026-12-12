@@ -329,6 +329,19 @@ def _plan_plates(plan, order):
 	return list(dict.fromkeys(r.china_truck for r in plan.yuklar if r.order in ods and r.china_truck))
 
 
+def plan_load(plan_name, order):
+	"""Rejadagi yuk (2026-12-12): ({shu Order'ning Xitoy furasi: (tonna, kub)}, rejadagi jami tonna, jami kub) —
+	Truck Dispatch to'lishi butun Xitoy fura yukidan emas, rejaga olingan qismidan."""
+	ods = set(frappe.get_all("Order Detail", filters={"order": order}, pluck="name")) if order else set()
+	own, total_t, total_k = {}, 0, 0
+	for r in frappe.get_all(f"{DOCTYPE} Item", filters={"parent": plan_name, "parenttype": DOCTYPE}, fields=["order", "china_truck", "tonna", "kub"]):
+		total_t, total_k = total_t + flt(r.tonna), total_k + flt(r.kub)
+		if r.order in ods:
+			t, k = own.get(r.china_truck, (0, 0))
+			own[r.china_truck] = (t + flt(r.tonna), k + flt(r.kub))
+	return own, flt(total_t, 3), flt(total_k, 3)
+
+
 def prepare_dispatch(td):
 	"""Truck Dispatch'da reja tanlandi (validate): Order — rejadagi birinchi mijoz (bo'sh bo'lsa),
 	Xitoy furalar — rejadagi shu mijoz furalari; rejaga boshqa mashina biriktirilmagan bo'lishi kerak."""
@@ -433,6 +446,7 @@ def _validate_rows(doc):
 		row.kub = flt(flt(row.mavjud_kub) * share, 3)
 	doc.jami_tonna = flt(sum(flt(r.tonna) for r in doc.yuklar), 3)
 	doc.jami_kub = flt(sum(flt(r.kub) for r in doc.yuklar), 3)
+	doc.jami_joy = flt(sum(flt(r.reja_miqdor) for r in doc.yuklar), 3)  # 2026-12-12: jami joy (shtuk)
 	doc.toldirish_foiz = flt(doc.jami_tonna / flt(doc.kz_tonna) * 100, 1) if flt(doc.kz_tonna) else 0
 	doc.toldirish_kub_foiz = flt(doc.jami_kub / flt(doc.kz_kub) * 100, 1) if flt(doc.kz_kub) else 0
 	if doc.docstatus == 0:

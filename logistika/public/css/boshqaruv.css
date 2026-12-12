@@ -150,6 +150,14 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 /* Xitoyda yo'lda, pekin list yo'q — qizil (Order rangi faqat chap chiziqda qoladi) */
 .ykz-table tr.ykz-nopekin td { background: color-mix(in srgb, var(--red-500) 16%, var(--card-bg)); }
 .ykz-nopekin-tag { color: var(--red-600); font-weight: 600; white-space: nowrap; }
+/* Muammolar (2026-12-12): tashlab ketilgan qadam — qizil */
+.ykz-muammo-tag { color: #fff; background: var(--red-500); border-radius: 10px; padding: 1px 8px; font-weight: 600; white-space: nowrap; animation: ykz-muammo-blink 1.6s ease-in-out infinite; }
+.ykz-muammo-list { margin-top: 4px; color: var(--red-600); font-size: 12px; font-weight: 600; line-height: 1.35; }
+.ykz-trucks tr.ykz-muammo > td:first-child { box-shadow: inset 3px 0 0 var(--red-500); }
+.ykz-stages button.ykz-muammo-btn { color: var(--red-600); border-color: var(--red-300); font-weight: 600; }
+.ykz-stages button.ykz-muammo-btn.on { color: #fff; background: var(--red-500); border-color: var(--red-500); }
+@keyframes ykz-muammo-blink { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .ykz-muammo-tag { animation: none; } }
 /* KZ fura yo'lda, GPS signali yo'q — qizil miltillaydi */
 @keyframes ykz-blink {
 	0%, 100% { background: color-mix(in srgb, var(--red-500) 30%, var(--card-bg)); }

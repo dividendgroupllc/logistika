@@ -14,7 +14,8 @@ const OMB_STEPS = {
 	// Xitoy fura: kirishda (yuk bilan) tarozi → tushirish → chiqishda (bo'sh) tarozi; farqi — yuk.
 	[OMB_WI]: [
 		{ title: __("Kirish: tarozi va rasm"), weight: "kirish_vazni", weight_label: __("Kirish vazni (t)"), photo: "Kirish" },
-		{ title: __("Tushirish: fakt sonlar va rasmlar"), rows: true, photo: "Tushirilgan" },
+		// 2026-12-12: tushirishda — shu fura yuki nechta paddonda turibdi.
+		{ title: __("Tushirish: fakt sonlar va rasmlar"), rows: true, photo: "Tushirilgan", count: "paddon_soni", count_label: __("Paddon soni") },
 		{ title: __("Chiqish: tarozi va rasm"), weight: "chiqish_vazni", weight_label: __("Chiqish vazni (t)"), photo: "Chiqish tarozi", net: true },
 		{ title: __("Tasdiqlash"), confirm: true },
 	],
@@ -200,6 +201,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			<h4 class="omb-h">${this.step + 1}. ${esc(s.title)}</h4>
 			${s.weight ? this.weight_html(s) : ""}
 			${s.text ? this.text_html(s) : ""}
+			${s.count ? this.count_html(s) : ""}
 			${s.net ? this.net_html() : ""}
 			${omb_bosqichlar(s).map((b) => this.photo_html(b, omb_bosqichlar(s).length > 1)).join("")}
 			${s.rows ? this.rows_html() : ""}
@@ -214,6 +216,12 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 	weight_html(s) {
 		return `<label class="omb-label">${esc(s.weight_label)}
 			<input class="form-control omb-weight" type="number" inputmode="decimal" step="0.001" min="0" data-field="${s.weight}" value="${this.doc[s.weight] || ""}" placeholder="0.000">
+		</label>`;
+	}
+
+	count_html(s) {
+		return `<label class="omb-label">${esc(s.count_label)}
+			<input class="form-control omb-weight" type="number" inputmode="numeric" step="1" min="0" data-field="${s.count}" value="${this.doc[s.count] || ""}" placeholder="0">
 		</label>`;
 	}
 

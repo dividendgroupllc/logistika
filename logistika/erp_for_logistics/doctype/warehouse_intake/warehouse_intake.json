@@ -18,9 +18,11 @@
   "sec_items",
   "items",
   "sec_jami_wi",
+  "jami_joy",
   "jami_tonna",
   "cb_jami_wi",
   "jami_kub",
+  "paddon_soni",
   "sec_tarozi",
   "kirish_vazni",
   "chiqish_vazni",
@@ -123,6 +125,13 @@
    "fieldtype": "Section Break"
   },
   {
+   "fieldname": "jami_joy",
+   "fieldtype": "Float",
+   "label": "Jami joy (tushirilgan)",
+   "read_only": 1,
+   "precision": "0"
+  },
+  {
    "fieldname": "jami_tonna",
    "fieldtype": "Float",
    "label": "Jami tonna (tushirilgan)",
@@ -141,6 +150,12 @@
    "precision": "3",
    "read_only": 1,
    "description": "Jadval bo'yicha: har qator pekin list hajmidan, fakt soniga mutanosib."
+  },
+  {
+   "fieldname": "paddon_soni",
+   "fieldtype": "Int",
+   "label": "Paddon soni",
+   "description": "Shu fura yuki omborda nechta paddonda (pallet) turibdi"
   },
   {
    "fieldname": "sec_tarozi",
@@ -267,7 +282,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-12 19:00:00.000000",
+ "modified": "2026-12-12 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Warehouse Intake",
