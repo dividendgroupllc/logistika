@@ -54,6 +54,17 @@
    "default": "Today"
   },
   {
+   "description": "Zavodlar holatidan eng shoshilinchi",
+   "fieldname": "holat",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Holat",
+   "no_copy": 1,
+   "options": "\nQoralama\nBrokerda\nQo'shimcha hujjat kerak\nTo'lovchi tanlanmoqda\nYakunlandi\nBiz qilmaymiz",
+   "read_only": 1
+  },
+  {
    "fieldname": "sec_board",
    "fieldtype": "Section Break",
    "label": "Zavodlar bo'yicha eksport hujjatlari"
@@ -80,7 +91,7 @@
  ],
  "links": [],
  "in_create": 1,
- "modified": "2026-12-08 16:00:00.000000",
+ "modified": "2026-12-12 08:19:03.868098",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Xitoy Eksport Paketi",
@@ -130,6 +141,7 @@
   "cb_asosiy",
   "kz_truck",
   "sana",
+  "holat",
   "sec_board",
   "board_html",
   "sec_qatorlar",

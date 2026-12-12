@@ -206,6 +206,18 @@ def rows(include_delivered=1):
 	):
 		kz_scale[(r.order, r.kz_truck)] = r.tarozi_farq
 		loader[(r.order, r.kz_truck)] = get_fullname(r.foydalanuvchi or r.owner)
+	# KZ ortish rejalari (2026-12-12, Order qatorida "Ortish plani" ustuni) — (Order Detail, Xitoy fura) bo'yicha.
+	plans = defaultdict(list)
+	for r in frappe.db.sql(
+		"""select distinct i.`order` as od, i.china_truck, p.name, p.holat, p.creation from `tabKZ Ortish Rejasi Item` i
+		inner join `tabKZ Ortish Rejasi` p on p.name = i.parent
+		where i.parenttype = 'KZ Ortish Rejasi' and p.docstatus < 2 and i.`order` in %(ods)s order by p.creation""",
+		{"ods": tuple(od_names)},
+		as_dict=True,
+	):
+		ref = {"name": r.name, "holat": r.holat}
+		if ref not in plans[(r.od, r.china_truck or "")]:
+			plans[(r.od, r.china_truck or "")].append(ref)
 	od_of = {d.name: d for d in details}
 	telegram_clients = _telegram_clients({o.kliyent for o in orders.values() if o.kliyent})
 	on_road = [t for t in transits.values() if t.holati == "Yo'lda" and not t.fakt_yetib_borgan]
@@ -262,6 +274,7 @@ def rows(include_delivered=1):
 			zavodlar.get((d.name, plate)) or od_zavodlar.get(d.name) or [z for z in (d.xitoy_postavshik or o.xitoy_postavshik,) if z]
 		)
 		row["telegram"] = row["client"] in telegram_clients
+		row["rejalar"] = plans.get((d.name, plate), [])
 		if row["bosqich"] == "yetkazildi" and not int(include_delivered or 0):
 			continue
 		out.append(row)

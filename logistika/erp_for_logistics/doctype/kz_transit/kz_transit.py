@@ -67,13 +67,18 @@ def yolga_chiqdi(name):
 	javobda `ld_yakunlangan` (forma ogohlantiradi, ish stolida "LD yakunlanmagan" ro'yxati)."""
 	doc = frappe.get_doc("KZ Transit", name, for_update=True)
 	doc.check_permission("write")
+	return depart(doc)
+
+
+def depart(doc):
+	"""Jo'natish (huquqni chaqiruvchi tekshiradi): KZ Transit tugmasi va KZ Truck Loading'dagi tugma (2026-12-12)."""
 	if doc.holati != "Jo'nashga tayyor":
 		frappe.throw(_("Fura allaqachon yo'lga chiqqan"))
 	ld_done = bool(frappe.db.exists("Logistic Documentation", {"order": doc.order, "kz_truck": doc.kz_truck, "status": "Yakunlandi"}))
 	doc.holati = "Yo'lda"
 	doc.yolga_chiqqan_vaqt = now_datetime()
 	doc.flags.departure = True
-	doc.save()
+	doc.save(ignore_permissions=True)
 	advance_order_detail_status(resolve_order_details_for_kz_truck(doc.order, doc.kz_truck), "В пути к доставке")
 	from logistika.erp_for_logistics import kz_gps_tracking
 
@@ -81,7 +86,7 @@ def yolga_chiqdi(name):
 	# chiqarmaydi — frappe.throw xabari message_log'dan olib tashlanadi; forma o'zi ogohlantiradi.
 	messages = list(frappe.local.message_log or [])
 	try:
-		gps = bool(kz_gps_tracking.refresh_gps_for_kz_transit(doc.name))
+		gps = bool(kz_gps_tracking.refresh_today(doc.name))
 	except Exception:
 		frappe.local.message_log = messages
 		frappe.log_error(title=f"Yo'lga chiqdi: GPS olinmadi ({doc.name})")

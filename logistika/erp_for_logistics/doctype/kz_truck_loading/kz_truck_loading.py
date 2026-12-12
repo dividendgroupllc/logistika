@@ -78,6 +78,52 @@ class KZTruckLoading(Document):
 		ombor_ledger.delete_ledger_for_document(self.doctype, self.name)
 		tannarx.release_source_ledger(self)
 
+	def onload(self):
+		# "Yo'lga chiqdi" tugmasi (2026-12-12): furadagi har mijozning KZ Transit holati.
+		if self.docstatus == 1 and self.kz_truck:
+			self.set_onload("kz_transit", _transits(self))
+
+
+def _transits(doc):
+	return frappe.get_all(
+		TR, filters={"kz_truck": doc.kz_truck, "order": ["in", kz_fura.orders_of_rows(doc) or [""]], "docstatus": ["<", 2]},
+		fields=["name", "order", "holati"], order_by="creation asc",
+	)
+
+
+TR = "KZ Transit"
+READY = "Jo'nashga tayyor"
+
+
+@frappe.whitelist()
+def yolga_chiqdi(name):
+	"""KZ fura ortildi va jo'nadi (2026-12-12) — KZ Transit'dagi "Yo'lga chiqdi" bilan bir xil, furadagi har
+	mijoz (Order) uchun; KZ Transit hali ochilmagan bo'lsa ochiladi. Omborchi (ortishni tasdiqlaydigan) yoki
+	KZ Transit'ni yurituvchi bosadi."""
+	from logistika.erp_for_logistics.doctype.kz_transit import kz_transit
+
+	doc = frappe.get_doc("KZ Truck Loading", name)
+	if not (frappe.has_permission(doc.doctype, "submit", doc=doc) or frappe.has_permission(TR, "write")):
+		raise frappe.PermissionError(_("Furani yo'lga chiqarishga ruxsat yo'q"))
+	if doc.docstatus != 1 or not doc.kz_truck:
+		frappe.throw(_("Avval KZ fura ortilishini tasdiqlang (Submit)"))
+	existing = {t.order: t for t in _transits(doc)}
+	names, gps, ld_done = [], False, True
+	for order in kz_fura.orders_of_rows(doc):
+		t = existing.get(order)
+		if t and t.holati != READY:
+			continue
+		tr = frappe.get_doc(TR, t.name, for_update=True) if t else frappe.get_doc(
+			{"doctype": TR, "sana": frappe.utils.today(), "order": order, "kz_truck": doc.kz_truck}
+		).insert(ignore_permissions=True)
+		res = kz_transit.depart(tr)
+		names.append(tr.name)
+		gps = gps or res["gps"]
+		ld_done = ld_done and res["ld_yakunlangan"]
+	if not names:
+		frappe.throw(_("Fura allaqachon yo'lga chiqqan"))
+	return {"transits": names, "gps": gps, "ld_yakunlangan": ld_done}
+
 
 
 @frappe.whitelist()

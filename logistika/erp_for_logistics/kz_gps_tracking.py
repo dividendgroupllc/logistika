@@ -46,12 +46,19 @@ def _auto_send_today_if_needed(kz_transit_name):
 def refresh_gps_for_kz_transit(kz_transit_name):
 	"""Kunlik avtomatik ish uchun — bugungi qatorni ta'minlaydi (yo'q bo'lsa yaratadi)
 	va uni joriy GPS bilan yangilashga harakat qiladi."""
+	frappe.get_doc("KZ Transit", kz_transit_name).check_permission("write")
+	return refresh_today(kz_transit_name)
+
+
+def refresh_today(kz_transit_name):
+	"""Huquq tekshiruvisiz (chaqiruvchi tekshiradi): KZ Truck Loading'dan "Yo'lga chiqdi" — omborchi
+	KZ Transit'ni tahrirlamaydi, lekin jo'nashda joylashuv darhol olinadi (2026-12-12)."""
 	doc = frappe.get_doc("KZ Transit", kz_transit_name)
-	doc.check_permission("write")
 	today_str = today()
 	row = _find_row_by_date(doc, today_str)
 	if not row:
 		row = doc.append("slijeniya", {"sana": today_str})
+	doc.flags.ignore_permissions = True
 	return _refresh_row_with_fresh_position(doc, row)
 
 

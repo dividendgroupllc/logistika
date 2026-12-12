@@ -32,6 +32,34 @@ frappe.ui.form.on("KZ Truck Loading", {
 				)
 			);
 		}
+		// "Yo'lga chiqdi" (2026-12-12) — KZ Transit'dagi tugma bilan bir xil; Transit ochilmagan bo'lsa ochiladi.
+		const transits = (frm.doc.__onload || {}).kz_transit || [];
+		if (frm.doc.docstatus === 1 && frm.doc.kz_truck) {
+			const ready = !transits.length || transits.some((t) => t.holati === "Jo'nashga tayyor");
+			if (ready) {
+				frm.add_custom_button("🚛 " + __("Yo'lga chiqdi"), () =>
+					frappe.confirm(__("{0} KZ fura yo'lga chiqdimi? Mijozga \"Yo'lda\" deb boradi.", [frm.doc.kz_truck]), () =>
+						frappe
+							.call({
+								method: "logistika.erp_for_logistics.doctype.kz_truck_loading.kz_truck_loading.yolga_chiqdi",
+								args: { name: frm.doc.name },
+								freeze: true,
+							})
+							.then((r) => {
+								const m = r.message || {};
+								frappe.show_alert({ message: __("Fura yo'lga chiqdi"), indicator: "green" });
+								if (!m.ld_yakunlangan)
+									frappe.show_alert({ message: __("Fura yo'lga chiqdi, lekin Logistic Documentation hali yakunlanmagan"), indicator: "orange" }, 10);
+								if (!m.gps) frappe.show_alert({ message: __("Fura yo'lga chiqdi, lekin GPS joylashuvi hozircha olinmadi"), indicator: "orange" }, 8);
+								frm.reload_doc();
+							})
+					)
+				).addClass("btn-primary");
+			}
+			transits.forEach((t) =>
+				frm.add_custom_button(`${t.name} · ${__(t.holati)}`, () => frappe.set_route("Form", "KZ Transit", t.name), __("KZ Transit"))
+			);
+		}
 		if (frm.doc.ortish_rejasi) {
 			frm.set_intro(__("Ofis rejasi bo'yicha: {0} — \"Reja\" ustunida ortilishi kerak bo'lgan miqdor", [frm.doc.ortish_rejasi]), "blue");
 		}

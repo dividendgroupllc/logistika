@@ -2603,3 +2603,16 @@ Xitoy eksport hujjatlari,中国出口单据
 Yo'lda (fura) — {0},在途（货车）— {0}
 hammasi,全部
 {0} t · {1} m³,{0} 吨 · {1} 立方米
+Avval KZ fura ortilishini tasdiqlang (Submit),请先确认KZ货车装车（提交）
+Fura yo'lga chiqdi,货车已出发
+Furani yo'lga chiqarishga ruxsat yo'q,无权发车
+Hali yo'lga chiqmadi,尚未出发
+Mashina kirish,车辆进库
+Omborda qabul,仓库收货
+Ortish plani,装车计划
+Qachon,何时
+"{0} KZ fura yo'lga chiqdimi? Mijozga ""Yo'lda"" deb boradi.",KZ货车 {0} 已出发吗？将通知客户「在途」。
+Kimi o'qigan asl fayl — pekin list shu fayldan olingan,Kimi识别的原始文件——装箱单取自此文件
+Pekin list fayli (Kimi o'qigan),装箱单文件（Kimi识别）
+Pekin list faylini shu oynada qayta yuklang,请在此窗口重新上传装箱单文件
+Zavodlar holatidan eng shoshilinchi,各工厂状态中最紧急的一项

@@ -440,6 +440,18 @@ class TestYuklarKuzatuviHavolalar(TestYuklarKuzatuvi):
 				"Xitoy Eksport Hujjati", "Logistic Documentation", "KZ Transit", "Warehouse Intake", "Ichki Deklaratsiya"):
 			self.assertTrue(ochish[dt], dt)  # Administrator
 
+	def test_row_lists_loading_plans(self):
+		"""2026-12-12: Order qatorida "Ortish plani" ustuni — shu Xitoy fura yuki bor KZ ortish rejalari."""
+		plan = raw_insert({"doctype": "KZ Ortish Rejasi", "sana": today(), "holat": "Reja",
+			"yuklar": [{"order": self.od.name, "china_truck": PLATE, "part_name": "P0", "reja_miqdor": 1}]}, docstatus=0)
+		self.assertEqual(self.row()["rejalar"], [{"name": plan.name, "holat": "Reja"}])
+
+	def test_order_row_has_stage_columns(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
+		self.assertIn("function head_cells(", js)
+		for label in ("Hali yo'lga chiqmadi", "Omborda qabul", "Ortish plani", "Mashina kirish", "Ortildi", "Oxirgi slijeniya", "Qayerga", "Qachon"):
+			self.assertIn(f'__("{label}")', js)
+
 	def test_page_links_every_document(self):
 		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
 		self.assertIn("function doc_link(", js)

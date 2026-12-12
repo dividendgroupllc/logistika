@@ -48,7 +48,7 @@ def _row_count(name):
 
 
 @frappe.whitelist()
-def save(order_detail, fura, zavod, rows, replace=0, raqam=None):
+def save(order_detail, fura, zavod, rows, replace=0, raqam=None, file_url=None):
 	"""Pekin list qatorlarini (Kimi o'qigan) fura + zavod + pekin list raqami (ixtiyoriy) bo'yicha
 	saqlash (bitta zavodning bir nechta pekin listi bo'lishi mumkin). Shu raqamli pekin list bor va
 	`replace` berilmagan bo'lsa — hech narsa o'zgarmaydi, {"exists": nom, "qatorlar": soni}
@@ -64,7 +64,7 @@ def save(order_detail, fura, zavod, rows, replace=0, raqam=None):
 	if existing and not cint(replace):
 		return {"exists": existing, "qatorlar": _row_count(existing)}
 	zavodlar.add_to_order(frappe.db.get_value("Order Detail", order_detail, "order"), zavod)
-	return _store(order_detail, fura, zavod, raqam, clean, existing)
+	return _store(order_detail, fura, zavod, raqam, clean, existing, file_url)
 
 
 def _check_fura(order_detail, fura):
@@ -79,8 +79,8 @@ def _existing(order_detail, fura, zavod, raqam):
 	)
 
 
-def _store(order_detail, fura, zavod, raqam, clean, existing=None):
-	"""Pekin listni yaratish yoki (bor bo'lsa) qatorlarini almashtirish."""
+def _store(order_detail, fura, zavod, raqam, clean, existing=None, file_url=None):
+	"""Pekin listni yaratish yoki (bor bo'lsa) qatorlarini almashtirish; file_url — Kimi o'qigan asl fayl (2026-12-12)."""
 	if existing:
 		doc = frappe.get_doc(ID, existing)
 		doc.check_permission("write")
@@ -90,6 +90,8 @@ def _store(order_detail, fura, zavod, raqam, clean, existing=None):
 		doc = frappe.get_doc({"doctype": ID, "order_detail": order_detail, "xitoy_mashina_nomeri": fura, "xitoy_postavshik": zavod, "pekin_raqami": raqam or None})
 	for row in clean:
 		doc.append("pekin_list", row)
+	if file_url:
+		doc.pekin_fayl = file_url
 	doc.flags.from_upload = True  # mix zakazda ham ruxsat (formadan emas — oynadan)
 	doc.save()
 	return {"name": doc.name, "zavod": zavod, "raqam": raqam or "", "qatorlar": len(doc.pekin_list), "jami_tonna": flt(doc.jami_tonna, 3), "jami_kub": flt(doc.jami_kub, 3)}
@@ -108,7 +110,7 @@ def mix_info(order_detail):
 
 
 @frappe.whitelist()
-def save_mix(order_detail, fura, rows, replace=0):
+def save_mix(order_detail, fura, rows, replace=0, file_url=None):
 	"""Mix zakaz (2026-12-02): jadval — shu furaning BUTUN Loading List'i; har qatorda zavod va pekin
 	list raqami (ixtiyoriy). Qatorlar (zavod, raqam) bo'yicha pekin listlarga saqlanadi: bor (zavod,
 	raqam) pekin listi qatorlari almashtiriladi (nomi saqlanadi), yangisi yaratiladi, jadvalda qatori
@@ -151,7 +153,7 @@ def save_mix(order_detail, fura, rows, replace=0):
 	for key, name in current.items():
 		if key not in groups:
 			frappe.delete_doc(ID, name)
-	return {"saved": [_store(order_detail, fura, z, r, clean, current.get((z, r))) for (z, r), clean in groups.items()]}
+	return {"saved": [_store(order_detail, fura, z, r, clean, current.get((z, r)), file_url) for (z, r), clean in groups.items()]}
 
 
 def _find_zavod(name):

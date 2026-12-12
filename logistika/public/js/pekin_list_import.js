@@ -73,20 +73,40 @@ logistika.pekin_import.add_rows = function (frm, table_fieldname, rows) {
 };
 
 logistika.pekin_import.handle_file = function (frm, table_fieldname, file, $status) {
-	logistika.pekin_import.read_file(file, $status, (rows) => logistika.pekin_import.add_rows(frm, table_fieldname, rows || []));
+	logistika.pekin_import.read_file(file, $status, (rows, meta) => {
+		logistika.pekin_import.add_rows(frm, table_fieldname, rows || []);
+		// Asl fayl hujjatda saqlanadi (2026-12-12) — Ichki Deklaratsiya "Pekin list fayli".
+		if (meta.file_url && frm.fields_dict.pekin_fayl) frm.set_value("pekin_fayl", meta.file_url);
+	});
+};
+
+// Asl faylni maxfiy yuklash (2026-12-12): o'qilgan pekin list bilan birga hujjatda saqlanadi. Xato bo'lsa
+// o'qish to'xtamaydi — fayl saqlanmaydi, xolos.
+logistika.pekin_import.upload_original = function (file) {
+	const form = new FormData();
+	form.append("file", file, file.name);
+	form.append("is_private", "1");
+	form.append("folder", "Home");
+	return fetch("/api/method/upload_file", { method: "POST", body: form, headers: { "X-Frappe-CSRF-Token": frappe.csrf_token } })
+		.then((r) => (r.ok ? r.json() : null))
+		.then((d) => (d && d.message && d.message.file_url) || "")
+		.catch(() => "");
 };
 
 // Faylni o'qish (CSV andoza, mos kelmasa / Excel / PDF — Kimi): natija `on_rows(rows)` ga keladi.
 // Order Detail'dagi "Pekin list yuklash" oynasi ham shuni ishlatadi (2026-12-02).
 // opts.supplier_column — mix zakaz: foydalanuvchi tanlagan zavod ustuni ({index, title, samples}).
-// on_rows(rows, meta): meta.raqam — Kimi fayldan o'qigan pekin list / invoice raqami (2026-12-05).
+// on_rows(rows, meta): meta.raqam — Kimi fayldan o'qigan pekin list / invoice raqami (2026-12-05);
+// meta.file_url — asl fayl (maxfiy yuklangan, 2026-12-12) — saqlashda hujjatga biriktiriladi.
 logistika.pekin_import.read_file = function (file, $status, on_rows_cb, on_error_cb, opts) {
 	const supplier_column = opts && opts.supplier_column ? JSON.stringify(opts.supplier_column) : null;
 	if (!file) return;
-	const on_rows = (rows, meta) => {
-		$status.text("");
-		on_rows_cb(rows || [], meta || {});
-	};
+	const original = logistika.pekin_import.upload_original(file);
+	const on_rows = (rows, meta) =>
+		original.then((file_url) => {
+			$status.text("");
+			on_rows_cb(rows || [], Object.assign({}, meta || {}, { file_url }));
+		});
 	const on_error = (message) => {
 		$status
 			.css("color", "#dc2626")

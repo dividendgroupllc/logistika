@@ -44,7 +44,24 @@ def ensure(order, kz_truck, xeh_name):
 	doc.flags.from_system = True
 	doc.flags.ignore_permissions = True
 	doc.save()
+	refresh_holat(doc.name)
 	return doc.name
+
+
+# Paket holati (2026-12-12): zavodlar (XEH) holatidan eng shoshilinchi — sarlavhada va ro'yxatda ko'rinadi.
+HOLAT_TARTIBI = ("Qo'shimcha hujjat kerak", "Qoralama", "To'lovchi tanlanmoqda", "Brokerda", "Yakunlandi", "Biz qilmaymiz")
+
+
+def paket_holat(statuses):
+	present = set(statuses)
+	return next((s for s in HOLAT_TARTIBI if s in present), None)
+
+
+def refresh_holat(paket):
+	statuses = frappe.get_all(QATOR, filters={"parent": paket, "parenttype": PAKET}, pluck="status")
+	holat = paket_holat(statuses)
+	if frappe.db.get_value(PAKET, paket, "holat") != holat:
+		frappe.db.set_value(PAKET, paket, "holat", holat, update_modified=False)
 
 
 def sync_status(xeh):
@@ -53,6 +70,8 @@ def sync_status(xeh):
 		f"""update `tab{QATOR}` set status = %s, zavod = %s, pekin_raqami = %s where xitoy_eksport_hujjati = %s""",
 		(xeh.status, xeh.xitoy_postavshik, xeh.pekin_raqami, xeh.name),
 	)
+	for paket in frappe.get_all(QATOR, filters={"xitoy_eksport_hujjati": xeh.name, "parenttype": PAKET}, pluck="parent", distinct=True):
+		refresh_holat(paket)
 
 
 def remove_xeh(xeh_name):
@@ -63,6 +82,8 @@ def remove_xeh(xeh_name):
 	for parent in parents:
 		if not frappe.db.count(QATOR, {"parent": parent, "parenttype": PAKET}):
 			frappe.delete_doc(PAKET, parent, ignore_permissions=True, force=True)
+		else:
+			refresh_holat(parent)
 
 
 def _paket(name, ptype="read"):

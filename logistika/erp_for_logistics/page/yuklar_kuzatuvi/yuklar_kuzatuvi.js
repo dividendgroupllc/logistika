@@ -309,12 +309,17 @@ class YuklarKuzatuvi {
 			<table class="ykz-orders-table">
 				<thead><tr>
 					<th>${__("Order")}</th>
-					<th>${__("Qayerda")}</th>
-					<th>${__("Xitoy furalar")}</th>
-					<th>${__("KZ furalar")}</th>
-					<th>${__("Miqdori")}</th>
-					<th>${__("Yetib borish")}</th>
-					<th>${__("Yetkazish manzili")}</th>
+					<th>${__("Hali yo'lga chiqmadi")}</th>
+					<th>${__("Yo'lda")}</th>
+					<th>${__("Omborda qabul")}</th>
+					<th>${__("Ortish plani")}</th>
+					<th>${__("Mashina kirish")}</th>
+					<th>${__("Ortildi")}</th>
+					<th>${__("LD")}</th>
+					<th>${__("Yo'lga chiqdi")}</th>
+					<th>${__("Oxirgi slijeniya")}</th>
+					<th>${__("Qayerga")}</th>
+					<th>${__("Qachon")}</th>
 				</tr></thead>
 				<tbody>${groups.map((g) => this.order_html(g, auto || this.open.has(g.order))).join("")}</tbody>
 			</table>`);
@@ -326,25 +331,11 @@ class YuklarKuzatuvi {
 		const rows = g.rows;
 		const first = rows[0];
 		const color = `ykz-c${this.colors[g.order] || 0}`;
-		const count = {};
-		rows.forEach((r) => (count[r.bosqich] = (count[r.bosqich] || 0) + 1));
-		const stage_pills = Object.keys(YK_STAGES)
-			.filter((s) => count[s])
-			.map((s) => `<span class="bsh-pill ${s === "yetkazildi" ? "green" : s === "kz_yolda" ? "blue" : ""}">${YK_STAGES[s]}${rows.length > 1 ? " · " + count[s] : ""}</span>`)
-			.join(" ");
 		const alarms = [
 			rows.some((r) => r.pekin_yoq) ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : "",
 			rows.some((r) => r.gps_offline) ? `<span class="ykz-gps-off">📡 ${__("GPS offline")}</span>` : "",
 			rows.some((r) => r.tarozi_muammo) ? `<span class="ykz-scale">⚖️ ${__("Tarozi farqi")}</span>` : "",
 		].filter(Boolean);
-		const kz = {};
-		// KZ fura — hamma yukida faqat reja bo'lsa "reja" belgisi bilan.
-		rows.forEach((r) => r.kz.forEach((k) => (kz[k.truck] = (k.truck in kz ? kz[k.truck] : true) && !!k.reja)));
-		const kz_list = Object.keys(kz).length
-			? Object.keys(kz)
-					.map((t) => `<span class="bsh-pill">${esc(t)}${kz[t] ? " · " + __("reja") : ""}</span>`)
-					.join(" ")
-			: `<span class="ykz-muted">—</span>`;
 		const tonna = rows.reduce((a, r) => a + flt(r.tonna), 0);
 		const kub = rows.reduce((a, r) => a + flt(r.kub), 0);
 		const all_fakt = rows.every((r) => r.fakt);
@@ -358,24 +349,22 @@ class YuklarKuzatuvi {
 			first.yuklash_joyi ? `<small title="${__("Yuk qayerdan yuklanadi")}">📍 ${esc(first.yuklash_joyi)}</small>` : "",
 			zavodlar.length ? `<small title="${__("Zavod")}">🏭 ${esc(zavodlar.join(", "))}</small>` : "",
 		].join("");
-		const plates = [...new Set(rows.map((r) => r.plate).filter(Boolean))];
 		const head = `
 			<tr class="ykz-order ${color} ${alarms.length ? "ykz-order-alarm" : ""} ${delivered ? "ykz-done" : ""}" data-order="${esc(g.order)}" tabindex="0" aria-expanded="${open ? "true" : "false"}">
 				<td class="ykz-first"><span class="ykz-caret">${open ? "▼" : "▶"}</span>
 					<a href="/app/order/${encodeURIComponent(g.order)}">${esc(g.order)}</a>
 					<a href="#" class="ykz-tarix" data-order="${esc(g.order)}" title="${__("Order tarixi: har bir hujjat va bosqich, sana-vaqt")}">🕒</a>
 					<small>${esc(first.client || "")}</small>${first.telegram ? "" : `<small class="ykz-notg">✈️ ${__("Telegram ulanmagan")}</small>`}
-					${flags_html(first.belgilar)}${info}</td>
-				<td>${stage_pills}${alarms.length ? `<div class="ykz-alarms">${alarms.join(" ")}</div>` : ""}</td>
-				<td>${__("{0} ta", [plates.length || rows.length])}<small>${esc(plates.slice(0, 3).join(", "))}${plates.length > 3 ? " …" : ""}</small></td>
-				<td>${kz_list}</td>
-				<td class="ykz-num">${fmt_num(tonna)} t · ${fmt_num(kub)} m³<small>${all_fakt ? __("fakt (pekin list)") : __("taxminiy")}</small></td>
-				<td>${eta_html}</td>
+					${flags_html(first.belgilar)}${info}
+					<small>${fmt_num(tonna)} t · ${fmt_num(kub)} m³ · ${all_fakt ? __("fakt (pekin list)") : __("taxminiy")}</small>
+					${alarms.length ? `<div class="ykz-alarms">${alarms.join(" ")}</div>` : ""}</td>
+				${head_cells(rows)}
 				<td>${first.manzil ? esc(first.manzil) : `<span class="ykz-muted">—</span>`}</td>
+				<td>${eta_html}</td>
 			</tr>`;
 		if (!open) return head;
 		return `${head}
-			<tr class="ykz-inner ${color}"><td colspan="7">
+			<tr class="ykz-inner ${color}"><td colspan="12">
 				<div class="ykz-inner-wrap">
 					<div class="ykz-inner-title">🚚 ${__("Xitoy furalar")} · ${rows.length}</div>
 					<table class="ykz-trucks">
@@ -504,6 +493,70 @@ function eta_cell(eta) {
 	return eta.fakt
 		? `<span class="bsh-green">✓ ${date(eta.sana)}</span><small>${__("fakt")}</small>${kech}`
 		: `<span class="${kech ? "bsh-red" : ""}">${date(eta.sana)}</span>${kech || `<small>${__("reja")}</small>`}`;
+}
+
+// Order qatori bosqichlari (2026-12-12): Xitoy furalar — zavodda / yo'lda / omborda; ortish rejasi; KZ fura —
+// omborga kirish, ortildi (kim), LD, yo'lga chiqdi, oxirgi slijeniya. Har birida hujjat havolasi.
+function head_cells(rows) {
+	const none = `<span class="ykz-muted">—</span>`;
+	const td = (items) => `<td class="ykz-stage">${items.length ? items.join("") : none}</td>`;
+	const plate = (r) => doc_link("Order Detail", r.order_detail, esc(r.plate || "—"));
+	const china = (turi) => rows.filter((r) => r.qayerda.turi === turi);
+	const zavodda = china("zavodda").map(
+		(r) => `<div>${plate(r)}${r.qayerda.reja ? `<small>${__("chiqish rejasi: {0}", [date(r.qayerda.reja)])}</small>` : ""}</div>`
+	);
+	const yolda = china("yolda").map(
+		(r) =>
+			`<div>${plate(r)}${
+				r.qayerda.joy
+					? `<small>📍 ${esc(r.qayerda.joy)} · ${date(r.qayerda.joy_sana)}</small>`
+					: r.qayerda.reja
+					? `<small>${__("kelish rejasi: {0}", [date(r.qayerda.reja)])}</small>`
+					: ""
+			}</div>`
+	);
+	const ombor = china("ombor").map(
+		(r) => `<div>${doc_link("Warehouse Intake", r.qayerda.wi, esc(r.plate || "—"))}<small>${esc(r.qayerda.ombor || "")} · ${date(r.qayerda.sana)}</small></div>`
+	);
+	const plans = {};
+	rows.forEach((r) => (r.rejalar || []).forEach((p) => (plans[p.name] = p)));
+	const reja = Object.values(plans).map((p) => `<div>${doc_link("KZ Ortish Rejasi", p.name, esc(p.name))}<small>${esc(__(p.holat || ""))}</small></div>`);
+	// KZ fura bir nechta Xitoy fura yukini oladi — bitta marta; ortilgan qator rejadagidan ustun.
+	const kz = {};
+	rows.forEach((r) =>
+		r.kz.forEach((k) => {
+			const cur = kz[k.truck];
+			const ortish = [...((cur && cur.ortish) || []), ...((k.hujjat && k.hujjat.ortish) || [])];
+			kz[k.truck] = { ...(cur && !(cur.reja && !k.reja) ? cur : k), ortish: ortish.filter((o, i) => ortish.findIndex((x) => x.name === o.name) === i) };
+		})
+	);
+	const trucks = Object.values(kz);
+	const order = rows[0].order;
+	const h = (k) => k.hujjat || {};
+	const kirish = trucks.map(
+		(k) => `<div>${doc_link("Truck Dispatch", h(k).td, `🚛 ${esc(k.truck)}`)}<small>${k.kirish ? __("Omborga: {0}", [date(k.kirish)]) : __("kirish sanasi yo'q")}</small></div>`
+	);
+	const ortildi = trucks
+		.filter((k) => !k.reja)
+		.map(
+			(k) =>
+				`<div>${k.ortish.length ? k.ortish.map((o) => doc_link(o.doctype, o.name, esc(o.name))).join("<br>") : esc(k.truck)}<small>${esc(k.truck)}${
+					k.ortdi ? " · " + __("Ortdi: {0}", [esc(k.ortdi)]) : ""
+				}</small></div>`
+		);
+	const ld = trucks
+		.filter((k) => k.ld || k.ed_mijozda)
+		.map((k) => `<div>${k.ld ? doc_link("Logistic Documentation", h(k).ld, pill(k.ld)) : `<span class="ykz-muted">${__("ED/CMR mijozda")}</span>`}<small>${esc(k.truck)}</small></div>`);
+	const chiqdi = trucks.filter((k) => k.chiqdi).map((k) => `<div>${doc_link("KZ Transit", h(k).transit, date(k.chiqdi))}<small>${esc(k.truck)}</small></div>`);
+	const joy = trucks
+		.filter((k) => k.joy || k.gps)
+		.map(
+			(k) =>
+				`<div>${k.joy ? esc(k.joy) : ""}${
+					k.transit ? ` <a href="#" class="ykz-route" data-transit="${esc(k.transit)}" data-order="${esc(order)}" title="${__("Yo'lni xaritada ko'rish")}">🗺</a>` : ""
+				}<small>${k.joy_sana ? date(k.joy_sana) + " · " : ""}${esc(k.truck)}</small>${gps_badge(k)}</div>`
+		);
+	return [zavodda, yolda, ombor, reja, kirish, ortildi, ld, chiqdi, joy].map(td).join("");
 }
 
 // Hujjatga havola (2026-12-11): sahifadan har hujjatni yangi oynada ochib, o'sha yerda boshqarish.

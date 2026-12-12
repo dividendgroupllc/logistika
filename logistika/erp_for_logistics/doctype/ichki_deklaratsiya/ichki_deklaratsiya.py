@@ -120,6 +120,10 @@ class IchkiDeklaratsiya(Document):
 		zavodlar.refresh_detail(self.order_detail)  # Order Detail "Zavodlar" — pekin listlardan
 		# Order Detail xulosasi (fakt tonna/kub, jami joy) — pekin listdan (2026-12-06).
 		furalar.refresh_holat([self.order_detail, before.order_detail if before else None])
+		if self.pekin_fayl and (not before or before.pekin_fayl != self.pekin_fayl):
+			from logistika.erp_for_logistics import pekin_fayl
+
+			pekin_fayl.attach(self)  # Kimi o'qigan asl fayl hujjatga biriktiriladi (2026-12-12)
 
 	def _refresh_row(self, plate, exclude=None):
 		"""Fura qatoriga — shu furadagi hamma pekin listlar jami (bo'lmasa tozalanadi)."""

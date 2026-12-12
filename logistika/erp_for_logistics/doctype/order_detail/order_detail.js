@@ -122,6 +122,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 	const plates = rows.map((r) => r.xitoy_mashina_nomeri);
 	const esc = frappe.utils.escape_html;
 	let parsed = null;
+	let file_url = "";
 	const dialog = new frappe.ui.Dialog({
 		title: __("Pekin list yuklash — mix zakaz"),
 		size: "extra-large",
@@ -345,6 +346,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		ask_column(file).then((supplier_column) => logistika.pekin_import.read_file(file, $status, (data, meta) => {
 			// Pekin list raqami — fayldan (Kimi o'qigan), jadvalda o'zgartirsa bo'ladi.
 			parsed = data.map((r) => Object.assign({}, r, { zavod: "", raqam: meta.raqam || "" }));
+			file_url = meta.file_url || ""; // asl fayl — pekin listlarda saqlanadi (2026-12-12)
 			note("");
 			// Zavod — fayldagi supplier nomidan (bor karta bo'lsa o'sha nomi bilan).
 			match(parsed.map((r) => r.supplier)).then(() => {
@@ -365,7 +367,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		const bad = parsed.findIndex((r) => (info[r.zavod] || {}).xato);
 		if (bad >= 0) return frappe.msgprint(__("{0}-qator: {1}", [bad + 1, info[parsed[bad].zavod].xato]));
 		frappe
-			.call({ method: `${PEKIN_METHOD}.save_mix`, args: { order_detail: frm.doc.name, fura: values.fura, rows: JSON.stringify(parsed), replace }, freeze: true })
+			.call({ method: `${PEKIN_METHOD}.save_mix`, args: { order_detail: frm.doc.name, fura: values.fura, rows: JSON.stringify(parsed), replace, file_url: file_url }, freeze: true })
 			.then((r) => {
 				const res = r.message || {};
 				if (res.exists) {
@@ -385,6 +387,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 function open_single_dialog(frm, rows) {
 	const plates = rows.map((r) => r.xitoy_mashina_nomeri);
 	let parsed = null;
+	let file_url = "";
 	let auto_raqam = "";
 	const dialog = new frappe.ui.Dialog({
 		title: __("Pekin list yuklash"),
@@ -442,6 +445,7 @@ function open_single_dialog(frm, rows) {
 		show_result("");
 		logistika.pekin_import.read_file(file, $status, (data, meta) => {
 			parsed = data;
+			file_url = meta.file_url || ""; // asl fayl — Ichki Deklaratsiyada saqlanadi (2026-12-12)
 			// Fayldagi raqam — maydon bo'sh yoki avvalgi fayldan qo'yilgan bo'lsa (qo'lda yozilgani qoladi).
 			const current = dialog.get_value("raqam") || "";
 			if (meta.raqam && (!current || current === auto_raqam)) dialog.set_value("raqam", meta.raqam);
@@ -475,7 +479,7 @@ function open_single_dialog(frm, rows) {
 			frappe
 				.call({
 					method: `${PEKIN_METHOD}.save`,
-					args: { order_detail: frm.doc.name, fura: values.fura, zavod: values.zavod, raqam: values.raqam, rows: JSON.stringify(parsed), replace },
+					args: { order_detail: frm.doc.name, fura: values.fura, zavod: values.zavod, raqam: values.raqam, rows: JSON.stringify(parsed), replace, file_url: file_url },
 					freeze: true,
 				})
 				.then((r) => {

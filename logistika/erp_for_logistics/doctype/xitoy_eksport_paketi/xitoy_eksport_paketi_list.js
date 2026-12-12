@@ -5,6 +5,12 @@
 // (broker ↔ ichki logistika); qarshi tomondan yangi xabar bo'lsa qizil belgi.
 
 frappe.listview_settings["Xitoy Eksport Paketi"] = {
+	add_fields: ["holat"],
+	// Holat (2026-12-12): zavodlar holatidan eng shoshilinchi.
+	get_indicator(doc) {
+		const rang = { "Qo'shimcha hujjat kerak": "red", Qoralama: "orange", "To'lovchi tanlanmoqda": "orange", Brokerda: "blue", Yakunlandi: "green" };
+		return doc.holat ? [__(doc.holat), rang[doc.holat] || "gray", `holat,=,${doc.holat}`] : null;
+	},
 	refresh(listview) {
 		const can = ["Broker", "Ichki logistika bo'limi", "System Manager"].some((r) => frappe.user.has_role(r));
 		const names = (listview.data || []).map((d) => d.name);

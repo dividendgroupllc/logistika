@@ -27,6 +27,8 @@ frappe.ui.form.on("Xitoy Eksport Paketi", {
 		logistika.ombor_rasm.ortish_paneli(frm); // ombordan ortish rasmlari (2026-12-10)
 		frm.disable_save();
 		if (frm.is_new()) return;
+		// Holat (2026-12-12): zavodlar holatidan eng shoshilinchi — sarlavhada.
+		if (frm.doc.holat) frm.page.set_indicator(__(frm.doc.holat), XEP_HOLAT_RANG[frm.doc.holat] || "gray");
 		render_board(frm);
 		// Boshqa tomon yozsa (2026-12-08): ochiq yozishma va qatordagi sanoq yangilanadi.
 		frappe.realtime.off("xeh_xabar");
@@ -38,6 +40,15 @@ frappe.ui.form.on("Xitoy Eksport Paketi", {
 		});
 	},
 });
+
+const XEP_HOLAT_RANG = {
+	"Qo'shimcha hujjat kerak": "red",
+	Qoralama: "orange",
+	"To'lovchi tanlanmoqda": "orange",
+	Brokerda: "blue",
+	Yakunlandi: "green",
+	"Biz qilmaymiz": "gray",
+};
 
 function render_board(frm) {
 	const $w = frm.fields_dict.board_html.$wrapper;

@@ -2620,3 +2620,16 @@ Xitoy eksport hujjatlari,Китайские экспортные докумен�
 Yo'lda (fura) — {0},В пути (фуры) — {0}
 hammasi,все
 {0} t · {1} m³,{0} т · {1} м³
+Avval KZ fura ortilishini tasdiqlang (Submit),Сначала подтвердите загрузку KZ фуры (Submit)
+Fura yo'lga chiqdi,Фура выехала
+Furani yo'lga chiqarishga ruxsat yo'q,Нет права отправить фуру в путь
+Hali yo'lga chiqmadi,Ещё не выехала
+Mashina kirish,Заезд машины
+Omborda qabul,Принято на складе
+Ortish plani,План загрузки
+Qachon,Когда
+"{0} KZ fura yo'lga chiqdimi? Mijozga ""Yo'lda"" deb boradi.",KZ фура {0} выехала? Клиенту уйдёт статус «В пути».
+Kimi o'qigan asl fayl — pekin list shu fayldan olingan,"Исходный файл, прочитанный Kimi — пекин-лист взят из этого файла"
+Pekin list fayli (Kimi o'qigan),Файл пекин-листа (прочитан Kimi)
+Pekin list faylini shu oynada qayta yuklang,Загрузите файл пекин-листа заново в этом окне
+Zavodlar holatidan eng shoshilinchi,Самый срочный из статусов заводов

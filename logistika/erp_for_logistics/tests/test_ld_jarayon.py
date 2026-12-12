@@ -414,7 +414,7 @@ class TestKzTransitJonash(FrappeTestCase):
 
 		self.assertEqual(self.kzt.holati, "Jo'nashga tayyor")
 		patch.object(traccar_client, "get_credentials", return_value=("u", "a", "p")).start()
-		refresh = patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
+		refresh = patch.object(kz_gps_tracking, "refresh_today").start()
 		patch.object(kz_gps_tracking, "_auto_send_today_if_needed").start()
 		kz_gps_tracking.daily_gps_update_kz()
 		self.assertNotIn(self.kzt.name, [c.args[0] for c in refresh.call_args_list])
@@ -424,7 +424,7 @@ class TestKzTransitJonash(FrappeTestCase):
 
 		from logistika.erp_for_logistics import kz_gps_tracking
 
-		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
+		patch.object(kz_gps_tracking, "refresh_today").start()
 		self.finished_ld("Tranzitniy oformleniya qilinyapti")
 		result = self.depart()
 		self.assertEqual(self.holati(), "Yo'lda")
@@ -435,7 +435,7 @@ class TestKzTransitJonash(FrappeTestCase):
 
 		from logistika.erp_for_logistics import kz_gps_tracking
 
-		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
+		patch.object(kz_gps_tracking, "refresh_today").start()
 		self.assertFalse(self.depart()["ld_yakunlangan"])
 		self.assertEqual(self.holati(), "Yo'lda")
 
@@ -444,7 +444,7 @@ class TestKzTransitJonash(FrappeTestCase):
 
 		from logistika.erp_for_logistics import kz_gps_tracking
 
-		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
+		patch.object(kz_gps_tracking, "refresh_today").start()
 		self.finished_ld()
 		self.assertTrue(self.depart()["ld_yakunlangan"])
 
@@ -456,7 +456,7 @@ class TestKzTransitJonash(FrappeTestCase):
 
 		TestDocumentsPipeline._load_onto_kz(self)
 		self.finished_ld()
-		refresh = patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit").start()
+		refresh = patch.object(kz_gps_tracking, "refresh_today").start()
 		self.depart()
 		self.assertEqual(self.holati(), "Yo'lda")
 		self.assertEqual(frappe.db.get_value("Order Detail", self.od.name, "status"), "В пути к доставке")
@@ -471,7 +471,7 @@ class TestKzTransitJonash(FrappeTestCase):
 		from logistika.erp_for_logistics import kz_gps_tracking
 
 		self.finished_ld()
-		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit", side_effect=Exception("traccar yo'q")).start()
+		patch.object(kz_gps_tracking, "refresh_today", side_effect=Exception("traccar yo'q")).start()
 		self.depart()
 		self.assertEqual(self.holati(), "Yo'lda")
 
@@ -620,7 +620,7 @@ class TestLdChetlabOtish(FrappeTestCase):
 		kzt = frappe.get_doc({"doctype": "KZ Transit", "order": self.order, "kz_truck": "_T LDBKZ3"}).insert(ignore_permissions=True)
 		ld = make_ld(self.order, "_T LDBKZ3")
 		frappe.db.set_value("Logistic Documentation", ld.name, "status", "Yakunlandi")
-		patch.object(kz_gps_tracking, "refresh_gps_for_kz_transit", side_effect=lambda n: frappe.throw("Traccar sozlanmagan")).start()
+		patch.object(kz_gps_tracking, "refresh_today", side_effect=lambda n: frappe.throw("Traccar sozlanmagan")).start()
 		frappe.local.message_log = []
 		result = yolga_chiqdi(kzt.name)
 		self.assertEqual(frappe.local.message_log, [])
