@@ -190,6 +190,19 @@ class TestIshStoli(FrappeTestCase):
 		self.assertEqual(rows["_T KZ ISH"]["cells"][4], "+77011234567")
 		self.assertEqual(rows["_T KZ ISH"]["route"], ["new_doc", "KZ Truck Loading", {"order": self.order.name, "kz_truck": "_T KZ ISH"}])
 
+	def test_multi_order_loading_removes_kz_truck_from_expected(self):
+		"""2026-12-12 (prod 511BYY02: KZL-2026-00041-1 — ikki Order, sarlavhada Order bo'sh): bir nechta Orderli ortish
+		ham KZ furani "Ortishga keladigan" ro'yxatidan chiqaradi — Order qatorlar (Order Detail) orqali."""
+		od = make_order_detail(self.order.name)
+		frappe.get_doc({"doctype": "Truck Dispatch", "name": "_T TD ISH3", "order": self.order.name, "mashina_raqami": "_T KZ MULTI",
+			"omborga_kirish_sanasi": today()}).db_insert()
+		kzl = frappe.get_doc({"doctype": "KZ Truck Loading", "name": "_T KZL MULTI", "kz_truck": "_T KZ MULTI", "sana": today(), "docstatus": 1,
+			"yuklar": [{"order": od.name, "part_name": "P0", "fakt_ortilgan": 1}]})
+		kzl.db_insert()
+		for d in kzl.yuklar:
+			d.db_insert()
+		self.assertNotIn("_T KZ MULTI", [r.plate for r in ish_stoli._kz_expected([])])
+
 class TestIshStoliOmbor(TestIshStoli):
 	"""Omborchi faqat o'ziga biriktirilgan omborni ko'radi (biriktirilmagan — hammasini)."""
 
@@ -198,6 +211,7 @@ class TestIshStoliOmbor(TestIshStoli):
 
 	test_section_shape = test_china_logistics_sees_late_truck = test_warehouse_sees_arriving_today = test_each_role_sees_only_own_section
 	test_outside_broker_sees_only_own_ld = test_system_manager_gets_admin_link = test_no_role_no_sections = test_each_role_sees_only_own_section
+	test_multi_order_loading_removes_kz_truck_from_expected = test_each_role_sees_only_own_section
 	test_accountant_sees_warehouse_costs = test_each_role_sees_only_own_section
 
 	def plates(self):

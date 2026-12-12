@@ -212,7 +212,9 @@ def _kz_expected(ombors):
 		left join `tabSupplier` s on s.name = td.haydovchi_ismi
 		where ifnull(td.mashina_raqami, '') != ''
 			and not exists (select 1 from `tabKZ Truck Loading` l
-				where l.docstatus = 1 and l.`order` = td.`order` and l.kz_truck = td.mashina_raqami)
+				left join `tabKZ Load Item` li on li.parent = l.name and li.parenttype = 'KZ Truck Loading'
+				left join `tabOrder Detail` lod on lod.name = li.`order`
+				where l.docstatus = 1 and l.kz_truck = td.mashina_raqami and (l.`order` = td.`order` or lod.`order` = td.`order`))
 			{"and exists (select 1 from `tabOrder Detail` od where od.`order` = td.`order` and od.ombor in %(ombors)s)" if ombors else ""}
 		order by td.omborga_kirish_sanasi is null, td.omborga_kirish_sanasi, td.creation""",
 		{"ombors": tuple(ombors)},
