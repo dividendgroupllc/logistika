@@ -55,7 +55,9 @@ class TestIshStoli(FrappeTestCase):
 			s = self.sections(key)[key]
 			self.assertTrue(s["title"] and s["kpis"], key)
 			for lst in s["lists"]:
-				self.assertTrue({"title", "columns", "rows"} <= set(lst), key)
+				# 2026-12-12: yuklar paneli (ochiladigan guruhlar) — alohida tur.
+				need = {"title", "groups", "jami"} if lst.get("kind") == "cargo" else {"title", "columns", "rows"}
+				self.assertTrue(need <= set(lst), key)
 
 	def test_china_logistics_sees_late_truck(self):
 		s = self.sections("xil")["xil"]

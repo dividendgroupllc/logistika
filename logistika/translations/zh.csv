@@ -2585,3 +2585,21 @@ Truck Dispatch yaratish,创建货车调度
 3. Truck Dispatch (mashina),3. 货车调度（车辆）
 {0}-qator ({1}): fakt joy 0 bo'lishi mumkin emas. Haqiqatda kelgan joy sonini kiriting (pekin listdan farq qilsa ham); umuman kelmagan bo'lsa — qatorni o'chiring.,第{0}行（{1}）：实际件数不能为0。请填写实际到货件数（即使与装箱单不同）；如果完全没有到货——请删除该行。
 {0}-qator: fakt joy 0 bo'lmasin — kelgan sonini yozing yoki qatorni o'chiring,第{0}行：实际件数不能为0——请填写到货件数或删除该行
+Eksport hujjati yo'q,没有出口单据
+Holat va kimda turgani bo'yicha filtrlang; qatorni bosing — hujjat ochiladi.,按状态和经办人筛选；点击行即可打开单据。
+Kimda,经办人
+Ochiq LD yo'q,没有未完成的LD
+Omborda (fura) — {0},在仓库（货车）— {0}
+Ombordagi va yo'ldagi yuklar,仓库中及在途货物
+Ortiladigan yuk yo'q,没有待装货物
+"Qatorni bosing — ichidagi mahsulotlar. Yuklarni belgilang va ""Reja tuzish""ni bosing — KZ ortish rejasi shu yuklar bilan ochiladi.",点击行查看货物明细。勾选货物并点击「制定计划」——将打开包含这些货物的KZ装车计划。
+Qaysi LD qaysi bosqichda va kimda turibdi; qatorni bosing — LD ochiladi.,哪个LD处于哪个阶段、由谁经办；点击行即可打开LD。
+Reja tuzish,制定计划
+Rejaga qo'shish uchun yuklarni belgilang,勾选要加入计划的货物
+Tanlandi: {0} ta · {1} t · {2} m³,已选：{0} 个 · {1} 吨 · {2} 立方米
+Tanlangan yuklarda ortiladigan mahsulot topilmadi,所选货物中没有可装车的商品
+Tashqi hujjatlar (LD),外部单据（LD）
+Xitoy eksport hujjatlari,中国出口单据
+Yo'lda (fura) — {0},在途（货车）— {0}
+hammasi,全部
+{0} t · {1} m³,{0} 吨 · {1} 立方米

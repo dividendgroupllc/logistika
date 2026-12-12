@@ -125,6 +125,20 @@ def available_cargo(current=None):
 	return list(groups.values())
 
 
+@frappe.whitelist()
+def create_plan(pairs):
+	"""Mening ishim (2026-12-12): belgilangan (Order Detail, Xitoy fura) yuklaridan yangi (qoralama) reja —
+	"Yuk qo'shish" oynasidagi qatorlar bilan bir xil."""
+	frappe.has_permission(DOCTYPE, "create", throw=True)
+	pairs = [(p[0], p[1]) for p in frappe.parse_json(pairs) or [] if p and len(p) == 2]
+	rows = _rows_for_pairs(pairs)
+	if not rows:
+		frappe.throw(_("Tanlangan yuklarda ortiladigan mahsulot topilmadi"))
+	doc = frappe.get_doc({"doctype": DOCTYPE, "sana": frappe.utils.today(), "yuklar": rows})
+	doc.insert()
+	return doc.name
+
+
 def _order_pairs(order):
 	"""Order'ning hamma (Order Detail, Xitoy fura) juftlari."""
 	ods = frappe.get_all("Order Detail", filters={"order": order}, pluck="name")

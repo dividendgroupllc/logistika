@@ -295,3 +295,21 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .bsh-empty.bsh-done { color: var(--green-600); }
 .bsh-table { transition: box-shadow .3s; scroll-margin-top: 80px; }
 .bsh-table.bsh-flash { box-shadow: 0 0 0 3px var(--blue-200); }
+
+/* Mening ishim — yuklar paneli, filtrlar, yonma-yon ro'yxatlar (2026-12-12) */
+.bsh-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 1400px) { .bsh-pair { grid-template-columns: minmax(0, 1fr); } }
+.bsh-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 16px 8px; }
+.bsh-filters .bsh-q { max-width: 220px; }
+.bsh-filters .bsh-f { width: auto; max-width: 240px; }
+.bsh-cargo-tots { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 4px 16px 8px; font-size: 13px; }
+.bsh-cargo-bar { display: flex; align-items: center; gap: 12px; margin: 0 16px 8px; font-size: 13px; color: var(--text-muted); }
+.bsh-table tr.bsh-grp { cursor: pointer; }
+.bsh-table tr.bsh-grp:hover td { background: var(--subtle-fg); }
+.bsh-table tr.bsh-grp.open td { background: var(--subtle-fg); }
+.bsh-table td small { display: block; color: var(--text-muted); font-size: 12px; }
+.bsh-table td.num, .bsh-table th.num { text-align: right; white-space: nowrap; }
+.bsh-caret { display: inline-block; width: 14px; color: var(--text-muted); font-size: 11px; }
+.bsh-table tr.bsh-grp-items > td { background: var(--card-bg); padding-top: 0; }
+.bsh-table table.bsh-items { min-width: 0; background: var(--subtle-fg); border-radius: 8px; }
+.bsh-table table.bsh-items td, .bsh-table table.bsh-items th { padding: 6px 12px; }

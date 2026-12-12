@@ -2602,3 +2602,21 @@ Truck Dispatch yaratish,Создать Truck Dispatch
 3. Truck Dispatch (mashina),3. Truck Dispatch (машина)
 {0}-qator ({1}): fakt joy 0 bo'lishi mumkin emas. Haqiqatda kelgan joy sonini kiriting (pekin listdan farq qilsa ham); umuman kelmagan bo'lsa — qatorni o'chiring.,Строка {0} ({1}): фактическое количество мест не может быть 0. Введите реально прибывшее количество мест (даже если отличается от пекин-листа); если товар не прибыл совсем — удалите строку.
 {0}-qator: fakt joy 0 bo'lmasin — kelgan sonini yozing yoki qatorni o'chiring,Строка {0}: фактическое количество мест не должно быть 0 — введите прибывшее количество или удалите строку
+Eksport hujjati yo'q,Нет экспортных документов
+Holat va kimda turgani bo'yicha filtrlang; qatorni bosing — hujjat ochiladi.,Фильтруйте по статусу и у кого документ; нажмите на строку — документ откроется.
+Kimda,У кого
+Ochiq LD yo'q,Нет открытых LD
+Omborda (fura) — {0},На складе (фуры) — {0}
+Ombordagi va yo'ldagi yuklar,Грузы на складе и в пути
+Ortiladigan yuk yo'q,Нет груза для загрузки
+"Qatorni bosing — ichidagi mahsulotlar. Yuklarni belgilang va ""Reja tuzish""ni bosing — KZ ortish rejasi shu yuklar bilan ochiladi.",Нажмите на строку — товары внутри. Отметьте грузы и нажмите «Составить план» — откроется план загрузки KZ с этими грузами.
+Qaysi LD qaysi bosqichda va kimda turibdi; qatorni bosing — LD ochiladi.,Какой LD на каком этапе и у кого; нажмите на строку — LD откроется.
+Reja tuzish,Составить план
+Rejaga qo'shish uchun yuklarni belgilang,Отметьте грузы для добавления в план
+Tanlandi: {0} ta · {1} t · {2} m³,Выбрано: {0} · {1} т · {2} м³
+Tanlangan yuklarda ortiladigan mahsulot topilmadi,В выбранных грузах не найдено товаров для загрузки
+Tashqi hujjatlar (LD),Внешние документы (LD)
+Xitoy eksport hujjatlari,Китайские экспортные документы
+Yo'lda (fura) — {0},В пути (фуры) — {0}
+hammasi,все
+{0} t · {1} m³,{0} т · {1} м³

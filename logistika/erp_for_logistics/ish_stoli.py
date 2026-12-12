@@ -30,10 +30,15 @@ def kpi(key, label, value, tone="", route=None, target=None):
 	return {"key": key, "label": label, "value": value, "tone": tone, "route": route, "target": target}
 
 
-def table(title, columns, rows, empty=None, tel=None, key=None, hint=None):
+def table(title, columns, rows, empty=None, tel=None, key=None, hint=None, filters=None, half=False):
 	"""tel — telefon raqami turgan ustunlar indekslari (sahifada bosib qo'ng'iroq qilinadi);
-	key — ro'yxat kaliti (ko'rsatkich undan topadi), hint — sarlavha ostida "nima qilish kerak"."""
-	return {"title": title, "columns": columns, "rows": rows, "empty": empty or _("Navbat bo'sh"), "tel": list(tel or []), "key": key, "hint": hint}
+	key — ro'yxat kaliti (ko'rsatkich undan topadi), hint — sarlavha ostida "nima qilish kerak";
+	filters — ustun indekslari: sahifada shu ustun qiymatlari bo'yicha tanlov + qidiruv (2026-12-12);
+	half — keng ekranda yonma-yon (keyingi half ro'yxat bilan). Katak — matn yoki {"t", "route"} havola."""
+	return {
+		"title": title, "columns": columns, "rows": rows, "empty": empty or _("Navbat bo'sh"), "tel": list(tel or []), "key": key, "hint": hint,
+		"filters": list(filters or []), "half": half,
+	}
 
 
 def row(cells, route, tone=""):
@@ -358,13 +363,24 @@ def _pekin_rows():
 def _ilb():
 	"""Ichki logistika — Xitoy eksport hujjati (2026-12-08): har harakat alohida ro'yxat; pekin list
 	(endi shu bo'lim yuklaydi) va KZ ortish rejasi."""
+	from logistika.erp_for_logistics import ish_stoli_ilb
+
 	send, returned, payer = _packages(QORALAMA), _packages(QOSHIMCHA, "red"), _packages(TOLOVCHI)
 	at_broker = frappe.db.count(XEH, {"status": BROKERDA})
 	pekin, plan = _pekin_rows(), _no_plan_rows()
 	messages = _message_rows("Ichki logistika")
+	# 2026-12-12: birinchi — ombordagi va yo'ldagi yuklar (reja tuzish uchun), keyin eksport hujjatlari va LD.
+	cargo = ish_stoli_ilb.cargo_panel()
+	jami = cargo["jami"]
+
+	def tonnage(place):
+		return _("{0} t · {1} m³").format(flt(jami[place]["tonna"], 1), flt(jami[place]["kub"], 1))
+
 	return section(
 		"ilb", _("Xitoy eksport hujjati"), _("Qaysi hujjat menda turibdi?"),
 		[
+			kpi("ombor", _("Omborda (fura) — {0}").format(tonnage("ombor")), jami["ombor"]["soni"], "amber" if jami["ombor"]["soni"] else "", target="cargo"),
+			kpi("yolda", _("Yo'lda (fura) — {0}").format(tonnage("yolda")), jami["yolda"]["soni"], "blue" if jami["yolda"]["soni"] else "", target="cargo"),
 			kpi("messages", _("Brokerdan yangi xabar"), len(messages), "blue" if messages else "", target="messages"),
 			kpi("send", _("Brokerga yuborish kerak"), len(send), "blue" if send else "", target="send"),
 			kpi("returned", _("Broker qaytardi"), len(returned), "red" if returned else "", target="returned"),
@@ -374,6 +390,9 @@ def _ilb():
 			kpi("broker", _("Brokerda (kutilmoqda)"), at_broker),
 		],
 		[
+			cargo,
+			ish_stoli_ilb.xeh_table(),
+			ish_stoli_ilb.ld_table(),
 			table(_("Brokerdan yangi xabarlar"), MESSAGE_COLUMNS, messages, _("Yangi xabar yo'q"), key="messages",
 				hint=_("Paketni oching va zavod qatoridagi 💬 tugmasini bosing — javob yozing yoki fayl biriktiring.")),
 			table(_("Broker qo'shimcha hujjat so'radi"), PAKET_COLUMNS, returned, _("Qaytarilgan hujjat yo'q"), key="returned",
