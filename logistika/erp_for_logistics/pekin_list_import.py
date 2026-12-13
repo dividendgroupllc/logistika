@@ -424,9 +424,10 @@ def _spread_shared(rows):
 	taqsimlanadi — yig'indisi katakdagi qiymatga teng; karobka o'lchamlari nusxalanadi. Boshsiz
 	"〃" tashlanadi."""
 	rows = [dict(r) for r in rows]
-	for prev, row in zip(rows, rows[1:]):  # supplier (matn) — birlashgan katak davomi: oldingisi
-		if _is_shared(row.get("supplier")) and not _is_shared(prev.get("supplier")):
-			row["supplier"] = prev.get("supplier")
+	for prev, row in zip(rows, rows[1:]):  # matn maydonlari — birlashgan katak davomi: oldingisi
+		for field in ("supplier", "part_name"):  # nom ham (2026-12-13, "塑料件" 21 qatorga bitta katak)
+			if _is_shared(row.get(field)) and prev.get(field) and not _is_shared(prev.get(field)):
+				row[field] = prev.get(field)
 	for field in SPLIT_FIELDS + COPY_FIELDS:
 		i = 0
 		while i < len(rows):

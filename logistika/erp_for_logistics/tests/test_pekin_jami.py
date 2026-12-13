@@ -142,3 +142,21 @@ class TestPekinSahifaRasmi(FrappeTestCase):
 		rows = pli.parse_document({"text": "A 10 CTNS 100 KG", "images": ["IMG0"]})
 		self.assertEqual([r["part_name"] for r in rows], ["A", "B"])
 		self.assertTrue(frappe.get_meta("Kimi Settings"))
+
+
+class TestPekinUmumiyNom(FrappeTestCase):
+	"""Mahsulot nomi birlashgan katakda (2026-12-13, Akfalight-5 "塑料件" — 21 qatorga bitta nom): Kimi
+	keyingi qatorlarga "〃" qaytaradi — nom oldingi qatordan olinadi."""
+
+	def test_shared_name_copied_from_previous_row(self):
+		rows = pli._spread_shared([
+			{"part_name": "塑料件", "total_boxes": 102},
+			{"part_name": "〃", "total_boxes": 1},
+			{"part_name": "〃", "total_boxes": 150},
+		])
+		self.assertEqual([r["part_name"] for r in rows], ["塑料件", "塑料件", "塑料件"])
+
+	def test_headless_shared_name_kept_for_user(self):
+		# Bo'lak boshida (nom oldingi sahifada) — qator yo'qolmasin, xodim nomni o'zi yozadi.
+		rows = pli._spread_shared([{"part_name": "〃", "total_boxes": 1}])
+		self.assertEqual(rows[0]["part_name"], "〃")
