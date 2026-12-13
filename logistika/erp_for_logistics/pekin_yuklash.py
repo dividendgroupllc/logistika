@@ -110,14 +110,16 @@ def mix_info(order_detail):
 
 
 @frappe.whitelist()
-def save_mix(order_detail, fura, rows, replace=0, file_url=None):
+def save_mix(order_detail, fura, rows, replace=0, file_url=None, qoshish=0):
 	"""Mix zakaz (2026-12-02): jadval — shu furaning BUTUN Loading List'i; har qatorda zavod va pekin
 	list raqami (ixtiyoriy). Qatorlar (zavod, raqam) bo'yicha pekin listlarga saqlanadi: bor (zavod,
 	raqam) pekin listi qatorlari almashtiriladi (nomi saqlanadi), yangisi yaratiladi, jadvalda qatori
 	qolmagan pekin list o'chadi — saqlangandan keyin zavodni o'zgartirish shu. Furada pekin list bor
 	va `replace` berilmagan bo'lsa — hech narsa o'zgarmaydi, {"exists": [...]} qaytadi (brauzer
 	so'raydi). Zavod Order'da bo'lmasa (Xitoy zavodlari guruhidan bo'lsa) — Order'ga qo'shiladi.
-	Bitta qatorda xato bo'lsa — hech biri saqlanmaydi."""
+	Bitta qatorda xato bo'lsa — hech biri saqlanmaydi.
+	`qoshish` (2026-12-13, yangi fayl): jadval — furaning bir qismi; faqat jadvaldagi (zavod, raqam)
+	pekin listlari yaratiladi yoki almashtiriladi, boshqalari o'zgarmaydi va so'ralmaydi."""
 	frappe.has_permission("Order Detail", "read", doc=order_detail, throw=True)
 	order = _order_of(order_detail)
 	if not cint(frappe.db.get_value("Order", order, "mix_zakaz")):
@@ -142,6 +144,8 @@ def save_mix(order_detail, fura, rows, replace=0, file_url=None):
 	if not groups:
 		frappe.throw(_("Pekin list bo'sh — faylda mahsulot qatori topilmadi"))
 	current = {(d.xitoy_postavshik, d.pekin_raqami or ""): d.name for d in _fura_lists(order_detail, fura)}
+	if cint(qoshish):
+		current = {key: name for key, name in current.items() if key in groups}
 	if current and not cint(replace):
 		return {"exists": [{"zavod": z, "raqam": r, "qatorlar": _row_count(name)} for (z, r), name in current.items()]}
 	_check_not_received(list(current.values()))

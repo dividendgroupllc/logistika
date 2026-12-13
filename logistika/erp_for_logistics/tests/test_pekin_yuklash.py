@@ -183,6 +183,42 @@ class TestPekinYuklash(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z2, "")), replace=1)
 
+	# ---------- Mix: yangi fayl qo'shiladi (2026-12-13, "之前的箱单还是会被覆盖") ----------
+	def _lists(self, od):
+		return {(d.xitoy_postavshik, d.pekin_raqami or ""): d.jami_tonna for d in frappe.get_all(ID, filters={"order_detail": od.name}, fields=["xitoy_postavshik", "pekin_raqami", "jami_tonna"])}
+
+	def test_mix_add_keeps_other_lists(self):
+		od = self._mix()
+		pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, "XD-1")))
+		res = pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("B", 2, self.z2, "SL-5"), ("C", 3, self.z2, "SL-5")), qoshish=1)
+		self.assertNotIn("exists", res)  # boshqa zavodning pekin listi so'ralmaydi ham
+		self.assertEqual(self._lists(od), {(self.z1, "XD-1"): 1, (self.z2, "SL-5"): 5})
+
+	def test_mix_add_same_list_asks_then_replaces_only_it(self):
+		od = self._mix()
+		pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, "XD-1"), ("B", 2, self.z2, "SL-5")))
+		res = pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("B", 7, self.z2, "SL-5")), qoshish=1)
+		self.assertEqual([(e["zavod"], e["raqam"]) for e in res["exists"]], [(self.z2, "SL-5")])  # faqat almashadigani
+		self.assertEqual(self._lists(od), {(self.z1, "XD-1"): 1, (self.z2, "SL-5"): 2})  # so'ralguncha o'zgarmaydi
+		pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("B", 7, self.z2, "SL-5")), replace=1, qoshish=1)
+		self.assertEqual(self._lists(od), {(self.z1, "XD-1"): 1, (self.z2, "SL-5"): 7})
+
+	def test_mix_add_new_list_allowed_after_intake(self):
+		from frappe.utils import today
+
+		from logistika.erp_for_logistics.ombor_ledger import pull_for_warehouse_intake
+
+		od = self._mix()
+		pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 1, self.z1, "XD-1")))
+		wi = frappe.get_doc({"doctype": "Warehouse Intake", "sana": today(), "fura": PLATE, "ombor": self.ombor, "items": pull_for_warehouse_intake(PLATE)})
+		for row in wi.items:
+			row.fakt_qty = row.quantity
+		wi.insert(ignore_permissions=True)
+		pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("B", 2, self.z2, "SL-5")), qoshish=1)  # qabul qilinganiga tegmaydi
+		self.assertEqual(self._lists(od), {(self.z1, "XD-1"): 1, (self.z2, "SL-5"): 2})
+		with self.assertRaises(frappe.ValidationError):  # qabul qilingan pekin listni almashtirish — avvalgidek yo'q
+			pekin_yuklash.save_mix(od.name, PLATE, self._mix_rows(("A", 9, self.z1, "XD-1")), replace=1, qoshish=1)
+
 	def test_mix_requires_factory_per_row(self):
 		od = self._mix()
 		with self.assertRaises(frappe.ValidationError):

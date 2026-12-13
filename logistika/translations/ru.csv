@@ -2697,3 +2697,6 @@ Hajm (m³),Объём (м³)
 Qo'shimcha LD xodimlari,Дополнительные сотрудники LD
 LD Qadam Xodimi,Сотрудник этапа LD
 "Bir qadamni bir nechta xodim bajarsa (masalan ED va CMR) — har biri uchun qator qo'shing. Ular ham shu qadam tugmalarini bosa oladi, navbati ""Mening ishim""da chiqadi va xabar oladi","Если этап выполняют несколько сотрудников (например, ED и CMR) — добавьте строку для каждого. Они тоже смогут нажимать кнопки этапа, видеть очередь в «Моя работа» и получать уведомления"
+Zavodni o'zgartirish,Изменить завод
+Fayldagi qatorlar furadagi boshqa pekin listlarga qo'shiladi. Shu zavod va raqamli pekin list bor bo'lsa — faqat u almashtiriladi.,Строки из файла добавляются к другим пекин-листам этой фуры. Если пекин-лист с этим заводом и номером уже есть — заменяется только он.
+Bu pekin list furada bor va yangi fayl bilan almashtiriladi (boshqalari o'zgarmaydi):<br>{0}<br>Davom etilsinmi?,Этот пекин-лист уже есть на фуре и будет заменён новым файлом (остальные не изменятся):<br>{0}<br>Продолжить?

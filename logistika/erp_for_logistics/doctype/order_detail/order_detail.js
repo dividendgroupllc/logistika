@@ -118,11 +118,15 @@ function open_pekin_dialog(frm, rows) {
 // Mix zakaz (2026-12-02): bitta Loading List — Kimi o'qigach har qator yonida zavod (Order
 // zavodlaridan) va pekin list raqami; bir xil Xitoy supplier'li qatorlarga zavod birdan qo'yiladi.
 // Saqlanganda tizim (zavod, raqam) bo'yicha alohida pekin listlarga bo'ladi.
+// 2026-12-13: yangi fayl furadagi boshqa pekin listlarga QO'SHILADI (qoshish=1) — faqat shu zavod va
+// raqamli pekin list bo'lsa almashadi; tepada yuklanganlar ro'yxati, "Saqlash va keyingi zavod".
+// Saqlangan qatorlarning zavodini o'zgartirish — "✏️" tugmasi (butun fura jadvali, avvalgidek).
 function open_mix_dialog(frm, rows, zavodlar) {
 	const plates = rows.map((r) => r.xitoy_mashina_nomeri);
 	const esc = frappe.utils.escape_html;
 	let parsed = null;
 	let file_url = "";
+	let qoshish = 1;
 	const dialog = new frappe.ui.Dialog({
 		title: __("Pekin list yuklash — mix zakaz"),
 		size: "extra-large",
@@ -134,8 +138,9 @@ function open_mix_dialog(frm, rows, zavodlar) {
 				reqd: 1,
 				options: plates,
 				default: plates[0],
-				onchange: () => load_saved(),
+				onchange: () => reset(),
 			},
+			{ fieldname: "yuklangan", fieldtype: "HTML" },
 			{ fieldname: "fayl", fieldtype: "HTML" },
 			{ fieldname: "ustun", fieldtype: "HTML" },
 			{ fieldname: "saqlangan", fieldtype: "HTML" },
@@ -143,16 +148,45 @@ function open_mix_dialog(frm, rows, zavodlar) {
 			{ fieldname: "jadval", fieldtype: "HTML" },
 		],
 		primary_action_label: __("Saqlash"),
-		primary_action: () => submit(0),
+		primary_action: () => submit(0, true),
+		secondary_action_label: __("Saqlash va keyingi zavod"),
+		secondary_action: () => submit(0, false),
 	});
 	const $table = dialog.fields_dict.jadval.$wrapper;
 	const kg = (r) => flt(r.gross_weight) || flt(r.net_weight);
 	const note = (html) => dialog.fields_dict.saqlangan.$wrapper.html(html || "");
 	// Saqlangandan keyin zavodni o'zgartirish (2026-12-02): furaning saqlangan qatorlari zavodi bilan
 	// chiqadi — o'zgartirib "Saqlash"; yangi fayl tashlansa jadval fayl bo'yicha almashadi.
+	// Tanlangan furaga yuklangan pekin listlar — oddiy oynadagidek (2026-12-13).
+	const show_uploaded = () =>
+		frappe.call({ method: `${PEKIN_METHOD}.uploaded`, args: { order_detail: frm.doc.name } }).then((r) => {
+			const fura = dialog.get_value("fura");
+			const done = (r.message || []).filter((d) => d.fura === fura);
+			const $w = dialog.fields_dict.yuklangan.$wrapper;
+			$w.html(
+				done.length
+					? `<div class="text-muted small" style="margin-bottom:8px">${__("Yuklangan")}: ${done
+							.map((d) => `✅ ${esc(d.zavod || "")}${d.pekin_raqami ? " — " + esc(d.pekin_raqami) : ""} (${d.qatorlar})`)
+							.join(", ")} <button class="btn btn-xs btn-default mix-tahrir" style="margin-left:6px">✏️ ${__("Zavodni o'zgartirish")}</button></div>`
+					: ""
+			);
+			$w.find(".mix-tahrir").on("click", () => load_saved());
+		});
+	const reset = () => {
+		parsed = null;
+		file_url = "";
+		qoshish = 1;
+		note("");
+		$table.html("");
+		$ustun.html("");
+		$status.text("");
+		render_groups();
+		show_uploaded();
+	};
 	const load_saved = () =>
 		frappe.call({ method: `${PEKIN_METHOD}.mix_rows`, args: { order_detail: frm.doc.name, fura: dialog.get_value("fura") } }).then((r) => {
 			const saved = r.message || [];
+			qoshish = 0;
 			saved.forEach((row) => row.zavod && !zavodlar.includes(row.zavod) && zavodlar.push(row.zavod));
 			parsed = saved.length ? saved : null;
 			note(
@@ -341,13 +375,18 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		});
 	const $status = logistika.pekin_import.dropzone(dialog.fields_dict.fayl.$wrapper, (file) => {
 		parsed = null;
+		qoshish = 1; // fayl — furaning bir qismi: boshqa pekin listlar o'zgarmaydi
 		$table.html("");
 		render_groups();
 		ask_column(file).then((supplier_column) => logistika.pekin_import.read_file(file, $status, (data, meta) => {
 			// Pekin list raqami — fayldan (Kimi o'qigan), jadvalda o'zgartirsa bo'ladi.
 			parsed = data.map((r) => Object.assign({}, r, { zavod: "", raqam: meta.raqam || "" }));
 			file_url = meta.file_url || ""; // asl fayl — pekin listlarda saqlanadi (2026-12-12)
-			note("");
+			note(
+				`<div class="alert alert-info" style="margin-bottom:8px">${__(
+					"Fayldagi qatorlar furadagi boshqa pekin listlarga qo'shiladi. Shu zavod va raqamli pekin list bor bo'lsa — faqat u almashtiriladi."
+				)}</div>`
+			);
 			// Zavod — fayldagi supplier nomidan (bor karta bo'lsa o'sha nomi bilan).
 			match(parsed.map((r) => r.supplier)).then(() => {
 				parsed.forEach((r) => {
@@ -358,7 +397,7 @@ function open_mix_dialog(frm, rows, zavodlar) {
 			}).then(render_table);
 		}, null, { supplier_column }));
 	});
-	const submit = (replace) => {
+	const submit = (replace, close) => {
 		const values = dialog.get_values();
 		if (!values) return;
 		if (!parsed || !parsed.length) return frappe.msgprint(__("Avval pekin list faylini yuklang (Kimi o'qib bo'lsin)."));
@@ -367,21 +406,31 @@ function open_mix_dialog(frm, rows, zavodlar) {
 		const bad = parsed.findIndex((r) => (info[r.zavod] || {}).xato);
 		if (bad >= 0) return frappe.msgprint(__("{0}-qator: {1}", [bad + 1, info[parsed[bad].zavod].xato]));
 		frappe
-			.call({ method: `${PEKIN_METHOD}.save_mix`, args: { order_detail: frm.doc.name, fura: values.fura, rows: JSON.stringify(parsed), replace, file_url: file_url }, freeze: true })
+			.call({
+				method: `${PEKIN_METHOD}.save_mix`,
+				args: { order_detail: frm.doc.name, fura: values.fura, rows: JSON.stringify(parsed), replace, file_url: file_url, qoshish },
+				freeze: true,
+			})
 			.then((r) => {
 				const res = r.message || {};
 				if (res.exists) {
 					const list = res.exists.map((e) => `${esc(e.zavod)}${e.raqam ? " — " + esc(e.raqam) : ""} (${__("{0} qator", [e.qatorlar])})`).join("<br>");
-					frappe.confirm(__("Bu furadagi pekin listlar shu jadval bo'yicha qayta yoziladi:<br>{0}<br>Davom etilsinmi?", [list]), () => submit(1));
+					frappe.confirm(
+						qoshish
+							? __("Bu pekin list furada bor va yangi fayl bilan almashtiriladi (boshqalari o'zgarmaydi):<br>{0}<br>Davom etilsinmi?", [list])
+							: __("Bu furadagi pekin listlar shu jadval bo'yicha qayta yoziladi:<br>{0}<br>Davom etilsinmi?", [list]),
+						() => submit(1, close)
+					);
 					return;
 				}
 				frappe.show_alert({ message: __("{0} ta pekin list saqlandi", [(res.saved || []).length]), indicator: "green" });
 				frm.reload_doc();
-				dialog.hide();
+				if (close) dialog.hide();
+				else reset();
 			});
 	};
 	dialog.show();
-	load_saved();
+	show_uploaded();
 }
 
 function open_single_dialog(frm, rows) {

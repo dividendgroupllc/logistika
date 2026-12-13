@@ -2680,3 +2680,6 @@ Hajm (m³),体积 (m³)
 Qo'shimcha LD xodimlari,LD 其他负责人
 LD Qadam Xodimi,LD 步骤负责人
 "Bir qadamni bir nechta xodim bajarsa (masalan ED va CMR) — har biri uchun qator qo'shing. Ular ham shu qadam tugmalarini bosa oladi, navbati ""Mening ishim""da chiqadi va xabar oladi",如果一个步骤由多名员工负责（例如 ED 和 CMR）— 为每人添加一行。他们同样可以点击该步骤的按钮，在“我的工作”中看到待办，并收到通知
+Zavodni o'zgartirish,修改工厂
+Fayldagi qatorlar furadagi boshqa pekin listlarga qo'shiladi. Shu zavod va raqamli pekin list bor bo'lsa — faqat u almashtiriladi.,文件中的行将添加到该车的其他装箱单中。如果已有相同工厂和编号的装箱单，只替换该装箱单。
+Bu pekin list furada bor va yangi fayl bilan almashtiriladi (boshqalari o'zgarmaydi):<br>{0}<br>Davom etilsinmi?,该车已有此装箱单，将用新文件替换（其他装箱单不变）：<br>{0}<br>是否继续？
