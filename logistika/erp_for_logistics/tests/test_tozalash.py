@@ -4,7 +4,7 @@ qoladi (2026-11-23)."""
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils.file_manager import save_file
 
 from logistika import hooks

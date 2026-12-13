@@ -1,7 +1,7 @@
 """Hujjatlar orasidagi sanalar ketma-ketligi va eski ma'lumot rejimi."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, today
 
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail

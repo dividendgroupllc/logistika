@@ -2,7 +2,7 @@
 Warehouse Intake'da shu fura yuki nechta paddonda (pallet) turgani yoziladigan joy — formada ham, omborchi telefonida ham."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import kz_reja, ombor_tarozi, omborchi
 

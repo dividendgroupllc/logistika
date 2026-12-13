@@ -2,7 +2,7 @@
 (1 CNY = 1/7 USD) avtomatik yoziladi va yangilanadi (2026-11-22)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import flt
 
 from erpnext.setup.utils import get_exchange_rate

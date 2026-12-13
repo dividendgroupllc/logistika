@@ -7,7 +7,7 @@ from io import BytesIO
 from unittest.mock import MagicMock, patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from PIL import Image, ImageDraw
 from pypdf import PdfWriter
 

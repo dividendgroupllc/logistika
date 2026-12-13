@@ -1,7 +1,7 @@
 """Order Detail sarlavhasi va fura raqami bo'yicha qidiruv (2026-12-06, spec 2.1, 2.3)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
 from logistika.erp_for_logistics.tests.utils import make_order, setup_logistika_settings

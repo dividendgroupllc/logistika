@@ -1,7 +1,7 @@
 """Pekin list: joy (qadoq) soni majburiy, qadoq turi; Kimi joy va qadoq turini o'qiydi (2026-12-05)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import pekin_list_import as pli
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_declaration, make_order_detail

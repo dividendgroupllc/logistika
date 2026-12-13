@@ -1,7 +1,7 @@
 """3D yuklash sxemasi KZ Ortish Rejasi'da (2026-12-05): joy — to'g'ridan quti; ko'p mijozli fura."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics import kz_reja, load_optimizer

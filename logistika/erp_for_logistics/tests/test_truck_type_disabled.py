@@ -3,7 +3,7 @@ tanlovda chiqmaydi, eski hujjatlarda qoladi."""
 
 import frappe
 from frappe.desk.search import search_link
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.furalar import truck_type_for_length
 from logistika.erp_for_logistics.tests.utils import make_order, setup_logistika_settings

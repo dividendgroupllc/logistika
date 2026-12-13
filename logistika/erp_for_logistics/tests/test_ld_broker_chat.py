@@ -7,7 +7,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import ld_ruxsat, ld_xabar, topshiriq
 from logistika.erp_for_logistics.tests.test_ld_ed_cmr import LD, TestBrokerSumma, ld_module
@@ -102,7 +102,7 @@ class TestLdBrokerSummaXodimi(TestBrokerSumma):
 		self.assertEqual(msgs[1]["fayl"], fayl)
 		# broker yozishmadagi faylni ocha oladi (boshqa yopiq LD fayllari kabi to'silmaydi)
 		file_doc = frappe.get_doc("File", {"file_url": fayl, "attached_to_name": self.ld})
-		self.assertIsNone(self.as_(self.broker, ld_ruxsat.file_permission, file_doc))
+		self.assertIs(self.as_(self.broker, ld_ruxsat.file_permission, file_doc), True)  # v16: None = rad
 		self.assertEqual(self.as_(self.edc, ld_xabar.unread_count, self.ld), 0)
 
 	def test_chat_rules(self):

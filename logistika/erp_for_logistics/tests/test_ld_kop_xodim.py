@@ -2,7 +2,7 @@
 "Qo'shimcha LD xodimlari" jadvalida qadam + foydalanuvchi qatorlari."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import ish_stoli, ish_stoli_ilb
 from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m

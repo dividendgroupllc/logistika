@@ -2,7 +2,7 @@
 sahifa; kompaniya nomi va aloqa ma'lumotlari tizimdan."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 
 class TestPrivacy(FrappeTestCase):

@@ -1,7 +1,7 @@
 """Admin boshqaruv paneli (/app/boshqaruv, 2026-11-24): faqat System Manager; jonli ma'lumot."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, today
 
 from logistika.erp_for_logistics import boshqaruv

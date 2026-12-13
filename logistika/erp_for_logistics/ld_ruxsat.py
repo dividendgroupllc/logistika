@@ -25,11 +25,13 @@ def query_conditions(user=None):
 	return f"`tab{DOCTYPE}`.`broker` = {frappe.db.escape(user)}"
 
 
-def has_permission(doc, ptype=None, user=None):
+# Frappe v16 (2026-12-13): hook rad qilmasa aniq True qaytaradi — None endi rad deb olinadi (v15'da
+# "e'tirozim yo'q" edi; True ham rol huquqidan ortiq narsa bermaydi, hook faqat cheklaydi).
+def has_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if _only_broker(user) and doc.get("broker") != user:
 		return False
-	return None
+	return True
 
 
 # Tashqi broker LD fayllaridan faqat pekin invoice, CMR va tranzit hujjatini ochadi (2026-11-28);
@@ -40,7 +42,7 @@ BROKER_FILES = ("pekin_invoice", "cmr", "tranzit_hujjat")
 def file_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if doc.attached_to_doctype != DOCTYPE or not doc.attached_to_name or not _only_broker(user):
-		return None
+		return True
 	values = frappe.db.get_value(DOCTYPE, doc.attached_to_name, BROKER_FILES, as_dict=True) or {}
 	allowed = set(values.values())
 	# Qatorli LD (2026-12-03): zavod qatorlarining invoice va CMR'i ham (peregruz, CO — yopiq).
@@ -51,7 +53,7 @@ def file_permission(doc, ptype=None, user=None, debug=False):
 
 	allowed |= ld_xabar.chat_files(doc.attached_to_name)
 	allowed.discard(None)
-	return None if doc.file_url and doc.file_url in allowed else False
+	return bool(doc.file_url and doc.file_url in allowed)
 
 
 from frappe.core.doctype.file.file import File  # noqa: E402

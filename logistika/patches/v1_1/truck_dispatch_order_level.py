@@ -32,3 +32,5 @@ def execute():
 			where name = %s and ifnull(kz_mashina_raqami, '') = ''""",
 			(row.mashina_raqami, row.haydovchi_ismi),
 		)
+		# Frappe v16: Link qiymatlari keshdan olinadi — SQL bilan yangilangan kartaning keshi tozalanadi.
+		frappe.clear_document_cache("Supplier", row.haydovchi_ismi)

@@ -2,7 +2,7 @@
 # butun fura uchun, tannarxga pekin list ulushi bo'yicha.
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import flt
 
 from logistika.erp_for_logistics.doctype.order_detail.order_detail import get_open_trucks

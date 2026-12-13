@@ -160,17 +160,64 @@ def translate_and_sync_single_account(account):
 
 
 def queue_translation_for_new_account(doc, method=None):
-	# enqueue_after_commit=True — insert tranzaksiyasi hali commit bo'lmagan bo'lishi
-	# mumkin, fon vazifasi hisobni topolmay qolmasligi uchun.
+	# 2026-12-13 (Frappe v16): kompaniya ochilganda yuzlab hisob bir tranzaksiyada yaratiladi —
+	# har biriga vazifa navbatni to'ldirardi (500 dan oshsa QueueOverloaded). Endi kompaniyaga
+	# bitta takrorlanmaydigan vazifa; enqueue_after_commit — hisoblar commit bo'lgach ko'rinadi.
+	# v16'da deduplicate after_commit bilan ishlamaydi (tekshiruv commit'dan oldin), shuning uchun
+	# bitta tranzaksiyada kompaniya bir marta qo'yiladi; commit/rollback'dan keyin ro'yxat bo'shaydi.
+	pending = getattr(frappe.local, "coa_zh_pending", None)
+	if pending is None:
+		pending = frappe.local.coa_zh_pending = set()
+	if doc.company in pending:
+		return
+	pending.add(doc.company)
+	frappe.db.after_commit.add(pending.clear)
+	frappe.db.after_rollback.add(pending.clear)
 	frappe.enqueue(
-		"logistika.erp_for_logistics.coa_translation.translate_and_sync_single_account",
+		"logistika.erp_for_logistics.coa_translation.translate_missing_accounts",
 		queue="short",
+		job_id=f"coa_zh::{doc.company}",
+		deduplicate=True,
 		enqueue_after_commit=True,
-		account=doc.name,
+		company=doc.company,
 	)
 
 
+def translate_missing_accounts(company):
+	"""Fon vazifasi: kompaniyaning xitoycha tarjimasi yo'q hisoblari — bitta Kimi so'rovida.
+	Xato bo'lsa hisoblar ingliz tilida qoladi (saqlashga ta'sir qilmaydi)."""
+	try:
+		accounts = frappe.get_all(
+			"Account",
+			filters={"company": company, "account_name_zh": ["is", "not set"]},
+			fields=["name", "account_name", "account_number", "company"],
+		)
+		names = sorted({a.account_name for a in accounts if a.account_name})
+		if not names:
+			return
+		content = kimi_chat(
+			[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "\n".join(f"- {n}" for n in names)}],
+			timeout=90,
+		)
+		data = _extract_json(content)
+		translations = (data.get("translations") if isinstance(data, dict) else None) or {}
+		for acc in accounts:
+			zh = translations.get(acc.account_name)
+			if not zh:
+				continue
+			frappe.db.set_value("Account", acc.name, "account_name_zh", zh, update_modified=False)
+			_sync_account_translation({**acc, "account_name_zh": zh}, "zh")
+		frappe.db.commit()
+		frappe.translate.clear_cache()
+	except Exception:
+		frappe.log_error(title="Hisob nomlarini avtomatik tarjima qilishda xato", message=frappe.get_traceback())
+
+
 def queue_translation_for_renamed_account(doc, method=None):
+	# Yangi hisobda oldingi holat yo'q — has_value_changed True chiqadi; uni after_insert'dagi
+	# kompaniya vazifasi oladi (2026-12-13: aks holda har hisobga yana bitta vazifa).
+	if doc.get_doc_before_save() is None:
+		return
 	if doc.has_value_changed("account_name"):
 		# enqueue_after_commit=True — bu hook hujjat saqlanish/rename tranzaksiyasi
 		# ICHIDA chaqiriladi; agar darhol navbatga qo'ysak, fon vazifasi hali commit

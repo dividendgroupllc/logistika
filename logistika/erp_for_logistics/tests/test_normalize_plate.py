@@ -1,7 +1,7 @@
 """Xitoy mashina raqamini tozalash (2026-12-06): bir fura har xil yozilmasin."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.furalar import normalize_plate, truck_type_for_length
 

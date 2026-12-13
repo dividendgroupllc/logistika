@@ -4,7 +4,7 @@ ochmaydi; omborchi "Zavod olib kelgan yuk"da Order va fura raqamini tanlaydi —
 tonna — tarozidan (kirish − chiqish)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import omborchi
 from logistika.erp_for_logistics.tests.test_ld_jarayon import ensure_user

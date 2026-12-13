@@ -6,7 +6,7 @@ Order'ga qo'shiladi; Order Detail'dagi "Zavodlar" — yuklangan pekin listlardan
 import json
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import pekin_yuklash, zavodlar
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail

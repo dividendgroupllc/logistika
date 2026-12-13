@@ -66,12 +66,19 @@ def run():
 	return report
 
 
+def _frozen_upto(company):
+	"""Hisoblar muzlatilgan sana: ERPNext v16 — Company `accounts_frozen_till_date`, v15 — Accounts Settings."""
+	if frappe.get_meta("Company").has_field("accounts_frozen_till_date"):
+		return frappe.db.get_value("Company", company, "accounts_frozen_till_date")
+	return frappe.db.get_single_value("Accounts Settings", "acc_frozen_upto")
+
+
 def posting_date(sana):
-	"""Asl sana; u muzlatilgan (Accounts Settings `acc_frozen_upto`), Period Closing Voucher bilan
+	"""Asl sana; u muzlatilgan (Company / Accounts Settings muzlatish sanasi), Period Closing Voucher bilan
 	yopilgan yoki Purchase Invoice / Journal Entry uchun yopiq Accounting Period ichida bo'lsa — bugun."""
 	sana = getdate(sana)
 	company = tannarx.get_company()
-	frozen = frappe.db.get_single_value("Accounts Settings", "acc_frozen_upto")
+	frozen = _frozen_upto(company)
 	if frozen and sana <= getdate(frozen):
 		return getdate(today())
 	pcv = frappe.db.sql(

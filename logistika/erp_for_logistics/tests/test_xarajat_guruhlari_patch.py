@@ -1,11 +1,12 @@
 """Patch: prod'dagi hisoblar rejasi 6 ta xarajat guruhiga keltiriladi (2026-11-24)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils.nestedset import get_descendants_of
 
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail
 from logistika.erp_for_logistics.tests.utils import _abbr, ensure_account, make_order, setup_tannarx_settings
+from logistika.erp_for_logistics import xarajat_guruhlari as xg
 from logistika.erp_for_logistics.xarajat_guruhlari import GROUPS
 from logistika.patches.v1_1 import xarajat_guruhlari as patch
 
@@ -37,6 +38,10 @@ class TestXarajatGuruhlariPatch(FrappeTestCase):
 	def _setting(self, field):
 		return frappe.db.get_single_value("Logistika Settings", field)
 
+	def _new_wip(self):
+		# Sug'urta xarajat hisobining "(aktiv)" jufti bo'lsa — o'sha, bo'lmasa guruhning yo'ldagi hisobi.
+		return xg.wip_for("ichki", self._setting("sugurta_xarajat_hisobi"))
+
 	def test_patch_builds_six_groups(self):
 		patch.execute()
 		a = self.abbr
@@ -63,7 +68,7 @@ class TestXarajatGuruhlariPatch(FrappeTestCase):
 		balance = {}
 		for r in rows:
 			balance[r.wip_hisob] = round(balance.get(r.wip_hisob, 0) + r.summa, 2)
-		new_wip = self._setting("wip_ichki_hisobi")
+		new_wip = self._new_wip()
 		self.assertGreater(balance[new_wip], 0)
 		self.assertAlmostEqual(balance.get(self.acc.wip_ichki_hisobi, 0), 0)
 
@@ -80,7 +85,7 @@ class TestXarajatGuruhlariPatch(FrappeTestCase):
 		self.assertEqual(left, [])
 		# ...va yangi aktivga qayta yozildi (2026-11-24 prod: yozilmay qolgan edi).
 		new = frappe.get_all(
-			"Tannarx Harakati", filters={"order_detail": self.od.name, "wip_hisob": self._setting("wip_ichki_hisobi"), "turi": "Kirim"}, pluck="summa"
+			"Tannarx Harakati", filters={"order_detail": self.od.name, "wip_hisob": self._new_wip(), "turi": "Kirim"}, pluck="summa"
 		)
 		self.assertGreater(sum(new), 0)
 
@@ -93,17 +98,19 @@ class TestXarajatGuruhlariPatch(FrappeTestCase):
 		frappe.db.sql("update `tabOrder Detail Fura` set tannarx_je = null where parent = %s", self.od.name)
 		tannarx_qayta_yozish.execute()
 		rows = frappe.get_all("Tannarx Harakati", filters={"order_detail": self.od.name, "turi": "Kirim"}, fields=["wip_hisob", "summa"])
-		self.assertEqual({r.wip_hisob for r in rows}, {self._setting("wip_ichki_hisobi")})
+		self.assertEqual({r.wip_hisob for r in rows}, {self._new_wip()})
 		self.assertGreater(sum(r.summa for r in rows), 0)
 		jes = frappe.db.count("Journal Entry")
 		tannarx_qayta_yozish.execute()
 		self.assertEqual(frappe.db.count("Journal Entry"), jes)
 
 	def test_linked_old_wip_is_kept(self):
-		frappe.get_doc(
+		mop = frappe.get_doc(
 			{"doctype": "Mode of Payment", "mode_of_payment": "_T P MOP", "type": "General",
 			 "accounts": [{"company": frappe.db.get_value("Account", self.old_wip, "company"), "default_account": self.old_wip}]}
-		).insert(ignore_permissions=True)
+		)
+		mop.flags.ignore_validate = True  # ERPNext v16: MOP hisobi Bank/Cash bo'lishi shart — bu yerda faqat bog'lanish kerak
+		mop.insert(ignore_permissions=True)
 		patch.execute()
 		self.assertTrue(frappe.db.exists("Account", self.old_wip))
 

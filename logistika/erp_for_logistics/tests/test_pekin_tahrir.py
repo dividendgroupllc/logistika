@@ -4,12 +4,23 @@ yangilari ko'rinadi, PDF matn qatlamida esa ikkalasi bor — eskisi jadval ichid
 Kimi eskisini olardi. Endi keyin chizilgan matn ostida qolgan (yopilgan) matn tashlanadi."""
 
 from io import BytesIO
+from unittest.mock import patch
 
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from logistika.erp_for_logistics import pekin_list_import as pli
+
+
+class _MatnTest(FrappeTestCase):
+	"""Bu testlar PDF matnini tekshiradi — sahifa rasmi (pypdfium2 o'rnatilgan bo'lsa) o'chiriladi."""
+
+	def setUp(self):
+		super().setUp()
+		patcher = patch.object(pli, "_render_pages", return_value=[])
+		patcher.start()
+		self.addCleanup(patcher.stop)
 
 
 def make_pdf(ops):
@@ -55,7 +66,7 @@ EDITED = (
 )
 
 
-class TestPekinTahrirlanganPdf(FrappeTestCase):
+class TestPekinTahrirlanganPdf(_MatnTest):
 	def test_hidden_old_values_dropped(self):
 		text = pli._pdf_content(make_pdf(EDITED))
 		for old in ("20.7MT", "23DRUMS", "21988", "20700KGS", "20.7CBM"):
@@ -105,7 +116,7 @@ def scaled(x, y, text, size=200, scale=0.025):
 	return f"BT /F1 {size} Tf {scale} 0 0 {scale} {x} {y} Tm ({text}) Tj ET\n"
 
 
-class TestKattaShriftKichikMatritsa(FrappeTestCase):
+class TestKattaShriftKichikMatritsa(_MatnTest):
 	"""Shrift o'lchami Tf'da katta, matritsada kichraytirilgan PDF'da yopilgan matn bo'lsa, so'zlar
 	orasidagi bo'shliqlar yo'qolardi — "11 946 891" → "11946891", Kimi brutto/nettoni ajrata olmasdi."""
 
@@ -135,7 +146,7 @@ PACKING = (
 )
 
 
-class TestInvoysVaPekinList(FrappeTestCase):
+class TestInvoysVaPekinList(_MatnTest):
 	"""Bitta PDF'da invoys + upakovochniy list (2026-12-07, Ilhom aka PL): sahifalar alohida bo'lakda
 	o'qilib, mahsulot ikki marta (invoysdan vaznsiz) kelardi. Pekin list bo'lsa — faqat invoys sahifasi
 	tashlanadi."""

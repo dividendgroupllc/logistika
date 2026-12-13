@@ -1,7 +1,7 @@
 """Rol bo'yicha shaxsiy ish sahifasi (/app/ish-stoli, 2026-11-24): har kim faqat o'z roli bo'limini."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, fmt_money, today
 
 from logistika.erp_for_logistics import ish_stoli

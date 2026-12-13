@@ -3,7 +3,7 @@ to'lov cheki va buxgalter tasdig'i yo'q — broker hujjatni yuklagach navbat ich
 ("Kim to'laydi?"). Eski nom brokerni ham, ichki logistikani ham chalg'itardi."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 OLD, NEW = "To'lov kutilmoqda", "To'lovchi tanlanmoqda"
 

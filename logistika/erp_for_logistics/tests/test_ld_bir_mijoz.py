@@ -4,7 +4,7 @@ furada — ikkita LD ochilgan edi). Spec: docs/superpowers/specs/2026-12-12-ld-b
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics import ld_order, order_ochirish, peregruz_pdf, tannarx

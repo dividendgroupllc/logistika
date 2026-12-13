@@ -2,7 +2,7 @@
 KZ Transit "Yo'lga chiqdi" (2026-11-23)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 TL, TB = "Tashqi logistika bo'limi", "Tashqi broker"
 LD_USERS = ("ld_peregruz_xodimi", "ld_ed_cmr_xodimi", "ld_co_xodimi", "ld_tashqi_broker")

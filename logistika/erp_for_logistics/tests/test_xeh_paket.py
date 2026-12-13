@@ -4,7 +4,7 @@ list (zavod) eksport hujjati bitta qator; amallar qator XEH'ida bajariladi."""
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils.file_manager import save_file
 
 from logistika.erp_for_logistics import xeh_paket

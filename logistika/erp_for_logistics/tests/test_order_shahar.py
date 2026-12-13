@@ -2,7 +2,7 @@
 Eski (tasdiqlangan, shahri yozilmagan) Order'lar boshqa maydonlari o'zgartirilganda to'xtab qolmaydi."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.tests.utils import make_order, setup_logistika_settings
 

@@ -5,7 +5,7 @@ olinsin, aks holda yangilangan fayl brauzerga yetmaydi (2026-11-24: pekin list e
 import hashlib
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika import hooks
 

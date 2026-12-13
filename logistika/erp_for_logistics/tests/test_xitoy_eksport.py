@@ -5,7 +5,7 @@ from unittest.mock import patch
 from frappe.utils import flt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils.file_manager import save_file
 
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail

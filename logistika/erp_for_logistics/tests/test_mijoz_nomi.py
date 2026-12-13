@@ -4,7 +4,7 @@ kontakt, sarlavhalar va raqam seriyalari yangi nomga o'tadi."""
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import mijoz_nomi
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_declaration, make_order_detail, pekin_rows

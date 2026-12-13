@@ -4,7 +4,7 @@ biriktiriladi (2026-11-24 — Transport Vositasi o'rniga); KZ yuklashda Xitoy fu
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import now_datetime, today
 
 from logistika.erp_for_logistics import kz_gps_tracking, traccar_client

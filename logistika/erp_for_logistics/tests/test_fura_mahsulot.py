@@ -2,7 +2,7 @@
 "Mahsulot nomi" qatorlardan yig'iladi (hisobot, mini app, tarix shu maydonni o'qiydi)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import quick_create
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail

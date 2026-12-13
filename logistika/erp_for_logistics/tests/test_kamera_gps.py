@@ -2,7 +2,7 @@
 Truck Dispatch'ga ko'chiriladi); omborchi rasmni faqat kameradan oladi (galereya/fayl emas)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 
 class TestKameraGps(FrappeTestCase):

@@ -1,7 +1,7 @@
 """Ichki Deklaratsiya va kunlik kuzatuvda fura tanlovi (2026-11-19)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics.api import order_detail_plates

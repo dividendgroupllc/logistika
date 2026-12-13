@@ -1,5 +1,5 @@
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.pipeline_status import PIPELINE_STAGES
 from logistika.erp_for_logistics.tests.mini_app_utils import make_ld

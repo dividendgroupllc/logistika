@@ -1,7 +1,7 @@
 """Patch `joy_birlik` (2026-12-05): eski dona-birlikli ombor/ortish ma'lumoti joyga o'tkaziladi."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, flt, getdate, today
 
 from logistika.erp_for_logistics import furalar, kz_reja, ombor_ledger, tannarx
@@ -192,7 +192,11 @@ class TestJoyPatch(FrappeTestCase):
 		od, decl = self.od([pekin("P", 0, 81)])
 		self.intake(od, decl, [("P", 81, 0, 0)])
 		self.fura_summa(od)
-		frappe.db.set_single_value("Accounts Settings", "acc_frozen_upto", PAST)
+		company = tannarx.get_company()
+		if frappe.get_meta("Company").has_field("accounts_frozen_till_date"):  # ERPNext v16
+			frappe.db.set_value("Company", company, "accounts_frozen_till_date", PAST)
+		else:
+			frappe.db.set_single_value("Accounts Settings", "acc_frozen_upto", PAST)
 		joy_birlik.run()
 		pi = furalar.find_row(od.name, PLATE).fura_pi
 		self.assertEqual(frappe.db.get_value("Purchase Invoice", pi, "posting_date"), getdate(today()))

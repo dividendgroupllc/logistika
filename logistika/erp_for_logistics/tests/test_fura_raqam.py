@@ -2,7 +2,7 @@
 ularga bog'langan hamma hujjatlarda eski raqam yangisiga almashadi (dashboard, mini app shu nusxalardan o'qiydi)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.tests import test_ld_qatorlar as tq
 from logistika.erp_for_logistics.tests import test_zavodlar as tz

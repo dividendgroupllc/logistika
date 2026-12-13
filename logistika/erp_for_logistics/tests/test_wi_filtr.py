@@ -5,7 +5,7 @@
    kartadagi boshqa raqam turishi mumkin (prod: AS2159 nomli kartada J5418 raqami)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.doctype.order_detail.order_detail import compute_pekin_totals
 from logistika.erp_for_logistics.doctype.warehouse_intake import warehouse_intake

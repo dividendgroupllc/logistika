@@ -4,7 +4,7 @@ har pekin list (zavod invoice'i) — bitta qator, o'z peregruz/invoice/CMR/CO fa
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics.ombor_ledger import pull_for_kz_loading
@@ -301,7 +301,7 @@ class TestLdQatorMijoz(JarayonBase):
 		frappe.db.set_value(LD, self.ld, "broker", broker)
 		url = self.save(self.rows[0])
 		file = lambda u: frappe._dict(attached_to_doctype=LD, attached_to_name=self.ld, file_url=u)  # noqa: E731
-		self.assertIsNone(ld_ruxsat.file_permission(file(url), user=broker))
+		self.assertIs(ld_ruxsat.file_permission(file(url), user=broker), True)  # v16: None = rad
 		self.assertFalse(ld_ruxsat.file_permission(file(self.row(0).peregruz), user=broker))
 
 	def test_client_sees_sent_row_peregruz_and_invoice(self):

@@ -2,7 +2,7 @@ import json
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.api import telegram_webhook as wh
 from logistika.erp_for_logistics.tests.utils import make_order, setup_logistika_settings

@@ -8,7 +8,7 @@ KZ Truck Loading: ro'yxatda Order va fura raqami bo'yicha filtr; reja bo'lsa tor
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, now_datetime, today
 
 from logistika.erp_for_logistics import ish_stoli, kz_gps_tracking

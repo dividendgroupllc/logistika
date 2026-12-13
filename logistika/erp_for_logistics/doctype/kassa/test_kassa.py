@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.doctype.kassa.kassa import Kassa, get_exchange_rate
 
@@ -285,11 +285,19 @@ class UnitTestKassa(FrappeTestCase):
         self.assertEqual(doc.exchange_rate, 0.000081967)
         self.assertEqual(doc.credit_amount, 32.79)
 
-    @patch("logistika.erp_for_logistics.doctype.kassa.kassa.frappe.db.get_value")
-    def test_get_exchange_rate_reverse_keeps_small_rate_precision(self, mocked_get_value):
-        mocked_get_value.side_effect = [None, 12190]
+    def test_get_exchange_rate_reverse_keeps_small_rate_precision(self):
+        # Faqat Currency Exchange so'rovlari soxtalanadi — Frappe v16'da flt() yaxlitlash usulini
+        # (System Settings) ham get_value orqali o'qiydi.
+        real_get_value = frappe.db.get_value
+        rates = {("UZS", "USD"): None, ("USD", "UZS"): 12190}
 
-        self.assertEqual(get_exchange_rate("UZS", "USD", "2026-04-23"), 0.000082034)
+        def fake_get_value(doctype, filters=None, *args, **kwargs):
+            if doctype == "Currency Exchange":
+                return rates[(filters["from_currency"], filters["to_currency"])]
+            return real_get_value(doctype, filters, *args, **kwargs)
+
+        with patch.object(frappe.local.db, "get_value", side_effect=fake_get_value):
+            self.assertEqual(get_exchange_rate("UZS", "USD", "2026-04-23"), 0.000082034)
 
     @patch("logistika.erp_for_logistics.doctype.kassa.kassa.frappe.msgprint")
     @patch("logistika.erp_for_logistics.doctype.kassa.kassa.frappe.utils.get_link_to_form", return_value="PAYMENT-LINK")

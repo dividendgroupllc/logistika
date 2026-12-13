@@ -1,7 +1,7 @@
 """Order Detail forma, 3-bosqich (2026-12-06, spec 4): tablar, Umumiy tab ma'lumoti, yetib kelgan qatorni qulflash."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, flt, today
 
 from logistika.erp_for_logistics import furalar

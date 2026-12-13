@@ -4,7 +4,7 @@
 import re
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, today
 
 from logistika.erp_for_logistics.doctype.order_detail import order_detail as od_module

@@ -5,7 +5,7 @@ holati va har zavodga alohida CO ("CO tayyor" — hammasi yuklanganda)."""
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as ld_module

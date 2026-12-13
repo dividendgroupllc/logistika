@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import ombor_xarajatlari
 from logistika.erp_for_logistics.doctype.logistika_settings import logistika_settings

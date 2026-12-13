@@ -1,7 +1,7 @@
 """Pekin list yuklash: brauzer zavod ustunini tanlamasa (null) — Frappe uni "" qilib yuboradi;
 start_pekin_parse yiqilmasligi kerak (prod, 2026-12-03/04: JSONDecodeError)."""
 
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.pekin_list_import import _supplier_column
 

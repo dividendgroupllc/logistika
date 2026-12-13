@@ -6,7 +6,7 @@ import json
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from openpyxl import Workbook
 
 from logistika.erp_for_logistics import pekin_list_import as pli

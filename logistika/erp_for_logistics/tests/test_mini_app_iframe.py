@@ -5,7 +5,7 @@ X-Frame-Options'ni e'tiborsiz qoldiradi."""
 from types import SimpleNamespace
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from werkzeug.wrappers import Response
 
 

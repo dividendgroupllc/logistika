@@ -2,7 +2,7 @@
 Ichki logistika uchun sug'urta hujjati yuklash."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 
 class TestKzReysSettings(FrappeTestCase):

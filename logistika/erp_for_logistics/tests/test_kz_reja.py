@@ -284,8 +284,9 @@ class TestKzReja(base.TestTannarx):
 		self.dispatch(KZ_A, 25)
 		self._loading(od.reload(), 100, KZ_A)
 		row = self.tracker(base.PLATE)[0]
-		self.assertEqual(row["qayerda"]["tushirdi"], "Administrator")
-		self.assertEqual(row["kz"][0]["ortdi"], "Administrator")
+		admin = frappe.utils.get_fullname("Administrator")  # bazada to'liq ismi boshqacha bo'lishi mumkin
+		self.assertEqual(row["qayerda"]["tushirdi"], admin)
+		self.assertEqual(row["kz"][0]["ortdi"], admin)
 
 	# ---------- 5) Order: hujjatlarni biz qilamizmi ----------
 	def test_order_document_flags_default_on(self):

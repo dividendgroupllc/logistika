@@ -6,7 +6,7 @@ import os
 import re
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 METHOD = re.compile(r"[\"'`](logistika\.[a-z0-9_.]+)[\"'`]")
 # Shablon orqali yig'iladigan nomlar (masalan `${XEH}.${method}`) — prefiks + funksiya.

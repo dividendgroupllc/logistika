@@ -3,7 +3,7 @@ guruhlangan (Akfalight-4 → bosilsa uning furalari va har furadagi yuklangan pe
 bor furaga ham yana pekin list qo'shiladi (bitta zavodning bir nechta pekin listi bo'ladi)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import pekin_listlar
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail, pekin_rows

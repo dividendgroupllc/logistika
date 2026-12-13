@@ -4,7 +4,7 @@ o'sha ombordan ortiladi (KZ Truck Loading). Bitta Xitoy fura (yo'lda) — faqat 
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics.doctype.order_detail import order_detail as od_mod

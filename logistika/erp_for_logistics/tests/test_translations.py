@@ -3,7 +3,7 @@ import os
 import re
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.translate import get_messages_for_app, get_translations_from_apps
 
 LANGS = ("ru", "zh")

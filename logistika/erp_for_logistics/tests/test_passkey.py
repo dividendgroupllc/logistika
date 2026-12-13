@@ -8,7 +8,7 @@ import struct
 import frappe
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import passkey
 from logistika.erp_for_logistics.passkey import b64d, b64e

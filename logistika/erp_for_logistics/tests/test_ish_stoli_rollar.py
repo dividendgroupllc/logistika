@@ -4,7 +4,7 @@ bosilsa o'sha ro'yxatga o'tadi; eksport hujjatlari paket (Order + KZ fura) bo'yi
 kutayotgan Xitoy furalar; TLB'da KZ Transit ochilmagan ortishlar va yo'ldagi furalar (necha kun, GPS)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import add_days, now_datetime, today
 
 from logistika.erp_for_logistics import ish_stoli, xeh_paket

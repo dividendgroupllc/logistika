@@ -5,7 +5,7 @@ farqi tonnada, Traccar ID (Truck Dispatch'ga o'tadi) va "Dosmotrga tushdi"."""
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics import kz_fura, kz_reja, omborchi
@@ -143,7 +143,9 @@ class TestKzKopMijoz(FrappeTestCase):
 		from logistika.erp_for_logistics import order_tarixi
 
 		# Testlarda Frappe forma tarixini (Version) yozmaydi — bu yerda prod'dagidek yozilsin.
-		with patch.dict(frappe.flags, {"in_test": False}):
+		from logistika.testing import prod_like
+
+		with prod_like():
 			self._setup()
 			loading = self._loading()
 		omborchi.mark_dosmotr(loading.name)

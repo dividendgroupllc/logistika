@@ -3,7 +3,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import load_optimizer, ombor_ledger
 from logistika.erp_for_logistics.doctype.ichki_deklaratsiya import ichki_deklaratsiya as idk

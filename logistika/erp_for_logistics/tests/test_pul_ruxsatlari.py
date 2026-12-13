@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.permissions import setup_custom_perms
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import ish_stoli, ruxsatlar
 from logistika.erp_for_logistics.doctype.order_detail.test_order_detail import make_order_detail

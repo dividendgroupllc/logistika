@@ -4,7 +4,7 @@ sahifaning o'zida faqat System Manager. Server ham shu ruxsatni tekshiradi (oldi
 standart oynadan qo'shilgan rol sahifani ochardi, lekin ma'lumot olmasdi)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import sahifa_ruxsat as sr
 from logistika.erp_for_logistics import yuklar_kuzatuvi as yk

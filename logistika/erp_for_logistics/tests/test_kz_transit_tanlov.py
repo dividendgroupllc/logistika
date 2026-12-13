@@ -2,7 +2,7 @@
 ochilmagan ortilgan furalari (2026-11-22)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics.api import kz_trucks_for_transit, orders_loaded_not_delivered

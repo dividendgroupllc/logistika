@@ -4,7 +4,7 @@ hujjatlar, yetkazildi."""
 from unittest.mock import patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import formatdate, today
 
 from logistika.erp_for_logistics import bosqich_xabar

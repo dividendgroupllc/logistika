@@ -1,7 +1,7 @@
 """Warehouse Intake (2026-12-02): tushirilgan yukning jadval bo'yicha jami tonna va kubi — har qator
 pekin list vazni/hajmidan fakt soniga mutanosib (kamomad bo'lsa faqat kelgani)."""
 
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics.tests import test_tannarx as base
 

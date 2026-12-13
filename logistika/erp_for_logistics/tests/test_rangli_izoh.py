@@ -4,7 +4,7 @@ endi farqli; har rangli ro'yxat tepasida qaysi rang nimani bildirishi (izoh) chi
 import re
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 
 def _read(*parts):

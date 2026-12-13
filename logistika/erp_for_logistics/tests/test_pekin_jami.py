@@ -8,7 +8,7 @@ import sys
 from unittest.mock import MagicMock, patch
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import kimi_client
 from logistika.erp_for_logistics import pekin_list_import as pli

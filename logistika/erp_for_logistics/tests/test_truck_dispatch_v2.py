@@ -1,7 +1,7 @@
 """Truck Dispatch Order bo'yicha (2026-11-19): yuklar ko'rinishi, umumiy KZ fura, KZ haydovchi."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 from frappe.utils import today
 
 from logistika.erp_for_logistics.api import truck_dispatch_driver_info, truck_options_for_order

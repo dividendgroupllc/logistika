@@ -2,7 +2,7 @@
 ochiladi) standart, Logistika Settings'dan o'zgartiriladi; desk va mijoz kabineti bir xil manbadan."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika import boot
 from logistika.mini_app import xarita

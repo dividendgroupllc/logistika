@@ -3,7 +3,7 @@ Order Detail'da faqat "Umumiy" va "Pekin list yuklash". Pekin list yuklash tugma
 (Xitoy Ichki Logistikasi) chiqmaydi. Xitoy Eksport Paketi qo'lda yaratilmaydi (avtomatik qoralama)."""
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
+from logistika.testing import LogistikaTestCase as FrappeTestCase
 
 from logistika.erp_for_logistics import rol_cheklov
 from logistika.erp_for_logistics.tests.test_ld_jarayon import ensure_user
