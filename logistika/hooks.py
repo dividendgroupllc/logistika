@@ -37,16 +37,17 @@ fixtures = [
 
 # required_apps = []
 
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "logistika",
-# 		"logo": "/assets/logistika/logo.png",
-# 		"title": "Erp for logistics ",
-# 		"route": "/logistika",
-# 		"has_permission": "logistika.api.permission.has_app_permission"
-# 	}
-# ]
+# Frappe v16 bosh sahifasi (/desk) — "Logistika" plitkasi (2026-12-13).
+add_to_apps_screen = [
+	{
+		"name": "logistika",
+		"logo": "/assets/logistika/images/logistika-logo.svg",
+		"title": "Logistika",
+		"route": "/desk/mening-ishim",
+		"has_permission": "logistika.erp_for_logistics.ilova.has_app_permission",
+		"sequence_id": 0,
+	}
+]
 
 # Includes in <head>
 # ------------------
