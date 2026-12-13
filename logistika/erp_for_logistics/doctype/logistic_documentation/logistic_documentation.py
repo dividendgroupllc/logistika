@@ -57,16 +57,16 @@ class LogisticDocumentation(Document):
 	def onload(self):
 		from logistika.erp_for_logistics import hujjat_belgisi, ld_telegram
 
-		self.set_onload("ld_users", {key: step_user(key, required=False) for key in ("peregruz", "ed_cmr")})
+		self.set_onload("ld_users", {key: step_users(key) for key in ("peregruz", "ed_cmr")})
 		self.set_onload("ld_steps", hujjat_belgisi.ld_steps(self.order))  # 2026-12-03
 		# 2026-12-11: mijoz Telegram'ga ulanmagan — peregruz WeChat'da, formada "WeChat'da yuborildi".
 		self.set_onload("ld_telegram_yoq", bool(self.order) and not ld_telegram.get_order_chat_ids(self.order))
 		# Broker "valyuta"ni (permlevel 1) ko'rmaydi — "Tayyor" oynasidagi summa shu valyutada yoziladi.
 		self.set_onload("ld_valyuta", self.valyuta or tannarx.company_currency())
 		# 2026-12-10: summa alohida xodimda bo'lsa — broker oynasida summa so'ralmaydi.
-		summa_user = step_user("summa", required=False)
-		self.set_onload("ld_summa_alohida", bool(summa_user))
-		self.set_onload("ld_summa_meniki", bool(summa_user) and (frappe.session.user == summa_user or _is_admin()))
+		summa_users = step_users("summa")
+		self.set_onload("ld_summa_alohida", bool(summa_users))
+		self.set_onload("ld_summa_meniki", bool(summa_users) and (frappe.session.user in summa_users or _is_admin()))
 		self.set_onload("ld_summa_yozilgan", bool(self.tr_hujjat_turi and _fee_row(self, self.tr_hujjat_turi, required=False)))
 
 	def validate(self):
@@ -136,12 +136,32 @@ def _is_admin():
 	return "System Manager" in frappe.get_roles()
 
 
-def step_user(key, required=True):
+def step_users(key, settings=None):
+	"""Qadam egalari (2026-12-13): Settings'dagi asosiy xodim + "Qo'shimcha LD xodimlari" jadvalidagi
+	shu qadam qatorlari — takrorsiz, tartib bilan. Tashqi broker — bitta (LD'ning o'zida).
+	`settings` — ro'yxatlarda har LD uchun qayta so'ramaslik uchun (get_cached_doc)."""
 	field, label = STEPS[key]
-	user = frappe.db.get_single_value("Logistika Settings", field)
-	if required and not user:
-		frappe.throw(_("Logistika Settings'da \"{0}\" tanlanmagan").format(_(label)))
-	return user
+	if settings is not None:
+		users = [settings.get(field)]
+		if key != "broker":
+			users += [r.user for r in settings.get("ld_qadam_xodimlari") or [] if r.qadam == label]
+	else:
+		users = [frappe.db.get_single_value("Logistika Settings", field)]
+		if key != "broker":
+			users += frappe.get_all(
+				"LD Qadam Xodimi",
+				filters={"parent": "Logistika Settings", "parenttype": "Logistika Settings", "qadam": label},
+				pluck="user", order_by="idx asc",
+			)
+	return list(dict.fromkeys(u for u in users if u))
+
+
+def step_user(key, required=True):
+	"""Qadamning birinchi (asosiy) egasi — bitta foydalanuvchi kerak bo'lgan joylar uchun."""
+	users = step_users(key)
+	if required and not users:
+		frappe.throw(_("Logistika Settings'da \"{0}\" tanlanmagan").format(_(STEPS[key][1])))
+	return users[0] if users else None
 
 
 def require_step(doc, key):
@@ -150,7 +170,13 @@ def require_step(doc, key):
 	keys = key if isinstance(key, tuple) else (key,)
 	if _is_admin():
 		return
-	users = [doc.broker if k == "broker" else step_user(k, required=len(keys) == 1) for k in keys]
+	users = []
+	for k in keys:
+		if k == "broker":
+			users.append(doc.broker)
+		else:
+			step_user(k, required=len(keys) == 1)
+			users.extend(step_users(k))
 	if frappe.session.user in users:
 		return
 	frappe.throw(_("Bu qadamni {0} bajaradi").format(", ".join(filter(None, users)) or _(STEPS[keys[0]][1])), frappe.PermissionError)
@@ -184,7 +210,7 @@ def _notify(doc, users, message):
 
 
 def _step_users(*keys):
-	return [step_user(k, required=False) for k in keys]
+	return list(dict.fromkeys(u for k in keys for u in step_users(k)))
 
 
 def _pipeline(doc, status):
@@ -371,12 +397,12 @@ def broker_done(name, turi, summa=None):
 	doc = _load(name, (BROKERDA,), "broker")
 	if turi not in TURLAR:
 		frappe.throw(_("Hujjat turini tanlang: {0}").format(" / ".join(TURLAR)))
-	summa_user = step_user("summa", required=False)
-	if summa_user:
+	summa_users = step_users("summa")
+	if summa_users:
 		_fee_account(turi)  # sozlama tekshiruvi — summa yozilganda xato chiqmasin
 		result = _move(doc, YAKUN, tr_hujjat_turi=turi)
 		_pipeline(doc, "Транзитний оформеления")
-		_notify(doc, [summa_user], _("tranzit rasmiylashtirildi ({0}) — summani yozing").format(turi))
+		_notify(doc, summa_users, _("tranzit rasmiylashtirildi ({0}) — summani yozing").format(turi))
 		_notify(doc, _step_users("peregruz", "ed_cmr"), _("tranzit rasmiylashtirildi: {0}").format(turi))
 		return result
 	summa = _apply_fee(doc, turi, summa)

@@ -90,6 +90,7 @@
   "ld_co_xodimi",
   "ld_tashqi_broker",
   "ld_tranzit_summa_xodimi",
+  "ld_qadam_xodimlari",
   "ld_qaytarish_sabablari",
   "tab_mijozlar",
   "guruhlar_section",
@@ -638,6 +639,13 @@
    "description": "Tanlansa — tashqi broker faqat \"Tayyor\" bosadi (Акт перегруза / Тир карнет), summani shu xodim keyin yozadi (\"Mening ishim\"da navbat). Bo'sh bo'lsa — broker summani o'zi yozadi"
   },
   {
+   "fieldname": "ld_qadam_xodimlari",
+   "fieldtype": "Table",
+   "label": "Qo'shimcha LD xodimlari",
+   "options": "LD Qadam Xodimi",
+   "description": "Bir qadamni bir nechta xodim bajarsa (masalan ED va CMR) — har biri uchun qator qo'shing. Ular ham shu qadam tugmalarini bosa oladi, navbati \"Mening ishim\"da chiqadi va xabar oladi"
+  },
+  {
    "fieldname": "ld_qaytarish_sabablari",
    "fieldtype": "Table",
    "label": "Tashqi broker qaytarish sabablari",
@@ -726,7 +734,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-10 09:00:00.000000",
+ "modified": "2026-12-13 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

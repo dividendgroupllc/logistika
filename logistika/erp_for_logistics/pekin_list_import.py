@@ -101,6 +101,11 @@ keyingi qatorlarga shu maydon qiymati sifatida aynan "〃" matnini qaytar (taqsi
 qiladi, o'zing bo'lma). PDF'da ham shunday holat bo'lsa (qiymat guruhning faqat birinchi qatorida, \
 qolganlarida bo'sh) — xuddi shunday "〃" qaytar.
 
+Mahsulot nomi jadval USTIDA bitta umumiy yozuv sifatida berilgan bo'lishi mumkin (masalan \
+"品名 PC", "品名：PVC树脂", "DESCRIPTION: PE GRANULES", "Наименование: ..."), qatorning nom katagida esa \
+"N/M", "-", "/" yoki bo'sh tursa — shu umumiy nomni o'sha qatorlarning part_name'i qilib ol. Bunday \
+qatorlarni nomsiz deb TASHLAB KETMA: soni, vazni va hajmi bor qator — mahsulot qatori.
+
 Agar mahsulot nomi umumiy/bir xil takrorlanib tursa (masalan bir nechta qatorda bir xil nom), \
 lekin yonida alohida model/artikul/spec raqami ustuni bo'lsa — ikkalasini birlashtirib \
 part_name qil (masalan "nom (model raqami)"), aks holda qatorlar bir-biridan farqlanmay qoladi.
@@ -111,12 +116,18 @@ qismida). Faqat raqamning o'zini yoz ("INV No:" kabi yorliqsiz). Shartnoma, buyu
 konteyner, bojxona, telefon raqami yoki sana EMAS. Hujjatda bunday raqam bo'lmasa — maydonni \
 tashlab ket.
 
+Hujjatda YAKUNIY JAMI qatori ("合计", "总计", "Total", "Grand Total", "Итого") bo'lsa — undagi \
+sonlarni alohida "jami" obyektiga yoz: total_boxes (jami joy), net_weight, gross_weight, volume_cbm — \
+faqat shu jami qatorida aniq yozilgan sonlarni, o'zing qo'shib hisoblama. Jami qatori bo'lmasa — \
+"jami"ni tashlab ket. (Jami qatori uchun rows'da qator yaratilmaydi — yuqoridagidek.)
+
 Faqat FAKTIK matnda bor qiymatlarni chiqar — bo'lmagan maydonni taxmin qilma, shunchaki tashlab \
 ket. Javobni FAQAT quyidagi JSON formatida qaytar, boshqa hech qanday matn (izoh, tushuntirish, \
 markdown) qo'shma:
 
 {"hujjat_raqami": "...", "rows": [{"part_name": "...", "quantity": 0, "total_boxes": 0, "qadoq_turi": "Karobka", "net_weight": 0, \
-"gross_weight": 0, "volume_cbm": 0, "uzunlik": 0, "kenglik": 0, "balandlik": 0, "supplier": "..."}]}
+"gross_weight": 0, "volume_cbm": 0, "uzunlik": 0, "kenglik": 0, "balandlik": 0, "supplier": "..."}], \
+"jami": {"total_boxes": 0, "net_weight": 0, "gross_weight": 0, "volume_cbm": 0}}
 """
 
 
@@ -232,6 +243,29 @@ total_boxes — joy soni: qatordagi tashqi qadoqlar (karobka 箱 / pallet 托 / 
 shu qadoq ("Karobka", "Pallet", "Qop" yoki qadoqsiz bo'lsa "Dona"). Muhr va imzolarni e'tiborsiz qoldir."""
 
 
+# Matnli kichik PDF (2026-12-13): bitta PDF 12 marta yuklanib har safar boshqacha o'qilgan (1/3/4/10/14
+# qator) — pypdf matnida jadval ustunlari aralashadi. RENDER_MAX_PAGES sahifagacha bo'lsa sahifalar rasmga
+# aylantirilib (pypdfium2) matn bilan birga rasm o'qiydigan modelga yuboriladi — model jadvalni ko'radi.
+# pypdfium2 o'rnatilmagan bo'lsa yoki rasm bilan o'qib bo'lmasa — oldingidek faqat matn.
+RENDER_MAX_PAGES = 5
+PAGES_PROMPT = """Quyida hujjat sahifalarining RASMLARI va shu sahifalardan dastur chiqargan MATN berilgan. \
+Matnda jadval ustunlari aralashib ketgan bo'lishi mumkin — qatorlar, ustunlar va raqamlarni RASMDAGI \
+jadvaldan ol; matndan faqat rasmda xira ko'ringan belgini aniqlashtirish uchun foydalan. Bitta tovar \
+invoice va packing list'da takrorlansa — FAQAT BIR MARTA ol (raqamlarni packing list'dan).
+
+Chiqarilgan matn:
+"""
+
+# Hujjatdagi JAMI qatori bilan solishtirish (2026-12-13): farq shu chegaradan katta bo'lsa — ogohlantirish.
+TOTAL_FIELDS = (
+	("total_boxes", "Joy soni", 0.5),
+	("gross_weight", "Brutto (kg)", 1),
+	("net_weight", "Netto (kg)", 1),
+	("volume_cbm", "Hajm (m³)", 0.01),
+)
+TOTAL_TOLERANCE = 0.005  # hujjatdagi sonning 0.5% i (yaxlitlash)
+
+
 class PekinJsonError(frappe.ValidationError):
 	pass
 
@@ -341,6 +375,10 @@ def _parse_chunk(text, images=None, header=None, depth=0):
 				raise
 			frappe.clear_last_message()
 	rows = parsed.get("rows") if isinstance(parsed, dict) else parsed
+	if isinstance(parsed, dict) and isinstance(parsed.get("jami"), dict):
+		if getattr(frappe.local, "pekin_jami", None) is None:
+			frappe.local.pekin_jami = []
+		frappe.local.pekin_jami.append(parsed["jami"])
 	if isinstance(parsed, dict) and not getattr(frappe.local, "pekin_raqami", None):
 		frappe.local.pekin_raqami = document_number(parsed.get("hujjat_raqami"))
 	if not isinstance(rows, list):
@@ -428,6 +466,43 @@ def _split(group, field, total):
 		r[field] = share
 
 
+def total_warnings(rows, totals):
+	"""Hujjatdagi JAMI qatori (Kimi bergan `jami`) bilan o'qilgan qatorlar yig'indisi: farqli maydonlar
+	uchun ogohlantirish matnlari. Bir nechta jami bo'lsa (sahifa oraliq jamisi) — eng kattasi
+	(brutto, bo'lmasa joy bo'yicha) umumiy jami deb olinadi."""
+	totals = [t for t in totals or [] if isinstance(t, dict)]
+	if not totals:
+		return []
+	total = max(totals, key=lambda t: (_number(t.get("gross_weight")) or 0, _number(t.get("total_boxes")) or 0))
+	out = []
+	for field, label, minimum in TOTAL_FIELDS:
+		expected = _number(total.get(field))
+		if not expected or expected <= 0:
+			continue
+		got = sum(_number(r.get(field)) or 0 for r in rows)
+		if abs(got - expected) > max(minimum, expected * TOTAL_TOLERANCE):
+			out.append(
+				frappe._("{0}: hujjatdagi jami {1}, o'qilgan qatorlar yig'indisi {2} — qatorlarni hujjat bilan solishtiring").format(
+					frappe._(label), _fmt(expected), _fmt(got)
+				)
+			)
+	return out
+
+
+def _fmt(value):
+	return f"{value:,.3f}".rstrip("0").rstrip(".").replace(",", " ")
+
+
+def _read_twice(read, what):
+	"""Qator topilmasa (2026-12-13, Akfalight-5 xls: 2 marta "topilmadi", keyin o'qildi) — bir marta qayta o'qiydi."""
+	rows = read()
+	if not rows:
+		pekin_jurnal.note(f"{what}: qator topilmadi — qayta o'qilmoqda")
+		frappe.local.pekin_jami = None
+		rows = read()
+	return rows
+
+
 def parse_text(file_content, progress=None):
 	"""Fayl matnini bo'laklab Kimi orqali o'qiydi; qatorlar ro'yxati. `progress(i, n)` —
 	har bo'lakdan oldin."""
@@ -438,11 +513,16 @@ def parse_text(file_content, progress=None):
 	chunks = split_chunks(file_content)
 	# Jadval (PDF emas): birinchi qator — sarlavha, bo'lak bo'linsa ikkala yarmiga ham qo'yiladi.
 	header = None if "\f" in file_content else next((line for line in file_content.splitlines() if line.strip()), None)
-	rows = []
-	for index, chunk in enumerate(chunks, 1):
-		if progress:
-			progress(index, len(chunks))
-		rows.extend(_parse_chunk(chunk, header=header))
+
+	def read():
+		rows = []
+		for index, chunk in enumerate(chunks, 1):
+			if progress:
+				progress(index, len(chunks))
+			rows.extend(_parse_chunk(chunk, header=header))
+		return rows
+
+	rows = _read_twice(read, "matn")
 	if not rows:
 		frappe.throw("Faylda mahsulot qatorlari topilmadi")
 	return rows
@@ -451,18 +531,43 @@ def parse_text(file_content, progress=None):
 def parse_images(images, progress=None):
 	"""Skanerlangan PDF sahifalari (base64 JPEG) — SCAN_PAGES_PER_CALL tadan Kimi'ga."""
 	parts = [images[i : i + SCAN_PAGES_PER_CALL] for i in range(0, len(images), SCAN_PAGES_PER_CALL)]
-	rows = []
-	for index, part in enumerate(parts, 1):
-		if progress:
-			progress(index, len(parts))
-		rows.extend(_parse_chunk(SCAN_PROMPT, images=part))
+
+	def read():
+		rows = []
+		for index, part in enumerate(parts, 1):
+			if progress:
+				progress(index, len(parts))
+			rows.extend(_parse_chunk(SCAN_PROMPT, images=part))
+		return rows
+
+	rows = _read_twice(read, "skan")
 	if not rows:
 		frappe.throw("Skanerlangan hujjatda mahsulot qatorlari topilmadi")
 	return rows
 
 
+def parse_pages(content, progress=None):
+	"""Matnli kichik PDF: sahifa rasmlari + matn bitta so'rovda rasm o'qiydigan modelga. Javob
+	kelmasa, JSON buzilsa yoki qator chiqmasa — oldingidek faqat matn bilan (parse_text)."""
+	if progress:
+		progress(1, 1)
+	try:
+		rows = _parse_chunk(PAGES_PROMPT + content["text"], images=content["images"])
+	except frappe.ValidationError as e:
+		frappe.clear_last_message()
+		pekin_jurnal.note(f"sahifa rasmi bilan o'qilmadi ({e}) — faqat matn bilan o'qilmoqda")
+		rows = []
+	if rows:
+		return rows
+	frappe.local.pekin_jami = None
+	return parse_text(content["text"], progress)
+
+
 def parse_document(content, progress=None):
-	"""Matn → parse_text; sahifa rasmlari ro'yxati (skanerlangan PDF) → parse_images."""
+	"""Matn → parse_text; sahifa rasmlari ro'yxati (skanerlangan PDF) → parse_images;
+	{"text", "images"} (matnli kichik PDF) → parse_pages."""
+	if isinstance(content, dict):
+		return parse_pages(content, progress)
 	if isinstance(content, list):
 		return parse_images(content, progress)
 	return parse_text(content, progress)
@@ -766,6 +871,27 @@ def _without_invoice_pages(pages):
 	return [page for page, is_packing in zip(pages, packing, strict=True) if is_packing or not _marks(page, INVOICE_MARKS)]
 
 
+def _render_pages(file_bytes, indices):
+	"""PDF sahifalari (`indices`) rasmga — base64 JPEG (uzun tomoni SCAN_MAX_SIDE gacha). pypdfium2
+	o'rnatilmagan yoki xato bo'lsa — [] (chaqiruvchi faqat matn bilan ishlaydi)."""
+	try:
+		import pypdfium2 as pdfium
+	except ImportError:
+		return []
+	try:
+		pdf = pdfium.PdfDocument(file_bytes)
+		images = []
+		for i in indices:
+			page = pdf[i]
+			width, height = page.get_size()
+			scale = min(3.0, SCAN_MAX_SIDE / max(width, height, 1))
+			images.append(_jpeg_base64(page.render(scale=scale).to_pil()))
+		return images
+	except Exception:
+		frappe.log_error(title="Pekin list: PDF sahifasi rasmga aylanmadi")
+		return []
+
+
 def _pdf_content(file_bytes):
 	"""PDF matni; matn qatlami bo'lmasa (skanerlangan) — sahifa rasmlari ro'yxati.
 	PDF'dan chiqarilgan matn ko'pincha buzilgan/tartibsiz bo'ladi (ustunlar uzilib, boshqa
@@ -781,6 +907,12 @@ def _pdf_content(file_bytes):
 	except Exception:
 		frappe.throw("PDF faylini o'qib bo'lmadi — fayl buzilgan yoki himoyalangan bo'lishi mumkin")
 	if text.strip():
+		if len(kept) <= RENDER_MAX_PAGES:
+			kept_ids = set(map(id, kept))
+			indices = [i for i, page in enumerate(pages) if id(page) in kept_ids]
+			images = _render_pages(file_bytes, indices)
+			if images:
+				return {"text": text, "images": images}
 		return text
 	images = _page_images(reader)
 	if not images:
@@ -862,6 +994,7 @@ def run_pekin_parse(token, user, kind, content, file_extension=None, supplier_co
 	frappe.local.pekin_jurnal = jurnal
 	frappe.local.pekin_supplier = supplier_column  # mix zakaz: foydalanuvchi tanlagan zavod ustuni
 	frappe.local.pekin_raqami = None  # fayldagi pekin list / invoice raqami (2026-12-05)
+	frappe.local.pekin_jami = None  # hujjatdagi JAMI qatori (2026-12-13)
 	jurnal.start()
 
 	def progress(i, n):
@@ -871,8 +1004,11 @@ def run_pekin_parse(token, user, kind, content, file_extension=None, supplier_co
 
 	try:
 		text = _to_text(kind, content, file_extension)
-		state["chars"] = f"{len(text)} sahifa rasmi" if isinstance(text, list) else len(text or "")
-		jurnal.size(state["chars"] if isinstance(text, list) else f"{state['chars']} belgi")
+		if isinstance(text, dict):
+			state["chars"] = f"{len(text['text'])} belgi + {len(text['images'])} sahifa rasmi"
+		else:
+			state["chars"] = f"{len(text)} sahifa rasmi" if isinstance(text, list) else len(text or "")
+		jurnal.size(state["chars"] if isinstance(text, list | dict) else f"{state['chars']} belgi")
 		rows = parse_document(text, progress=progress)
 	except frappe.ValidationError as e:
 		frappe.clear_messages()
@@ -895,7 +1031,10 @@ def run_pekin_parse(token, user, kind, content, file_extension=None, supplier_co
 		frappe.local.pekin_jurnal = frappe.local.pekin_supplier = None
 		publish(DONE_EVENT, {"error": "Pekin list'ni o'qishda kutilmagan xato — Error Log'ga yozildi"})
 		return
+	warnings = total_warnings(rows, frappe.local.pekin_jami)
+	for w in warnings:
+		jurnal.note(f"jami farqi: {w}")
 	jurnal.done(len(rows))
 	raqam = frappe.local.pekin_raqami or ""
-	frappe.local.pekin_jurnal = frappe.local.pekin_supplier = frappe.local.pekin_raqami = None
-	publish(DONE_EVENT, {"rows": rows, "raqam": raqam})
+	frappe.local.pekin_jurnal = frappe.local.pekin_supplier = frappe.local.pekin_raqami = frappe.local.pekin_jami = None
+	publish(DONE_EVENT, {"rows": rows, "raqam": raqam, "ogohlantirish": warnings})

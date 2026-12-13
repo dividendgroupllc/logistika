@@ -773,8 +773,9 @@ def _ld_tasks(step):
 
 
 def _my_steps(user):
-	settings = frappe.get_cached_doc("Logistika Settings")
-	return [step for step, field in STEP_FIELDS.items() if settings.get(field) == user]
+	from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m
+
+	return [step for step in STEP_FIELDS if user in m.step_users(step)]
 
 
 def _ld_tasks_for(user):
@@ -830,11 +831,14 @@ def _admin():
 	blocked = _blocked_transits()
 	settings = frappe.get_cached_doc("Logistika Settings")
 	people = []
-	for step, field in STEP_FIELDS.items():
-		user = settings.get(field)
-		if user:
+	from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m
+
+	for step in STEP_FIELDS:
+		users = m.step_users(step, settings)  # 2026-12-13: qadamda bir nechta xodim — navbat umumiy
+		if users:
 			count = sum(len(r) for r in _ld_tasks(step).values())
-			people.append(row([frappe.db.get_value("User", user, "full_name") or user, _(STEP_LABELS[step]), count], ["List", LD, {}], "amber" if count else ""))
+			names = ", ".join(frappe.db.get_value("User", u, "full_name") or u for u in users)
+			people.append(row([names, _(STEP_LABELS[step]), count], ["List", LD, {}], "amber" if count else ""))
 	broker_queue = frappe.db.count("Xitoy Eksport Hujjati", {"status": "Brokerda"})
 	people.append(row([_("Broker (eksport)"), _("Xitoy eksport hujjati"), broker_queue], ["List", "Xitoy Eksport Hujjati", {"status": "Brokerda"}], "amber" if broker_queue else ""))
 	transit_queue = frappe.db.count(LD, {"status": LD_BROKERDA})

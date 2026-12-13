@@ -2691,3 +2691,9 @@ Rasmlarni tanlash,Выбрать фото
 Faqat oxirgi 24 soatda olingan rasm qabul qilinadi,"Принимаются только фото, сделанные за последние 24 часа"
 Yuk rasmi {0} tagacha — birinchi {1} tasi yuklanadi,Фото груза — до {0} шт. — будут загружены первые {1}
 "Yuk rasmi {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi","Фото груза — до {0} шт.: сейчас {1}, можно добавить ещё {2}"
+Pekin list: jami mos kelmadi,Упаковочный лист: итог не совпадает
+"{0}: hujjatdagi jami {1}, o'qilgan qatorlar yig'indisi {2} — qatorlarni hujjat bilan solishtiring","{0}: итог в документе {1}, сумма прочитанных строк {2} — сверьте строки с документом"
+Hajm (m³),Объём (м³)
+Qo'shimcha LD xodimlari,Дополнительные сотрудники LD
+LD Qadam Xodimi,Сотрудник этапа LD
+"Bir qadamni bir nechta xodim bajarsa (masalan ED va CMR) — har biri uchun qator qo'shing. Ular ham shu qadam tugmalarini bosa oladi, navbati ""Mening ishim""da chiqadi va xabar oladi","Если этап выполняют несколько сотрудников (например, ED и CMR) — добавьте строку для каждого. Они тоже смогут нажимать кнопки этапа, видеть очередь в «Моя работа» и получать уведомления"

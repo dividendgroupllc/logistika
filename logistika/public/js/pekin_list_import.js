@@ -177,6 +177,15 @@ logistika.pekin_import.wait = function (token, $status, on_rows, on_error) {
 			frappe.msgprint({ title: __("Pekin list"), message: frappe.utils.escape_html(data.error), indicator: "red" });
 			on_error();
 		} else {
+			// Hujjatdagi JAMI qatori bilan farq (2026-12-13) — qatorlar baribir qo'yiladi, xodim tekshiradi.
+			const warnings = data.ogohlantirish || [];
+			if (warnings.length) {
+				frappe.msgprint({
+					title: __("Pekin list: jami mos kelmadi"),
+					message: warnings.map((w) => frappe.utils.escape_html(w)).join("<br>"),
+					indicator: "orange",
+				});
+			}
 			on_rows(data.rows, { raqam: data.raqam || "" });
 		}
 	};

@@ -2674,3 +2674,9 @@ Rasmlarni tanlash,选择照片
 Faqat oxirgi 24 soatda olingan rasm qabul qilinadi,仅接受最近24小时内拍摄的照片
 Yuk rasmi {0} tagacha — birinchi {1} tasi yuklanadi,货物照片最多{0}张——将上传前{1}张
 "Yuk rasmi {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi",货物照片最多{0}张：当前{1}张，还可添加{2}张
+Pekin list: jami mos kelmadi,装箱单：合计不一致
+"{0}: hujjatdagi jami {1}, o'qilgan qatorlar yig'indisi {2} — qatorlarni hujjat bilan solishtiring",{0}：单据合计 {1}，已读取行合计 {2} — 请将各行与单据核对
+Hajm (m³),体积 (m³)
+Qo'shimcha LD xodimlari,LD 其他负责人
+LD Qadam Xodimi,LD 步骤负责人
+"Bir qadamni bir nechta xodim bajarsa (masalan ED va CMR) — har biri uchun qator qo'shing. Ular ham shu qadam tugmalarini bosa oladi, navbati ""Mening ishim""da chiqadi va xabar oladi",如果一个步骤由多名员工负责（例如 ED 和 CMR）— 为每人添加一行。他们同样可以点击该步骤的按钮，在“我的工作”中看到待办，并收到通知

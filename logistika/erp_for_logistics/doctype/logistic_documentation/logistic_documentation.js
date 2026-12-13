@@ -40,7 +40,7 @@ function is_step(frm, key) {
 	if (is_admin()) return true;
 	if (key === "broker") return frm.doc.broker === frappe.session.user;
 	const users = (frm.doc.__onload && frm.doc.__onload.ld_users) || {};
-	return users[key] === frappe.session.user;
+	return [].concat(users[key] || []).includes(frappe.session.user);
 }
 
 function only_broker() {

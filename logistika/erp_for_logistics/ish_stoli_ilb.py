@@ -70,7 +70,9 @@ def _wait(since):
 
 
 def _who(user, label):
-	return get_fullname(user) if user else _(label)
+	"""Bitta foydalanuvchi yoki ro'yxat (LD qadamida bir nechta xodim, 2026-12-13)."""
+	users = [u for u in (user if isinstance(user, list | tuple) else [user]) if u]
+	return ", ".join(get_fullname(u) for u in users) if users else _(label)
 
 
 XEH_HOLDER = {
@@ -122,16 +124,16 @@ def _ld_holder(d, settings):
 	from logistika.erp_for_logistics.doctype.logistic_documentation import logistic_documentation as m
 
 	if d.status in (m.QORALAMA, m.INVOICE):
-		return _who(settings.ld_peregruz_xodimi, "Peregruz danniy xodimi")
+		return _who(m.step_users("peregruz", settings), "Peregruz danniy xodimi")
 	if d.status in (m.TAYYORLASH, m.YETISHMAYDI):
-		return _who(settings.ld_ed_cmr_xodimi, "ED va CMR xodimi")
+		return _who(m.step_users("ed_cmr", settings), "ED va CMR xodimi")
 	if d.status == m.BROKERDA:
 		return _who(d.broker or settings.ld_tashqi_broker, "Tashqi broker")
 	if d.status == m.YAKUN:
 		if not d.ed_tayyor and hujjat_belgisi.bizda(d.order, hujjat_belgisi.ED):
-			return _who(settings.ld_ed_cmr_xodimi, "ED va CMR xodimi")
-		if d.tr_hujjat_turi and settings.ld_tranzit_summa_xodimi and not m._fee_row(frappe.get_doc(LD, d.name), d.tr_hujjat_turi, required=False):
-			return _who(settings.ld_tranzit_summa_xodimi, "Tranzit summasini yozuvchi")
+			return _who(m.step_users("ed_cmr", settings), "ED va CMR xodimi")
+		if d.tr_hujjat_turi and m.step_users("summa", settings) and not m._fee_row(frappe.get_doc(LD, d.name), d.tr_hujjat_turi, required=False):
+			return _who(m.step_users("summa", settings), "Tranzit summasini yozuvchi")
 	return None
 
 
