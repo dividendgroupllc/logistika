@@ -2685,3 +2685,9 @@ Order'lar,Заказы
 Bitta mijozning shu KZ furadagi hamma Order'lari — bitta LD (2026-12-12). Tizim yozadi.,Все заказы одного клиента в этой КЗ фуре — один LD (2026-12-12). Заполняет система.
 Bu LD'da bir nechta Order bor ({0}) — asosiy Order va KZ fura o'zgartirilmaydi,В этом LD несколько заказов ({0}) — основной заказ и КЗ фура не меняются
 {0} + {1} uchun Logistic Documentation allaqachon mavjud: {2}. Yangisini yaratish o'rniga o'sha hujjatni oching.,Logistic Documentation для {0} + {1} уже существует: {2}. Откройте этот документ вместо создания нового.
+Yuk rasmi,Фото груза
+Yuk rasmlari,Фото груза
+Rasmlarni tanlash,Выбрать фото
+Faqat oxirgi 24 soatda olingan rasm qabul qilinadi,"Принимаются только фото, сделанные за последние 24 часа"
+Yuk rasmi {0} tagacha — birinchi {1} tasi yuklanadi,Фото груза — до {0} шт. — будут загружены первые {1}
+"Yuk rasmi {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi","Фото груза — до {0} шт.: сейчас {1}, можно добавить ещё {2}"

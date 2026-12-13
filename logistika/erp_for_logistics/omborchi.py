@@ -19,10 +19,13 @@ EDIT = {
 	WI: (("kirish_vazni", "chiqish_vazni", "paddon_soni"), "items", "fakt_qty"),  # paddon soni — 2026-12-12
 	KZL: (("bosh_vazn", "chiqish_vazn", "gps_device_id"), "yuklar", "fakt_ortilgan"),
 }
+# 2026-12-13: tushirish / ortish paytida olingan ko'p rasm — bir yo'la (galereyadan ham), majburiy emas.
+YUK_RASMI = "Yuk rasmi"
+YUK_RASMI_MAX = 30
 BOSQICHLAR = {
-	WI: ("Kirish", "Yuk kelgan", "Tushirilgan", "Chiqish tarozi"),
+	WI: ("Kirish", "Yuk kelgan", "Tushirilgan", YUK_RASMI, "Chiqish tarozi"),
 	# 2026-12-12: KZ fura kirishida 1 ta old (车头) va 1 ta orqa (车尾) rasm — eski "Bo'sh tarozi" o'rniga.
-	KZL: ("Fura oldi", "Fura orqasi", "Ortish", "Chiqish tarozi"),
+	KZL: ("Fura oldi", "Fura orqasi", "Ortish", YUK_RASMI, "Chiqish tarozi"),
 }
 
 
@@ -228,6 +231,29 @@ def add_photo(doctype, name, bosqich, file_url, lat=None, lng=None):
 	if not frappe.db.exists("File", {"file_url": file_url, "attached_to_doctype": doctype, "attached_to_name": name}):
 		frappe.throw(_("Rasm shu hujjatga yuklanmagan"))
 	doc.append("rasmlar", {"bosqich": bosqich, "rasm": file_url, "vaqt": now_datetime(), "lat": flt(lat) or None, "lng": flt(lng) or None})
+	doc.save()
+	return get_doc(doctype, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def add_photos(doctype, name, bosqich, files):
+	"""Bir nechta rasm bir yo'la (2026-12-13, "Yuk rasmi"): files — [{"url", "lat", "lng"}]; hujjat bir marta
+	saqlanadi (har rasmga alohida saqlash parallel yuklashda to'qnashardi)."""
+	doc = _load(doctype, name)
+	_draft(doc)
+	if bosqich not in BOSQICHLAR[doctype]:
+		frappe.throw(_("Noma'lum bosqich: {0}").format(bosqich))
+	files = frappe.parse_json(files) if isinstance(files, str) else files or []
+	if bosqich == YUK_RASMI:
+		have = sum(1 for r in doc.get("rasmlar") or [] if r.bosqich == YUK_RASMI)
+		if have + len(files) > YUK_RASMI_MAX:
+			frappe.throw(_("Yuk rasmi {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi").format(YUK_RASMI_MAX, have, max(0, YUK_RASMI_MAX - have)))
+	now = now_datetime()
+	for f in files:
+		url = (f or {}).get("url")
+		if not url or not frappe.db.exists("File", {"file_url": url, "attached_to_doctype": doctype, "attached_to_name": name}):
+			frappe.throw(_("Rasm shu hujjatga yuklanmagan"))
+		doc.append("rasmlar", {"bosqich": bosqich, "rasm": url, "vaqt": now, "lat": flt(f.get("lat")) or None, "lng": flt(f.get("lng")) or None})
 	doc.save()
 	return get_doc(doctype, name)
 

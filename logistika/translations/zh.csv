@@ -2668,3 +2668,9 @@ Order'lar,订单
 Bitta mijozning shu KZ furadagi hamma Order'lari — bitta LD (2026-12-12). Tizim yozadi.,同一客户在该哈萨克斯坦货车上的所有订单——一个物流单证（2026-12-12）。由系统填写。
 Bu LD'da bir nechta Order bor ({0}) — asosiy Order va KZ fura o'zgartirilmaydi,该物流单证包含多个订单（{0}）——主订单和哈萨克斯坦货车不可更改
 {0} + {1} uchun Logistic Documentation allaqachon mavjud: {2}. Yangisini yaratish o'rniga o'sha hujjatni oching.,{0} + {1} 的物流单证已存在：{2}。请打开该单证，不要新建。
+Yuk rasmi,货物照片
+Yuk rasmlari,货物照片
+Rasmlarni tanlash,选择照片
+Faqat oxirgi 24 soatda olingan rasm qabul qilinadi,仅接受最近24小时内拍摄的照片
+Yuk rasmi {0} tagacha — birinchi {1} tasi yuklanadi,货物照片最多{0}张——将上传前{1}张
+"Yuk rasmi {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi",货物照片最多{0}张：当前{1}张，还可添加{2}张
