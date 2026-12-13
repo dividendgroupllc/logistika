@@ -70,6 +70,7 @@ def home():
 	]
 	# 2026-12-14: telefon bosh sahifasi — kelayotgan furalar, KZ ortish, bugun qilinganlar.
 	from logistika.erp_for_logistics import furalar
+	from logistika.erp_for_logistics.ish_stoli import my_ombors
 
 	wi_draft = {d["title"]: d["name"] for d in reversed(drafts) if d["doctype"] == WI}
 	arriving = [dict(r, draft=wi_draft.get(r["fura"])) for r in furalar.arriving_for_warehouse()]
@@ -85,6 +86,8 @@ def home():
 			"loading": frappe.db.count(KZL, {"docstatus": 1, "sana": bugun}),
 		},
 		"user": frappe.utils.get_fullname(frappe.session.user),
+		# filtr: omborchiga biriktirilgan omborlar ("Mening ishim"dagidek), biriktirilmagan — hammasi.
+		"omborlar": sorted(my_ombors()) or frappe.get_all("Ombor", filters={"faol": 1}, pluck="name", order_by="name asc"),
 	}
 
 
@@ -162,9 +165,20 @@ def kz_options():
 	_require_role()
 	from logistika.erp_for_logistics.api import open_kz_trucks
 
+	trucks = open_kz_trucks()
+	# 2026-12-14: KZ fura yuki qaysi omborda — shu Order'larning Order Detail'laridagi ombor.
+	orders = {o["order"] for t in trucks for o in t["orders"]}
+	ombor_of = {}
+	for r in frappe.get_all("Order Detail", filters={"order": ["in", list(orders) or [""]], "ombor": ["is", "set"]}, fields=["order", "ombor"]):
+		ombor_of.setdefault(r.order, set()).add(r.ombor)
 	return [
-		{"kz_truck": t["kz_truck"], "order": ", ".join(o["order"] for o in t["orders"]), "client": ", ".join(o["client"] or o["order"] for o in t["orders"])}
-		for t in open_kz_trucks()
+		{
+			"kz_truck": t["kz_truck"],
+			"order": ", ".join(o["order"] for o in t["orders"]),
+			"client": ", ".join(o["client"] or o["order"] for o in t["orders"]),
+			"omborlar": sorted(set().union(*(ombor_of.get(o["order"], set()) for o in t["orders"]))),
+		}
+		for t in trucks
 	]
 
 

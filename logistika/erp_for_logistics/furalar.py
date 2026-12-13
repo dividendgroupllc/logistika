@@ -100,7 +100,8 @@ def arriving_for_warehouse():
 	rows = frappe.db.sql(
 		f"""select f.xitoy_mashina_nomeri as fura,
 			group_concat(distinct o.kliyent order by o.kliyent separator ', ') as kliyent,
-			min(f.kelish_sanasi) as sana
+			min(f.kelish_sanasi) as sana,
+			group_concat(distinct od.ombor order by od.ombor separator '\n') as omborlar
 		from `tab{CHILD}` f
 		inner join `tabOrder Detail` od on od.name = f.parent
 		left join `tabOrder` o on o.name = od.`order`
@@ -110,7 +111,10 @@ def arriving_for_warehouse():
 		order by min(f.kelish_sanasi) is null, min(f.kelish_sanasi), min(od.name)""",
 		as_dict=True,
 	)
-	return [{"fura": r.fura, "kliyent": r.kliyent or "", "sana": r.sana} for r in rows]
+	return [
+		{"fura": r.fura, "kliyent": r.kliyent or "", "sana": r.sana, "omborlar": (r.omborlar or "").split("\n") if r.omborlar else []}
+		for r in rows
+	]
 
 
 def find_row(order_detail, plate):

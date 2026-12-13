@@ -2709,3 +2709,204 @@ Kelayotgan furalar,Прибывающие фуры
 Bugun: tushirildi {0} · ortildi {1},Сегодня: выгружено {0} · погружено {1}
 davom ettirish,продолжить
 Ortishga tayyor KZ fura yo'q,"Нет фур KZ, готовых к погрузке"
+Kompyuter oynasi,Окно для компьютера
++ KZ fura biriktirish,+ Назначить фуру KZ
++ KZ fura puli,+ Оплата фуры KZ
++ Kassa operatsiyasi,+ Кассовая операция
++ Omborga qabul,+ Приёмка на склад
++ Ortish rejasi,+ План погрузки
++ Pekin list,+ Пекин-лист
++ Qo'shish,+ Добавить
++ Yangi,+ Новый
++ Yangi Order Detail,+ Новый Order Detail
++ Yangi buyurtma,+ Новый заказ
+Akt sverka,Акт сверки
+"Assalomu alaykum, {0}","Здравствуйте, {0}"
+Bajarilgan: {0} paket,Выполнено: {0} пакетов
+Broker tasdiqlagan LD,"LD, подтверждённые брокером"
+Broker {n} ta hujjatni qaytardi,Брокер вернул {n} документов
+Bu workspace uchun sozlama yo'q,Для этого рабочего пространства нет настройки
+Bugun hammasi kuzatilgan,Сегодня все отслежены
+Bugun-ertaga: {0} fura,Сегодня-завтра: {0} фур
+Buyurtmani oching va Order Detail yarating,Откройте заказ и создайте Order Detail
+CMR / ED tayyor — LD'ni oching va tranzit hujjatini yuklang,CMR / ED готовы — откройте LD и загрузите транзитный документ
+CMR kutmoqda: {0},Ожидают CMR: {0}
+CMR qilinyapti: {n},Оформляется CMR: {n}
+CMR va ED,CMR и ED
+Draft yo'q,Черновиков нет
+Draft: {n} ta,Черновики: {n}
+ED/CMR: {n},ED/CMR: {n}
+Egasi aniqlanmagan: {n},Владелец не определён: {n}
+Egasi noma'lum yuk · mijozni keyin belgilaydi,Груз без владельца · клиент указывается позже
+Faol: {n},Активные: {n}
+Furani bosing — haydovchi bilan kelishilgan summani yozing,"Нажмите на фуру — укажите сумму, согласованную с водителем"
+Furani bosing — qabul hujjati ochiladi (draft bo'lsa o'shani ochadi),Нажмите на фуру — откроется документ приёмки (если есть черновик — он)
+Hali yo'q,Пока нет
+Hammasi biriktirilgan,Все назначены
+Hammasi kiritilgan,Всё внесено
+Hammasi tayyor,Всё готово
+Hammasi yuborilgan,Всё отправлено
+Hammasi yuklangan,Всё загружено
+Hammasida Order Detail bor,У всех есть Order Detail
+Hammasida pekin list bor,У всех есть пекин-лист
+Hammasida reja bor,У всех есть план
+Hammasiga javob berilgan,На все отвечено
+Hammasining egasi bor,У всех есть владелец
+Hisobotlar,Отчёты
+Hujjat yetishmaydi — to'ldirib qayta yuboring,Не хватает документа — дополните и отправьте снова
+Invoice kutilyapti: {n},Ожидается инвойс: {n}
+Invoice yuklangan — CMR / ED'ni tayyorlab tashqi brokerga yuboring,Инвойс загружен — подготовьте CMR / ED и отправьте внешнему брокеру
+Jami: {n},Всего: {n}
+Javob berish,Ответить
+Javobsiz: {n},Без ответа: {n}
+KZ Reys Xarajati · haydovchi va yo'l xarajati,Расходы рейса KZ · водитель и дорога
+KZ Transit'ni oching va «Sug'urta hujjatini yuklash» tugmasini bosing,Откройте KZ Transit и нажмите «Загрузить страховой документ»
+KZ Truck Loading · ortilgan yuklar,KZ Truck Loading · погруженные грузы
+KZ fura biriktirish,Назначение фуры KZ
+KZ fura puli,Оплата фуры KZ
+KZ furaga ortishni oching va «Yuklash xarajatlari» jadvalini to'ldiring (oxirgi 30 kun),Откройте погрузку в фуру KZ и заполните таблицу «Расходы на погрузку» (последние 30 дней)
+KZ furaga yuklash,Погрузка в фуру KZ
+KZ furalar va tranzit,Фуры KZ и транзит
+KZ furalar · CMR / ED · kuzatuv,Фуры KZ · CMR / ED · отслеживание
+KZ reys xarajati,Расходы рейса KZ
+KZ tranzit va kuzatuv,Транзит KZ и отслеживание
+Kassa operatsiyasi,Кассовая операция
+Kechikish yo'q,Задержек нет
+"Kelish sanasi o'tgan, omborga hali yetmagan","Дата прибытия прошла, на склад ещё не прибыла"
+Kirim / chiqim jurnali,Журнал прихода / расхода
+Kiritilmagan: {n},Не внесено: {n}
+Kiritish,Внести
+Ko'rib chiqish,Рассмотреть
+Ko'rish,Просмотр
+Kontragent bilan solishtirish,Сверка с контрагентом
+Kontragent bilan solishtirma,Сверка с контрагентом
+Kontragent otchet,Отчёт по контрагенту
+Kontragentlar bo'yicha,По контрагентам
+Kontragentlar bo'yicha qoldiq,Остатки по контрагентам
+Kurs kiritilmagan,Курс не внесён
+Kurs kiritish,Внести курс
+Kutilayotgan yo'q,Ожидаемых нет
+Kuzatilmagan: {0},Не отслежено: {0}
+Logistic Documentation · mening navbatim,Logistic Documentation · моя очередь
+Logistic Documentation · mening qadamim,Logistic Documentation · мой этап
+Logistic Documentation · peregruz,Logistic Documentation · перегруз
+Logistic Documentation · yakunlangan,Logistic Documentation · завершённые
+Logistic Documentation'ni oching va peregruz ma'lumotlarini to'ldiring,Откройте Logistic Documentation и заполните данные перегруза
+Menga tegishli ishlar,Мои задачи
+Menyu,Меню
+Mijoz chatlari,Чаты клиентов
+Mijoz yuklari qayerda,Где грузы клиентов
+Mijozga holatni xabar qiling,Сообщите клиенту статус
+Mijozlar,Клиенты
+Moliya,Финансы
+Navbat: {0} paket,Очередь: {0} пакетов
+Navbatda: {n},В очереди: {n}
+Nazorat,Контроль
+O'qish ruxsati yo'q,Нет права на чтение
+Ombor balansi,Баланс склада
+Ombor harakati,Движение по складу
+Ombor holati,Состояние склада
+Omborda qaysi tovar qancha,Какой товар сколько на складе
+Omborga qabul,Приёмка на склад
+Omborga qabul · yuk tushirish,Приёмка на склад · выгрузка
+Omborga qabulni oching va «Tushirish xarajatlari» jadvalini to'ldiring (oxirgi 30 kun),Откройте приёмку на склад и заполните таблицу «Расходы на выгрузку» (последние 30 дней)
+Order Detail · Xitoy furalari,Order Detail · китайские фуры
+Order Detail · bosqichlar,Order Detail · этапы
+"Order Detail'da fura bor, lekin Ichki Deklaratsiya (pekin list) kiritilmagan","В Order Detail есть фура, но пекин-лист (Ichki Deklaratsiya) не внесён"
+Order Detail'siz: {0},Без Order Detail: {0}
+Order bo'yicha qoldiq,Остаток по заказу
+Order bo'yicha xarajat,Расходы по заказу
+Order chatlarida javobsiz xabar bor,В чатах заказов есть сообщения без ответа
+Order · mijoz zayavkasi,Order · заявка клиента
+Ortilgan KZ furalar · faqat hujjat,Погруженные фуры KZ · только документы
+Ortish rejasi tuzilgan — rejani oching va KZ furani (Truck Dispatch) biriktiring,План погрузки составлен — откройте его и назначьте фуру KZ (Truck Dispatch)
+Ortish xarajati,Расходы на погрузку
+Oynalar,Окна
+Paketni oching — zavod qatorida «Eksport hujjatini yuklash» yoki «Qo'shimcha hujjat so'rash»,Откройте пакет — в строке завода «Загрузить экспортный документ» или «Запросить доп. документ»
+Pekin listsiz fura: {0},Фур без пекин-листа: {0}
+Peregruz danniy,Данные перегруза
+Peregruz danniy mijozga yuborilgan — invoice yuklanishini kuting,Данные перегруза отправлены клиенту — ждите загрузки инвойса
+Peregruz qilinyapti: {n},Идёт перегруз: {n}
+Pul oqimi,Денежный поток
+Qaytarildi: {n},Возвращено: {n}
+Qaytarilgan yo'q,Возвращённых нет
+Qaytarilgan — to'ldirilishini kuting,Возвращено — ждите дополнения
+Qaytarilgan: {0},Возвращено: {0}
+Qaytarilgan: {0} hujjat,Возвращено: {0} документов
+Qaytarilgan: {n},Возвращено: {n}
+"Qilinishi kerak · yuborilmagan, qaytarilgan, to'lovchi","Нужно сделать · не отправлено, возвращено, плательщик"
+Qo'shimcha hujjat kerak — tuzatib qayta yuboring,Нужен доп. документ — исправьте и отправьте снова
+Qoralama yo'q,Черновиков нет
+Qoralama: {n},Черновики: {n}
+Rejasiz KZ fura: {0},Фур KZ без плана: {0}
+Ro'yxat,Список
+Sozlash,Настройка
+TD yaratilmagan: {0},TD не создан: {0}
+Tasdiqlangan: {n},Подтверждено: {n}
+Tashqi operator,Внешний оператор
+Telegram orqali yozishmalar,Переписка через Telegram
+To'lov / tasdiq / yakunlangan,Оплата / подтверждение / завершено
+To'lovchi tanlash: 0,Выбор плательщика: 0
+To'lovchi tanlash: {0},Выбор плательщика: {0}
+Tranzit hujjati yuklangan,Транзитный документ загружен
+Tranzitda: {n},В транзите: {n}
+Truck Dispatch biriktirilgan — yuk chiqishidan oldin KZ ortish rejasini to'ldiring,Truck Dispatch назначен — до отправки груза заполните план погрузки KZ
+Truck Dispatch · Qozog'iston furalari,Truck Dispatch · казахстанские фуры
+"Truck Dispatch'dan keyin, yuklashdan oldin","После Truck Dispatch, до погрузки"
+Truck Dispatch'ni o'qish ruxsati yo'q,Нет права на чтение Truck Dispatch
+Tushirish va ortish xarajatlari,Расходы на выгрузку и погрузку
+Tushirish xarajati,Расходы на выгрузку
+Valyuta kursi eskirgan,Курс валюты устарел
+Warehouse Intake draft holatida — submit qiling,Warehouse Intake в черновике — проведите
+Warehouse Intake · Xitoy furasi,Warehouse Intake · китайская фура
+Warehouse Intake · omborga tushgan yuklar,Warehouse Intake · грузы на складе
+Workspace,Рабочее пространство
+Xarajat kiritilmagan: {0},Расходы не внесены: {0}
+"Xarajatlar, kassa va kontragentlar","Расходы, касса и контрагенты"
+Xitoy Eksport Paketi · Brokerda,Xitoy Eksport Paketi · у брокера
+Xitoy eksport paketi,Китайский экспортный пакет
+Yakunlangan LD,Завершённые LD
+Yakunlangan: {n},Завершено: {n}
+Yetkazilgan: {n},Доставлено: {n}
+Yo'lda yo'q,В пути нет
+Yo'lda: {0} fura,В пути: {0} фур
+Yo'lda: {n},В пути: {n}
+Yo'lda: {n} yuk,В пути: {n} грузов
+Yo'ldagi KZ fura joylashuvini KZ Transit → Kunlik slijeniya'ga yozing,Запишите местоположение фуры KZ в пути в KZ Transit → Ежедневное слежение
+Yo'ldagi KZ furalar · kunlik slijeniya,Фуры KZ в пути · ежедневное слежение
+Yo'ldagi fura joylashuvini Order Detail → Kunlik kuzatuv'ga kiriting,Внесите местоположение фуры в пути в Order Detail → Ежедневное отслеживание
+Yopiq fayl,Закрытый файл
+"Yuborilmagan, qaytarilgan yoki to'lovchisi tanlanmagan paketlar — oching va bajaring","Неотправленные, возвращённые или без плательщика пакеты — откройте и выполните"
+Yuborilmagan: {0} fura,Не отправлено: {0} фур
+Yuklanmagan: {n},Не загружено: {n}
+Yuklar holati,Состояние грузов
+bugun {n} ta,сегодня {n}
+draft,черновик
+kun,дн.
+sana yo'q,нет даты
+{0} ta KZ furada bugungi slijeniya kiritilmagan,У {0} фур KZ не внесено сегодняшнее слежение
+{0} ta KZ furada sug'urta hujjati yuklanmagan,У {0} фур KZ не загружен страховой документ
+{0} ta KZ furaga fura puli kiritilmagan,У {0} фур KZ не внесена оплата фуры
+{0} ta KZ furaga ortish rejasi tuzilmagan,Для {0} фур KZ не составлен план погрузки
+{0} ta KZ ortish rejasiga Truck Dispatch yaratilmagan,Для {0} планов погрузки KZ не создан Truck Dispatch
+{0} ta LD tranzit rasmiylashtiruvini kutmoqda,{0} LD ожидают транзитного оформления
+{0} ta LD'da CMR qilinyapti,В {0} LD оформляется CMR
+{0} ta LD'da mijozdan invoice kutilyapti,В {0} LD ожидается инвойс от клиента
+{0} ta Xitoy eksport paketida ish bor,В {0} китайских экспортных пакетах есть работа
+{0} ta eksport paketi ko'rib chiqishni kutmoqda,{0} экспортных пакетов ожидают рассмотрения
+{0} ta fura kechikyapti,{0} фур задерживаются
+{0} ta fura omborga keladi,{0} фур прибудут на склад
+{0} ta furada bugungi kuzatuv kiritilmagan,У {0} фур не внесено сегодняшнее отслеживание
+{0} ta furaga pekin list yuklanmagan,Для {0} фур не загружен пекин-лист
+{0} ta kechikyapti,{0} задерживаются
+{0} ta ortishda xarajat kiritilmagan,В {0} погрузках не внесены расходы
+{0} ta peregruz danniy (LD) qoralama holatida,{0} данных перегруза (LD) в черновике
+{0} ta tushirishda xarajat kiritilmagan,В {0} выгрузках не внесены расходы
+{0} ta yangi buyurtmaga Order Detail ochilmagan,Для {0} новых заказов не открыт Order Detail
+{0}: bugungi joylashuvni yozing va saqlang,{0}: запишите сегодняшнее местоположение и сохраните
+{n} ta LD'da hujjat yetishmaydi,В {n} LD не хватает документов
+{n} ta buyurtmada yetkazish sanasi o'tgan,В {n} заказах прошла дата доставки
+{n} ta mijoz,{n} клиентов
+{n} ta mijoz javob kutmoqda,{n} клиентов ждут ответа
+{n} ta qabul hujjati tugallanmagan,{n} документов приёмки не завершены
+🏭 Zavod olib kelgan yuk,"🏭 Груз, привезённый заводом"

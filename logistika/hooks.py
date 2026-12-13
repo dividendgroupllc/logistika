@@ -78,6 +78,7 @@ app_include_js = [
 	_asset("js/ombor_kirish_guard.js"),
 	_asset("js/order_yopiq.js"),
 	_asset("js/omborchi_mobil.js"),
+	_asset("js/logistika_bosh.js"),  # 11 workspace bosh sahifasi (2026-12-14, avval bazadagi blok)
 	_asset("js/xarita_sozlama.js"),
 	_asset("js/order_chat_widget.js"),
 	_asset("js/duplicate_warning.js"),

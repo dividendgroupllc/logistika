@@ -13,8 +13,19 @@ logistika.omborchi.phone = function () {
 	return window.matchMedia("(max-width: 767px)").matches;
 };
 
+// 2026-12-14: rejim telefonda eslab qolinadi — "kompyuter" tanlansa, telefonda ham avtomatik o'tish yo'q.
+logistika.omborchi.desktop_mode = function () {
+	return localStorage.getItem("omb_rejim") === "kompyuter";
+};
+
+logistika.omborchi.set_mode = function (mode) {
+	localStorage.setItem("omb_rejim", mode);
+};
+
+// Faqat telefonda (va "Kompyuter oynasi" tanlanmagan bo'lsa) — kompyuterda oddiy oynalar ochiladi.
 $(document).on("page-change", function () {
 	if (!frappe.session || frappe.session.user === "Guest" || !logistika.omborchi.only()) return;
+	if (!logistika.omborchi.phone() || logistika.omborchi.desktop_mode()) return;
 	const [view, doctype] = frappe.get_route() || [];
 	// v15: bosh sahifa [] / ["Workspaces", …]; v16: ilovalar plitkalari ["desktop"], workspace ["Workspaces", …].
 	if (!view || view === "desktop" || view === "Workspaces" || (view === "workspace" && !doctype)) {
@@ -28,9 +39,10 @@ logistika.omborchi.DOCTYPES.forEach((doctype) =>
 	frappe.ui.form.on(doctype, {
 		refresh(frm) {
 			if (!logistika.omborchi.phone() || frm.doc.docstatus !== 0) return;
-			frm.add_custom_button(__("📱 Telefon rejimi"), () =>
-				frm.is_new() ? frappe.set_route("omborchi-telefon") : frappe.set_route("omborchi-telefon", frm.doctype, frm.doc.name)
-			).addClass("btn-primary");
+			frm.add_custom_button(__("📱 Telefon rejimi"), () => {
+				logistika.omborchi.set_mode("telefon");
+				frm.is_new() ? frappe.set_route("omborchi-telefon") : frappe.set_route("omborchi-telefon", frm.doctype, frm.doc.name);
+			}).addClass("btn-primary");
 		},
 	})
 );
@@ -41,6 +53,6 @@ logistika.omborchi.DOCTYPES.forEach((doctype) => {
 	const previous = frappe.listview_settings[doctype].onload;
 	frappe.listview_settings[doctype].onload = function (listview) {
 		previous && previous(listview);
-		if (logistika.omborchi.phone()) listview.page.add_inner_button(__("📱 Telefon rejimi"), () => frappe.set_route("omborchi-telefon"));
+		if (logistika.omborchi.phone()) listview.page.add_inner_button(__("📱 Telefon rejimi"), () => (logistika.omborchi.set_mode("telefon"), frappe.set_route("omborchi-telefon")));
 	};
 });

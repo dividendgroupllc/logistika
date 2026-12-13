@@ -2692,3 +2692,204 @@ Kelayotgan furalar,将到仓库的车辆
 Bugun: tushirildi {0} · ortildi {1},今天：已卸货 {0} · 已装车 {1}
 davom ettirish,继续
 Ortishga tayyor KZ fura yo'q,暂无可装车的哈国货车
+Kompyuter oynasi,电脑版界面
++ KZ fura biriktirish,+ 指派哈国货车
++ KZ fura puli,+ 哈国货车运费
++ Kassa operatsiyasi,+ 现金操作
++ Omborga qabul,+ 入库
++ Ortish rejasi,+ 装车计划
++ Pekin list,+ 装箱单
++ Qo'shish,+ 添加
++ Yangi,+ 新建
++ Yangi Order Detail,+ 新建 Order Detail
++ Yangi buyurtma,+ 新建订单
+Akt sverka,对账单
+"Assalomu alaykum, {0}",您好，{0}
+Bajarilgan: {0} paket,已完成：{0} 个包
+Broker tasdiqlagan LD,报关行已确认的 LD
+Broker {n} ta hujjatni qaytardi,报关行退回了 {n} 份文件
+Bu workspace uchun sozlama yo'q,此工作区没有配置
+Bugun hammasi kuzatilgan,今天已全部跟踪
+Bugun-ertaga: {0} fura,今明两天：{0} 辆车
+Buyurtmani oching va Order Detail yarating,打开订单并创建 Order Detail
+CMR / ED tayyor — LD'ni oching va tranzit hujjatini yuklang,CMR / ED 已就绪 — 打开 LD 并上传过境文件
+CMR kutmoqda: {0},等待 CMR：{0}
+CMR qilinyapti: {n},CMR 办理中：{n}
+CMR va ED,CMR 和 ED
+Draft yo'q,无草稿
+Draft: {n} ta,草稿：{n} 个
+ED/CMR: {n},ED/CMR：{n}
+Egasi aniqlanmagan: {n},未确定货主：{n}
+Egasi noma'lum yuk · mijozni keyin belgilaydi,无主货物 · 稍后指定客户
+Faol: {n},进行中：{n}
+Furani bosing — haydovchi bilan kelishilgan summani yozing,点击车辆 — 填写与司机商定的金额
+Furani bosing — qabul hujjati ochiladi (draft bo'lsa o'shani ochadi),点击车辆 — 打开入库单（有草稿则打开草稿）
+Hali yo'q,暂无
+Hammasi biriktirilgan,全部已指派
+Hammasi kiritilgan,全部已录入
+Hammasi tayyor,全部就绪
+Hammasi yuborilgan,全部已发送
+Hammasi yuklangan,全部已上传
+Hammasida Order Detail bor,全部已有 Order Detail
+Hammasida pekin list bor,全部已有装箱单
+Hammasida reja bor,全部已有计划
+Hammasiga javob berilgan,全部已回复
+Hammasining egasi bor,全部已有货主
+Hisobotlar,报表
+Hujjat yetishmaydi — to'ldirib qayta yuboring,缺少文件 — 补齐后重新发送
+Invoice kutilyapti: {n},等待发票：{n}
+Invoice yuklangan — CMR / ED'ni tayyorlab tashqi brokerga yuboring,发票已上传 — 准备 CMR / ED 并发送给外部报关行
+Jami: {n},合计：{n}
+Javob berish,回复
+Javobsiz: {n},未回复：{n}
+KZ Reys Xarajati · haydovchi va yo'l xarajati,哈国车次费用 · 司机和路费
+KZ Transit'ni oching va «Sug'urta hujjatini yuklash» tugmasini bosing,打开 KZ Transit 并点击「上传保险文件」
+KZ Truck Loading · ortilgan yuklar,KZ Truck Loading · 已装车货物
+KZ fura biriktirish,指派哈国货车
+KZ fura puli,哈国货车运费
+KZ furaga ortishni oching va «Yuklash xarajatlari» jadvalini to'ldiring (oxirgi 30 kun),打开哈国货车装车并填写「装车费用」表（最近 30 天）
+KZ furaga yuklash,哈国货车装车
+KZ furalar va tranzit,哈国货车与过境
+KZ furalar · CMR / ED · kuzatuv,哈国货车 · CMR / ED · 跟踪
+KZ reys xarajati,哈国车次费用
+KZ tranzit va kuzatuv,哈国过境与跟踪
+Kassa operatsiyasi,现金操作
+Kechikish yo'q,无延误
+"Kelish sanasi o'tgan, omborga hali yetmagan",到达日期已过，尚未到仓库
+Kirim / chiqim jurnali,收支日记账
+Kiritilmagan: {n},未录入：{n}
+Kiritish,录入
+Ko'rib chiqish,审核
+Ko'rish,查看
+Kontragent bilan solishtirish,与往来单位对账
+Kontragent bilan solishtirma,与往来单位对账表
+Kontragent otchet,往来单位报表
+Kontragentlar bo'yicha,按往来单位
+Kontragentlar bo'yicha qoldiq,往来单位余额
+Kurs kiritilmagan,未录入汇率
+Kurs kiritish,录入汇率
+Kutilayotgan yo'q,无待处理
+Kuzatilmagan: {0},未跟踪：{0}
+Logistic Documentation · mening navbatim,Logistic Documentation · 我的待办
+Logistic Documentation · mening qadamim,Logistic Documentation · 我的步骤
+Logistic Documentation · peregruz,Logistic Documentation · 倒装
+Logistic Documentation · yakunlangan,Logistic Documentation · 已完成
+Logistic Documentation'ni oching va peregruz ma'lumotlarini to'ldiring,打开 Logistic Documentation 并填写倒装数据
+Menga tegishli ishlar,我的任务
+Menyu,菜单
+Mijoz chatlari,客户聊天
+Mijoz yuklari qayerda,客户货物在哪里
+Mijozga holatni xabar qiling,向客户通报状态
+Mijozlar,客户
+Moliya,财务
+Navbat: {0} paket,排队：{0} 个包
+Navbatda: {n},排队中：{n}
+Nazorat,监控
+O'qish ruxsati yo'q,无读取权限
+Ombor balansi,仓库余额
+Ombor harakati,仓库流水
+Ombor holati,仓库状态
+Omborda qaysi tovar qancha,仓库中各货物数量
+Omborga qabul,入库
+Omborga qabul · yuk tushirish,入库 · 卸货
+Omborga qabulni oching va «Tushirish xarajatlari» jadvalini to'ldiring (oxirgi 30 kun),打开入库并填写「卸货费用」表（最近 30 天）
+Order Detail · Xitoy furalari,Order Detail · 中国车辆
+Order Detail · bosqichlar,Order Detail · 阶段
+"Order Detail'da fura bor, lekin Ichki Deklaratsiya (pekin list) kiritilmagan",Order Detail 有车辆，但未录入装箱单（Ichki Deklaratsiya）
+Order Detail'siz: {0},无 Order Detail：{0}
+Order bo'yicha qoldiq,按订单余额
+Order bo'yicha xarajat,按订单费用
+Order chatlarida javobsiz xabar bor,订单聊天中有未回复消息
+Order · mijoz zayavkasi,Order · 客户委托
+Ortilgan KZ furalar · faqat hujjat,已装车哈国货车 · 仅文件
+Ortish rejasi tuzilgan — rejani oching va KZ furani (Truck Dispatch) biriktiring,装车计划已制定 — 打开计划并指派哈国货车（Truck Dispatch）
+Ortish xarajati,装车费用
+Oynalar,窗口
+Paketni oching — zavod qatorida «Eksport hujjatini yuklash» yoki «Qo'shimcha hujjat so'rash»,打开包 — 在工厂行点击「上传出口文件」或「索取补充文件」
+Pekin listsiz fura: {0},无装箱单车辆：{0}
+Peregruz danniy,倒装数据
+Peregruz danniy mijozga yuborilgan — invoice yuklanishini kuting,倒装数据已发给客户 — 等待上传发票
+Peregruz qilinyapti: {n},倒装中：{n}
+Pul oqimi,现金流
+Qaytarildi: {n},已退回：{n}
+Qaytarilgan yo'q,无退回
+Qaytarilgan — to'ldirilishini kuting,已退回 — 等待补齐
+Qaytarilgan: {0},已退回：{0}
+Qaytarilgan: {0} hujjat,已退回：{0} 份文件
+Qaytarilgan: {n},已退回：{n}
+"Qilinishi kerak · yuborilmagan, qaytarilgan, to'lovchi",待办 · 未发送、已退回、付款方
+Qo'shimcha hujjat kerak — tuzatib qayta yuboring,需要补充文件 — 修改后重新发送
+Qoralama yo'q,无草稿
+Qoralama: {n},草稿：{n}
+Rejasiz KZ fura: {0},无计划哈国货车：{0}
+Ro'yxat,列表
+Sozlash,设置
+TD yaratilmagan: {0},未创建 TD：{0}
+Tasdiqlangan: {n},已确认：{n}
+Tashqi operator,外部操作员
+Telegram orqali yozishmalar,通过 Telegram 的通信
+To'lov / tasdiq / yakunlangan,付款 / 确认 / 已完成
+To'lovchi tanlash: 0,选择付款方：0
+To'lovchi tanlash: {0},选择付款方：{0}
+Tranzit hujjati yuklangan,过境文件已上传
+Tranzitda: {n},过境中：{n}
+Truck Dispatch biriktirilgan — yuk chiqishidan oldin KZ ortish rejasini to'ldiring,已指派 Truck Dispatch — 发货前请填写哈国装车计划
+Truck Dispatch · Qozog'iston furalari,Truck Dispatch · 哈萨克斯坦车辆
+"Truck Dispatch'dan keyin, yuklashdan oldin",Truck Dispatch 之后、装车之前
+Truck Dispatch'ni o'qish ruxsati yo'q,无 Truck Dispatch 读取权限
+Tushirish va ortish xarajatlari,卸货和装车费用
+Tushirish xarajati,卸货费用
+Valyuta kursi eskirgan,汇率已过期
+Warehouse Intake draft holatida — submit qiling,Warehouse Intake 为草稿 — 请提交
+Warehouse Intake · Xitoy furasi,Warehouse Intake · 中国车辆
+Warehouse Intake · omborga tushgan yuklar,Warehouse Intake · 已入库货物
+Workspace,工作区
+Xarajat kiritilmagan: {0},未录入费用：{0}
+"Xarajatlar, kassa va kontragentlar",费用、现金和往来单位
+Xitoy Eksport Paketi · Brokerda,Xitoy Eksport Paketi · 报关行处理中
+Xitoy eksport paketi,中国出口包
+Yakunlangan LD,已完成 LD
+Yakunlangan: {n},已完成：{n}
+Yetkazilgan: {n},已送达：{n}
+Yo'lda yo'q,无在途
+Yo'lda: {0} fura,在途：{0} 辆车
+Yo'lda: {n},在途：{n}
+Yo'lda: {n} yuk,在途：{n} 批货
+Yo'ldagi KZ fura joylashuvini KZ Transit → Kunlik slijeniya'ga yozing,在 KZ Transit → 每日跟踪 中记录在途哈国货车位置
+Yo'ldagi KZ furalar · kunlik slijeniya,在途哈国货车 · 每日跟踪
+Yo'ldagi fura joylashuvini Order Detail → Kunlik kuzatuv'ga kiriting,在 Order Detail → 每日跟踪 中录入在途车辆位置
+Yopiq fayl,私有文件
+"Yuborilmagan, qaytarilgan yoki to'lovchisi tanlanmagan paketlar — oching va bajaring",未发送、已退回或未选付款方的包 — 打开并处理
+Yuborilmagan: {0} fura,未发送：{0} 辆车
+Yuklanmagan: {n},未上传：{n}
+Yuklar holati,货物状态
+bugun {n} ta,今天 {n} 个
+draft,草稿
+kun,天
+sana yo'q,无日期
+{0} ta KZ furada bugungi slijeniya kiritilmagan,{0} 辆哈国货车未录入今日跟踪
+{0} ta KZ furada sug'urta hujjati yuklanmagan,{0} 辆哈国货车未上传保险文件
+{0} ta KZ furaga fura puli kiritilmagan,{0} 辆哈国货车未录入运费
+{0} ta KZ furaga ortish rejasi tuzilmagan,{0} 辆哈国货车未制定装车计划
+{0} ta KZ ortish rejasiga Truck Dispatch yaratilmagan,{0} 个哈国装车计划未创建 Truck Dispatch
+{0} ta LD tranzit rasmiylashtiruvini kutmoqda,{0} 个 LD 等待过境办理
+{0} ta LD'da CMR qilinyapti,{0} 个 LD 正在办理 CMR
+{0} ta LD'da mijozdan invoice kutilyapti,{0} 个 LD 等待客户发票
+{0} ta Xitoy eksport paketida ish bor,{0} 个中国出口包有待办
+{0} ta eksport paketi ko'rib chiqishni kutmoqda,{0} 个出口包等待审核
+{0} ta fura kechikyapti,{0} 辆车延误
+{0} ta fura omborga keladi,{0} 辆车将到仓库
+{0} ta furada bugungi kuzatuv kiritilmagan,{0} 辆车未录入今日跟踪
+{0} ta furaga pekin list yuklanmagan,{0} 辆车未上传装箱单
+{0} ta kechikyapti,{0} 个延误
+{0} ta ortishda xarajat kiritilmagan,{0} 次装车未录入费用
+{0} ta peregruz danniy (LD) qoralama holatida,{0} 份倒装数据（LD）为草稿
+{0} ta tushirishda xarajat kiritilmagan,{0} 次卸货未录入费用
+{0} ta yangi buyurtmaga Order Detail ochilmagan,{0} 个新订单未创建 Order Detail
+{0}: bugungi joylashuvni yozing va saqlang,{0}：填写今日位置并保存
+{n} ta LD'da hujjat yetishmaydi,{n} 个 LD 缺少文件
+{n} ta buyurtmada yetkazish sanasi o'tgan,{n} 个订单已过交货日期
+{n} ta mijoz,{n} 个客户
+{n} ta mijoz javob kutmoqda,{n} 个客户等待回复
+{n} ta qabul hujjati tugallanmagan,{n} 份入库单未完成
+🏭 Zavod olib kelgan yuk,🏭 工厂送来的货物

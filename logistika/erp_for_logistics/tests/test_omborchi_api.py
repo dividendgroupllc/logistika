@@ -97,6 +97,46 @@ class TestOmborchiApi(base.TestTannarx):
 		for needle in ("data.arriving", "data.kz", "data.today", "data-refresh", 'data-fura="', 'data-kz="', 'data-new="factory"'):
 			self.assertIn(needle, home)
 
+	# 2026-12-14: ombor filtri — fura / KZ fura qaysi omborga kirishi (Order Detail.ombor).
+	def test_arriving_and_kz_carry_warehouses(self):
+		from logistika.erp_for_logistics.tests.utils import ensure_ombor, make_order
+
+		od = self._od(20)
+		self._od(5, order=make_order(kliyent="_T Tannarx Mijoz 2"), xitoy_mashina_nomeri="粤Z00001", ombor=ensure_ombor("_T Ombor 2"))
+		data = omborchi.home()
+		by_plate = {r["fura"]: r for r in data["arriving"]}
+		self.assertEqual(by_plate[base.PLATE]["omborlar"], [self.ombor])
+		self.assertEqual(by_plate["粤Z00001"]["omborlar"], ["_T Ombor 2"])
+		self.assertIn("_T Ombor 2", data["omborlar"])
+		fake = [{"kz_truck": KZ, "orders": [{"order": od.order, "client": "_T Tannarx Mijoz"}]}]
+		with patch("logistika.erp_for_logistics.api.open_kz_trucks", return_value=fake):
+			self.assertEqual(omborchi.kz_options()[0]["omborlar"], [self.ombor])
+
+	def test_filter_limited_to_assigned_warehouses(self):
+		from logistika.erp_for_logistics.tests.utils import ensure_ombor
+
+		ombor = frappe.get_doc("Ombor", ensure_ombor("_T Ombor 2"))
+		ombor.append("omborchilar", {"user": frappe.session.user})
+		ombor.save(ignore_permissions=True)
+		self.assertEqual(omborchi.home()["omborlar"], ["_T Ombor 2"])
+
+	def test_page_home_filter_and_lists(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
+		home = js[js.index("	home() {"):js.index("	pick_truck() {")]
+		self.assertIn("omb-ombor", home)
+		for dt in ("Warehouse Intake", "KZ Truck Loading", "Egasiz Yuk"):
+			self.assertIn(f'data-list="{dt}"', home)
+
+	# 2026-12-14: kompyuterda telefon sahifasiga majburan o'tkazilmaydi; telefonda "Kompyuter oynasi" tugmasi.
+	def test_redirect_only_on_phone_and_desktop_switch(self):
+		js = open(frappe.get_app_path("logistika", "public", "js", "omborchi_mobil.js")).read()
+		handler = js[js.index('$(document).on("page-change"'):js.index("// Formada")]
+		self.assertIn("logistika.omborchi.phone()", handler)
+		self.assertIn("logistika.omborchi.desktop_mode()", handler)
+		page = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
+		self.assertIn("data-desktop", page)
+		self.assertIn("logistika.omborchi.set_mode(", page)
+
 	def test_save_values_whitelist_only(self):
 		self._od(20)
 		name = omborchi.start_intake(base.PLATE)
