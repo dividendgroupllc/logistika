@@ -22,7 +22,8 @@ on:
   workflow_dispatch:
 
 env:
-  BENCH_PATH: "/home/frappe/frappe-bench"
+  # Frappe v16'ga o'tishda bench shu papkaga ko'chgan (eski /home/frappe/frappe-bench yo'q)
+  BENCH_PATH: "/home/frappe/frappe-v16-test"
   APP_NAME: "logistika"
   # serverda IP orqali kirish yopilgan — sayt faqat shu domen orqali javob beradi
   SITE_DOMAIN: "horgos-litellla.erpcontrol.uz"
@@ -76,6 +77,11 @@ jobs:
           export BRANCH_NAME="${{ github.ref_name }}"
 
           set -e
+          # nvm'dagi node (v16 uchun) faqat interaktiv shell'da yuklanadi; deploy esa
+          # interaktiv emas — yuklamasak tizimdagi eski node v18 bilan build qilinadi
+          export NVM_DIR="\$HOME/.nvm"
+          [ -s "\$NVM_DIR/nvm.sh" ] && . "\$NVM_DIR/nvm.sh"
+          echo "Node: \$(node -v)"
           cd \${BENCH_PATH}/apps/\${APP_NAME}
 
           echo "Pulling latest code for \${APP_NAME}..."
@@ -91,7 +97,7 @@ jobs:
           # NOTE: bench setup requirements ataylab chaqirilmaydi.
           # Sabab: har deployda setuptools 82+ o'rnatib, pkg_resources ni buzadi.
           # Yangi dependency qo'shsangiz (pyproject.toml), serverda qo'lda:
-          #   cd /home/frappe/frappe-bench && ./env/bin/pip install <package>
+          #   cd /home/frappe/frappe-v16-test && ./env/bin/pip install <package>
 
           echo "Building frontend assets..."
           bench build --app \${APP_NAME}
