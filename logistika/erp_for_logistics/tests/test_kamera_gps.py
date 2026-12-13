@@ -12,7 +12,7 @@ class TestKameraGps(FrappeTestCase):
 		self.assertTrue(df.read_only)
 
 	def test_omborchi_photo_only_from_camera(self):
-		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi", "omborchi.js")).read()
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
 		tag = next(line for line in js.splitlines() if "omb-camera" in line and "<input" in line)
 		self.assertIn('capture="environment"', tag)
 		self.assertNotIn("multiple", tag)  # iPhone'da multiple bo'lsa galereya menyusi ochiladi

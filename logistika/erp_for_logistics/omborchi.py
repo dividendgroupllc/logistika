@@ -1,7 +1,7 @@
 # Copyright (c) 2026, sardorbek qamchibekov and contributors
 # For license information, please see license.txt
 
-# Omborchi telefon sahifasi (/app/omborchi) API'si (2026-11-29, spec
+# Omborchi telefon sahifasi (/app/omborchi-telefon) API'si (2026-11-29, spec
 # docs/superpowers/specs/2026-11-29-omborchi-mobil-design.md). Har qadam darhol qoralama
 # hujjatga yoziladi (Warehouse Intake / KZ Truck Loading); tasdiqlash — mavjud submit.
 
@@ -68,7 +68,24 @@ def home():
 			fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="sana desc", limit=20,
 		)
 	]
-	return {"drafts": drafts, "trucks": china_plates_on_road(), "dosmotr": dosmotr}
+	# 2026-12-14: telefon bosh sahifasi — kelayotgan furalar, KZ ortish, bugun qilinganlar.
+	from logistika.erp_for_logistics import furalar
+
+	wi_draft = {d["title"]: d["name"] for d in reversed(drafts) if d["doctype"] == WI}
+	arriving = [dict(r, draft=wi_draft.get(r["fura"])) for r in furalar.arriving_for_warehouse()]
+	bugun = frappe.utils.today()
+	return {
+		"drafts": drafts,
+		"trucks": china_plates_on_road(),
+		"dosmotr": dosmotr,
+		"arriving": arriving,
+		"kz": kz_options(),
+		"today": {
+			"intake": frappe.db.count(WI, {"docstatus": 1, "sana": bugun}),
+			"loading": frappe.db.count(KZL, {"docstatus": 1, "sana": bugun}),
+		},
+		"user": frappe.utils.get_fullname(frappe.session.user),
+	}
 
 
 @frappe.whitelist(methods=["POST"])

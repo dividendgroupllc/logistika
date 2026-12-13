@@ -246,6 +246,15 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .omb-link { border: 0; background: none; padding: 6px 0; color: var(--text-muted); font-size: 14px; }
 .omb-empty { padding: 24px 12px; color: var(--text-muted); text-align: center; }
 .omb-title { margin-top: 6px; font-size: 18px; font-weight: 700; }
+/* 2026-12-14: telefon bosh sahifasi */
+.omb-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; font-size: 18px; }
+.omb-top small { display: block; color: var(--text-muted); font-size: 13px; font-weight: 400; }
+.omb-card { min-height: 56px; }
+.omb-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--yellow-100, #fff3c4);
+	color: var(--yellow-800, #7a5b00); font-size: 12px; font-weight: 600; vertical-align: middle; }
+.omb-today { margin: 20px 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--subtle-fg, #f4f5f6); font-size: 15px; font-weight: 600; }
+.omb-btn-sm { padding: 14px 16px; font-size: 16px; background: var(--gray-800); }
+
 .omb-dots { display: flex; gap: 6px; margin-top: 12px; }
 .omb-dot { flex: 1; height: 34px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); font-weight: 600; }
 .omb-dot.on { background: var(--primary); border-color: var(--primary); color: #fff; }

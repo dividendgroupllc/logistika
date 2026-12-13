@@ -90,7 +90,7 @@ class TestOmborTarozi(base.TestTannarx):
 		from logistika.erp_for_logistics import omborchi
 
 		self.assertEqual(omborchi.BOSQICHLAR["KZ Truck Loading"][:2], ("Fura oldi", "Fura orqasi"))
-		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi", "omborchi.js")).read()
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
 		self.assertIn('photo: ["Fura oldi", "Fura orqasi"]', js)
 
 	def test_not_required_when_disabled(self):

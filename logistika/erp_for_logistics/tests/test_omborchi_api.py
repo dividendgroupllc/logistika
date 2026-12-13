@@ -33,6 +33,70 @@ class TestOmborchiApi(base.TestTannarx):
 		self.assertEqual(omborchi.start_intake(base.PLATE), name)  # qoralama qayta ochiladi
 		self.assertIn(name, [d["name"] for d in omborchi.home()["drafts"]])
 
+	# 2026-12-14: telefon bosh sahifasi — kelayotgan furalar (mijoz, sana, qoralama), KZ, bugun.
+	def _set_kelish(self, od, sana):
+		frappe.db.set_value("Order Detail Fura", self._row(od).name, "kelish_sanasi", sana)
+
+	def test_home_arriving_client_date_draft(self):
+		od = self._od(20)
+		self._set_kelish(od, "2026-12-20")
+		row = next(r for r in omborchi.home()["arriving"] if r["fura"] == base.PLATE)
+		self.assertEqual(row["kliyent"], "_T Tannarx Mijoz")
+		self.assertEqual(str(row["sana"]), "2026-12-20")
+		self.assertIsNone(row["draft"])
+		name = omborchi.start_intake(base.PLATE)
+		row = next(r for r in omborchi.home()["arriving"] if r["fura"] == base.PLATE)
+		self.assertEqual(row["draft"], name)
+
+	def test_arriving_two_clients_one_row_and_undated_last(self):
+		from logistika.erp_for_logistics.tests.utils import make_order
+
+		od = self._od(20)
+		self._set_kelish(od, "2026-12-20")
+		self._od(10, order=make_order(kliyent="_T Tannarx Mijoz 2"))
+		self._od(5, xitoy_mashina_nomeri="粤Z00000")  # sanasiz
+		arriving = omborchi.home()["arriving"]
+		mine = [r for r in arriving if r["fura"] == base.PLATE]
+		self.assertEqual(len(mine), 1)
+		self.assertIn("_T Tannarx Mijoz", mine[0]["kliyent"])
+		self.assertIn("_T Tannarx Mijoz 2", mine[0]["kliyent"])
+		plates = [r["fura"] for r in arriving]
+		self.assertLess(plates.index(base.PLATE), plates.index("粤Z00000"))
+
+	def test_home_today_and_kz_keys(self):
+		data = omborchi.home()
+		self.assertEqual(data["today"]["intake"], frappe.db.count("Warehouse Intake", {"docstatus": 1, "sana": frappe.utils.today()}))
+		self.assertEqual(data["today"]["loading"], frappe.db.count("KZ Truck Loading", {"docstatus": 1, "sana": frappe.utils.today()}))
+		self.assertEqual(data["kz"], omborchi.kz_options())
+		self.assertTrue(data["user"])
+
+	# v16'da "Omborchi" workspace'i /desk/omborchi ni egallaydi — telefon sahifasi alohida manzilda.
+	def test_phone_page_route_not_shadowed_by_workspace(self):
+		import json
+
+		from logistika.erp_for_logistics import ombor_kirish
+		from logistika.patches.v1_1 import omborchi_page_kochirish
+
+		self.assertEqual(ombor_kirish.HOME, "/app/omborchi-telefon")
+		page = json.load(open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.json")))
+		self.assertEqual((page["name"], page["page_name"]), ("omborchi-telefon", "omborchi-telefon"))
+		self.assertFalse(frappe.db.exists("Workspace", {"name": ["in", ["omborchi-telefon", "Omborchi Telefon"]]}))
+		js = open(frappe.get_app_path("logistika", "public", "js", "omborchi_mobil.js")).read()
+		self.assertNotIn('set_route("omborchi"', js)
+		self.assertIn('"desktop"', js)  # v16 bosh sahifasi ham telefon sahifasiga o'tkaziladi
+		if not frappe.db.exists("Page", "omborchi"):
+			frappe.get_doc({"doctype": "Page", "page_name": "omborchi", "title": "Ombor", "module": "Erp for logistics", "standard": "No", "roles": [{"role": "Omborchi"}]}).insert()
+		frappe.db.set_value("Page", "omborchi", "standard", "Yes")  # prod'dagidek — developer mode'siz o'chirib bo'lmaydi
+		omborchi_page_kochirish.execute()
+		self.assertFalse(frappe.db.exists("Page", "omborchi"))
+		self.assertFalse(frappe.db.exists("Has Role", {"parenttype": "Page", "parent": "omborchi"}))
+
+	def test_page_home_shows_arriving_kz_today(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
+		home = js[js.index("	home() {"):js.index("	pick_truck() {")]
+		for needle in ("data.arriving", "data.kz", "data.today", "data-refresh", 'data-fura="', 'data-kz="', 'data-new="factory"'):
+			self.assertIn(needle, home)
+
 	def test_save_values_whitelist_only(self):
 		self._od(20)
 		name = omborchi.start_intake(base.PLATE)
@@ -80,7 +144,7 @@ class TestOmborchiApi(base.TestTannarx):
 				omborchi.add_photos("Warehouse Intake", name, omborchi.YUK_RASMI, frappe.as_json([{"url": urls[2]}]))
 
 	def test_page_uploads_many_cargo_photos(self):
-		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi", "omborchi.js")).read()
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
 		self.assertIn("logistika.erp_for_logistics.omborchi.add_photos", js)
 		self.assertIn('class="omb-gallery" accept="image/*" multiple', js)
 

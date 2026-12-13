@@ -2687,3 +2687,8 @@ Container,集装箱
 Model,型号
 Employee Self Service,员工自助服务
 Logistika,物流
+"Salom, {0}",您好，{0}
+Kelayotgan furalar,将到仓库的车辆
+Bugun: tushirildi {0} · ortildi {1},今天：已卸货 {0} · 已装车 {1}
+davom ettirish,继续
+Ortishga tayyor KZ fura yo'q,暂无可装车的哈国货车

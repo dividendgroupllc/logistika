@@ -2704,3 +2704,8 @@ Container,Контейнер
 Model,Модель
 Employee Self Service,Самообслуживание сотрудника
 Logistika,Логистика
+"Salom, {0}","Здравствуйте, {0}"
+Kelayotgan furalar,Прибывающие фуры
+Bugun: tushirildi {0} · ortildi {1},Сегодня: выгружено {0} · погружено {1}
+davom ettirish,продолжить
+Ortishga tayyor KZ fura yo'q,"Нет фур KZ, готовых к погрузке"

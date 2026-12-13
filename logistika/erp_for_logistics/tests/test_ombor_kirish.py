@@ -147,7 +147,7 @@ class TestOmborKirish(FrappeTestCase):
 			self.as_omb(ombor_kirish.begin_passkey)  # tasdiqlanmagan telefon
 		ombor_kirish.approve_passkey(frappe.db.get_value("Omborchi Passkey", {"user": OMB}))
 		result = self.login()
-		self.assertEqual((result["ok"], result["redirect"]), (True, "/app/omborchi"))
+		self.assertEqual((result["ok"], result["redirect"]), (True, "/app/omborchi-telefon"))
 		self.guard("/api/method/frappe.client.get_list")  # endi o'tadi
 		log = frappe.get_last_doc("Omborchi Kirish", filters={"user": OMB, "natija": "Muvaffaqiyatli"})
 		self.assertEqual((round(log.lat, 4), round(log.lng, 4)), (43.2567, 76.9286))
@@ -241,7 +241,7 @@ class TestOmborKirish(FrappeTestCase):
 			self.guard("/api/method/frappe.client.get_list")
 		ombor_kirish.approve_passkey(row.name)
 		result, new_cookie = self.dev_login(token)
-		self.assertEqual((result["ok"], result["redirect"]), (True, "/app/omborchi"))
+		self.assertEqual((result["ok"], result["redirect"]), (True, "/app/omborchi-telefon"))
 		self.assertIsNone(new_cookie)
 		self.guard("/api/method/frappe.client.get_list")  # endi o'tadi
 		log = frappe.get_last_doc("Omborchi Kirish", filters={"user": OMB, "natija": "Muvaffaqiyatli"})

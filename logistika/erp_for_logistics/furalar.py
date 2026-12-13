@@ -94,6 +94,25 @@ def plates(on_road=False, txt=None, order=None, for_warehouse=False):
 	]
 
 
+def arriving_for_warehouse():
+	"""Omborchi telefon bosh sahifasi (2026-12-14): yo'ldagi, omborchiga ko'rinadigan furalar —
+	bitta fura bitta qator (bir nechta mijoz vergul bilan), eng yaqin kelish sanasi birinchi."""
+	rows = frappe.db.sql(
+		f"""select f.xitoy_mashina_nomeri as fura,
+			group_concat(distinct o.kliyent order by o.kliyent separator ', ') as kliyent,
+			min(f.kelish_sanasi) as sana
+		from `tab{CHILD}` f
+		inner join `tabOrder Detail` od on od.name = f.parent
+		left join `tabOrder` o on o.name = od.`order`
+		where f.parenttype = 'Order Detail' and ifnull(f.xitoy_mashina_nomeri, '') != ''
+			and f.omborga_korinsin = 1 and {ON_ROAD}
+		group by f.xitoy_mashina_nomeri
+		order by min(f.kelish_sanasi) is null, min(f.kelish_sanasi), min(od.name)""",
+		as_dict=True,
+	)
+	return [{"fura": r.fura, "kliyent": r.kliyent or "", "sana": r.sana} for r in rows]
+
+
 def find_row(order_detail, plate):
 	name = frappe.db.get_value(CHILD, {"parent": order_detail, "parenttype": "Order Detail", "xitoy_mashina_nomeri": plate})
 	return frappe.get_doc(CHILD, name) if name else None

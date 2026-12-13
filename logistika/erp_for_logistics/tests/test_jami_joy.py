@@ -45,7 +45,7 @@ class TestJamiJoy(FrappeTestCase):
 		f = frappe.get_meta("Warehouse Intake").get_field("paddon_soni")
 		self.assertEqual((f.fieldtype, f.read_only), ("Int", 0))
 		self.assertIn("paddon_soni", omborchi.EDIT["Warehouse Intake"][0])
-		self.assertIn('count: "paddon_soni"', _js("page", "omborchi", "omborchi.js"))
+		self.assertIn('count: "paddon_soni"', _js("page", "omborchi_telefon", "omborchi_telefon.js"))
 
 	def test_kz_loading_total_pieces(self):
 		"""KZ Truck Loading (2026-12-12): pastdagi "Jami"da ortilgan joy (shtuk) yig'indisi — tonna/kub yonida."""

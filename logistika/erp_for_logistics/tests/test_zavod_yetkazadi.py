@@ -81,5 +81,5 @@ class TestZavodYetkazadi(FrappeTestCase):
 		meta = frappe.get_meta("Order")
 		for field in ("xavfli_yuk", "zavod_yetkazadi"):
 			self.assertTrue(meta.get_field(field).allow_on_submit, field)
-		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi", "omborchi.js")).read()
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
 		self.assertIn("start_factory_intake", js)

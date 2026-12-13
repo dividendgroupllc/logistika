@@ -34,12 +34,12 @@ const OMB_STEPS = {
 	],
 };
 
-frappe.pages["omborchi"].on_page_load = function (wrapper) {
+frappe.pages["omborchi-telefon"].on_page_load = function (wrapper) {
 	wrapper.omb = new logistika.ui.OmborchiPage(wrapper);
 };
 
-// /app/omborchi/<doctype>/<name> — shu hujjat (formadagi "📱 Telefon rejimi"dan); aks holda bosh ekran.
-frappe.pages["omborchi"].on_page_show = function (wrapper) {
+// /app/omborchi-telefon/<doctype>/<name> — shu hujjat (formadagi "📱 Telefon rejimi"dan); aks holda bosh ekran.
+frappe.pages["omborchi-telefon"].on_page_show = function (wrapper) {
 	if (!wrapper.omb) return;
 	const [, doctype, name] = frappe.get_route();
 	if (doctype && name && OMB_STEPS[doctype]) {
@@ -67,6 +67,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 	bind() {
 		const on = (sel, fn) => this.$body.on("click", sel, (e) => (e.preventDefault(), fn($(e.currentTarget), e)));
 		on("[data-home]", () => this.home());
+		on("[data-refresh]", () => this.home());
 		on("[data-new]", ($b) => {
 			const kind = $b.data("new");
 			if (kind === "intake") this.pick_truck();
@@ -103,24 +104,36 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 	// ---------- bosh ekran ----------
 	home() {
 		this.doc = null;
-		if (frappe.get_route().length > 1) return frappe.set_route("omborchi"); // on_page_show qayta chaqiradi
+		if (frappe.get_route().length > 1) return frappe.set_route("omborchi-telefon"); // on_page_show qayta chaqiradi
 		this.call("home").then((data) => {
-			const drafts = (data.drafts || [])
-				.map(
-					(d) => `<button class="omb-card" data-doctype="${esc(d.doctype)}" data-open="${esc(d.name)}">
-						<b>${d.doctype === OMB_WI ? "📥" : "🚛"} ${esc(d.title || d.name)}</b><small>${esc(d.name)} · ${esc(frappe.datetime.str_to_user(d.sana || ""))}</small></button>`
-				)
+			// 2026-12-14: telefon bosh sahifasi — kelayotgan furalar, KZ ortish, bugun qilinganlar.
+			const card = (attrs, title, sub, badge) =>
+				`<button class="omb-card" ${attrs}><b>${title}${badge ? ` <span class="omb-badge">${badge}</span>` : ""}</b>${sub ? `<small>${sub}</small>` : ""}</button>`;
+			const date = (d) => (d ? esc(frappe.datetime.str_to_user(d)) : "");
+			const arriving = (data.arriving || [])
+				.map((r) => card(`data-fura="${esc(r.fura)}"`, `🚚 ${esc(r.fura)}`, [esc(r.kliyent), date(r.sana)].filter(Boolean).join(" · "), r.draft ? __("davom ettirish") : ""))
 				.join("");
+			const kz = (data.kz || []).map((t) => card(`data-kz="${esc(t.kz_truck)}"`, `🚛 ${esc(t.kz_truck)}`, esc(t.client || t.order || ""))).join("");
+			const drafts = (data.drafts || [])
+				.map((d) => card(`data-doctype="${esc(d.doctype)}" data-open="${esc(d.name)}"`, `${d.doctype === OMB_WI ? "📥" : "🚛"} ${esc(d.title || d.name)}`, `${esc(d.name)} · ${date(d.sana)}`))
+				.join("");
+			const dosmotr = (data.dosmotr || [])
+				.map((d) => card(`data-dosmotr="${esc(d.name)}" data-title="${esc(d.title)}"`, `🛃 ${esc(d.title)}`, `${esc(d.name)} · ${__("bosing: \"Dosmotrga tushdi\"")}`))
+				.join("");
+			const today = data.today || {};
 			this.$body.html(`
-				<div class="omb-big">
-					<button class="omb-btn" data-new="intake">📥 ${__("Yuk tushirish")}<small>${__("Xitoy fura")}</small></button>
-					<button class="omb-btn" data-new="loading">🚛 ${__("KZ furaga ortish")}</button>
-					<button class="omb-btn" data-new="factory">🏭 ${__("Zavod olib kelgan yuk")}<small>${__("Order Detail'siz")}</small></button>
+				<div class="omb-top">
+					<div><b>${__("Salom, {0}", [esc(data.user || "")])}</b><small>${esc(moment().format("dddd, DD.MM.YYYY"))}</small></div>
+					<button class="btn btn-default btn-sm" data-refresh title="${__("Yangilash")}">🔄</button>
 				</div>
+				<h4 class="omb-h">📥 ${__("Kelayotgan furalar")} (${(data.arriving || []).length})</h4>
+				${arriving || `<div class="omb-empty">${__("Yo'ldagi fura yo'q")}</div>`}
+				<h4 class="omb-h">🚛 ${__("KZ furaga ortish")} (${(data.kz || []).length})</h4>
+				${kz || `<div class="omb-empty">${__("Ortishga tayyor KZ fura yo'q")}</div>`}
 				${drafts ? `<h4 class="omb-h">${__("Davom etayotganlar")}</h4>${drafts}` : ""}
-				${(data.dosmotr || []).length ? `<h4 class="omb-h">🛃 ${__("Ortilgan — dosmotr kutilmoqda")}</h4>${data.dosmotr
-					.map((d) => `<button class="omb-card" data-dosmotr="${esc(d.name)}" data-title="${esc(d.title)}"><b>🛃 ${esc(d.title)}</b><small>${esc(d.name)} · ${__("bosing: \"Dosmotrga tushdi\"")}</small></button>`)
-					.join("")}` : ""}`);
+				${dosmotr ? `<h4 class="omb-h">🛃 ${__("Ortilgan — dosmotr kutilmoqda")}</h4>${dosmotr}` : ""}
+				<div class="omb-today">${__("Bugun: tushirildi {0} · ortildi {1}", [cint(today.intake), cint(today.loading)])}</div>
+				<button class="omb-btn omb-btn-sm" data-new="factory">🏭 ${__("Zavod olib kelgan yuk")}<small>${__("Order Detail'siz")}</small></button>`);
 		});
 	}
 

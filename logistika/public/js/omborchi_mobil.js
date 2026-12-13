@@ -1,5 +1,5 @@
 // Omborchi — telefonda (2026-11-29): faqat Omborchi roli bor foydalanuvchi bosh sahifaga kirsa —
-// /app/omborchi. Ro'yxat va formalar o'zgarishsiz ochiladi; telefonda qoralama formada va
+// /app/omborchi-telefon (2026-12-14: v16'da "Omborchi" workspace /desk/omborchi ni egallaydi). Ro'yxat va formalar o'zgarishsiz ochiladi; telefonda qoralama formada va
 // ro'yxatda "📱 Telefon rejimi" tugmasi (telefon sahifasida davom ettirish).
 frappe.provide("logistika.omborchi");
 
@@ -16,8 +16,9 @@ logistika.omborchi.phone = function () {
 $(document).on("page-change", function () {
 	if (!frappe.session || frappe.session.user === "Guest" || !logistika.omborchi.only()) return;
 	const [view, doctype] = frappe.get_route() || [];
-	if (!view || view === "Workspaces" || (view === "workspace" && !doctype)) {
-		frappe.set_route("omborchi");
+	// v15: bosh sahifa [] / ["Workspaces", …]; v16: ilovalar plitkalari ["desktop"], workspace ["Workspaces", …].
+	if (!view || view === "desktop" || view === "Workspaces" || (view === "workspace" && !doctype)) {
+		frappe.set_route("omborchi-telefon");
 		return;
 	}
 });
@@ -28,7 +29,7 @@ logistika.omborchi.DOCTYPES.forEach((doctype) =>
 		refresh(frm) {
 			if (!logistika.omborchi.phone() || frm.doc.docstatus !== 0) return;
 			frm.add_custom_button(__("📱 Telefon rejimi"), () =>
-				frm.is_new() ? frappe.set_route("omborchi") : frappe.set_route("omborchi", frm.doctype, frm.doc.name)
+				frm.is_new() ? frappe.set_route("omborchi-telefon") : frappe.set_route("omborchi-telefon", frm.doctype, frm.doc.name)
 			).addClass("btn-primary");
 		},
 	})
@@ -40,6 +41,6 @@ logistika.omborchi.DOCTYPES.forEach((doctype) => {
 	const previous = frappe.listview_settings[doctype].onload;
 	frappe.listview_settings[doctype].onload = function (listview) {
 		previous && previous(listview);
-		if (logistika.omborchi.phone()) listview.page.add_inner_button(__("📱 Telefon rejimi"), () => frappe.set_route("omborchi"));
+		if (logistika.omborchi.phone()) listview.page.add_inner_button(__("📱 Telefon rejimi"), () => frappe.set_route("omborchi-telefon"));
 	};
 });

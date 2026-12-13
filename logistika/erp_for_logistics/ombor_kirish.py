@@ -30,7 +30,7 @@ from logistika.erp_for_logistics import passkey
 
 STATE_TTL = 7 * 24 * 3600
 PAGE = "/ombor-kirish"
-HOME = "/app/omborchi"
+HOME = "/app/omborchi-telefon"
 LOG = "Omborchi Kirish"
 MAX_SELFIE = 3 * 1024 * 1024
 OPEN_PREFIXES = ("/assets/", "/files/", "/api/method/logistika.erp_for_logistics.ombor_kirish.")
