@@ -2910,3 +2910,33 @@ sana yo'q,нет даты
 {n} ta mijoz javob kutmoqda,{n} клиентов ждут ответа
 {n} ta qabul hujjati tugallanmagan,{n} документов приёмки не завершены
 🏭 Zavod olib kelgan yuk,"🏭 Груз, привезённый заводом"
+Bosqichlar bo'yicha qisqa ko'rsatkichlar,Краткие показатели по этапам
+Har Order bitta qatorda,Каждый заказ в одну строку
+Ixcham,Компактно
+KZ Transit'ni yopish,Закрыть KZ Transit
+KZ fura biriktirish (Truck Dispatch),Назначить KZ фуру (Truck Dispatch)
+"KZ fura {0} yetib bordi, lekin KZ Transit yopilmagan","KZ фура {0} прибыла, но KZ Transit не закрыт"
+"KZ fura {0} yo'lda, 24 soatdan beri na GPS signali, na qo'lda kiritilgan joy bor","KZ фура {0} в пути: 24 часа нет ни GPS-сигнала, ни введённого вручную местоположения"
+KZ yo'lga chiqishi (KZ Transit),Отправка KZ фуры (KZ Transit)
+Keyingi qadam,Следующий шаг
+Keyingi qadam · mas'ul,Следующий шаг · ответственный
+Kunlik joyni yozish,Записать местоположение за день
+LD: ED va CMR,LD: ED и CMR
+LD: invoice kutilyapti,LD: ожидается инвойс
+LD: peregruz danniy,LD: данные перегруза
+LD: tranzit rasmiylashtiruv,LD: транзитное оформление
+Mas'ul,Ответственный
+Mijozga yetkazish sanasi kiritilmagan,Не указана дата доставки клиенту
+Muammoli va kechikkanlar tepada,Проблемные и просроченные вверху
+Necha kun,Сколько дней
+Omborga qabul (Warehouse Intake),Приёмка на склад (Warehouse Intake)
+Omborga yetib kelishi,Прибытие на склад
+Ortildi — chiqish kutmoqda,Погружено — ожидает отправки
+"Ortilganiga {0} kun bo'ldi, LD hali «Peregruz qilinyapti»","Погружено {0} дн. назад, LD всё ещё «Перегруз»"
+Oxirgi joyi,Последнее местоположение
+Saralash,Сортировка
+Shoshilinch,Срочные
+Yangilari,Новые
+Zavoddan chiqishi,Выезд с завода
+o'rtacha {0} kun,в среднем {0} дн.
+{0} ta kech,{0} просрочено

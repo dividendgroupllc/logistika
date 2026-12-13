@@ -30,6 +30,7 @@ const YK_STAGES = {
 	zavodda: __("Zavodda"),
 	xitoy_yolda: __("Xitoyda yo'lda"),
 	omborda: __("Omborda"),
+	ortildi: __("Ortildi — chiqish kutmoqda"),
 	kz_yolda: __("KZ yo'lda"),
 	yetkazildi: __("Yetkazildi"),
 };
@@ -37,14 +38,19 @@ const YK_STAGES = {
 class YuklarKuzatuvi {
 	constructor(page) {
 		this.page = page;
-		this.state = { q: "", client: "", orders: [], stage: "", delivered: true, view: "table" };
+		// 2026-12-14: ixcham rejim va saralash — shu kompyuterda eslab qolinadi.
+		this.state = {
+			q: "", client: "", orders: [], stage: "", delivered: true, view: "table",
+			compact: localStorage.getItem("ykz_compact") === "1",
+			sort: localStorage.getItem("ykz_sort") === "shoshilinch" ? "shoshilinch" : "yangi",
+		};
 		this.rows = [];
 		// 2026-12-11: Order bir marta, ichma-ich ochiladi — ochiqlari va yuklangan hujjatlari.
 		this.open = new Set();
 		this.docs = {};
 		page.set_primary_action(__("Yangilash"), () => this.load(), "refresh");
 		page.add_button(__("Excel'ga yuklab olish"), () => this.export());
-		this.$root = $(`<div class="bsh ykz"></div>`).appendTo(page.main);
+		this.$root = $(`<div class="bsh ykz ${this.state.compact ? "ykz-compact" : ""}"></div>`).appendTo(page.main);
 		this.$root.html(`
 			<div class="bsh-row ykz-bar">
 				<input type="search" class="form-control ykz-q" placeholder="${__("Order, mijoz, fura yoki mahsulot bo'yicha qidirish")}" aria-label="${__("Qidirish")}">
@@ -56,9 +62,15 @@ class YuklarKuzatuvi {
 				</div>
 			</div>
 			<div class="ykz-tableview">
+				<div class="ykz-kpi" aria-label="${__("Bosqichlar bo'yicha qisqa ko'rsatkichlar")}"></div>
 				<div class="ykz-stagebar">
 					<div class="bsh-chips ykz-stages"></div>
 					<div class="ykz-expand">
+						<div class="bsh-chips ykz-sort" role="group" aria-label="${__("Saralash")}">
+							<button type="button" data-sort="yangi">${__("Yangilari")}</button>
+							<button type="button" data-sort="shoshilinch" title="${__("Muammoli va kechikkanlar tepada")}">${__("Shoshilinch")}</button>
+						</div>
+						<button type="button" class="btn btn-xs btn-default ykz-compact-btn" data-compact="1" title="${__("Har Order bitta qatorda")}">☰ ${__("Ixcham")}</button>
 						<button type="button" class="btn btn-xs btn-default" data-expand="1">▼ ${__("Hammasini ochish")}</button>
 						<button type="button" class="btn btn-xs btn-default" data-expand="0">▶ ${__("Hammasini yopish")}</button>
 					</div>
@@ -131,6 +143,17 @@ class YuklarKuzatuvi {
 		this.$root.on("change", ".ykz-delivered", (e) => {
 			this.state.delivered = e.target.checked;
 			this.load();
+		});
+		this.$root.on("click", ".ykz-sort [data-sort]", (e) => {
+			this.state.sort = $(e.currentTarget).data("sort");
+			localStorage.setItem("ykz_sort", this.state.sort);
+			this.render();
+		});
+		this.$root.on("click", "[data-compact]", () => {
+			this.state.compact = !this.state.compact;
+			localStorage.setItem("ykz_compact", this.state.compact ? "1" : "0");
+			this.$root.toggleClass("ykz-compact", this.state.compact);
+			this.render();
 		});
 		this.$root.on("click", ".ykz-stages button", (e) => {
 			this.state.stage = $(e.currentTarget).data("stage") || "";
@@ -265,6 +288,24 @@ class YuklarKuzatuvi {
 			if (!by[r.order]) out.push((by[r.order] = { order: r.order, rows: [] }));
 			by[r.order].rows.push(r);
 		});
+		// "Shoshilinch" (2026-12-14): muammoli, keyin kechikkan, keyin eng uzoq turgan Order'lar tepada.
+		if (this.state.sort === "shoshilinch") {
+			const score = (g) => {
+				const active = g.rows.filter((r) => r.bosqich !== "yetkazildi");
+				return [
+					active.length ? 0 : 1,
+					active.some((r) => (r.muammolar || []).length) ? 0 : 1,
+					active.some((r) => (r.kun && r.kun.kech) || r.eta.kech) ? 0 : 1,
+					-Math.max(0, ...active.map((r) => (r.kun ? r.kun.soni : 0))),
+				];
+			};
+			const cmp = (a, b) => {
+				const x = score(a), y = score(b);
+				for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i];
+				return 0;
+			};
+			return out.map((g, i) => [g, i]).sort((a, b) => cmp(a[0], b[0]) || a[1] - b[1]).map((p) => p[0]);
+		}
 		return out;
 	}
 
@@ -290,6 +331,25 @@ class YuklarKuzatuvi {
 			return n ? ` <span class="ykz-alarm" title="${esc(label)}: ${n}">${n}</span>` : "";
 		};
 		const stages = Object.keys(YK_STAGES).filter((s) => s !== "yetkazildi" || this.state.delivered);
+		this.$root.find(".ykz-sort [data-sort]").each((_i, b) => $(b).toggleClass("on", $(b).data("sort") === this.state.sort));
+		this.$root.find(".ykz-compact-btn").toggleClass("btn-primary", this.state.compact).toggleClass("btn-default", !this.state.compact);
+		// Qisqa ko'rsatkichlar (2026-12-14): har bosqichda nechta fura, necha tonna, o'rtacha necha kun.
+		this.$root.find(".ykz-kpi").html(
+			stages
+				.filter((s) => s !== "yetkazildi")
+				.map((s) => {
+					const list = base.filter((r) => r.bosqich === s);
+					const days = list.filter((r) => r.kun).map((r) => r.kun.soni);
+					const avg = days.length ? Math.round(days.reduce((a, b) => a + b, 0) / days.length) : null;
+					const late = list.filter((r) => r.kun && r.kun.kech).length;
+					return `<div class="ykz-kpi-card">
+						<div class="ykz-kpi-title">${YK_STAGES[s]}</div>
+						<div class="ykz-kpi-num">${__("{0} fura", [list.length])} · ${fmt_num(list.reduce((a, r) => a + flt(r.tonna), 0))} t</div>
+						<small>${avg == null ? "—" : __("o'rtacha {0} kun", [avg])}${late ? ` · <span class="bsh-red">${__("{0} ta kech", [late])}</span>` : ""}</small>
+					</div>`;
+				})
+				.join("")
+		);
 		this.$root.find(".ykz-stages").html(
 			[`<button type="button" data-stage="" class="${this.state.stage ? "" : "on"}">${__("Hammasi")} · ${orders_in("")}</button>`]
 				.concat(
@@ -319,6 +379,8 @@ class YuklarKuzatuvi {
 			<table class="ykz-orders-table">
 				<thead><tr>
 					<th>${__("Order")}</th>
+					<th>${__("Keyingi qadam · mas'ul")}</th>
+					<th>${__("Necha kun")}</th>
 					<th>${__("Hali yo'lga chiqmadi")}</th>
 					<th>${__("Yo'lda")}</th>
 					<th>${__("Omborda qabul")}</th>
@@ -327,7 +389,7 @@ class YuklarKuzatuvi {
 					<th>${__("Ortildi")}</th>
 					<th>${__("LD")}</th>
 					<th>${__("Yo'lga chiqdi")}</th>
-					<th>${__("Oxirgi slijeniya")}</th>
+					<th>${__("Oxirgi joyi")}</th>
 					<th>${__("Qayerga")}</th>
 					<th>${__("Qachon")}</th>
 				</tr></thead>
@@ -369,13 +431,15 @@ class YuklarKuzatuvi {
 					${flags_html(first.belgilar)}${info}
 					<small>${fmt_num(tonna)} t · ${fmt_num(kub)} m³ · ${all_fakt ? __("fakt (pekin list)") : __("taxminiy")}</small>
 					${alarms.length ? `<div class="ykz-alarms">${alarms.join(" ")}</div>` : ""}</td>
+				<td class="ykz-next">${next_cell(rows)}</td>
+				<td class="ykz-days">${days_cell(rows)}</td>
 				${head_cells(rows)}
 				<td>${first.manzil ? esc(first.manzil) : `<span class="ykz-muted">—</span>`}</td>
 				<td>${eta_html}</td>
 			</tr>`;
 		if (!open) return head;
 		return `${head}
-			<tr class="ykz-inner ${color}"><td colspan="12">
+			<tr class="ykz-inner ${color}"><td colspan="14">
 				<div class="ykz-inner-wrap">
 					<div class="ykz-inner-title">🚚 ${__("Xitoy furalar")} · ${rows.length}</div>
 					<table class="ykz-trucks">
@@ -435,7 +499,7 @@ class YuklarKuzatuvi {
 				const head =
 					i === 0
 						? `
-					<td${span}>${doc_link("Order Detail", r.order_detail, esc(r.plate || "—"))}<small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small>${muammo_list(r)}</td>
+					<td${span}>${doc_link("Order Detail", r.order_detail, esc(r.plate || "—"))}<small>${esc(r.order_detail)}</small><small>${YK_STAGES[r.bosqich]}</small>${r.keyingi ? `<small class="ykz-next-small">➡ ${esc(r.keyingi.qadam)} · ${esc(r.keyingi.masul)}</small>` : ""}${r.kun ? `<small class="${r.kun.kech ? "bsh-red" : ""}">⏱ ${__("{0} kun", [r.kun.soni])}</small>` : ""}${muammo_list(r)}</td>
 					<td${span}>${where(r.qayerda)}</td>
 					<td${span}>${r.ombor ? `<span class="bsh-pill">${esc(r.ombor)}</span>` : `<span class="ykz-muted">—</span>`}</td>
 					<td${span}>${r.pekin_yoq ? `<span class="ykz-nopekin-tag">⚠ ${__("pekin list yo'q")}</span>` : cargo(r.yuk)}${(r.zavodlar || []).length ? `<small>🏭 ${esc(r.zavodlar.join(", "))}</small>` : ""}</td>
@@ -466,7 +530,8 @@ class YuklarKuzatuvi {
 			[__("Order"), __("Mijoz"), __("Xitoy fura"), __("Bosqich"), __("Qayerda"), __("Boradigan ombor"), __("Yuk"), __("Tonna"), __("Kub"),
 				__("KZ fura"), __("Omborga kirishi"), __("Ichki deklaratsiya"), __("ED (Xitoy eksport)"), __("Tashqi hujjat"),
 				__("KZ yo'lga chiqdi"), __("KZ oxirgi joyi"), __("Yetib borish"), __("Necha kun kech"), __("Yetkazish manzili"),
-				__("Zavod"), __("Yuk qayerdan yuklanadi"), __("Belgilar")],
+				__("Zavod"), __("Yuk qayerdan yuklanadi"), __("Belgilar"),
+				__("Muammolar"), __("Keyingi qadam"), __("Mas'ul"), __("Necha kun")],
 		];
 		rows.forEach((r) => {
 			(r.kz.length ? r.kz : [{}]).forEach((k) => {
@@ -477,6 +542,8 @@ class YuklarKuzatuvi {
 					k.chiqdi || "", k.joy || "", r.eta.sana ? `${r.eta.sana}${r.eta.fakt ? "" : " (" + __("reja") + ")"}` : "",
 					r.eta.kech_kun || "", r.manzil || "",
 					(r.zavodlar || []).join(", "), r.yuklash_joyi || "", (r.belgilar || []).map((b) => YK_FLAGS[b][1]).join(", "),
+					(r.muammolar || []).map((m) => m.matn).join("; "), r.keyingi ? r.keyingi.qadam : "", r.keyingi ? r.keyingi.masul : "",
+					r.kun ? r.kun.soni : "",
 				]);
 			});
 		});
@@ -568,6 +635,31 @@ function head_cells(rows) {
 				}<small>${k.joy_sana ? date(k.joy_sana) + " · " : ""}${esc(k.truck)}</small>${gps_badge(k)}</div>`
 		);
 	return [zavodda, yolda, ombor, reja, kirish, ortildi, ld, chiqdi, joy].map(td).join("");
+}
+
+// Keyingi qadam · mas'ul va necha kun (2026-12-14): Order qatorida — yetkazilmagan yuklarning takrorsiz qadamlari va
+// eng uzoq turgani (me'yordan oshsa qizil).
+function next_cell(rows) {
+	const seen = new Set();
+	const steps = rows
+		.filter((r) => r.keyingi)
+		.map((r) => r.keyingi)
+		.filter((k) => {
+			const key = `${k.qadam}|${k.masul}`;
+			if (seen.has(key)) return false;
+			seen.add(key);
+			return true;
+		});
+	return steps.length
+		? steps.map((k) => `<div class="ykz-step">➡ ${esc(k.qadam)}<small>👤 ${esc(k.masul)}</small></div>`).join("")
+		: `<span class="ykz-muted">—</span>`;
+}
+
+function days_cell(rows) {
+	const list = rows.filter((r) => r.kun);
+	if (!list.length) return `<span class="ykz-muted">—</span>`;
+	const top = list.reduce((a, r) => (r.kun.kech && !a.kun.kech) || (r.kun.kech === a.kun.kech && r.kun.soni > a.kun.soni) ? r : a);
+	return `<span class="ykz-daybadge ${top.kun.kech ? "late" : ""}">${__("{0} kun", [top.kun.soni])}</span><small>${YK_STAGES[top.bosqich]}</small>`;
 }
 
 // Muammolar (2026-12-12): jarayonda tashlab ketilgan qadam — Order qatorida soni, Xitoy fura qatorida ro'yxati (qizil).

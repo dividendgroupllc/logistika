@@ -121,7 +121,7 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 .ykz-bar .ykz-orders .control-label { display: none; }
 .ykz-check { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; min-height: 34px; }
 .ykz-table { padding: 0; max-height: calc(100vh - 260px); overflow: auto; }
-.ykz-table table { min-width: 1500px; }
+.ykz-table table { min-width: 1700px; }
 .ykz-table th { position: sticky; top: 0; z-index: 2; background: var(--card-bg); white-space: nowrap; box-shadow: inset 0 -1px 0 var(--border-color); }
 .ykz-table td { vertical-align: top; padding: 8px 12px; }
 .ykz-table th { padding: 10px 12px; }
@@ -336,3 +336,32 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 /* Yuklar kuzatuvi — Order qatori bosqich ustunlari (2026-12-12) */
 .ykz-orders-table td.ykz-stage { min-width: 110px; vertical-align: top; }
 .ykz-orders-table td.ykz-stage > div + div { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border-color); }
+
+/* Yuklar kuzatuvi (2026-12-14): keyingi qadam, necha kun, ko'rsatkichlar, ixcham rejim, "Qachon" o'ngda qotadi */
+.ykz-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ykz-kpi-card { border: 1px solid var(--border-color); border-radius: 8px; padding: 8px 12px; background: var(--card-bg); }
+.ykz-kpi-title { font-size: 12px; color: var(--text-muted); }
+.ykz-kpi-num { font-weight: 600; font-size: 15px; }
+.ykz-kpi-card small { display: block; color: var(--text-muted); font-size: 12px; }
+.ykz-sort { display: inline-flex; margin-right: 6px; }
+.ykz-next { min-width: 200px; }
+.ykz-step + .ykz-step { margin-top: 4px; }
+.ykz-daybadge { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--subtle-fg); font-weight: 600; white-space: nowrap; }
+.ykz-daybadge.late { background: var(--red-100); color: var(--red-700); }
+.ykz-orders-table > thead > tr > th:last-child,
+.ykz-orders-table > tbody > tr.ykz-order > td:last-child { position: sticky; right: 0; background: var(--card-bg); box-shadow: inset 1px 0 0 var(--border-color); }
+.ykz-orders-table > thead > tr > th:last-child { z-index: 3; }
+.ykz-compact .ykz-order > td { padding-top: 4px; padding-bottom: 4px; white-space: nowrap; }
+.ykz-compact .ykz-order td small,
+.ykz-compact .ykz-order .ykz-flags,
+.ykz-compact .ykz-order .ykz-alarms .ykz-nopekin-tag,
+.ykz-compact .ykz-order .ykz-alarms .ykz-gps-off,
+.ykz-compact .ykz-order .ykz-alarms .ykz-scale { display: none; }
+.ykz-compact .ykz-order .ykz-alarms { display: inline; margin-left: 6px; }
+.ykz-compact .ykz-order .ykz-stage > div:nth-child(n+2),
+.ykz-compact .ykz-order .ykz-next > .ykz-step:nth-child(n+2) { display: none; }
+.ykz-compact .ykz-order .ykz-stage > div,
+.ykz-compact .ykz-order .ykz-next > .ykz-step { overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+@media (max-width: 767px) { .ykz-orders-table > thead > tr > th:last-child, .ykz-orders-table > tbody > tr.ykz-order > td:last-child { position: static; } }
+.ykz-compact .ykz-order .ykz-step small { display: inline; margin-left: 6px; }
+.ykz-compact .ykz-order .ykz-next > .ykz-step { max-width: 340px; }

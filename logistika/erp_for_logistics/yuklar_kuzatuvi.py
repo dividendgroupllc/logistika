@@ -13,13 +13,13 @@ from collections import defaultdict
 
 import frappe
 from frappe import _
-from frappe.utils import flt, get_fullname, getdate, today
+from frappe.utils import add_days, flt, get_fullname, getdate, today
 
 from logistika.erp_for_logistics import ld_order, traccar_client
 from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import kz_trucks_for_plate
 from logistika.mini_app import xarita
 
-BOSQICHLAR = ("zavodda", "xitoy_yolda", "omborda", "kz_yolda", "yetkazildi")
+BOSQICHLAR = ("zavodda", "xitoy_yolda", "omborda", "ortildi", "kz_yolda", "yetkazildi")
 # Order belgilari — sahifada Order yonida ko'rinib turadi (2026-12-11).
 BELGILAR = ("xavfli_yuk", "zavod_yetkazadi", "sborniy_zakaz")
 
@@ -105,18 +105,22 @@ def rows(include_delivered=1):
 	loaded = defaultdict(list)
 	# Qaysi hujjat bilan ortildi (2026-12-11, sahifadan ochish uchun): {(Order Detail, Xitoy fura, KZ fura): [{doctype, name}]}.
 	loaded_by = defaultdict(list)
+	loaded_on = {}
 	for r in frappe.db.sql(
-		"""select 'KZ Truck Loading' as dt, l.name, li.`order` as od, li.china_truck, l.kz_truck from `tabKZ Load Item` li
+		"""select 'KZ Truck Loading' as dt, l.name, li.`order` as od, li.china_truck, l.kz_truck, l.sana from `tabKZ Load Item` li
 		inner join `tabKZ Truck Loading` l on l.name = li.parent
 		where l.docstatus = 1 and li.`order` in %(ods)s
 		union
-		select 'Peregruz' as dt, p.name, pi.`order` as od, pi.china_truck, p.kz_truck from `tabPeregruz Item` pi
+		select 'Peregruz' as dt, p.name, pi.`order` as od, pi.china_truck, p.kz_truck, p.sana from `tabPeregruz Item` pi
 		inner join `tabPeregruz` p on p.name = pi.parent
 		where p.docstatus = 1 and pi.`order` in %(ods)s and pi.fakt_transload > 0
 		order by name""",
 		{"ods": tuple(od_names)},
 		as_dict=True,
 	):
+		# Necha kundan beri ortilgan (2026-12-14) — eng birinchi ortish sanasi.
+		if r.sana and (not loaded_on.get((r.od, r.china_truck)) or getdate(r.sana) < loaded_on[(r.od, r.china_truck)]):
+			loaded_on[(r.od, r.china_truck)] = getdate(r.sana)
 		if r.kz_truck and r.kz_truck not in loaded[(r.od, r.china_truck)]:
 			loaded[(r.od, r.china_truck)].append(r.kz_truck)
 		ref = {"doctype": r.dt, "name": r.name}
@@ -234,6 +238,7 @@ def rows(include_delivered=1):
 	telegram_clients = _telegram_clients({o.kliyent for o in orders.values() if o.kliyent})
 	on_road = [t for t in transits.values() if t.holati == "Yo'lda" and not t.fakt_yetib_borgan]
 	fixes = _last_fixes() if on_road else None
+	settings = frappe.get_single("Logistika Settings")
 	out = []
 	for t in trucks:
 		d = od_of[t.parent]
@@ -291,7 +296,10 @@ def rows(include_delivered=1):
 		)
 		row["telegram"] = row["client"] in telegram_clients
 		row["rejalar"] = plans.get((d.name, plate), [])
-		row["muammolar"] = _muammolar(row, t, (d.name, plate) in intake)
+		qabul_bor = (d.name, plate) in intake
+		row["kun"] = _kun(row, t, loaded_on.get((d.name, plate)))
+		row["muammolar"] = _muammolar(row, t, qabul_bor)
+		row["keyingi"] = _keyingi(row, qabul_bor, settings)
 		if row["bosqich"] == "yetkazildi" and not int(include_delivered or 0):
 			continue
 		out.append(row)
@@ -335,11 +343,108 @@ def _muammolar(row, t, qabul_bor):
 			add("ld_yoq", _("KZ fura {0} yo'lga chiqqan, lekin LD yo'q").format(k["truck"]))
 		if not k["xeh"] and not k["xeh_mijozda"]:
 			add("xeh_yoq", _("KZ fura {0} yo'lga chiqqan, lekin Xitoy eksport paketi yo'q").format(k["truck"]))
+	# 2026-12-14 (rahbar takliflari)
+	kecha = add_days(getdate(today()), -1)
+	for k in kz:
+		if _yetib_bordi(k):
+			add("yetib_bordi", _("KZ fura {0} yetib bordi, lekin KZ Transit yopilmagan").format(k["truck"]))
+		if (k.get("holati") == "Yo'lda" and not k.get("fakt") and k.get("gps") != "online" and k.get("chiqdi") and getdate(k["chiqdi"]) <= kecha
+				and (not k.get("joy_sana") or getdate(k["joy_sana"]) < kecha)):
+			add("joy_yoq", _("KZ fura {0} yo'lda, 24 soatdan beri na GPS signali, na qo'lda kiritilgan joy bor").format(k["truck"]))
+	if row["bosqich"] != "yetkazildi" and not row["eta"]["reja"]:
+		add("sana_yoq", _("Mijozga yetkazish sanasi kiritilmagan"))
+	kun = row.get("kun") or {}
+	if row["bosqich"] == "ortildi" and kun.get("soni", 0) > ORTILDI_MEYOR and any(k["ld"] == LD_PEREGRUZ for k in kz if not k["reja"]):
+		add("peregruz_kech", _("Ortilganiga {0} kun bo'ldi, LD hali «Peregruz qilinyapti»").format(kun["soni"]))
 	if row["gps_offline"]:
 		add("gps", _("KZ fura yo'lda, GPS signali yo'q"))
 	if row["tarozi_muammo"]:
 		add("tarozi", _("Tarozi va hisob farqi 10% dan ko'p"))
 	return out
+
+
+# ---------------------------------------------------------------- Keyingi qadam, necha kun (2026-12-14) ----
+# Rahbar jadvalga qarab kim ushlab turganini ko'radi: har qatorda hozir to'xtab turgan qadam va mas'uli; shu bosqichda
+# necha kundan beri turgani, me'yordan oshsa qizil.
+OMBOR_MEYOR = 5  # kun: omborda, KZ furaga ortilmagan
+ORTILDI_MEYOR = 3  # kun: ortilgan, yo'lga chiqmagan
+LD_PEREGRUZ, LD_INVOICE, LD_ED_CMR = "Peregruz qilinyapti", "Mijozdan invoice va pekin list kutilyapti", "ED va CMR qilinyapti"
+LD_YETISHMAYDI, LD_BROKERDA = "Hujjat yetishmaydi", "Tranzitniy oformleniya qilinyapti"
+XIL, ILB, TLB, OMBORCHI = "Xitoy Ichki Logistikasi", "Ichki logistika bo'limi", "Tashqi logistika bo'limi", "Omborchi"
+
+
+def _yetib_bordi(k):
+	return bool((k.get("joy") or "").startswith("Yetib bordi") and not k.get("fakt") and k.get("holati") != "Yakunlangan")
+
+
+def _kun(row, t, ortildi_sana):
+	bosqich, bugun = row["bosqich"], getdate(today())
+	kech = False
+	if bosqich == "xitoy_yolda":
+		start = t.fakt_chiqish_sanasi
+		kech = bool(t.kelish_sanasi and getdate(t.kelish_sanasi) < bugun)
+	elif bosqich == "omborda":
+		start = t.fakt_kelish_sanasi or row["qayerda"].get("sana")
+	elif bosqich == "ortildi":
+		start = ortildi_sana or t.fakt_kelish_sanasi
+	elif bosqich == "kz_yolda":
+		chiqdi = [getdate(k["chiqdi"]) for k in row["kz"] if not k["reja"] and k.get("chiqdi")]
+		start = min(chiqdi) if chiqdi else None
+		kech = row["eta"]["kech"]
+	else:
+		return None
+	if not start:
+		return None
+	soni = max((bugun - getdate(start)).days, 0)
+	if bosqich == "omborda":
+		kech = soni > OMBOR_MEYOR
+	elif bosqich == "ortildi":
+		kech = soni > ORTILDI_MEYOR
+	return {"soni": soni, "kech": kech}
+
+
+def _keyingi(row, qabul_bor, settings):
+	from logistika.erp_for_logistics.doctype.logistic_documentation.logistic_documentation import STEPS, step_users
+
+	def rol(qadam, role):
+		return {"qadam": _(qadam), "masul": _(role)}
+
+	def ld_step(qadam, key):
+		users = [u for u in step_users(key, settings) if u]
+		return {"qadam": _(qadam), "masul": ", ".join(get_fullname(u) for u in users) if users else _(STEPS[key][1])}
+
+	bosqich = row["bosqich"]
+	if bosqich == "yetkazildi":
+		return None
+	if bosqich == "zavodda":
+		return rol("Zavoddan chiqishi", XIL)
+	if bosqich == "xitoy_yolda":
+		return rol("Omborga yetib kelishi", XIL) if row["yuk"] else rol("Pekin list yuklash", ILB)
+	if bosqich == "omborda":
+		if not qabul_bor:
+			return rol("Omborga qabul (Warehouse Intake)", OMBORCHI)
+		if not row.get("rejalar"):
+			return rol("KZ ortish rejasi", ILB)
+		if not row["kz"]:
+			return rol("KZ fura biriktirish (Truck Dispatch)", TLB)
+		return rol("KZ furaga ortish", OMBORCHI)
+	if bosqich == "ortildi":
+		k = next((k for k in row["kz"] if not k["reja"] and not _ketdi(k)), None) or row["kz"][0]
+		if not k["xeh"] and not k["xeh_mijozda"]:
+			return rol("Xitoy eksport paketi", ILB)
+		if not k["ed_mijozda"]:
+			if k["ld"] in (None, "", LD_PEREGRUZ):
+				return ld_step("LD: peregruz danniy", "peregruz")
+			if k["ld"] == LD_INVOICE:
+				return ld_step("LD: invoice kutilyapti", "peregruz")
+			if k["ld"] in (LD_ED_CMR, LD_YETISHMAYDI):
+				return ld_step("LD: ED va CMR", "ed_cmr")
+			if k["ld"] == LD_BROKERDA:
+				return ld_step("LD: tranzit rasmiylashtiruv", "broker")
+		return rol("KZ yo'lga chiqishi (KZ Transit)", TLB)
+	if any(_yetib_bordi(k) for k in row["kz"]):
+		return rol("KZ Transit'ni yopish", TLB)
+	return rol("Kunlik joyni yozish", TLB)
 
 
 # Sahifadagi hujjat havolalari (2026-12-11): o'qish huquqi bo'lmagan hujjat turi — oddiy matn.
@@ -441,6 +546,8 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 		bosqich = "yetkazildi"
 	elif any(k["chiqdi"] or k["holati"] == "Yo'lda" for k in loaded):
 		bosqich = "kz_yolda"
+	elif loaded:
+		bosqich = "ortildi"  # KZ furaga ortildi — hujjat / chiqish kutmoqda (2026-12-14)
 	elif t.fakt_kelish_sanasi:
 		bosqich = "omborda"
 	elif t.fakt_chiqish_sanasi:

@@ -2893,3 +2893,33 @@ sana yo'q,无日期
 {n} ta mijoz javob kutmoqda,{n} 个客户等待回复
 {n} ta qabul hujjati tugallanmagan,{n} 份入库单未完成
 🏭 Zavod olib kelgan yuk,🏭 工厂送来的货物
+Bosqichlar bo'yicha qisqa ko'rsatkichlar,各阶段简要指标
+Har Order bitta qatorda,每个订单一行显示
+Ixcham,紧凑
+KZ Transit'ni yopish,关闭哈国运输单
+KZ fura biriktirish (Truck Dispatch),分配哈国货车 (Truck Dispatch)
+"KZ fura {0} yetib bordi, lekin KZ Transit yopilmagan",哈国货车 {0} 已到达，但哈国运输单未关闭
+"KZ fura {0} yo'lda, 24 soatdan beri na GPS signali, na qo'lda kiritilgan joy bor",哈国货车 {0} 在途：24小时内既无GPS信号，也无手动填写的位置
+KZ yo'lga chiqishi (KZ Transit),哈国货车发车 (KZ Transit)
+Keyingi qadam,下一步
+Keyingi qadam · mas'ul,下一步 · 负责人
+Kunlik joyni yozish,填写每日位置
+LD: ED va CMR,LD：报关单和CMR
+LD: invoice kutilyapti,LD：等待发票
+LD: peregruz danniy,LD：倒装数据
+LD: tranzit rasmiylashtiruv,LD：过境手续
+Mas'ul,负责人
+Mijozga yetkazish sanasi kiritilmagan,未填写交付客户日期
+Muammoli va kechikkanlar tepada,有问题和延误的排在前面
+Necha kun,天数
+Omborga qabul (Warehouse Intake),仓库收货 (Warehouse Intake)
+Omborga yetib kelishi,到达仓库
+Ortildi — chiqish kutmoqda,已装车 — 等待发车
+"Ortilganiga {0} kun bo'ldi, LD hali «Peregruz qilinyapti»",已装车 {0} 天，LD 仍为「倒装中」
+Oxirgi joyi,最新位置
+Saralash,排序
+Shoshilinch,紧急
+Yangilari,最新
+Zavoddan chiqishi,从工厂发车
+o'rtacha {0} kun,平均 {0} 天
+{0} ta kech,{0} 个延误

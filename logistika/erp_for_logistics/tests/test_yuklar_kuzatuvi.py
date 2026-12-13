@@ -464,7 +464,7 @@ class TestYuklarKuzatuviHavolalar(TestYuklarKuzatuvi):
 	def test_order_row_has_stage_columns(self):
 		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "yuklar_kuzatuvi", "yuklar_kuzatuvi.js")).read()
 		self.assertIn("function head_cells(", js)
-		for label in ("Hali yo'lga chiqmadi", "Omborda qabul", "Ortish plani", "Mashina kirish", "Ortildi", "Oxirgi slijeniya", "Qayerga", "Qachon"):
+		for label in ("Hali yo'lga chiqmadi", "Omborda qabul", "Ortish plani", "Mashina kirish", "Ortildi", "Oxirgi joyi", "Qayerga", "Qachon"):
 			self.assertIn(f'__("{label}")', js)
 
 	def test_page_links_every_document(self):

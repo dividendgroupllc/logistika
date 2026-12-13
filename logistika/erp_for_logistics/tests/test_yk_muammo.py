@@ -16,7 +16,9 @@ class TestYkMuammo(base.TestYuklarKuzatuvi):
 		return sorted({m["kod"] for m in self.row()["muammolar"]})
 
 	def transit(self, holati="Yakunlangan", **extra):
-		raw_insert({"doctype": "KZ Transit", "order": self.order.name, "kz_truck": KZ, "holati": holati, "yolga_chiqqan_vaqt": add_days(today(), -3), **extra}, docstatus=0)
+		doc = raw_insert({"doctype": "KZ Transit", "order": self.order.name, "kz_truck": KZ, "holati": holati, "yolga_chiqqan_vaqt": add_days(today(), -3), **extra}, docstatus=0)
+		# Bugun qo'lda kiritilgan joy — 2026-12-14 "24 soat joy yo'q" qoidasi bu testlarga aralashmasin.
+		frappe.get_doc({"doctype": "KZ Route Point", "parent": doc.name, "parenttype": "KZ Transit", "parentfield": "slijeniya", "sana": today(), "joylashuv": "Almaty"}).db_insert()
 
 	def documents(self):
 		raw_insert({"doctype": "Logistic Documentation", "order": self.order.name, "kz_truck": KZ, "status": "Tranzitniy oformleniya qilinyapti", "ed_cmr_tayyor": 1}, docstatus=0)
