@@ -86,6 +86,45 @@ class TestTdHujjat(base.TestTannarx):
 			self.assertIn("logistika.td_hujjat.panel", js, folder)
 		self.assertIn("logistika.erp_for_logistics.td_hujjat.", ld_ruxsat.ALLOWED_PREFIXES)
 
+	# 2026-12-14: fayl ostida 10 tagacha rasm (Truck Dispatch Rasm) — LD / paketda fayl bilan birga.
+	def _photo(self, i):
+		from io import BytesIO
+
+		from PIL import Image
+
+		buf = BytesIO()
+		Image.new("RGB", (4, 4), (i * 40, 10, 20)).save(buf, "PNG")
+		self.photo_bytes = getattr(self, "photo_bytes", []) + [buf.getvalue()]
+		return frappe.get_doc(
+			{"doctype": "File", "file_name": f"_t_tdh_{i}.png", "content": buf.getvalue(), "is_private": 1, "attached_to_doctype": TD, "attached_to_name": self.td}
+		).insert(ignore_permissions=True).file_url
+
+	def test_photos_shown_with_documents(self):
+		urls = [self._photo(i) for i in range(2)]
+		for i, url in enumerate(urls, 1):
+			frappe.get_doc({"doctype": "Truck Dispatch Rasm", "parent": self.td, "parenttype": TD, "parentfield": "hujjat_rasmlari", "idx": i, "rasm": url}).db_insert()
+		res = td_hujjat.hujjatlar(LD, self.ld.name)
+		self.assertEqual([f["url"] for f in res["fayllar"]], [self.url, *urls])
+		self.assertEqual(res["fayllar"][1]["label"], "Rasm 1")
+		td_hujjat.fayl(LD, self.ld.name, urls[1])  # paket / LD huquqi bilan ham beriladi
+		self.assertEqual(frappe.local.response.filecontent, self.photo_bytes[1])
+
+	def test_at_most_ten_photos(self):
+		from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import MAX_RASM
+
+		self.assertEqual(MAX_RASM, 10)
+		self.assertEqual(frappe.get_meta(TD).get_field("hujjat_rasmlari").options, "Truck Dispatch Rasm")
+		doc = frappe.get_doc(TD, self.td)
+		for i in range(11):
+			doc.append("hujjat_rasmlari", {"rasm": f"/private/files/_t_{i}.jpg"})
+		with self.assertRaises(frappe.ValidationError):
+			doc.validate_rasmlar()
+
+	def test_form_has_multi_photo_upload(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "truck_dispatch", "truck_dispatch.js")).read()
+		self.assertIn("allow_multiple: true", js)
+		self.assertIn('logistika.ombor_rasm.galereya(frm, "hujjat_rasmlari")', js)
+
 
 for _name in [n for n in dir(base.TestTannarx) if n.startswith("test_")]:
 	if _name not in vars(TestTdHujjat):

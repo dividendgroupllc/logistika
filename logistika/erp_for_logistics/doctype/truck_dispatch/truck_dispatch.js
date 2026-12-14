@@ -30,12 +30,16 @@ frappe.ui.form.on("Truck Dispatch", {
 		logistika.quick_create.attach(frm, "haydovchi_ismi", "kz_haydovchi");
 		render_order_cargo(frm);
 		render_reys(frm); // shu KZ fura reysining hamma yuki (2026-12-12)
+		td_rasmlar(frm); // hujjat fayli ostida 10 tagacha rasm (2026-12-14)
 		if (frm.doc.ortish_rejasi) {
 			if (frm.is_new() && !frm.doc.order) frm.trigger("ortish_rejasi");
 			frm.set_intro(__("Bu mashina {0} rejasiga biriktirilgan: Xitoy furalar rejadan olinadi, haydovchi va mashina rejadagi hamma mijozlarga o'zi yoziladi", [frappe.utils.escape_html(frm.doc.ortish_rejasi)]), "blue");
 		} else if (frm.doc.order) {
 			frm.add_custom_button(__("🚚 Xitoy furalarni biriktirish"), () => pick_china_trucks(frm));
 		}
+	},
+	hujjat_rasmlari_remove(frm) {
+		logistika.ombor_rasm.galereya(frm, "hujjat_rasmlari");
 	},
 	ortish_rejasi(frm) {
 		if (!frm.doc.ortish_rejasi) return;
@@ -207,5 +211,38 @@ function render_reys(frm) {
 		const title = d.reja ? __("Shu KZ fura reysi — hamma yuk (reja {0})", [d.reja]) : __("Shu KZ fura reysi — hamma yuk");
 		frm.dashboard.add_section(body, title, "td-reys");
 		frm.dashboard.show();
+	});
+}
+
+// Hujjat rasmlari (2026-12-14): hujjat fayli ostida 10 tagacha rasm — "Rasmlarni tanlash" bilan bir yo'la bir nechtasi
+// (yopiq fayl, shu Truck Dispatch'ga biriktiriladi; yangi hujjat avval saqlanadi). Tepada kichik rasmlar.
+const TD_MAX_RASM = 10;
+
+function td_rasmlar(frm) {
+	const field = frm.fields_dict.hujjat_rasmlari;
+	if (!field) return;
+	logistika.ombor_rasm.galereya(frm, "hujjat_rasmlari");
+	if (frm.doc.docstatus === 2 || !frappe.model.can_write(frm.doctype)) return;
+	field.grid.add_custom_button(__("🖼️ Rasmlarni tanlash"), () => {
+		const open = () => {
+			const free = TD_MAX_RASM - (frm.doc.hujjat_rasmlari || []).length;
+			if (free <= 0) return frappe.msgprint(__("Hujjat rasmlari {0} tadan ko'p bo'lmasin", [TD_MAX_RASM]));
+			new frappe.ui.FileUploader({
+				doctype: frm.doctype,
+				docname: frm.doc.name,
+				folder: "Home/Attachments",
+				allow_multiple: true,
+				make_attachments_public: false,
+				restrictions: { allowed_file_types: ["image/*"], max_number_of_files: free },
+				on_success(file) {
+					if ((frm.doc.hujjat_rasmlari || []).length >= TD_MAX_RASM) return;
+					frm.add_child("hujjat_rasmlari", { rasm: file.file_url });
+					frm.refresh_field("hujjat_rasmlari");
+					logistika.ombor_rasm.galereya(frm, "hujjat_rasmlari");
+					frm.dirty();
+				},
+			});
+		};
+		frm.is_new() || frm.is_dirty() ? frm.save().then(open) : open();
 	});
 }

@@ -224,14 +224,26 @@ class TestQarzKontragent(base.TestTannarx):
 		self.assertEqual(row["route"][2]["party_type"], "Supplier")
 		self.assertIsNone(ish_stoli._tolov("guest@example.com"))
 
-	def test_cost_entry_user_sees_intakes_without_costs(self):
+	def test_cost_entry_section_has_no_intake_list(self):
+		"""2026-12-14: ombor xarajatlarida faqat KZ Truck Loading ro'yxati — tushirish (WI) ro'yxati kerak emas."""
 		from logistika.erp_for_logistics import ish_stoli
 
-		self.settings(tushirish_xarajat_xodimi="Administrator", tushirish_narxi=0)
+		self.settings(tushirish_xarajat_xodimi="Administrator", ortish_xarajat_xodimi=None, tushirish_narxi=0)
 		od = self._od(20)
-		intake = self._intake([(od, 100)])
+		self._intake([(od, 100)])
+		self.assertIsNone(ish_stoli._xarajat_kiritish("Administrator"))
+
+	def test_cost_entry_user_sees_loadings_without_costs(self):
+		from logistika.erp_for_logistics import ish_stoli
+
+		self.settings(tushirish_xarajat_xodimi="Administrator", ortish_xarajat_xodimi="Administrator", tushirish_narxi=0)
+		od = self._od(20)
+		self._intake([(od, 100)])
+		loading = self._loading(od, 100, KZ_A)
 		section = ish_stoli._xarajat_kiritish("Administrator")
-		self.assertIn(intake.name, [r["route"][2] for r in section["lists"][0]["rows"]])
+		self.assertEqual(len(section["lists"]), 1)
+		self.assertIn(loading.name, [r["route"][2] for r in section["lists"][0]["rows"]])
+		self.assertTrue(all(r["route"][1] == "KZ Truck Loading" for r in section["lists"][0]["rows"]))
 
 	# ---------- patch ----------
 	def test_patch_fills_counterparty_on_old_ld_rows(self):

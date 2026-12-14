@@ -18,8 +18,12 @@ from logistika.erp_for_logistics.pipeline_status import advance_order_detail_sta
 HOLAT = {0: "Zavodda", 1: "Yo'lda", 2: "Omborda", 6: "Yetkazilgan"}
 
 
+MAX_RASM = 10  # hujjat rasmlari (2026-12-14)
+
+
 class TruckDispatch(Document):
 	def validate(self):
+		self.validate_rasmlar()
 		if self.ortish_rejasi:  # 2026-12-09: mashina rejaga — Order va Xitoy furalar rejadan
 			from logistika.erp_for_logistics import kz_reja
 
@@ -34,6 +38,10 @@ class TruckDispatch(Document):
 			group = frappe.db.get_single_value("Logistika Settings", "kz_haydovchi_supplier_group")
 			if group and frappe.db.get_value("Supplier", self.haydovchi_ismi, "supplier_group") != group:
 				frappe.throw(_('"Haydovchi" "{0}" guruhidan bo\'lishi kerak').format(group))
+
+	def validate_rasmlar(self):
+		if len(self.get("hujjat_rasmlari") or []) > MAX_RASM:
+			frappe.throw(_("Hujjat rasmlari {0} tadan ko'p bo'lmasin").format(MAX_RASM))
 
 	def validate_truck_type(self):
 		"""KZ fura turi faqat KZ Truck Type'laridan (2026-12-07). Eski hujjatlardagi tur o'zgarmasa — tegilmaydi."""

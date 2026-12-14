@@ -1,0 +1,40 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 13:36:43.022716",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "istable": 1,
+ "field_order": [
+  "rasm",
+  "izoh"
+ ],
+ "fields": [
+  {
+   "fieldname": "rasm",
+   "fieldtype": "Attach Image",
+   "label": "Rasm",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 6
+  },
+  {
+   "fieldname": "izoh",
+   "fieldtype": "Data",
+   "label": "Izoh",
+   "in_list_view": 1,
+   "columns": 4
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-14 13:36:43.022716",
+ "modified_by": "Administrator",
+ "module": "Erp for logistics",
+ "name": "Truck Dispatch Rasm",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

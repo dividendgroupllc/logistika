@@ -33,6 +33,7 @@
   "omborga_kirish_sanasi",
   "cb_driver",
   "hujjatlar_fayl",
+  "hujjat_rasmlari",
   "prava",
   "teh_passport",
   "skat_hujjat",
@@ -175,6 +176,13 @@
    "description": "Prava, tex passport, skat va ruxsat guvohnomasi — bitta faylda. LD va Xitoy eksport paketida ham ko'rinadi."
   },
   {
+   "fieldname": "hujjat_rasmlari",
+   "fieldtype": "Table",
+   "label": "Hujjat rasmlari (10 tagacha)",
+   "options": "Truck Dispatch Rasm",
+   "description": "Prava, tex passport va boshqa hujjatlarning rasmlari — \"Rasmlarni tanlash\" bilan bir yo'la bir nechtasi"
+  },
+  {
    "fieldname": "prava",
    "fieldtype": "Attach",
    "label": "Prava / guvohnoma",
@@ -242,7 +250,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-12 20:00:00.000000",
+ "modified": "2026-12-14 13:36:43.022716",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Truck Dispatch",

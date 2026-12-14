@@ -26,7 +26,8 @@ const OMB_STEPS = {
 	],
 	[OMB_KZL]: [
 		// 2026-12-12: kirishda 2 ta rasm — 1 ta old (车头), 1 ta orqa (车尾).
-		{ title: __("Bo'sh fura: tarozi va rasm"), weight: "bosh_vazn", weight_label: __("Bo'sh fura vazni (t)"), photo: ["Fura oldi", "Fura orqasi"] },
+		// 2026-12-14: haydovchi hujjatlari (pasport, skat) rasmi — Truck Dispatch'ga (10 tagacha).
+		{ title: __("Bo'sh fura: tarozi va rasm"), weight: "bosh_vazn", weight_label: __("Bo'sh fura vazni (t)"), photo: ["Fura oldi", "Fura orqasi"], td_docs: true },
 		{ title: __("Ortish jarayoni"), photo: "Ortish", gallery: OMB_YUK, rows: true },
 		{ title: __("Chiqish: tarozi va rasm"), weight: "chiqish_vazn", weight_label: __("Chiqish vazni (t)"), photo: "Chiqish tarozi", net: true,
 			text: "gps_device_id", text_label: __("Traccar ID (haydovchi telefonidagi)") },
@@ -92,14 +93,6 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		on("[data-prev]", () => this.save_step().then(() => this.go(this.step - 1)));
 		on("[data-all]", () => (this.$body.find(".omb-qty").each((_, el) => (el.value = el.dataset.fill || el.dataset.max)), this.update_tonnage()));
 		on("[data-submit]", () => this.submit());
-		on("[data-dosmotr]", ($b) =>
-			frappe.confirm(__("{0} — dosmotrga tushdimi?", [$b.data("title")]), () =>
-				this.call("mark_dosmotr", { name: $b.data("dosmotr") }).then(() => {
-					frappe.show_alert({ message: __("Belgilandi"), indicator: "green" });
-					this.home();
-				})
-			)
-		);
 		this.$body.on("input", ".omb-qty", () => this.update_tonnage());
 		on("[data-shot]", ($b) => {
 			this.shot = $b.attr("data-shot") || null; // qaysi bosqich rasmi (bir qadamda bir nechta bo'lsa)
@@ -108,6 +101,8 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 		this.$body.on("change", ".omb-camera", (e) => this.upload(e.target.files));
 		on("[data-gallery]", () => this.$body.find(".omb-gallery").trigger("click"));
 		this.$body.on("change", ".omb-gallery", (e) => this.upload_many(e.target.files));
+		on("[data-td-gallery]", () => this.$body.find(".omb-td-gallery").trigger("click"));
+		this.$body.on("change", ".omb-td-gallery", (e) => this.upload_td(e.target.files));
 	}
 
 	// ---------- bosh ekran ----------
@@ -146,9 +141,6 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			const drafts = (data.drafts || [])
 				.map((d) => card(`data-doctype="${esc(d.doctype)}" data-open="${esc(d.name)}"`, `${d.doctype === OMB_WI ? "📥" : "🚛"} ${esc(d.title || d.name)}`, `${esc(d.name)} · ${date(d.sana)}`))
 				.join("");
-			const dosmotr = (data.dosmotr || [])
-				.map((d) => card(`data-dosmotr="${esc(d.name)}" data-title="${esc(d.title)}"`, `🛃 ${esc(d.title)}`, `${esc(d.name)} · ${__("bosing: \"Dosmotrga tushdi\"")}`))
-				.join("");
 			const today = data.today || {};
 			this.$body.html(`
 				<div class="omb-top">
@@ -161,7 +153,6 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 				<h4 class="omb-h">🚛 ${__("KZ furaga ortish")} (${kz_rows.length})</h4>
 				${kz || `<div class="omb-empty">${__("Ortishga tayyor KZ fura yo'q")}</div>`}
 				${drafts ? `<h4 class="omb-h">${__("Davom etayotganlar")}</h4>${drafts}` : ""}
-				${dosmotr ? `<h4 class="omb-h">🛃 ${__("Ortilgan — dosmotr kutilmoqda")}</h4>${dosmotr}` : ""}
 				<div class="omb-today">${__("Bugun: tushirildi {0} · ortildi {1}", [cint(today.intake), cint(today.loading)])}</div>
 				<button class="omb-btn omb-btn-sm" data-new="factory">🏭 ${__("Zavod olib kelgan yuk")}<small>${__("Order Detail'siz")}</small></button>
 				<div class="omb-lists">${lists}</div>
@@ -257,6 +248,7 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			${s.net ? this.net_html() : ""}
 			${omb_bosqichlar(s).map((b) => this.photo_html(b, omb_bosqichlar(s).length > 1)).join("")}
 			${s.gallery ? this.gallery_html(s.gallery) : ""}
+			${s.td_docs ? this.td_html() : ""}
 			${s.rows ? this.rows_html() : ""}
 			${s.confirm ? this.confirm_html() : ""}
 			<div class="omb-nav">
@@ -264,7 +256,8 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 				${s.confirm ? "" : `<button class="btn btn-primary btn-lg" data-next>${__("Keyingi")} →</button>`}
 			</div>
 			<input type="file" class="omb-camera" accept="image/*" capture="environment" hidden>
-			<input type="file" class="omb-gallery" accept="image/*" multiple hidden>`);
+			<input type="file" class="omb-gallery" accept="image/*" multiple hidden>
+			<input type="file" class="omb-td-gallery" accept="image/*" multiple hidden>`);
 	}
 
 	weight_html(s) {
@@ -304,6 +297,17 @@ logistika.ui.OmborchiPage = class OmborchiPage {
 			${d.hisob_tonna ? `<small>${__("Hisobda")}: ${format_number(d.hisob_tonna, null, 3)} t · ${__("farq")} ${diff > 0 ? "+" : ""}${diff}%${
 				d.tarozi_farq_tonna ? ` (${d.tarozi_farq_tonna > 0 ? "+" : ""}${format_number(d.tarozi_farq_tonna, null, 3)} t)` : ""
 			}</small>` : ""}</div>`;
+	}
+
+	td_html() {
+		const d = this.doc;
+		const label = `<div class="omb-label">${esc(__("Haydovchi hujjatlari (pasport, skat)"))}`;
+		if (!d.td) return `${label}</div><div class="text-muted small">${esc(__("Bu KZ fura uchun Truck Dispatch topilmadi"))}</div>`;
+		const list = d.td_rasmlar || [];
+		return `${label} (${list.length}/${d.td_max})</div><div class="omb-photos">
+			${list.map((u) => `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" alt="${esc(__("Hujjat"))}" loading="lazy"></a>`).join("")}
+			${list.length < d.td_max ? `<button class="omb-shot" data-td-gallery>🪪<small>${__("Hujjat rasmini yuklash")}</small></button>` : ""}
+		</div>`;
 	}
 
 	gallery_html(bosqich) {
@@ -410,6 +414,24 @@ logistika.ui.OmborchiPage.prototype.upload_many = function (files) {
 	}
 	if (!list.length) return;
 	const done = [];
+	this.save_step()
+		.then(() => omb_upload_queue(list, this.doc.doctype, this.doc.name, done))
+		.then(() =>
+			frappe.call({
+				method: "logistika.erp_for_logistics.omborchi.add_photos",
+				args: { doctype: this.doc.doctype, name: this.doc.name, bosqich: OMB_YUK, files: done },
+			})
+		)
+		.then((r) => {
+			this.doc = r.message || this.doc;
+			this.go(this.step);
+		})
+		.catch(() => frappe.msgprint(__("Rasm yuklanmadi — qayta urinib ko'ring")))
+		.finally(() => frappe.dom.unfreeze());
+};
+
+// Rasmlar 3 tadan parallel yuklanadi; done — [{url, lat, lng}] (freeze xabarida n/jami).
+function omb_upload_queue(list, doctype, name, done) {
 	const total = list.length;
 	frappe.dom.freeze(__("Rasm yuklanmoqda...") + ` 0/${total}`);
 	const queue = list.slice();
@@ -417,16 +439,32 @@ logistika.ui.OmborchiPage.prototype.upload_many = function (files) {
 		const f = queue.shift();
 		if (!f) return Promise.resolve();
 		return Promise.all([omb_shrink(f), omb_position()])
-			.then(([blob, pos]) => omb_upload(blob, this.doc.doctype, this.doc.name).then((url) => done.push({ url, lat: pos && pos.lat, lng: pos && pos.lng })))
+			.then(([blob, pos]) => omb_upload(blob, doctype, name).then((url) => done.push({ url, lat: pos && pos.lat, lng: pos && pos.lng })))
 			.then(() => $(".freeze-message").text(`${__("Rasm yuklanmoqda...")} ${done.length}/${total}`))
 			.then(worker);
 	};
+	return Promise.all([worker(), worker(), worker()]);
+}
+
+// Haydovchi hujjatlari (2026-12-14): pasport / skat rasmi — vaqt chegarasi yo'q (avval olingan bo'lishi mumkin).
+logistika.ui.OmborchiPage.prototype.upload_td = function (files) {
+	const d = this.doc;
+	let list = Array.from(files || []);
+	this.$body.find(".omb-td-gallery").val("");
+	if (!list.length || !d.td) return;
+	const left = d.td_max - (d.td_rasmlar || []).length;
+	if (list.length > left) {
+		frappe.msgprint(__("Hujjat rasmlari {0} tagacha — birinchi {1} tasi yuklanadi", [d.td_max, left]));
+		list = list.slice(0, Math.max(0, left));
+	}
+	if (!list.length) return;
+	const done = [];
 	this.save_step()
-		.then(() => Promise.all([worker(), worker(), worker()]))
+		.then(() => omb_upload_queue(list, d.doctype, d.name, done))
 		.then(() =>
 			frappe.call({
-				method: "logistika.erp_for_logistics.omborchi.add_photos",
-				args: { doctype: this.doc.doctype, name: this.doc.name, bosqich: OMB_YUK, files: done },
+				method: "logistika.erp_for_logistics.omborchi.add_td_photos",
+				args: { name: d.name, files: done.map((f) => ({ url: f.url })) },
 			})
 		)
 		.then((r) => {

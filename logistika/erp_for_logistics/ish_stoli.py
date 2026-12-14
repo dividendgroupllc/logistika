@@ -956,15 +956,13 @@ def _tolov(user=None):
 	)
 
 
-COST_ENTRY = (
-	("Warehouse Intake", "tushirish_xarajat_xodimi", "tushirish_xarajatlari", "fura", "Tushirish"),
-	("KZ Truck Loading", "ortish_xarajat_xodimi", "yuklash_xarajatlari", "kz_truck", "Ortish"),
-)
+# 2026-12-14: tushirish (Warehouse Intake) ro'yxati olib tashlandi — ombor xarajatlarida faqat ortish.
+COST_ENTRY = (("KZ Truck Loading", "ortish_xarajat_xodimi", "yuklash_xarajatlari", "kz_truck", "Ortish"),)
 
 
 def _xarajat_kiritish(user=None):
-	"""Tushirish / ortish xarajatini kirituvchi xodim: oxirgi 30 kundagi xarajati kiritilmagan
-	(submit qilingan) hujjatlar."""
+	"""Ortish xarajatini kirituvchi xodim: oxirgi 30 kundagi xarajati kiritilmagan
+	(submit qilingan) KZ Truck Loading'lar."""
 	user = user or frappe.session.user
 	settings = _settings()
 	lists, total = [], 0
@@ -993,7 +991,7 @@ def _xarajat_kiritish(user=None):
 	return section(
 		"xarajat",
 		_("Ombor xarajatlari"),
-		_("Tushirish va ortish xarajatlarini kiriting (oxirgi 30 kun)"),
+		_("Ortish xarajatlarini kiriting (oxirgi 30 kun)"),
 		[kpi("xarajat_n", _("Xarajati kiritilmagan"), total, "amber" if total else "")],
 		lists,
 	)

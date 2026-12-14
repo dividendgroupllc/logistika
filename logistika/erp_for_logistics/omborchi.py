@@ -62,16 +62,6 @@ def home():
 		{"doctype": KZL, "name": d.name, "title": f"{d.kz_truck} · {d.orderlar or d.order or ''}", "sana": d.sana}
 		for d in frappe.get_list(KZL, filters={"docstatus": 0}, fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="modified desc", limit=20)
 	]
-	# Ortilgan, hali "Dosmotrga tushdi" belgilanmagan KZ furalar (2026-12-01); 2026-12-14: yo'lga chiqqanlari yo'q.
-	ketgan = _departed_loadings()
-	dosmotr = [
-		{"name": d.name, "title": f"{d.kz_truck} · {d.orderlar or d.order or ''}", "sana": d.sana}
-		for d in frappe.get_list(
-			KZL, filters={"docstatus": 1, "dosmotr_vaqti": ["is", "not set"], "sana": [">=", frappe.utils.add_days(frappe.utils.today(), -14)]},
-			fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="sana desc", limit=40,
-		)
-		if d.name not in ketgan
-	][:20]
 	# 2026-12-14: telefon bosh sahifasi — kelayotgan furalar, KZ ortish, bugun qilinganlar.
 	from logistika.erp_for_logistics import furalar
 	from logistika.erp_for_logistics.ish_stoli import my_ombors
@@ -82,7 +72,6 @@ def home():
 	return {
 		"drafts": drafts,
 		"trucks": china_plates_on_road(),
-		"dosmotr": dosmotr,
 		"arriving": arriving,
 		"kz": kz_options(),
 		"today": {
@@ -293,6 +282,7 @@ def get_doc(doctype, name):
 		],
 		"rasmlar": [{"bosqich": r.bosqich, "rasm": r.rasm, "vaqt": str(r.vaqt or "")} for r in doc.get("rasmlar") or []],
 		"bosqichlar": BOSQICHLAR[doctype],
+		**(_td_info(doc) if doctype == KZL else {}),
 		"majburiy": cint(frappe.db.get_single_value("Logistika Settings", "ombor_tarozi_majburiy")),
 	}
 
@@ -349,6 +339,58 @@ def add_photos(doctype, name, bosqich, files):
 		doc.append("rasmlar", {"bosqich": bosqich, "rasm": url, "vaqt": now, "lat": flt(f.get("lat")) or None, "lng": flt(f.get("lng")) or None})
 	doc.save()
 	return get_doc(doctype, name)
+
+
+TD = "Truck Dispatch"
+
+
+def _kzl_tds(doc):
+	"""KZ ortishning Truck Dispatch'lari — har Order'ga bittadan (shu KZ fura); birinchisi — rasm qo'shiladigani."""
+	from logistika.erp_for_logistics.kz_reja import dispatch_name
+	from logistika.erp_for_logistics.ld_order import orders_of
+
+	return [td for td in dict.fromkeys(dispatch_name(o, doc.kz_truck) for o in orders_of(doc)) if td]
+
+
+def _td_info(doc):
+	"""2026-12-14: haydovchi hujjatlari (pasport, skat) rasmlari — Truck Dispatch "Hujjat rasmlari" (10 tagacha)."""
+	from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import MAX_RASM
+
+	tds = _kzl_tds(doc)
+	rasmlar = frappe.get_all(
+		"Truck Dispatch Rasm", filters={"parenttype": TD, "parent": tds[0], "rasm": ["is", "set"]}, pluck="rasm", order_by="idx asc"
+	) if tds else []
+	return {"td": tds[0] if tds else None, "td_rasmlar": rasmlar, "td_max": MAX_RASM}
+
+
+@frappe.whitelist(methods=["POST"])
+def add_td_photos(name, files):
+	"""Omborchi telefonda yuklagan haydovchi hujjati rasmlari (2026-12-14): KZ ortishga yuklangan fayl Truck
+	Dispatch'ga ko'chadi va "Hujjat rasmlari" qatoriga yoziladi. Omborchida TD'ni yozish huquqi yo'q — qator
+	to'g'ridan yoziladi (TD to'liq tekshiruvidan o'tmaydi), ruxsat — shu KZ ortishni yozish huquqi."""
+	from logistika.erp_for_logistics.doctype.truck_dispatch.truck_dispatch import MAX_RASM
+
+	doc = _load(KZL, name)
+	if doc.docstatus == 2:
+		frappe.throw(_("Hujjat bekor qilingan"))
+	tds = _kzl_tds(doc)
+	if not tds:
+		frappe.throw(_("{0} KZ furasining Truck Dispatch'i topilmadi").format(doc.kz_truck))
+	td = tds[0]
+	files = frappe.parse_json(files) if isinstance(files, str) else files or []
+	have = frappe.db.count("Truck Dispatch Rasm", {"parenttype": TD, "parent": td, "parentfield": "hujjat_rasmlari"})
+	if have + len(files) > MAX_RASM:
+		frappe.throw(_("Hujjat rasmlari {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi").format(MAX_RASM, have, max(0, MAX_RASM - have)))
+	for i, f in enumerate(files, start=have + 1):
+		url = (f or {}).get("url")
+		file_name = url and frappe.db.get_value("File", {"file_url": url, "attached_to_doctype": KZL, "attached_to_name": name})
+		if not file_name:
+			frappe.throw(_("Rasm shu hujjatga yuklanmagan"))
+		frappe.db.set_value("File", file_name, {"attached_to_doctype": TD, "attached_to_name": td, "attached_to_field": "hujjat_rasmlari"})
+		frappe.get_doc({"doctype": "Truck Dispatch Rasm", "parent": td, "parenttype": TD, "parentfield": "hujjat_rasmlari", "idx": i, "rasm": url}).db_insert()
+	# ochiq TD formasi eski jadval bilan saqlab, yangi rasmlarni o'chirib yubormasin
+	frappe.db.set_value(TD, td, "modified", now_datetime())
+	return get_doc(KZL, name)
 
 
 @frappe.whitelist(methods=["POST"])

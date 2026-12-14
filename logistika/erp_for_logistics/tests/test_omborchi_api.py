@@ -19,7 +19,7 @@ class TestOmborchiApi(base.TestTannarx):
 		from PIL import Image
 
 		buf = BytesIO()
-		Image.new("RGB", (4, 4), (len(name) % 255, 10, 20)).save(buf, "JPEG")
+		Image.new("RGB", (4, 4), (len(name) % 255, sum(map(ord, label)) % 255, 20)).save(buf, "JPEG")  # har rasm har xil
 		return save_file(label, buf.getvalue(), doctype, name, is_private=1).file_url
 
 	def test_start_intake_pulls_items_and_reuses_draft(self):
@@ -205,6 +205,53 @@ class TestOmborchiApi(base.TestTannarx):
 		omborchi.submit("KZ Truck Loading", kzl)
 		self.assertEqual(frappe.db.get_value("KZ Truck Loading", kzl, "docstatus"), 1)
 
+	# 2026-12-14: telefonda KZ ortishda haydovchi hujjatlari (pasport, skat) rasmi — Truck Dispatch'ga (10 tagacha).
+	def _kzl_with_td(self):
+		od = self._od(20)
+		omborchi.submit("Warehouse Intake", omborchi.start_intake(base.PLATE))
+		td = frappe.get_doc({"doctype": "Truck Dispatch", "order": od.order, "mashina_raqami": KZ}).insert(ignore_permissions=True)
+		return omborchi.start_loading(od.order, KZ), td.name
+
+	def test_loading_driver_document_photos_go_to_dispatch(self):
+		from logistika.erp_for_logistics import td_hujjat
+
+		kzl, td = self._kzl_with_td()
+		self.assertEqual(omborchi.get_doc("KZ Truck Loading", kzl)["td"], td)
+		urls = [self.photo("KZ Truck Loading", kzl, f"p{i}.jpg") for i in range(2)]
+		data = omborchi.add_td_photos(kzl, frappe.as_json([{"url": u} for u in urls]))
+		self.assertEqual(data["td_rasmlar"], urls)
+		self.assertEqual([r.rasm for r in frappe.get_doc("Truck Dispatch", td).hujjat_rasmlari], urls)
+		for u in urls:  # fayl endi Truck Dispatch'niki — LD / paket orqali ochiladi
+			self.assertEqual(frappe.db.get_value("File", {"file_url": u}, ["attached_to_doctype", "attached_to_name"]), ("Truck Dispatch", td))
+		ld_like = frappe._dict(order=frappe.db.get_value("Truck Dispatch", td, "order"), kz_truck=KZ)
+		self.assertEqual([u for _l, u in td_hujjat._files(ld_like)[1]], urls)
+		with self.assertRaises(frappe.ValidationError):
+			omborchi.add_td_photos(kzl, frappe.as_json([{"url": "/private/files/begona.jpg"}]))
+
+	def test_loading_driver_document_photos_limit(self):
+		from logistika.erp_for_logistics.doctype.truck_dispatch import truck_dispatch
+
+		kzl, td = self._kzl_with_td()
+		urls = [self.photo("KZ Truck Loading", kzl, f"p{i}.jpg") for i in range(3)]
+		with patch.object(truck_dispatch, "MAX_RASM", 2):
+			omborchi.add_td_photos(kzl, frappe.as_json([{"url": urls[0]}, {"url": urls[1]}]))
+			with self.assertRaises(frappe.ValidationError):
+				omborchi.add_td_photos(kzl, frappe.as_json([{"url": urls[2]}]))
+		self.assertEqual(len(frappe.get_doc("Truck Dispatch", td).hujjat_rasmlari), 2)
+
+	def test_loading_driver_document_photos_need_dispatch(self):
+		kzl, td = self._kzl_with_td()
+		frappe.db.delete("Truck Dispatch", td)  # keyin o'chirilgan
+		self.assertIsNone(omborchi.get_doc("KZ Truck Loading", kzl)["td"])
+		url = self.photo("KZ Truck Loading", kzl)
+		with self.assertRaises(frappe.ValidationError):
+			omborchi.add_td_photos(kzl, frappe.as_json([{"url": url}]))
+
+	def test_page_has_driver_document_upload(self):
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
+		self.assertIn("logistika.erp_for_logistics.omborchi.add_td_photos", js)
+		self.assertIn('class="omb-td-gallery" accept="image/*" multiple', js)
+
 	def test_role_required(self):
 		with patch.object(omborchi.frappe, "get_roles", return_value=["Zakaz oluvchi"]):
 			with self.assertRaises(frappe.PermissionError):
@@ -238,10 +285,17 @@ class TestOmborchiKutilayotgan(base.TestTannarx):
 		self._intake([(od, 100)])
 		kzl = self._loading(od, 100, KZ)
 		self.assertIn(kzl.name, omborchi.kutilayotgan("KZ Truck Loading"))
-		self.assertIn(kzl.name, [d["name"] for d in omborchi.home()["dosmotr"]])
 		self._depart(KZ)
 		self.assertNotIn(kzl.name, omborchi.kutilayotgan("KZ Truck Loading"))
-		self.assertNotIn(kzl.name, [d["name"] for d in omborchi.home()["dosmotr"]])
+
+	def test_phone_home_has_no_dosmotr_list(self):
+		"""2026-12-14: telefon bosh sahifasida "Ortilgan — dosmotr kutilmoqda" ro'yxati yo'q — kerak bo'lsa
+		KZ Truck Loading formasidagi "🛃 Dosmotrga tushdi" tugmasi."""
+		self.assertNotIn("dosmotr", omborchi.home())
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "page", "omborchi_telefon", "omborchi_telefon.js")).read()
+		self.assertNotIn("data-dosmotr", js)
+		form = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "kz_truck_loading", "kz_truck_loading.js")).read()
+		self.assertIn('"logistika.erp_for_logistics.omborchi.mark_dosmotr"', form)
 
 	def test_other_doctype_refused(self):
 		self.assertRaises(frappe.ValidationError, omborchi.kutilayotgan, "Order")

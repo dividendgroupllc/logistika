@@ -2925,3 +2925,17 @@ o'rtacha {0} kun,平均 {0} 天
 {0} ta kech,{0} 个延误
 Faqat ishi borlar,仅待处理
 Faqat Warehouse Intake yoki KZ Truck Loading,仅限 Warehouse Intake 或 KZ Truck Loading
+🖼️ Rasmlarni tanlash,🖼️ 选择照片
+Hujjat rasmlari {0} tadan ko'p bo'lmasin,证件照片不能超过 {0} 张
+Rasm {0},照片 {0}
+Hujjat rasmlari (10 tagacha),证件照片（最多10张）
+"Prava, tex passport va boshqa hujjatlarning rasmlari — ""Rasmlarni tanlash"" bilan bir yo'la bir nechtasi",驾照、行驶证等证件的照片——点击“选择照片”可一次选多张
+Truck Dispatch Rasm,货车调度证件照片
+Ortish xarajatlarini kiriting (oxirgi 30 kun),录入装车费用（最近30天）
+"Haydovchi hujjatlari (pasport, skat)",司机证件（护照、SKAT）
+Bu KZ fura uchun Truck Dispatch topilmadi,未找到该哈国货车的 Truck Dispatch
+Hujjat rasmini yuklash,上传证件照片
+Hujjat rasmlari {0} tagacha — birinchi {1} tasi yuklanadi,证件照片最多 {0} 张——将上传前 {1} 张
+"Hujjat rasmlari {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi",证件照片最多 {0} 张：现有 {1} 张，还可添加 {2} 张
+{0} KZ furasining Truck Dispatch'i topilmadi,未找到哈国货车 {0} 的 Truck Dispatch
+Hujjat bekor qilingan,单据已取消

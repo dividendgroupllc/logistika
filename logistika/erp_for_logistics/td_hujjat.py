@@ -44,6 +44,18 @@ def _files(doc):
 	for td in tds:
 		values = frappe.db.get_value(TD, td, [f for f, _label in FIELDS], as_dict=True) or {}
 		files += [(label, values.get(f)) for f, label in FIELDS if values.get(f) and values.get(f) not in {u for _l, u in files}]
+	# 2026-12-14: fayl ostidagi rasmlar (10 tagacha) — "Rasm 1", "Rasm 2", ...
+	seen = {u for _l, u in files}
+	photos = frappe.get_all(
+		"Truck Dispatch Rasm", filters={"parenttype": TD, "parent": ["in", tds], "rasm": ["is", "set"]}, fields=["parent", "rasm"], order_by="idx asc"
+	)
+	photos.sort(key=lambda r: tds.index(r.parent))  # TD tartibi, ichida idx
+	n = 0
+	for r in photos:
+		if r.rasm not in seen:
+			seen.add(r.rasm)
+			n += 1
+			files.append((_("Rasm {0}").format(n), r.rasm))
 	return tds[0], files
 
 

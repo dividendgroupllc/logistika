@@ -2942,3 +2942,17 @@ o'rtacha {0} kun,в среднем {0} дн.
 {0} ta kech,{0} просрочено
 Faqat ishi borlar,Только в работе
 Faqat Warehouse Intake yoki KZ Truck Loading,Только Warehouse Intake или KZ Truck Loading
+🖼️ Rasmlarni tanlash,🖼️ Выбрать фото
+Hujjat rasmlari {0} tadan ko'p bo'lmasin,Фото документов — не более {0}
+Rasm {0},Фото {0}
+Hujjat rasmlari (10 tagacha),Фото документов (до 10)
+"Prava, tex passport va boshqa hujjatlarning rasmlari — ""Rasmlarni tanlash"" bilan bir yo'la bir nechtasi","Фото прав, техпаспорта и других документов — несколько сразу через «Выбрать фото»"
+Truck Dispatch Rasm,Фото документов Truck Dispatch
+Ortish xarajatlarini kiriting (oxirgi 30 kun),Введите расходы на погрузку (последние 30 дней)
+"Haydovchi hujjatlari (pasport, skat)","Документы водителя (паспорт, скат)"
+Bu KZ fura uchun Truck Dispatch topilmadi,Для этой KZ фуры не найден Truck Dispatch
+Hujjat rasmini yuklash,Загрузить фото документа
+Hujjat rasmlari {0} tagacha — birinchi {1} tasi yuklanadi,Фото документов до {0} — будут загружены первые {1}
+"Hujjat rasmlari {0} tagacha: hozir {1} ta bor, yana {2} ta qo'shib bo'ladi","Фото документов до {0}: сейчас {1}, можно добавить ещё {2}"
+{0} KZ furasining Truck Dispatch'i topilmadi,Truck Dispatch для KZ фуры {0} не найден
+Hujjat bekor qilingan,Документ отменён
