@@ -437,11 +437,29 @@ MONEY_KEYS = ("xitoy_fura_summasi", "sugurta", "konteyner_summasi", "valyuta")
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
 def driver_query(doctype, txt, searchfield, start, page_len, filters):
-	"""Xitoy haydovchi tanlash (2026-12-06): ro'yxat bo'sh — faqat "Yangi yaratish". Mavjud raqam
-	yaratish oynasida o'zi topiladi (quick_create.create_cn_supplier), yo'ldagi fura — "Yo'ldagi
-	furaga qo'shish" orqali."""
+	"""Xitoy haydovchi tanlash (2026-12-06): ro'yxat bo'sh — faqat "Yangi yaratish".
+	2026-12-14: mashina raqamidan (yoki ismdan) kamida 3 belgi yozilganda mos haydovchilar chiqadi;
+	yo'ldagi fura chiqmaydi — u "Yo'ldagi furaga qo'shish" orqali."""
+	from logistika.erp_for_logistics import furalar
+
 	frappe.has_permission("Order Detail", "write", throw=True)
-	return []
+	plate = furalar.normalize_plate(txt)[0] or ""
+	if len(plate) < 3:
+		return []
+	group = frappe.db.get_single_value("Logistika Settings", "haydovchi_supplier_group")
+	if not group:
+		return []
+	rows = frappe.db.sql(
+		f"""select s.name, s.xitoy_mashina_nomeri, s.supplier_name from `tabSupplier` s
+		where s.disabled = 0 and s.supplier_group = %(group)s
+			and (replace(s.xitoy_mashina_nomeri, ' ', '') like %(plate)s or s.name like %(txt)s or s.supplier_name like %(txt)s)
+			and not exists (select 1 from `tab{furalar.CHILD}` f where f.parenttype = 'Order Detail'
+				and f.xitoy_mashina_nomeri = s.xitoy_mashina_nomeri and {furalar.ON_ROAD})
+		order by s.xitoy_mashina_nomeri
+		limit %(start)s, %(page_len)s""",
+		{"group": group, "plate": f"%{plate}%", "txt": f"%{(txt or '').strip()}%", "start": int(start or 0), "page_len": int(page_len or 20)},
+	)
+	return rows
 
 
 @frappe.whitelist()

@@ -23,10 +23,20 @@ class TestFuraTanlashKuzatuv(FrappeTestCase):
 	def plate_count(self, plate):
 		return frappe.db.count("Supplier", {"xitoy_mashina_nomeri": plate, "supplier_group": self.settings.haydovchi_supplier_group})
 
-	def test_driver_list_is_empty(self):
-		ensure_supplier("_T FT Haydovchi", self.settings.haydovchi_supplier_group)
-		self.assertEqual(list(od_module.driver_query("Supplier", "_T FT", "name", 0, 20, {})), [])
+	def test_driver_list_is_empty_until_plate_typed(self):
+		# 2026-12-14: ro'yxat bo'sh; raqamdan kamida 3 belgi yozilganda mos haydovchilar chiqadi.
+		driver = quick_create.create_cn_supplier("粤B 60011", "+8613800138000", "haydovchi")
 		self.assertEqual(list(od_module.driver_query("Supplier", "", "name", 0, 20, {})), [])
+		self.assertEqual(list(od_module.driver_query("Supplier", "粤B", "name", 0, 20, {})), [])
+		found = [r[0] for r in od_module.driver_query("Supplier", "b6001", "name", 0, 20, {})]
+		self.assertIn(driver, found)
+		self.assertIn(driver, [r[0] for r in od_module.driver_query("Supplier", "粤B 60011", "name", 0, 20, {})])
+
+	def test_driver_search_skips_trucks_on_road(self):
+		driver = quick_create.create_cn_supplier("粤B 60012", "+8613800138000", "haydovchi")
+		self.assertIn(driver, [r[0] for r in od_module.driver_query("Supplier", "60012", "name", 0, 20, {})])
+		make_order_detail(self.order.name, xitoy_haydovchi=driver, xitoy_mashina_nomeri="粤B60012")  # yo'lda (kelmagan)
+		self.assertNotIn(driver, [r[0] for r in od_module.driver_query("Supplier", "60012", "name", 0, 20, {})])
 
 	def test_create_new_reuses_existing_plate(self):
 		first = quick_create.create_cn_supplier("粤B 60001", "+8613800138000", "haydovchi")

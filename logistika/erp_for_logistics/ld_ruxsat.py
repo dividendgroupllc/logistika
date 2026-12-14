@@ -4,7 +4,10 @@
 # Tashqi broker Logistic Documentation'dan faqat o'ziga yuborilganlarini (`broker` maydoni)
 # ko'radi — ro'yxatda ham, to'g'ridan-to'g'ri havolada ham. Ichki xodimlarga ta'sir qilmaydi.
 
+import re
+
 import frappe
+from frappe import _
 
 DOCTYPE = "Logistic Documentation"
 BROKER = "Tashqi broker"
@@ -67,6 +70,17 @@ class LdFile(File):
 		if file_permission(self) is False:
 			return False
 		return super().is_downloadable()
+
+	def check_content(self):
+		"""PDF'da JavaScript tekshiruvi (2026-12-14): Frappe pypdf bilan o'qiydi va nostandart PDF'da
+		(skaner / WeChat) yiqilib 500 beradi. O'qib bo'lmasa — xom baytlarda /JS, /JavaScript qidiriladi."""
+		try:
+			return super().check_content()
+		except frappe.ValidationError:
+			raise
+		except Exception:
+			if re.search(rb"/(JS|JavaScript)\b", self._content or b""):
+				frappe.throw(_("This PDF cannot be uploaded as it contains unsafe content."))
 
 
 # Tashqi broker (faqat shu rol) ilovaning faqat LD metodlarini chaqira oladi — boshqa
