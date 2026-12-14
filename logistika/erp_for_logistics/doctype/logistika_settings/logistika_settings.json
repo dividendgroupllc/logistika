@@ -52,6 +52,12 @@
   "kz_sugurta_valyutasi",
   "cb_kz_reys",
   "kz_xarajat_xodimi",
+  "jk_kassa_section",
+  "jk_kassa_roli",
+  "jk_kassa_supplier_group",
+  "column_break_jk_kassa",
+  "jk_kassa_xarajat_guruhi",
+  "jk_kassa_tolov_usullari",
   "tab_ombor",
   "omborchi_section",
   "omborchi_kirish_himoyasi",
@@ -400,6 +406,41 @@
    "options": "User"
   },
   {
+   "fieldname": "jk_kassa_section",
+   "fieldtype": "Section Break",
+   "label": "JK Kassa",
+   "description": "Shu roldagi xodim Kassa'da faqat Приход va Расход qiladi: kontragent — tanlangan Supplier guruhidan, xarajat — tanlangan xarajat guruhidagi hisoblardan, to'lov usuli — pastdagilardan."
+  },
+  {
+   "fieldname": "jk_kassa_roli",
+   "fieldtype": "Link",
+   "label": "JK Kassa roli",
+   "options": "Role"
+  },
+  {
+   "fieldname": "jk_kassa_supplier_group",
+   "fieldtype": "Link",
+   "label": "JK Kassa Supplier group",
+   "options": "Supplier Group"
+  },
+  {
+   "fieldname": "column_break_jk_kassa",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jk_kassa_xarajat_guruhi",
+   "fieldtype": "Link",
+   "label": "JK Kassa xarajatlar guruhi",
+   "options": "Account",
+   "description": "Masalan: JK Logistik - HL — Расход'da faqat shu guruhdagi hisoblar chiqadi"
+  },
+  {
+   "fieldname": "jk_kassa_tolov_usullari",
+   "fieldtype": "Table MultiSelect",
+   "label": "JK Kassa to'lov usullari",
+   "options": "JK Kassa Tolov Usuli"
+  },
+  {
    "fieldname": "tab_ombor",
    "fieldtype": "Tab Break",
    "label": "Ombor"
@@ -734,7 +775,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-13 12:00:00.000000",
+ "modified": "2026-12-14 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "Logistika Settings",

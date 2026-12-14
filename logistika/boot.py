@@ -17,3 +17,7 @@ def extend_bootinfo(bootinfo):
 	from logistika.erp_for_logistics.rol_cheklov import flags
 
 	bootinfo.logistika_rol = flags()
+	# JK Kassa (2026-12-14): shu roldagi xodimga Kassa formasidagi cheklov.
+	from logistika.erp_for_logistics.jk_kassa import cheklov
+
+	bootinfo.jk_kassa = cheklov()

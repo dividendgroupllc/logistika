@@ -45,6 +45,10 @@ class Kassa(Document):
         self.validate_amount()
         self.validate_currency()
         self.validate_company_exchange_rates_available()
+        # JK Kassa xodimi (2026-12-14): faqat Приход/Расход, JK Supplier guruhi, JK xarajatlari, tanlangan to'lov usullari.
+        from logistika.erp_for_logistics import jk_kassa
+
+        jk_kassa.validate_kassa(self)
 
     def on_submit(self):
         """Submit bo'lganda Payment Entry yoki Journal Entry yaratish"""

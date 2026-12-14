@@ -19,6 +19,10 @@ frappe.ui.form.on("Kassa", {
 
         // Set expense account query
         frm.set_query("expense_account", function() {
+            // JK Kassa xodimi (2026-12-14): faqat Settings'dagi xarajatlar guruhidagi hisoblar.
+            if (jk_kassa()) {
+                return { query: "logistika.erp_for_logistics.jk_kassa.expense_query" };
+            }
             if (frm.doc.party_type === "Расходы" && frm.doc.order) {
                 return {
                     query: "logistika.erp_for_logistics.xarajat_guruhlari.xarajat_hisoblari",
@@ -282,6 +286,10 @@ frappe.ui.form.on("Kassa", {
 
     set_mode_of_payment_query: function(frm) {
         frm.set_query("mode_of_payment", function() {
+            // JK Kassa xodimi (2026-12-14): faqat Settings'da tanlangan to'lov usullari.
+            if (jk_kassa() && jk_kassa().tolov_usullari.length) {
+                return { query: "logistika.erp_for_logistics.jk_kassa.mop_query" };
+            }
             // Konvertatsiya manbasi (откуда) — UZS/USD account valyutasidagi
             // barcha usullar, haqiqiy account_currency bo'yicha (server query).
             if (frm.doc.transaction_type === "Конвертация") {
@@ -793,3 +801,33 @@ function get_party_name_field(party_type) {
     };
     return name_fields[party_type] || null;
 }
+
+// JK Kassa (2026-12-14): Logistika Settings'dagi "JK Kassa roli"dagi xodim — faqat Приход / Расход;
+// kontragent — JK Supplier guruhidan, Расход'da xarajat — JK xarajatlar guruhidan (server ham tekshiradi).
+function jk_kassa() {
+    return frappe.boot.jk_kassa || null;
+}
+
+function jk_kassa_fields(frm) {
+    if (!jk_kassa()) return;
+    frm.set_df_property("transaction_type", "options", "\nПриход\nРасход");
+    frm.set_df_property("party_type", "options", frm.doc.transaction_type === "Расход" ? "\nSupplier\nРасходы" : "\nSupplier");
+    frm.set_df_property("order", "hidden", 1);
+}
+
+frappe.ui.form.on("Kassa", {
+    refresh: function(frm) {
+        if (!jk_kassa()) return;
+        jk_kassa_fields(frm);
+        frm.set_query("party", function() {
+            if (frm.doc.party_type === "Supplier") {
+                return { query: "logistika.erp_for_logistics.jk_kassa.supplier_query" };
+            }
+            return {};
+        });
+    },
+    transaction_type: function(frm) {
+        jk_kassa_fields(frm);
+    },
+});
+

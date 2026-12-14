@@ -2940,3 +2940,19 @@ Hujjat rasmlari {0} tagacha — birinchi {1} tasi yuklanadi,证件照片最多 {
 {0} KZ furasining Truck Dispatch'i topilmadi,未找到哈国货车 {0} 的 Truck Dispatch
 Hujjat bekor qilingan,单据已取消
 This PDF cannot be uploaded as it contains unsafe content.,该 PDF 含有不安全内容，无法上传。
+Bu qidiruv faqat JK Kassa xodimi uchun,此搜索仅限 JK 出纳人员
+JK Kassa,JK 出纳
+JK Kassa Supplier group,JK 出纳供应商组
+JK Kassa Tolov Usuli,JK 出纳付款方式
+JK Kassa roli,JK 出纳角色
+JK Kassa to'lov usullari,JK 出纳付款方式
+JK Kassa xarajati Order'ga yozilmaydi,JK 出纳费用不记入订单
+JK Kassa xarajatlar guruhi,JK 出纳费用组
+JK Kassa'da faqat Приход va Расход qilinadi,JK 出纳只能做收款（Приход）和付款（Расход）
+JK Kassa'da kontragent turi: Supplier yoki (Расход'da) Расходы,JK 出纳的对象类型：供应商，或（付款时）费用
+Kontragent faqat {0} guruhidan bo'lishi kerak,对象只能来自 {0} 组
+Masalan: JK Logistik - HL — Расход'da faqat shu guruhdagi hisoblar chiqadi,例如：JK Logistik - HL —— 付款时只显示该组下的科目
+"Shu roldagi xodim Kassa'da faqat Приход va Расход qiladi: kontragent — tanlangan Supplier guruhidan, xarajat — tanlangan xarajat guruhidagi hisoblardan, to'lov usuli — pastdagilardan.",该角色的员工在出纳中只能做收款和付款：对象来自所选供应商组，费用来自所选费用组的科目，付款方式只能从下方选择。
+To'lov usuli,付款方式
+To'lov usuli faqat: {0},付款方式只能是：{0}
+Xarajat faqat {0} guruhidagi hisoblardan bo'lishi kerak,费用只能来自 {0} 组的科目

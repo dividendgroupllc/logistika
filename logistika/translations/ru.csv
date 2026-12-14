@@ -2957,3 +2957,19 @@ Hujjat rasmlari {0} tagacha — birinchi {1} tasi yuklanadi,Фото докум�
 {0} KZ furasining Truck Dispatch'i topilmadi,Truck Dispatch для KZ фуры {0} не найден
 Hujjat bekor qilingan,Документ отменён
 This PDF cannot be uploaded as it contains unsafe content.,Этот PDF нельзя загрузить: он содержит небезопасное содержимое.
+Bu qidiruv faqat JK Kassa xodimi uchun,Этот поиск только для сотрудника JK Кассы
+JK Kassa,JK Касса
+JK Kassa Supplier group,JK Касса: группа поставщиков
+JK Kassa Tolov Usuli,JK Касса: способ оплаты
+JK Kassa roli,Роль JK Кассы
+JK Kassa to'lov usullari,JK Касса: способы оплаты
+JK Kassa xarajati Order'ga yozilmaydi,Расход JK Кассы не записывается на заказ
+JK Kassa xarajatlar guruhi,JK Касса: группа расходов
+JK Kassa'da faqat Приход va Расход qilinadi,В JK Кассе только Приход и Расход
+JK Kassa'da kontragent turi: Supplier yoki (Расход'da) Расходы,В JK Кассе тип контрагента: Supplier или (в Расходе) Расходы
+Kontragent faqat {0} guruhidan bo'lishi kerak,Контрагент должен быть только из группы {0}
+Masalan: JK Logistik - HL — Расход'da faqat shu guruhdagi hisoblar chiqadi,Например: JK Logistik - HL — в Расходе показываются только счета этой группы
+"Shu roldagi xodim Kassa'da faqat Приход va Расход qiladi: kontragent — tanlangan Supplier guruhidan, xarajat — tanlangan xarajat guruhidagi hisoblardan, to'lov usuli — pastdagilardan.","Сотрудник с этой ролью делает в Кассе только Приход и Расход: контрагент — из выбранной группы поставщиков, расход — со счетов выбранной группы расходов, способ оплаты — из списка ниже."
+To'lov usuli,Способ оплаты
+To'lov usuli faqat: {0},Способ оплаты только: {0}
+Xarajat faqat {0} guruhidagi hisoblardan bo'lishi kerak,Расход должен быть только со счетов группы {0}

@@ -13,6 +13,8 @@ frappe.ui.form.on("Logistika Settings", {
 		].forEach((field) => {
 			frm.set_query(field, () => ({ filters: { root_type: "Expense", is_group: 1 } }));
 		});
+		// JK Kassa (2026-12-14): xarajatlar guruhi — Expense guruh hisobi.
+		frm.set_query("jk_kassa_xarajat_guruhi", () => ({ filters: { root_type: "Expense", is_group: 1 } }));
 		frm.set_query("sugurta_xarajat_hisobi", () => ({
 			filters: { root_type: "Expense", is_group: 0 },
 		}));

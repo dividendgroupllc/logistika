@@ -1,0 +1,31 @@
+{
+ "name": "JK Kassa Tolov Usuli",
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "mode_of_payment",
+   "fieldtype": "Link",
+   "label": "To'lov usuli",
+   "options": "Mode of Payment",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "actions": [],
+ "links": [],
+ "states": [],
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Erp for logistics",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-14 18:00:00.000000",
+ "modified": "2026-12-14 18:00:00.000000",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "field_order": [
+  "mode_of_payment"
+ ]
+}
