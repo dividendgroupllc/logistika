@@ -46,5 +46,6 @@ logistika.rangli.ombor_list("Warehouse Intake", { field: "holati", colors: { Yan
 					: f
 			);
 		};
+		logistika.omborchi.phone_list(listview, fura); // 2026-12-14: telefonda filtr ko'rinadi, to'liq ortilganlar yo'q
 	};
 })();

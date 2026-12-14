@@ -365,3 +365,10 @@ a.bsh-kpi:hover, a.bsh-stage:hover, a.bsh-queue:hover, a.bsh-doc:hover { border-
 @media (max-width: 767px) { .ykz-orders-table > thead > tr > th:last-child, .ykz-orders-table > tbody > tr.ykz-order > td:last-child { position: static; } }
 .ykz-compact .ykz-order .ykz-step small { display: inline; margin-left: 6px; }
 .ykz-compact .ykz-order .ykz-next > .ykz-step { max-width: 340px; }
+
+/* Omborchi telefon ro'yxati (2026-12-14): mashina raqami filtri va "Hammasi" tugmasi */
+.omb-phone-filter { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; }
+.omb-phone-filter .frappe-control { flex: 1; margin: 0; }
+.omb-phone-filter .form-group { margin: 0; }
+.omb-phone-filter input { height: 40px; font-size: 16px; }
+.omb-phone-filter .omb-phone-all { height: 40px; white-space: nowrap; }

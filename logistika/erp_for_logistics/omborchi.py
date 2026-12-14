@@ -5,6 +5,8 @@
 # docs/superpowers/specs/2026-11-29-omborchi-mobil-design.md). Har qadam darhol qoralama
 # hujjatga yoziladi (Warehouse Intake / KZ Truck Loading); tasdiqlash — mavjud submit.
 
+from collections import defaultdict
+
 import frappe
 from frappe import _
 from frappe.utils import cint, flt, now_datetime
@@ -60,14 +62,16 @@ def home():
 		{"doctype": KZL, "name": d.name, "title": f"{d.kz_truck} · {d.orderlar or d.order or ''}", "sana": d.sana}
 		for d in frappe.get_list(KZL, filters={"docstatus": 0}, fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="modified desc", limit=20)
 	]
-	# Ortilgan, hali "Dosmotrga tushdi" belgilanmagan KZ furalar (2026-12-01).
+	# Ortilgan, hali "Dosmotrga tushdi" belgilanmagan KZ furalar (2026-12-01); 2026-12-14: yo'lga chiqqanlari yo'q.
+	ketgan = _departed_loadings()
 	dosmotr = [
 		{"name": d.name, "title": f"{d.kz_truck} · {d.orderlar or d.order or ''}", "sana": d.sana}
 		for d in frappe.get_list(
 			KZL, filters={"docstatus": 1, "dosmotr_vaqti": ["is", "not set"], "sana": [">=", frappe.utils.add_days(frappe.utils.today(), -14)]},
-			fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="sana desc", limit=20,
+			fields=["name", "kz_truck", "order", "orderlar", "sana"], order_by="sana desc", limit=40,
 		)
-	]
+		if d.name not in ketgan
+	][:20]
 	# 2026-12-14: telefon bosh sahifasi — kelayotgan furalar, KZ ortish, bugun qilinganlar.
 	from logistika.erp_for_logistics import furalar
 	from logistika.erp_for_logistics.ish_stoli import my_ombors
@@ -156,6 +160,64 @@ def start_factory_intake(order, fura, ombor=None):
 	)
 	doc.insert()
 	return doc.name
+
+
+# ---------------------------------------------------------------- Telefon ro'yxati (2026-12-14) ----
+# Omborchi telefonda faqat ishi borini ko'radi: Warehouse Intake — yuki hali to'liq KZ furaga ortilmagan; KZ Truck
+# Loading — KZ furasi hali yo'lga chiqmagan. Qoralamalar har doim.
+KETDI = ("Yo'lda", "Yakunlangan")
+
+
+def _departed_loadings():
+	"""Tasdiqlangan KZ Truck Loading'lardan KZ furasi yo'lga chiqqanlari (shu furaning Order'laridan biri uchun
+	KZ Transit "Yo'lda"/"Yakunlangan" yoki chiqqan vaqti yozilgan)."""
+	return set(
+		frappe.db.sql_list(
+			"""select l.name from `tabKZ Truck Loading` l
+			where l.docstatus = 1 and exists (
+				select 1 from `tabKZ Transit` t
+				where t.docstatus < 2 and t.kz_truck = l.kz_truck
+					and (t.holati in %(ketdi)s or t.yolga_chiqqan_vaqt is not null)
+					and (t.`order` = l.`order` or t.`order` in (
+						select od.`order` from `tabKZ Load Item` i inner join `tabOrder Detail` od on od.name = i.`order`
+						where i.parent = l.name and i.parenttype = 'KZ Truck Loading')))""",
+			{"ketdi": KETDI},
+		)
+	)
+
+
+@frappe.whitelist()
+def kutilayotgan(doctype):
+	_require_role()
+	if doctype == KZL:
+		ketgan = _departed_loadings()
+		return [n for n in frappe.get_list(KZL, filters={"docstatus": ["<", 2]}, pluck="name", limit_page_length=0) if n not in ketgan]
+	if doctype != WI:
+		frappe.throw(_("Faqat Warehouse Intake yoki KZ Truck Loading"))
+	ortilgan = defaultdict(float)
+	for r in frappe.db.sql(
+		"""select i.`order` as od, i.china_truck, sum(i.fakt_ortilgan) as soni from `tabKZ Load Item` i
+		inner join `tabKZ Truck Loading` l on l.name = i.parent and i.parenttype = 'KZ Truck Loading'
+		where l.docstatus = 1 group by i.`order`, i.china_truck
+		union all
+		select i.`order`, i.china_truck, sum(i.fakt_transload) from `tabPeregruz Item` i
+		inner join `tabPeregruz` p on p.name = i.parent and i.parenttype = 'Peregruz'
+		where p.docstatus = 1 group by i.`order`, i.china_truck""",
+		as_dict=True,
+	):
+		ortilgan[(r.od, r.china_truck)] += flt(r.soni)
+	keldi = defaultdict(lambda: defaultdict(float))  # {WI: {Order Detail: fakt soni}}
+	wis = frappe.get_list(WI, filters={"docstatus": ["<", 2]}, fields=["name", "docstatus", "fura"], limit_page_length=0)
+	for r in frappe.get_all(
+		"Warehouse Intake Item", filters={"parenttype": WI, "parent": ["in", [w.name for w in wis] or [""]]}, fields=["parent", "order", "fakt_qty"]
+	):
+		keldi[r.parent][r.order] += flt(r.fakt_qty)
+	out = []
+	for w in wis:
+		qator = keldi.get(w.name) or {}
+		if w.docstatus == 0 or not qator or any(ortilgan.get((od, w.fura), 0) + 0.001 < soni for od, soni in qator.items()):
+			out.append(w.name)
+	return out
 
 
 @frappe.whitelist()

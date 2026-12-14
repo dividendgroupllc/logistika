@@ -56,3 +56,41 @@ logistika.omborchi.DOCTYPES.forEach((doctype) => {
 		if (logistika.omborchi.phone()) listview.page.add_inner_button(__("📱 Telefon rejimi"), () => (logistika.omborchi.set_mode("telefon"), frappe.set_route("omborchi-telefon")));
 	};
 });
+
+// 2026-12-14: telefonda ro'yxat — mashina raqami filtri ko'rinib turadi (v16 telefonda tepadagi filtrlarni yashiradi),
+// omborchiga faqat ishi borlari: Warehouse Intake — yuki hali to'liq ortilmagan, KZ Truck Loading — KZ fura hali
+// yo'lga chiqmagan ("Hammasi" bilan qolganlari ham ko'rinadi).
+logistika.omborchi.phone_list = function (listview, control) {
+	if (!logistika.omborchi.phone()) return;
+	let bar = listview.page.page_form.find(".omb-phone-filter");
+	if (!bar.length) bar = $(`<div class="omb-phone-filter"></div>`).prependTo(listview.page.page_form);
+	if (control) {
+		bar.prepend(control.$wrapper);
+		// Qator ostida Order emas — sana va mashina raqami (ustun sozlamasida bo'lsa).
+		const original = listview.get_mobile_columns.bind(listview);
+		listview.get_mobile_columns = function () {
+			const pick = (f) => this.columns.find((c) => c.type === "Field" && c.df && c.df.fieldname === f);
+			const cols = ["sana", control.df.fieldname].map(pick).filter(Boolean);
+			return cols.length === 2 ? cols : original();
+		};
+	}
+	if (!frappe.user.has_role("Omborchi") || listview.omb_pending) return;
+	const state = (listview.omb_pending = { on: true, names: null });
+	const base = listview.get_filters_for_args.bind(listview);
+	listview.get_filters_for_args = function () {
+		const filters = base();
+		return state.on && state.names ? filters.concat([[listview.doctype, "name", "in", state.names.length ? state.names : ["-"]]]) : filters;
+	};
+	const btn = $(`<button type="button" class="btn btn-xs btn-default omb-phone-all"></button>`).appendTo(bar);
+	const label = () => btn.text(state.on ? __("Hammasi") : __("Faqat ishi borlar"));
+	label();
+	btn.on("click", () => {
+		state.on = !state.on;
+		label();
+		listview.refresh();
+	});
+	frappe.xcall("logistika.erp_for_logistics.omborchi.kutilayotgan", { doctype: listview.doctype }).then((names) => {
+		state.names = names || [];
+		listview.refresh();
+	});
+};

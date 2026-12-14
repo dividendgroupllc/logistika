@@ -10,9 +10,10 @@ logistika.rangli.ombor_list("KZ Truck Loading");
 		prev && prev(listview);
 		const wrapper = listview.filter_area && listview.filter_area.standard_filters_wrapper;
 		if (!wrapper || listview.page.fields_dict.kz_truck) return;
-		listview.page.add_field(
+		const kz = listview.page.add_field(
 			{ fieldtype: "Data", fieldname: "kz_truck", label: __("KZ fura raqami"), condition: "like", onchange: () => listview.refresh() },
 			wrapper
 		);
+		logistika.omborchi.phone_list(listview, kz); // 2026-12-14: telefonda filtr ko'rinadi, yo'lga chiqqanlar yo'q
 	};
 })();

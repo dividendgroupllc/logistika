@@ -214,3 +214,48 @@ class TestOmborchiApi(base.TestTannarx):
 for _name in dir(base.TestTannarx):
 	if _name.startswith("test_") and _name not in TestOmborchiApi.__dict__:
 		setattr(TestOmborchiApi, _name, None)
+
+
+class TestOmborchiKutilayotgan(base.TestTannarx):
+	"""2026-12-14: telefonda omborchi ro'yxatida yo'lga chiqqanlar turmasin — Warehouse Intake'da yuki hali to'liq
+	ortilmaganlar, KZ Truck Loading'da KZ furasi hali yo'lga chiqmaganlar (qoralamalar har doim)."""
+
+	def _depart(self, kz):
+		kzt = self._transit(kz)
+		frappe.db.set_value("KZ Transit", kzt.name, {"holati": "Yo'lda", "yolga_chiqqan_vaqt": frappe.utils.now_datetime()})
+
+	def test_intake_stays_until_fully_loaded(self):
+		od = self._od(20)
+		wi = self._intake([(od, 100)])
+		self.assertIn(wi.name, omborchi.kutilayotgan("Warehouse Intake"))
+		self._loading(od, 60, KZ)
+		self.assertIn(wi.name, omborchi.kutilayotgan("Warehouse Intake"))  # 40 tasi hali omborda
+		self._loading(od, 40, base.KZ_B)
+		self.assertNotIn(wi.name, omborchi.kutilayotgan("Warehouse Intake"))
+
+	def test_loading_stays_until_truck_departs(self):
+		od = self._od(20)
+		self._intake([(od, 100)])
+		kzl = self._loading(od, 100, KZ)
+		self.assertIn(kzl.name, omborchi.kutilayotgan("KZ Truck Loading"))
+		self.assertIn(kzl.name, [d["name"] for d in omborchi.home()["dosmotr"]])
+		self._depart(KZ)
+		self.assertNotIn(kzl.name, omborchi.kutilayotgan("KZ Truck Loading"))
+		self.assertNotIn(kzl.name, [d["name"] for d in omborchi.home()["dosmotr"]])
+
+	def test_other_doctype_refused(self):
+		self.assertRaises(frappe.ValidationError, omborchi.kutilayotgan, "Order")
+
+	def test_phone_lists_filter_by_plate_and_show_plate(self):
+		for dt, field in (("warehouse_intake", "fura"), ("kz_truck_loading", "kz_truck")):
+			js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", dt, f"{dt}_list.js")).read()
+			self.assertIn("logistika.omborchi.phone_list(", js)
+		mobil = open(frappe.get_app_path("logistika", "public", "js", "omborchi_mobil.js")).read()
+		self.assertIn('"logistika.erp_for_logistics.omborchi.kutilayotgan"', mobil)
+		# Telefonda qator ostida Order emas, sana va mashina raqami (prodda saqlangan ustun sozlamasidan qat'i nazar).
+		self.assertIn("listview.get_mobile_columns = function", mobil)
+
+
+for _name in [n for n in dir(base.TestTannarx) if n.startswith("test_")]:
+	if _name not in vars(TestOmborchiKutilayotgan):
+		setattr(TestOmborchiKutilayotgan, _name, None)
