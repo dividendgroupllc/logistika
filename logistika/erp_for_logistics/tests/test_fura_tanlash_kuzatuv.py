@@ -38,6 +38,12 @@ class TestFuraTanlashKuzatuv(FrappeTestCase):
 		make_order_detail(self.order.name, xitoy_haydovchi=driver, xitoy_mashina_nomeri="粤B60012")  # yo'lda (kelmagan)
 		self.assertNotIn(driver, [r[0] for r in od_module.driver_query("Supplier", "60012", "name", 0, 20, {})])
 
+	def test_create_new_opens_our_dialog_on_v16(self):
+		# 2026-12-14: v16 da frappe._from_link = {field_obj, doc, ...} (v15 da — maydonning o'zi); "+ Yangi
+		# yaratish" Supplier'ning standart oynasini ochib yubordi (raqam, telefon, guruh avtomatik emas).
+		js = open(frappe.get_app_path("logistika", "public", "js", "logistika_quick_create.js")).read()
+		self.assertIn("from.field_obj || from", js)
+
 	def test_create_new_reuses_existing_plate(self):
 		first = quick_create.create_cn_supplier("粤B 60001", "+8613800138000", "haydovchi")
 		again = quick_create.create_cn_supplier("粤B60001", None, "haydovchi")  # telefon shart emas

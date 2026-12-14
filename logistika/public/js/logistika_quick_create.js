@@ -123,7 +123,9 @@ logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 (function () {
 	const original = frappe.ui.form.make_quick_entry;
 	frappe.ui.form.make_quick_entry = function (doctype, after_insert) {
-		const link = frappe._from_link;
+		// v15: _from_link — maydonning o'zi; v16: {field_obj, doc, ...} (2026-12-14).
+		const from = frappe._from_link;
+		const link = from && (from.field_obj || from);
 		if (doctype === "Supplier" && link && link.df && link.df.parent === "Order Detail Fura" && link.df.fieldname === "xitoy_haydovchi") {
 			const typed = (frappe.route_options && frappe.route_options.name_field) || "";
 			frappe.route_options = null;
