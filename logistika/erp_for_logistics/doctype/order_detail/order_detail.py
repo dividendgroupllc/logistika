@@ -454,10 +454,17 @@ def driver_query(doctype, txt, searchfield, start, page_len, filters):
 		where s.disabled = 0 and s.supplier_group = %(group)s
 			and (replace(s.xitoy_mashina_nomeri, ' ', '') like %(plate)s or s.name like %(txt)s or s.supplier_name like %(txt)s)
 			and not exists (select 1 from `tab{furalar.CHILD}` f where f.parenttype = 'Order Detail'
-				and f.xitoy_mashina_nomeri = s.xitoy_mashina_nomeri and {furalar.ON_ROAD})
+				and f.parent != %(own)s and f.xitoy_mashina_nomeri = s.xitoy_mashina_nomeri and {furalar.ON_ROAD})
 		order by s.xitoy_mashina_nomeri
 		limit %(start)s, %(page_len)s""",
-		{"group": group, "plate": f"%{plate}%", "txt": f"%{(txt or '').strip()}%", "start": int(start or 0), "page_len": int(page_len or 20)},
+		{
+			"group": group,
+			"plate": f"%{plate}%",
+			"txt": f"%{(txt or '').strip()}%",
+			"own": (filters or {}).get("order_detail") or "",  # 2026-12-15: shu hujjatning o'z qatori yo'lda emas
+			"start": int(start or 0),
+			"page_len": int(page_len or 20),
+		},
 	)
 	return rows
 

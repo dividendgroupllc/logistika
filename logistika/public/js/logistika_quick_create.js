@@ -56,7 +56,13 @@ logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 					description: __("Yangi mashina uchun shart") + " · +86 138 0013 8000",
 				},
 			],
-			args: (v) => ({ supplier_name: v.supplier_name, phone: v.phone, plate: opts.plate || null, kind: "haydovchi" }),
+			args: (v) => ({
+				supplier_name: v.supplier_name,
+				phone: v.phone,
+				plate: opts.plate || null,
+				order_detail: opts.order_detail || null, // 2026-12-15: o'z qatori "yo'lda" deb rad etilmasin
+				kind: "haydovchi",
+			}),
 			name_field: "supplier_name",
 		},
 		kz_haydovchi: {
@@ -130,7 +136,8 @@ logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 			const typed = (frappe.route_options && frappe.route_options.name_field) || "";
 			frappe.route_options = null;
 			const plate = (link.doc && link.doc.xitoy_mashina_nomeri) || null;
-			logistika.quick_create.open("haydovchi", typed, (name) => after_insert && after_insert({ name }), { plate });
+			const order_detail = (link.doc && link.doc.parent) || (link.frm && link.frm.doc && link.frm.doc.name) || null;
+			logistika.quick_create.open("haydovchi", typed, (name) => after_insert && after_insert({ name }), { plate, order_detail });
 			return Promise.resolve();
 		}
 		return original.apply(this, arguments);

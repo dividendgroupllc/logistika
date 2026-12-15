@@ -111,7 +111,7 @@ def create_cn_postavshik(customer_name, phone):
 	return doc.name
 
 
-def _existing_cn_truck(plate):
+def _existing_cn_truck(plate, order_detail=None):
 	"""2026-12-06: Order Detail'da mashina ro'yxati bo'sh — "Yangi yaratish"da mavjud raqam kiritilsa
 	o'sha haydovchi kartasi qaytadi (takror karta yaratilmaydi); fura yo'lda bo'lsa — rad etiladi."""
 	from logistika.erp_for_logistics import furalar
@@ -127,7 +127,8 @@ def _existing_cn_truck(plate):
 	)
 	if not found:
 		return None
-	on_road = furalar.rows_on_plate(normalized, on_road=True, fields="f.name")
+	# 2026-12-15: shu Order Detail'ning o'z qatori (raqam yozilgan, haydovchi bo'sh) "yo'lda" hisoblanmaydi.
+	on_road = furalar.rows_on_plate(normalized, on_road=True, exclude_parent=order_detail, fields="f.name")
 	if on_road:
 		frappe.throw(
 			_('"{0}" furasi yo\'lda ({1}) — uni "Yo\'ldagi furaga qo\'shish" tugmasidan qo\'shing').format(normalized, on_road[0].order_detail)
@@ -136,7 +137,7 @@ def _existing_cn_truck(plate):
 
 
 @frappe.whitelist()
-def create_cn_supplier(supplier_name, phone, kind, plate=None):
+def create_cn_supplier(supplier_name, phone, kind, plate=None, order_detail=None):
 	frappe.has_permission("Supplier", "create", throw=True)
 	if kind not in SUPPLIER_GROUP_FIELDS:
 		frappe.throw(_("Noma'lum supplier turi: {0}").format(kind))
@@ -148,7 +149,7 @@ def create_cn_supplier(supplier_name, phone, kind, plate=None):
 	# Haydovchi nomi — mashina raqami (2026-12-03): raqam berilmasa nomning o'zi.
 	plate = ((plate or "").strip() or supplier_name) if kind == "haydovchi" else None
 	if kind == "haydovchi":
-		existing = _existing_cn_truck(plate)
+		existing = _existing_cn_truck(plate, order_detail)
 		if existing:
 			return existing
 	phone = validate_cn_phone(phone, "Xitoy telefon")
