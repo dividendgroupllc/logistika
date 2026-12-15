@@ -65,7 +65,7 @@ logistika.quick_create.open = function (kind, typed, on_created, opts = {}) {
 			fields: [
 				{ fieldname: "supplier_name", label: __("Haydovchi ismi"), fieldtype: "Data", reqd: 1 },
 				{ fieldname: "plate", label: __("Mashina raqami"), fieldtype: "Data", reqd: 1 },
-				{ fieldname: "phone", label: __("Telefon"), fieldtype: "Data", options: "Phone", reqd: 1 },
+				{ fieldname: "phone", label: __("Telefon"), fieldtype: "Data", options: "Phone" }, // 2026-12-15: majburiy emas
 			],
 			args: (v) => ({ supplier_name: v.supplier_name, plate: v.plate, phone: v.phone }),
 			name_field: "supplier_name",

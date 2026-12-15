@@ -474,6 +474,11 @@ function render_rows(frm) {
 		$w.off("click.ldq").on("click.ldq", "[data-act]", (e) => {
 			e.preventDefault();
 			const $b = $(e.currentTarget);
+			if ($b.attr("data-act") === "toggle_chiqgan") {
+				frm.ld_chiqgan_ochiq = !frm.ld_chiqgan_ochiq;
+				$w.html(rows_html(frm, rows));
+				return;
+			}
 			const row = rows.find((x) => x.name === $b.attr("data-row")) || {};
 			const picked = $w.find(".ld-pick:checked").map((_, el) => el.dataset.row).get();
 			row_action(frm, $b.attr("data-act"), row, $b.attr("data-field"), picked);
@@ -528,7 +533,10 @@ function rows_html(frm, rows) {
 	const done = active.filter((x) => x.yashil).length;
 	const to_send = active.filter((x) => x.peregruz && !x.peregruz_sent).length;
 	const show_ed = !only_broker() && rows.some((x) => x.ed_kerak || x.ed);
-	const pickable = rows.filter((x) => row_pickable(frm, x));
+	// 2026-12-15: shu KZ furaga ortilmagan (fayli borligi uchun saqlangan) qatorlar — yashirin, tugma bilan ochiladi.
+	const hidden = rows.filter((x) => x.chiqgan);
+	const shown = frm.ld_chiqgan_ochiq ? rows : active;
+	const pickable = shown.filter((x) => row_pickable(frm, x));
 	let head = `<div class="mb-2"><b>${__("{0} ta zavod qatori", [active.length])}</b> · ${__("tayyor")}: ${done}/${active.length}`;
 	const unsent = active.filter((x) => !x.peregruz_sent).length;
 	if (open && is_step(frm, "peregruz") && unsent > 1) {
@@ -597,7 +605,7 @@ function rows_html(frm, rows) {
 		}
 		return c || "—";
 	};
-	const body = rows
+	const body = shown
 		.map((x) => {
 			const cells = [];
 			// Peregruz
@@ -634,7 +642,13 @@ function rows_html(frm, rows) {
 	const pick_head = pickable.length ? `<th><input type="checkbox" class="ld-pick-all" title="${__("Hammasini belgilash")}"></th>` : "";
 	return `${head}<div class="table-responsive"><table class="table table-sm table-bordered" style="font-size: var(--text-sm)">
 		<thead><tr>${pick_head}<th>№</th><th>${__("Zavod")}</th><th>${__("Pekin list")}</th><th>${__("Peregruz")}</th><th>${__("Mijoz invoice")}</th>
-		${show_ed ? "<th>ED</th>" : ""}<th>CMR</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`;
+		${show_ed ? "<th>ED</th>" : ""}<th>CMR</th><th></th></tr></thead><tbody>${body}</tbody></table></div>${
+		hidden.length
+			? `<button class="btn btn-xs btn-default" data-act="toggle_chiqgan" data-row="">${
+					frm.ld_chiqgan_ochiq ? __("Ortilmagan qatorlarni yashirish") : __("Ortilmagan qatorlar ({0}) — ko'rsatish", [hidden.length])
+			  }</button>`
+			: ""
+	}`;
 }
 
 function row_action(frm, act, row, field, picked = []) {

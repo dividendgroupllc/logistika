@@ -2956,3 +2956,5 @@ Masalan: JK Logistik - HL — Расход'da faqat shu guruhdagi hisoblar chiqa
 To'lov usuli,付款方式
 To'lov usuli faqat: {0},付款方式只能是：{0}
 Xarajat faqat {0} guruhidagi hisoblardan bo'lishi kerak,费用只能来自 {0} 组的科目
+Ortilmagan qatorlarni yashirish,隐藏未装车的行
+Ortilmagan qatorlar ({0}) — ko'rsatish,未装车的行（{0}）——显示

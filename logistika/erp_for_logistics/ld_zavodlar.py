@@ -36,9 +36,27 @@ def _loaded(orders, kz_truck):
 	return decls, pairs
 
 
+def _planned(orders, kz_truck):
+	"""Hali ortilmagan bo'lsa — shu KZ furaning tasdiqlangan ortish rejasidagi yuk (LD-2026-00049: reja va
+	ortishdan oldin ochilgan LD'da Order'ning hamma 19 pekin listi qator bo'lib qolgan, rejada 2 ta)."""
+	decls, pairs = set(), set()
+	for od, plate, decl in frappe.db.sql(
+		"""select distinct i.`order`, i.china_truck, ifnull(i.ichki_deklaratsiya, '') from `tabKZ Ortish Rejasi Item` i
+		inner join `tabKZ Ortish Rejasi` p on p.name = i.parent and i.parenttype = 'KZ Ortish Rejasi'
+		inner join `tabOrder Detail` od on od.name = i.`order`
+		where p.docstatus = 1 and p.kz_truck = %(kz)s and od.`order` in %(orders)s and i.reja_miqdor > 0""",
+		{"kz": kz_truck, "orders": tuple(orders)},
+	):
+		if decl:
+			decls.add(decl)
+		else:
+			pairs.add((od, plate))
+	return decls, pairs
+
+
 def truck_declarations(orders, kz_truck):
-	"""Shu KZ furaga ortilgan yukning pekin listlari (yuklanish tartibida). Hali ortilmagan bo'lsa —
-	Order'ning hamma pekin listlari (eski xatti-harakat). `orders` — Order yoki ro'yxat (bir mijozning
+	"""Shu KZ furaga ortilgan yukning pekin listlari (yuklanish tartibida). Hali ortilmagan bo'lsa — tasdiqlangan
+	ortish rejasidagilar (2026-12-15); reja ham bo'lmasa — Order'ning hamma pekin listlari (eski xatti-harakat). `orders` — Order yoki ro'yxat (bir mijozning
 	shu furadagi Order'lari bitta LD'da, 2026-12-12)."""
 	from logistika.erp_for_logistics.ld_order import as_list
 
@@ -55,6 +73,8 @@ def truck_declarations(orders, kz_truck):
 		order_by="creation asc",
 	)
 	decls, pairs = _loaded(orders, kz_truck) if kz_truck else (set(), set())
+	if kz_truck and not (decls or pairs):
+		decls, pairs = _planned(orders, kz_truck)  # 2026-12-15: ortishdan oldin — tasdiqlangan reja
 	if decls or pairs:
 		docs = [d for d in docs if d.name in decls or (d.order_detail, d.xitoy_mashina_nomeri) in pairs]
 	return docs

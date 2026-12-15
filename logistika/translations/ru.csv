@@ -2973,3 +2973,5 @@ Masalan: JK Logistik - HL — Расход'da faqat shu guruhdagi hisoblar chiqa
 To'lov usuli,Способ оплаты
 To'lov usuli faqat: {0},Способ оплаты только: {0}
 Xarajat faqat {0} guruhidagi hisoblardan bo'lishi kerak,Расход должен быть только со счетов группы {0}
+Ortilmagan qatorlarni yashirish,Скрыть непогруженные строки
+Ortilmagan qatorlar ({0}) — ko'rsatish,Непогруженные строки ({0}) — показать

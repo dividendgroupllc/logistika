@@ -90,6 +90,18 @@ class TestKzDriver(FrappeTestCase):
 		self.assertTrue(meta.get_field("mashina_raqami").read_only)
 		self.assertTrue(meta.get_field("haydovchi_telefon").read_only)
 
+	def test_create_kz_driver_phone_optional(self):
+		"""2026-12-15: KZ haydovchi telefoni majburiy emas; yozilsa — to'liq bo'lsin."""
+		from logistika.erp_for_logistics.quick_create import create_kz_driver
+
+		name = create_kz_driver("_T Nurakhmet", "731AKO05/71AGJ19", None)
+		self.assertFalse(frappe.db.get_value("Supplier", name, "mobile_no"))
+		with self.assertRaises(frappe.ValidationError):
+			create_kz_driver("_T Nurakhmet 2", "731AKO06", "+7 701")
+		js = open(frappe.get_app_path("logistika", "public", "js", "logistika_quick_create.js")).read()
+		kz = js[js.index("kz_haydovchi: {") :]
+		self.assertIn('{ fieldname: "phone", label: __("Telefon"), fieldtype: "Data", options: "Phone" }', kz[: kz.index("args:")])
+
 	def test_dispatch_editor_creates_driver_without_supplier_right(self):
 		"""2026-12-11: "Tashqi logistika bo'limi" Truck Dispatch'ni yuritadi, lekin Supplier yaratish huquqi yo'q —
 		"Haydovchi" ro'yxatidagi "+ yangi" yopilib qolardi. Truck Dispatch'ni tahrirlay olsa — KZ haydovchi yaratadi."""

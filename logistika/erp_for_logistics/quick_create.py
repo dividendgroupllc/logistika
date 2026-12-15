@@ -169,7 +169,7 @@ def create_cn_supplier(supplier_name, phone, kind, plate=None):
 
 
 @frappe.whitelist()
-def create_kz_driver(supplier_name, plate, phone):
+def create_kz_driver(supplier_name, plate, phone=None):
 	"""Truck Dispatch'dagi "Haydovchi" → "Yangi yaratish": KZ haydovchi (ism, mashina raqami,
 	telefon) — raqam va telefon Truck Dispatch'ga o'zi tushadi.
 	2026-12-11: Truck Dispatch'ni yurituvchi ("Tashqi logistika bo'limi") Supplier yaratish huquqisiz ham —
@@ -183,7 +183,8 @@ def create_kz_driver(supplier_name, plate, phone):
 		frappe.throw(_("Ismni kiriting"))
 	if not plate:
 		frappe.throw(_("Mashina raqamini kiriting"))
-	if len(phone.lstrip("+")) < PHONE_MATCH_DIGITS:
+	# 2026-12-15: telefon majburiy emas; yozilsa — to'liq.
+	if phone and len(phone.lstrip("+")) < PHONE_MATCH_DIGITS:
 		frappe.throw(_("Telefon raqamini to'liq kiriting"))
 	return (
 		frappe.get_doc(
@@ -193,7 +194,7 @@ def create_kz_driver(supplier_name, plate, phone):
 				"supplier_group": get_required_setting("kz_haydovchi_supplier_group"),
 				"supplier_type": "Individual",
 				"kz_mashina_raqami": plate,
-				"mobile_no": phone,
+				"mobile_no": phone or None,
 			}
 		)
 		.insert(ignore_permissions=True)
