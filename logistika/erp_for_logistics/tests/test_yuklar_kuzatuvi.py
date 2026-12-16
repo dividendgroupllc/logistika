@@ -111,6 +111,19 @@ class TestYuklarKuzatuvi(FrappeTestCase):
 		self.assertEqual(r["qayerda"]["tarozi_farq"], 18)
 		self.assertTrue(r["tarozi_muammo"])
 
+	def test_intake_weights_and_photos_shown(self):  # 2026-12-16: 卸货重量及照片 — Warehouse Intake ma'lumoti
+		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=today())
+		raw_insert({"doctype": "Warehouse Intake", "sana": today(), "fura": PLATE, "ombor": self.ombor, "tarozi_farq": 37.3,
+			"kirish_vazni": 33.06, "chiqish_vazni": 31.26, "tarozi_yuk_vazni": 1.8,
+			"items": [{"order": self.od.name, "part_name": "P0", "quantity": 1, "fakt_qty": 1}],
+			"rasmlar": [{"bosqich": "Kirish", "rasm": "/private/files/_t_kirish.jpg"},
+				{"bosqich": "Tushirilgan", "rasm": "/private/files/_t_tush.jpg"},
+				{"bosqich": "Chiqish tarozi", "rasm": ""}]})
+		q = self.row()["qayerda"]
+		self.assertEqual((q["kirish_vazni"], q["chiqish_vazni"], q["tarozi_yuk_vazni"]), (33.06, 31.26, 1.8))
+		self.assertEqual(q["rasmlar"], [{"bosqich": "Kirish", "rasm": "/private/files/_t_kirish.jpg"},
+			{"bosqich": "Tushirilgan", "rasm": "/private/files/_t_tush.jpg"}])
+
 	def test_small_scale_difference_is_fine(self):
 		self.set_fura(fakt_chiqish_sanasi=add_days(today(), -3), fakt_kelish_sanasi=today())
 		raw_insert({"doctype": "Warehouse Intake", "sana": today(), "fura": PLATE, "ombor": self.ombor, "tarozi_farq": -4,

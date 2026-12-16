@@ -763,7 +763,7 @@ function where(q) {
 	if (q.turi === "ombor")
 		return `${last}${doc_link("Warehouse Intake", q.wi, `<span class="bsh-pill green">${esc(q.ombor || __("Omborda"))}</span>`)}<small>${__("Tushdi: {0}", [date(q.sana)])}</small>${
 			q.tushirdi ? `<small>${__("Tushirdi: {0}", [esc(q.tushirdi)])}</small>` : ""
-		}${scale_badge(q.tarozi_farq)}`;
+		}${scale_badge(q.tarozi_farq)}${intake_info(q)}`;
 	if (q.turi === "yolda")
 		return `${last || `<span class="ykz-muted">${__("joy kiritilmagan")}</span>`}<small>${q.reja ? __("kelish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
 	return `<span class="bsh-pill">${__("Zavodda")}</span><small>${q.reja ? __("chiqish rejasi: {0}", [date(q.reja)]) : ""}</small>`;
@@ -786,6 +786,23 @@ function gps_badge(k) {
 }
 
 // Tarozi va hisob (pekin list / ortilgan) farqi 10% dan oshsa — qizil.
+// Omborga qabul tarozisi va tushirish rasmlari (2026-12-16: 卸货重量及照片).
+function intake_info(q) {
+	const t = (v) => `${fmt_num(v)} t`;
+	const w = [];
+	if (q.kirish_vazni) w.push(`${__("Kirish")}: ${t(q.kirish_vazni)}`);
+	if (q.chiqish_vazni) w.push(`${__("Chiqish")}: ${t(q.chiqish_vazni)}`);
+	if (q.tarozi_yuk_vazni) w.push(`<b>${__("Yuk")}: ${t(q.tarozi_yuk_vazni)}</b>`);
+	const weights = w.length ? `<small class="ykz-weigh">⚖️ ${w.join(" · ")}</small>` : "";
+	// Rasm fayllari Warehouse Intake'ni o'qiy oladiganlarga ochiladi.
+	const photos = YK_READ["Warehouse Intake"] && (q.rasmlar || []).length
+		? `<div class="ykz-photos">${q.rasmlar
+				.map((p) => `<a href="${esc(p.rasm)}" target="_blank" title="${esc(__(p.bosqich || ""))}"><img src="${esc(p.rasm)}" loading="lazy" alt="${esc(__(p.bosqich || ""))}"></a>`)
+				.join("")}</div>`
+		: "";
+	return weights + photos;
+}
+
 function scale_badge(farq) {
 	if (farq == null || Math.abs(farq) <= 10) return "";
 	return `<div class="ykz-scale" title="${esc(__("Tarozi bo'yicha yuk hisobdagidan farq qiladi"))}">⚖️ ${__("Tarozi farqi")} ${farq > 0 ? "+" : ""}${Math.round(farq)}%</div>`;

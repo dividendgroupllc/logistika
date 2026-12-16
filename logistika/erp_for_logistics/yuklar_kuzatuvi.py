@@ -94,7 +94,8 @@ def rows(include_delivered=1):
 	intake = {
 		(r.order, r.fura): r
 		for r in frappe.db.sql(
-			"""select distinct it.`order`, w.name, w.fura, w.ombor, w.sana, w.tarozi_farq, ifnull(w.foydalanuvchi, w.owner) as kim
+			"""select distinct it.`order`, w.name, w.fura, w.ombor, w.sana, w.tarozi_farq, w.kirish_vazni, w.chiqish_vazni, w.tarozi_yuk_vazni,
+			ifnull(w.foydalanuvchi, w.owner) as kim
 			from `tabWarehouse Intake Item` it
 			inner join `tabWarehouse Intake` w on w.name = it.parent
 			where w.docstatus = 1 and it.`order` in %(ods)s""",
@@ -102,6 +103,18 @@ def rows(include_delivered=1):
 			as_dict=True,
 		)
 	}
+	# Tushirish rasmlari (2026-12-16: 卸货重量及照片 — kuzatuvda ham ko'rinsin).
+	wi_photos = defaultdict(list)
+	if intake:
+		for r in frappe.get_all(
+			"Ombor Rasm",
+			filters={"parenttype": "Warehouse Intake", "parent": ["in", list({w.name for w in intake.values()})], "rasm": ["is", "set"]},
+			fields=["parent", "bosqich", "rasm"],
+			order_by="parent asc, idx asc",
+		):
+			wi_photos[r.parent].append({"bosqich": r.bosqich, "rasm": r.rasm})
+	for w in intake.values():
+		w.rasmlar = wi_photos.get(w.name, [])
 	loaded = defaultdict(list)
 	# Qaysi hujjat bilan ortildi (2026-12-11, sahifadan ochish uchun): {(Order Detail, Xitoy fura, KZ fura): [{doctype, name}]}.
 	loaded_by = defaultdict(list)
@@ -529,6 +542,11 @@ def _row(o, d, t, plate, kz, china_track, cargo, intake):
 			"tarozi_farq": wi.tarozi_farq,
 			"tushirdi": get_fullname(wi.kim) if wi.kim else None,  # kim tushirib oldi (2026-11-30)
 			"wi": wi.name,  # Warehouse Intake — sahifadan ochish (2026-12-11)
+			# Tarozi og'irliklari va rasmlar (2026-12-16).
+			"kirish_vazni": wi.kirish_vazni,
+			"chiqish_vazni": wi.chiqish_vazni,
+			"tarozi_yuk_vazni": wi.tarozi_yuk_vazni,
+			"rasmlar": wi.rasmlar or [],
 		}
 	elif t.fakt_chiqish_sanasi:
 		qayerda = {"turi": "yolda", "ombor": d.ombor, "sana": point.sana if point else t.fakt_chiqish_sanasi, "reja": t.kelish_sanasi}
