@@ -68,10 +68,23 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 			const run = this.actions[e.currentTarget.dataset.action];
 			if (run) run(JSON.parse(e.currentTarget.dataset.args || "{}"));
 		});
+		// 2026-12-16: bitta KZ fura — bitta qator; tugma furadagi har mijozning transiti uchun (kz_transit_names).
+		const each = (args, call) =>
+			(args.kz_transit_names || [args.kz_transit_name]).reduce(
+				(prev, kz_transit_name) => prev.then((results) => call(kz_transit_name).then((r) => results.concat([r]))),
+				Promise.resolve([])
+			);
 		this.actions = {
 			gps: (args) =>
-				frappe
-					.call({ method: "logistika.erp_for_logistics.kz_gps_tracking.refresh_gps_for_kz_transit", args, freeze: true, freeze_message: __("GPS so'ralmoqda…") })
+				each(args, (kz_transit_name) =>
+					frappe.call({
+						method: "logistika.erp_for_logistics.kz_gps_tracking.refresh_gps_for_kz_transit",
+						args: { kz_transit_name },
+						freeze: true,
+						freeze_message: __("GPS so'ralmoqda…"),
+					})
+				)
+					.then((results) => results.find((r) => r && r.message) || results[0] || {})
 					.then((r) => {
 						frappe.show_alert(
 							r.message
@@ -88,9 +101,9 @@ logistika.ui.IshStoliPage = class IshStoliPage {
 						{ fieldname: "send", fieldtype: "Check", label: __("Mijozga yuborish") },
 					],
 					(v) =>
-						frappe
-							.call({ method: "logistika.erp_for_logistics.kz_gps_tracking.write_location", args: { ...args, ...v }, freeze: true })
-							.then(() => {
+						each(args, (kz_transit_name) =>
+							frappe.call({ method: "logistika.erp_for_logistics.kz_gps_tracking.write_location", args: { kz_transit_name, ...v }, freeze: true })
+						).then(() => {
 								frappe.show_alert({ message: __("Joylashuv yozildi"), indicator: "green" });
 								this.load();
 							}),

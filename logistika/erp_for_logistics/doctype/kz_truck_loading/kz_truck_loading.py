@@ -60,6 +60,10 @@ class KZTruckLoading(Document):
 		# Xarajatni Xitoy ichki logistikasi submitdan keyin kiritadi (2026-11-30).
 		self.validate_costs()
 
+	def on_update(self):
+		# 2026-12-16: Truck Dispatch "Omborga kirish sanasi" — fura tortilganda / ortish tasdiqlanganda (submit ham on_update).
+		kz_reja.fill_td_arrival(self)
+
 	def on_update_after_submit(self):
 		kz_fura.sync_gps(self)
 		tannarx.sync_ombor_costs(self)

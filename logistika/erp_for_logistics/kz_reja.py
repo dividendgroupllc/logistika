@@ -39,6 +39,19 @@ def dispatch_name(order, kz_truck):
 	return frappe.db.get_value("Truck Dispatch", {"order": order, "mashina_raqami": kz_truck}, "name", order_by="creation asc")
 
 
+def fill_td_arrival(doc):
+	"""2026-12-16 (guruh, Letra_wang): Truck Dispatch "Omborga kirish sanasi" qo'lda edi va ko'pi bo'sh qolardi —
+	KZ fura omborda tortilganda (bo'sh vazn) yoki ortish tasdiqlanganda ortish sanasi yoziladi (bo'sh bo'lsa)."""
+	from logistika.erp_for_logistics.ld_order import orders_of
+
+	if not doc.get("kz_truck") or not doc.get("sana") or not (flt(doc.get("bosh_vazn")) or doc.get("docstatus") == 1):
+		return
+	for order in orders_of(doc):
+		td = dispatch_name(order, doc.kz_truck)
+		if td and not frappe.db.get_value("Truck Dispatch", td, "omborga_kirish_sanasi"):
+			frappe.db.set_value("Truck Dispatch", td, "omborga_kirish_sanasi", doc.sana, update_modified=False)
+
+
 def _item(od, plate, part_name, manba, qty, tonna, kub, decl=None):
 	return {
 		"order": od,
@@ -436,6 +449,9 @@ def before_submit(doc):
 	"""2026-12-11: rejani tuzgan xodim mashinasiz tasdiqlaydi — Truck Dispatch'ni keyin boshqa xodim biriktiradi."""
 	if not doc.yuklar:
 		frappe.throw(_("Rejada yuk yo'q — avval rejaga yuk qo'shing"))
+	# 2026-12-16 (guruh, Letra_Li): Settings'da joylar ro'yxati bo'lsa — yuk qayerdan chiqishi majburiy.
+	if not doc.get("chiqish_joyi") and departure_points():
+		frappe.throw(_("Yuk qayerdan chiqishini tanlang"))
 
 
 def _set_departure(doc):

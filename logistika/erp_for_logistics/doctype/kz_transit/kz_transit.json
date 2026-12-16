@@ -156,18 +156,18 @@
    "label": "Mijoz bilan suhbat"
   },
   {
-   "description": "\"Yo'lga chiqdi\" bosilgan vaqt — mijoz xaritasidagi yo'l shundan boshlanadi",
+   "description": "\"Yo'lga chiqdi\" bosilgan vaqt yoziladi; kech kiritilgan bo'lsa haqiqiy chiqish (chegaradan o'tgan) vaqtiga to'g'rilang — shu furadagi boshqa mijozlarniki ham o'zgaradi",
    "fieldname": "yolga_chiqqan_vaqt",
    "fieldtype": "Datetime",
-   "label": "Yo'lga chiqqan vaqt",
+   "label": "Yo'lga chiqqan vaqt (haqiqiy)",
    "no_copy": 1,
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.holati==\"Jo'nashga tayyor\""
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-06 20:00:00.000000",
+ "modified": "2026-12-16 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Erp for logistics",
  "name": "KZ Transit",

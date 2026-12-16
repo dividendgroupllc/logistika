@@ -45,6 +45,48 @@ def row(cells, route, tone=""):
 	return {"cells": [c if c is not None else "" for c in cells], "route": route, "tone": tone}
 
 
+ROW_TONE_RANK = {"red": 3, "amber": 2, "blue": 1}
+
+
+def _merge_cells(rows, i):
+	cells = [r["cells"][i] for r in rows]
+	if all(c == cells[0] for c in cells):
+		return cells[0]
+	if all(isinstance(c, list) and c and all(isinstance(x, dict) and x.get("action") for x in c) for c in cells):
+		# Tugmalar (GPS, joylashuv) — furadagi hamma transit uchun bitta.
+		return [
+			{**a, "args": {"kz_transit_names": [x["args"]["kz_transit_name"] for c in cells for x in c if x["action"] == a["action"]]}}
+			for a in cells[0]
+		]
+	out = []
+	for r, c in zip(rows, cells):
+		for x in c if isinstance(c, list) else [c]:
+			item = x if isinstance(x, dict) else {"t": str(x or ""), "route": r["route"]}
+			if item.get("t") and item not in out:
+				out.append(item)
+	return out
+
+
+def group_by_truck(rows, truck_i=0):
+	"""2026-12-16 (guruh, Letra_jayna): bitta KZ furada bir nechta mijoz — hujjatlar har Order'ga alohida,
+	ro'yxatda esa bitta qator: farq qiladigan kataklar — har Order'ning havolasi bilan."""
+	groups = {}
+	for r in rows:
+		key = r["cells"][truck_i] if isinstance(r["cells"][truck_i], str) and r["cells"][truck_i] else id(r)
+		groups.setdefault(key, []).append(r)
+	out = []
+	for same in groups.values():
+		if len(same) == 1:
+			out.append(same[0])
+			continue
+		out.append({
+			"cells": [_merge_cells(same, i) for i in range(len(same[0]["cells"]))],
+			"route": None,
+			"tone": max((r["tone"] for r in same), key=lambda t: ROW_TONE_RANK.get(t, 0)),
+		})
+	return out
+
+
 def section(key, title, subtitle, kpis, lists=(), actions=()):
 	return {"key": key, "title": title, "subtitle": subtitle, "kpis": kpis, "lists": list(lists), "actions": list(actions)}
 
@@ -536,7 +578,11 @@ def _tlb():
 
 	cargo = ish_stoli_ilb.cargo_panel()
 	jami = cargo["jami"]
-	need_truck, no_transit, blocked, road = _need_truck_rows(), _no_transit_rows(), _blocked_transits(), _road_rows()
+	need_truck = _need_truck_rows()
+	# 2026-12-16: bitta KZ fura — bitta qator (bir nechta mijoz bo'lsa ham).
+	no_transit, blocked, road = group_by_truck(_no_transit_rows()), group_by_truck(_blocked_transits()), group_by_truck(_road_rows())
+	ld_list = ish_stoli_ilb.ld_table()
+	ld_list["rows"] = group_by_truck(ld_list["rows"], 2)
 	ld = {s: frappe.db.count("Logistic Documentation", {"status": s}) for s in (LD_BROKERDA, "Hujjat yetishmaydi")}
 	offline = sum(1 for r in road if r["tone"] == "amber")
 	return section(
@@ -564,7 +610,7 @@ def _tlb():
 				hint=_("📍 GPS — joylashuvni GPS'dan yangilash; ✍ Joylashuv — haydovchidan bilib qo'lda yozish (mijozga yuborsa bo'ladi). GPS offline — sariq.")),
 			table(_("LD yakunlanmagan KZ furalar"), [_("KZ fura"), _("Order"), _("LD"), _("Holat")], blocked, _("Hammasi yakunlangan"), key="blocked", filters=[3], half=True,
 				hint=_("Fura jo'nagan yoki jo'nashga tayyor, tranzit hujjati (LD) tugamagan — LD'ni oching va qadamni bajaring.")),
-			ish_stoli_ilb.ld_table(),
+			ld_list,
 		],
 		[_new("Truck Dispatch"), _new("KZ Transit")],
 	)

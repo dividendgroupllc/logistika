@@ -2,7 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
-from frappe.utils import now_datetime
+from frappe.utils import get_datetime, now_datetime
 from frappe import _
 from frappe.model.document import Document
 
@@ -30,13 +30,40 @@ class KZTransit(Document):
 		before = self.get_doc_before_save()
 		if self.holati == "Yo'lda" and (before.holati if before else None) != "Yo'lda" and not self.flags.departure:
 			frappe.throw(_("\"Yo'lda\" holati faqat \"Yo'lga chiqdi\" tugmasi orqali qo'yiladi"))
+		self.validate_departure_time(before)
 		if self.fakt_yetib_borgan and self.holati == "Yo'lda":
 			self.holati = "Yakunlangan"
 		# Adashib yetib bordi qilingan bo'lsa (2026-12-10): sana o'chirilsa — fura yana yo'lda.
 		elif not self.fakt_yetib_borgan and self.holati == "Yakunlangan" and before and before.fakt_yetib_borgan:
 			self.holati = "Yo'lda"
 
+	def validate_departure_time(self, before):
+		"""2026-12-16 (guruh, Letra_wang): "Yo'lga chiqdi" kech bosilsa — haqiqiy chiqish vaqtiga to'g'rilanadi."""
+		old = before.yolga_chiqqan_vaqt if before else None
+		if self.flags.departure or not self.yolga_chiqqan_vaqt or (old and get_datetime(old) == get_datetime(self.yolga_chiqqan_vaqt)):
+			return
+		if self.holati == "Jo'nashga tayyor":
+			frappe.throw(_("Yo'lga chiqqan vaqt — fura yo'lga chiqqandan keyin (\"Yo'lga chiqdi\" tugmasi)"))
+		if get_datetime(self.yolga_chiqqan_vaqt) > now_datetime():
+			frappe.throw(_("Yo'lga chiqqan vaqt kelajakda bo'lishi mumkin emas"))
+		if self.fakt_yetib_borgan and get_datetime(self.yolga_chiqqan_vaqt).date() > get_datetime(self.fakt_yetib_borgan).date():
+			frappe.throw(_("Yo'lga chiqqan vaqt yetib borgan sanadan keyin bo'lishi mumkin emas"))
+		self.flags.departure_corrected = old
+
+	def sync_departure_siblings(self):
+		"""Bitta KZ furada bir nechta mijoz — bitta tugma bilan birga jo'nagan transitlar ham to'g'rilanadi."""
+		old = self.flags.departure_corrected
+		if not old:
+			return
+		for name in frappe.get_all(
+			self.doctype,
+			filters={"kz_truck": self.kz_truck, "name": ["!=", self.name], "yolga_chiqqan_vaqt": old, "docstatus": ["<", 2]},
+			pluck="name",
+		):
+			frappe.db.set_value(self.doctype, name, "yolga_chiqqan_vaqt", self.yolga_chiqqan_vaqt)
+
 	def on_update(self):
+		self.sync_departure_siblings()
 		# Reys puli KZ Reys Xarajati'da: u yangilanadi, xarajat yetib borganda yoziladi; sotuv — o'sha formada.
 		tannarx.on_kz_transit_update(self)
 		# Yuk mijozga yetib borganda (fakt sana kiritilganda) shu KZ furadagi Order

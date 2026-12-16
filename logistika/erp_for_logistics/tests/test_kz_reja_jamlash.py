@@ -29,7 +29,7 @@ class TestKzRejaJamlash(base.TestKzReja):
 
 	def test_plan_without_truck_sums_order_goods(self):
 		self.multi((10, 12, 15))
-		doc = self.free_plan()
+		doc = self.free_plan(chiqish_joyi="Horgos tamojnya")
 		self.assertEqual(sorted(r.china_truck for r in doc.yuklar), [base.P1, base.P2, base.P3])
 		self.assertEqual({r.manba for r in doc.yuklar}, {kz_reja.PPEKIN})
 		self.assertAlmostEqual(doc.jami_tonna, 37)
@@ -40,7 +40,7 @@ class TestKzRejaJamlash(base.TestKzReja):
 
 	def test_dispatch_attached_after_plan(self):
 		self.multi((10, 12, 15))
-		doc = self.free_plan()
+		doc = self.free_plan(chiqish_joyi="Horgos tamojnya")
 		td = self.dispatch(base.KZ_A, 40)
 		doc.truck_dispatch = td.name
 		doc.save()
@@ -48,6 +48,20 @@ class TestKzRejaJamlash(base.TestKzReja):
 		self.assertAlmostEqual(doc.toldirish_foiz, 92.5)
 		doc.submit()
 		self.assertEqual(doc.holat, kz_reja.REJA)
+
+	def test_submit_requires_departure_point(self):
+		# 2026-12-16 (guruh, Letra_Li): Settings'da joylar ro'yxati bo'lsa — "Yuk qayerdan chiqadi" majburiy;
+		# qoralama ("Mening ishim"dan tuzilgan reja) joysiz saqlanadi, tasdiqda so'raladi.
+		self.multi((10, 12, 15))
+		doc = self.free_plan()
+		with self.assertRaises(frappe.ValidationError):
+			doc.submit()
+		doc.reload()
+		doc.chiqish_joyi = "Horgos tamojnya"
+		doc.submit()
+		self.assertEqual(doc.docstatus, 1)
+		js = open(frappe.get_app_path("logistika", "erp_for_logistics", "doctype", "kz_ortish_rejasi", "kz_ortish_rejasi.js")).read()
+		self.assertIn('toggle_reqd("chiqish_joyi"', js)
 
 	def test_departure_point_from_settings_with_chinese_name(self):
 		self.assertEqual([p["nomi"] for p in kz_reja.departure_points()], ["Horgos tamojnya", "Ombor 1"])

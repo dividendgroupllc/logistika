@@ -105,6 +105,8 @@ function set_departure_options(frm) {
 		const names = frm._points.map((p) => p.nomi);
 		if (frm.doc.chiqish_joyi && !names.includes(frm.doc.chiqish_joyi)) names.push(frm.doc.chiqish_joyi);
 		frm.set_df_property("chiqish_joyi", "options", [""].concat(names));
+		// 2026-12-16 (guruh): Settings'da joylar bo'lsa — majburiy (server tasdiqda ham tekshiradi).
+		frm.toggle_reqd("chiqish_joyi", frm._points.length > 0 && frm.doc.docstatus === 0);
 	});
 }
 

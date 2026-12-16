@@ -2958,3 +2958,9 @@ To'lov usuli faqat: {0},付款方式只能是：{0}
 Xarajat faqat {0} guruhidagi hisoblardan bo'lishi kerak,费用只能来自 {0} 组的科目
 Ortilmagan qatorlarni yashirish,隐藏未装车的行
 Ortilmagan qatorlar ({0}) — ko'rsatish,未装车的行（{0}）——显示
+Yo'lga chiqqan vaqt (haqiqiy),实际出发时间
+"""Yo'lga chiqdi"" bosilgan vaqt yoziladi; kech kiritilgan bo'lsa haqiqiy chiqish (chegaradan o'tgan) vaqtiga to'g'rilang — shu furadagi boshqa mijozlarniki ham o'zgaradi",记录点击“已出发”的时间；如果录入较晚，请改为实际出发（过境）时间——同一辆车其他客户的时间也会一起更改
+"Yo'lga chiqqan vaqt — fura yo'lga chiqqandan keyin (""Yo'lga chiqdi"" tugmasi)",出发时间——只能在车辆出发后填写（“已出发”按钮）
+Yo'lga chiqqan vaqt kelajakda bo'lishi mumkin emas,出发时间不能是将来的时间
+Yo'lga chiqqan vaqt yetib borgan sanadan keyin bo'lishi mumkin emas,出发时间不能晚于到达日期
+Yuk qayerdan chiqishini tanlang,请选择发货地点
